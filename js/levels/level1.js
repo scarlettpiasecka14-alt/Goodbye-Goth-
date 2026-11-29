@@ -234,6 +234,11 @@ ollyMapWalkSprites.right.src = 'assets/characters/map/olly-walk-left.webp?v=7700
 // 'down' (toward camera) each have their own back/front-facing cycle. All four map
 // directions are now animated - the static poses above are now just the pre-move idle pose.
 const OLLY_WALK_CYCLE_FPS = 17;   // V10.3: still read as sluggish at 13, sped up again
+// V10.21: at map move speed 240, the left/right stride cycle (sideways travel) visibly
+// outran its own feet - his body covered ground faster than the step cycle completed a
+// stride, which reads as skating/sliding rather than walking. Back/front weren't reported
+// as a problem, so only the side cycle gets its own faster rate.
+const OLLY_SIDE_WALK_CYCLE_FPS = 23;
 function makeWalkCycle(folder, prefix, count, v, fps = OLLY_WALK_CYCLE_FPS) {
     const frames = Array.from({ length: count }, (_, i) => {
         const im = new Image();
@@ -247,9 +252,14 @@ function makeWalkCycle(folder, prefix, count, v, fps = OLLY_WALK_CYCLE_FPS) {
         return frames[idx];
     };
 }
-const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 9980);
+const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 9980, OLLY_SIDE_WALK_CYCLE_FPS);
 const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 9990);   // V9.99
 const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 10000);   // V10.0
+// V10.21: Scarlett's crouch-walk Vidu clip, keyed and cropped the same way as the other cycles.
+// Only shot facing one way (image-right), same as the side walk cycle, so it's reused/flipped
+// for both left and right and for up/down too (there's no separate crouch-facing-camera or
+// crouch-facing-away footage yet) - a crouched duck-and-approach reads fine from any angle.
+const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 10210, OLLY_SIDE_WALK_CYCLE_FPS);
 // V10.1 (corrected): a combat WALK used only while Olly is actually repositioning in the
 // fight ring. Standing still in combat keeps the original static idle art - this does not
 // replace it. V10.3: Scarlett felt the original braced/fists-up clip read a bit crouched for
@@ -861,7 +871,7 @@ function drawWalkDebug(ctx) {
     ctx.restore();
 }
 
-function drawOlly(ctx, x, y, s=.78, t=0, front=true, dir='right', moving=false, mapDir='down') {
+function drawOlly(ctx, x, y, s=.78, t=0, front=true, dir='right', moving=false, mapDir='down', crouching=false) {
     ctx.save();
     const stepPhase = moving ? Math.sin(t * 9) : 0;
     const sideways = moving && (mapDir === 'left' || mapDir === 'right');
@@ -882,7 +892,15 @@ function drawOlly(ctx, x, y, s=.78, t=0, front=true, dir='right', moving=false, 
     // single static pose above. V10.2: the source clip faces image-right, so moving LEFT
     // is the one that needs flipping (was backwards - flipped the wrong direction before).
     let usingRealCycle = false;
-    if (moving && (mapDir === 'left' || mapDir === 'right')) {
+    // V10.21: crouch-walk takes priority over the regular cycles whenever Crouch is held.
+    // Scarlett's clip only shoots one facing (image-right, like the side cycle), so it's
+    // reused/flipped for every map direction - there's no separate crouch-facing-away or
+    // crouch-toward-camera footage yet. Freeze on frame 1 while not actually moving, same
+    // as holding Crouch in place rather than crouch-walking.
+    if (crouching) {
+        const cycleFrame = ollyWalkCrouchCycleFrame(moving ? t : 0);
+        if (cycleFrame) { img = cycleFrame; flipX = (mapDir === 'left'); usingRealCycle = true; }
+    } else if (moving && (mapDir === 'left' || mapDir === 'right')) {
         const cycleFrame = ollyWalkCycleFrame(t);
         if (cycleFrame) { img = cycleFrame; flipX = (mapDir === 'left'); usingRealCycle = true; }
     } else if (moving && mapDir === 'up') {
@@ -911,10 +929,9 @@ function drawOlly(ctx, x, y, s=.78, t=0, front=true, dir='right', moving=false, 
     const footYNudge = (usingRealCycle && mapDir === 'down') ? 4 * s : 0;
 
     ctx.translate(x + strideSway, y);
-    ctx.fillStyle = SH(.34);
-    ctx.beginPath();
-    ctx.ellipse(0, 38 * s, 23 * s, 6 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // V10.21: Scarlett felt the ground shadow made Olly read as floating above the map art
+    // rather than standing on it, so the map-walk shadow under him is gone. (Not touched:
+    // the combat-ring shadow further down, which pins his feet to the fight floor instead.)
 
     if (img.complete && img.naturalWidth && img.naturalHeight) {
         const h = 144 * s;
@@ -2073,7 +2090,7 @@ export function createLevel1(ui, opts = {}) {
         }
         const mapMoving = mode === 'map' && (held.up || held.down || held.left || held.right);
         if (LV && metTom) drawTomFollower(ctx, t / 1000, dt);
-        drawOlly(ctx, playerX, playerY, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir);
+        drawOlly(ctx, playerX, playerY, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, crouching);
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
         updateFogParting(t);
