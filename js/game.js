@@ -1,10 +1,10 @@
 import { StoryController } from './story.js?v=9820';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10220';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10230';
 import { LEVEL2 } from './levels/level2-config.js?v=10190';   // V9.94: Level 2 runs on the Level 1 engine
 import { createLevel3 } from './levels/level3.js?v=9850';
 import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=9820';
 import { initSettings, openSettings } from './settings.js?v=9820';
-import { actionForKey, hintHTML } from './controls.js?v=10190';
+import { actionForKey, hintHTML } from './controls.js?v=10230';
 import { initCheats, registerCheats } from './cheats.js?v=9820';
 import { initGamepad } from './gamepad.js?v=10190';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
@@ -258,7 +258,7 @@ function showControls(){
           <div class="control-item"><span class="control-key">${hintHTML('move')}</span><span class="control-action">Move</span></div>
           <div class="control-item"><span class="control-key">${hintHTML('jump')}</span><span class="control-action">Jump</span></div>
           <div class="control-item"><span class="control-key">${hintHTML('dodge')}</span><span class="control-action">Dodge</span></div>
-          <div class="control-item"><span class="control-key">${hintHTML('crouch')}</span><span class="control-action">Crouch (hold)</span></div>
+          <div class="control-item"><span class="control-key">${hintHTML('crouch')}</span><span class="control-action">Crouch (hold, in a fight)</span></div>
           <div class="control-item"><span class="control-key">${hintHTML('attack')}</span><span class="control-action">Punch (tap) / Heavy attack (hold, once earned)</span></div>
           <div class="control-item"><span class="control-key">${hintHTML('up')}</span><span class="control-action">Potion (in a fight)</span></div>
           <div class="control-item"><span class="control-key">${hintHTML('interact')}</span><span class="control-action">Pick up / interact</span></div>
@@ -583,7 +583,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       if(!e.repeat) level.combatDodge?.();
       return;
     }
-    if(act==='crouch'){
+    if(act==='crouch' && inFight){
       e.preventDefault();
       if(!e.repeat) level.setCrouch?.(true);
       return;

@@ -6,7 +6,7 @@
      A = jump / interact / select      B = crouch (hold)      X = dodge      Y = punch (tap) / heavy (hold)
      RS click = veil      D-pad Up = potion quick-deploy (fight only - normal movement everywhere else)
      Start = Settings      View (Back) = backpack      bumpers + triggers are kept free for the bow later. */
-import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=10160';
+import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=10230';
 
 const DEAD = 0.5;                 // stick dead zone
 const BTN = { A: 0, B: 1, X: 2, Y: 3, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };

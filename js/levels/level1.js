@@ -1,7 +1,7 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
 import { playSfx, playVoiceLine, playMagicZap, playThunder, playRandomSfx, playMusic, playMusicFrom, preloadSfx, setLoopSfx, setAudioHeld, kickAudio } from '../audio.js?v=9820';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML } from '../controls.js?v=10190';
+import { actionHint, hintHTML } from '../controls.js?v=10230';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
@@ -3994,7 +3994,7 @@ export function createLevel1(ui, opts = {}) {
             // (no chain noises for Patricia)
             ui.combatStatus.textContent = 'Patricia raises her sword. DODGE or JUMP!';
         } else if (kind === 'jab') {
-            zombieCombatState = 'jab'; queueRingTutorial('duck');   // V10.16: own tutorial kind - its dodge is crouch, not jump, so it can't share 'pink''s tutorial text
+            zombieCombatState = 'jab'; queueRingTutorial('pink');   // V10.22: Scarlett asked for the pink ring's original approved text/image back - the jab still dodges by crouching, only the tutorial card reverted
             ui.combatStatus.textContent = 'Umbrella jab! Crouch to duck under it, or hit her first to stop it.';
         } else if (kind === 'lightning') {
             zombieCombatState = 'lightning'; queueRingTutorial('yellow');
@@ -4643,7 +4643,7 @@ export function createLevel1(ui, opts = {}) {
         // V9.36: warning rings flash twice during the wind-up, then go (red = dodge or jump, yellow = only jumping works, purple = special ability)
         const ringY = CHAIN_FLOOR_Y + 8, tt = nowMs - zombieCombatStateStart;
         if (st === 'lunge') drawAttackRing(c, enemyX, ringY, PAT_LUNGE_RANGE - 40, 'red', tt / PAT_LUNGE_WINDUP_MS, tt >= PAT_LUNGE_WINDUP_MS, nowMs, PAT_LUNGE_WINDUP_MS);
-        else if (st === 'jab') drawAttackRing(c, enemyX, ringY, PAT_JAB_RANGE - 30, 'duck', tt / PAT_JAB_WINDUP_MS, tt >= PAT_JAB_WINDUP_MS, nowMs, PAT_JAB_WINDUP_MS);
+        else if (st === 'jab') drawAttackRing(c, enemyX, ringY, PAT_JAB_RANGE - 30, 'pink', tt / PAT_JAB_WINDUP_MS, tt >= PAT_JAB_WINDUP_MS, nowMs, PAT_JAB_WINDUP_MS);   // V10.22: reverted to the pink ring per Scarlett
         else if (st === 'lightning') drawAttackRing(c, enemyX, ringY, PAT_LIGHT_RANGE, 'yellow', tt / PAT_LIGHT_WINDUP_MS, tt >= PAT_LIGHT_WINDUP_MS, nowMs, PAT_LIGHT_WINDUP_MS);
         else if (st === 'smoke') {
             const pr = tt / PAT_SMOKE_REAPPEAR_AT_MS;

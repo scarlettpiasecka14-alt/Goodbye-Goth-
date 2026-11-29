@@ -3,7 +3,7 @@
    Arrow keys always move too, and the mouse (right click dodge) is not rebindable. Saving lives in Settings (no key).
    V10.16: full control-scheme rebuild, per Scarlett's finalised 2026-11-26 layout. Punch and Heavy Attack
    are no longer separate keys - tap Punch for a light hit, hold it (~350ms) for Heavy once it's unlocked.
-   Crouch is new: hold it to crouch-walk on the map, and (once the purple-glass-spark hazard exists) duck
+   Crouch is new: a combat-only move (not usable on the map), held to duck
    under it in a fight. Potion quick-deploy during a fight reuses the Move Up key/D-pad Up rather than a
    separate binding - see js/game.js and js/gamepad.js. */
 const KEY = 'goodbyeGothControls_v1';
@@ -14,7 +14,7 @@ export const ACTIONS = [
     { id: 'right', label: 'Move right' },
     { id: 'jump', label: 'Jump / interact' },
     { id: 'dodge', label: 'Dodge' },
-    { id: 'crouch', label: 'Crouch (hold)' },
+    { id: 'crouch', label: 'Crouch (hold, in a fight)' },
     { id: 'attack', label: 'Punch (tap) / Heavy (hold, once earned)' },
     { id: 'veil', label: 'Moth-Eaten Veil (if earned)' },
     { id: 'inventory', label: 'Inventory (backpack)' }
