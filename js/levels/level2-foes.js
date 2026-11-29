@@ -1,4 +1,4 @@
-/* Goodbye Goth V9.96 - Level 2's two new enemies, running on Level 1's fight screen.
+/* Goodbye Goth V10.22 - Level 2's two new enemies, running on Level 1's fight screen.
 
    Devil's Fingers (map fight) and Sophia the Chaos Fairy Goth (boss) were first built as a
    separate preview fight (level2.js, V9.93). They now plug into level1.js's combat engine
@@ -192,10 +192,13 @@ function createDevilsFingers(api) {
             else if (state === 'death') { clip = 'df_disappear'; idx = (now - deathStart) / (MS.df_disappear / 2.2); alpha = 1 - Math.max(0, (now - deathStart - 1400) / 1000); }
             else if (ATTACKS[state]) { clip = ATTACKS[state].clip; idx = elapsed / MS[clip]; }
             else idx = 0;
-            // the grab is a full baked scene with Olly in it, drawn centred on screen
-            if (clip === 'df_grab') { at = api.W / 2; fy = api.H / 2 + 40; f = 'left'; }
+            // V10.21: the grab is a full baked scene with Olly in it, but it used to be drawn
+            // at its own much bigger scale (1.12, centred on screen) while every other attack
+            // uses her normal RS anchored at her tracked spot - that mismatch is what made
+            // Olly suddenly look screen-sized mid-fight. Same RS, same anchor, like the rest.
+            if (clip === 'df_grab') f = 'left';
             const bob = state === 'idle' ? Math.sin(now / 380) * 3 : 0;
-            const ok = drawAtlas(c, clip, idx, at, fy + bob, f, 'left', clip === 'df_grab' ? 1.12 : RS, alpha, now < flashUntil ? 'brightness(1.9)' : '');
+            const ok = drawAtlas(c, clip, idx, at, fy + bob, f, 'left', RS, alpha, now < flashUntil ? 'brightness(1.9)' : '');
             if (!ok && state !== 'death') {   // still loading
                 c.fillStyle = 'rgba(160,60,90,.5)';
                 c.beginPath(); c.ellipse(x, floorY - 150, 110, 170, 0, 0, Math.PI * 2); c.fill();
