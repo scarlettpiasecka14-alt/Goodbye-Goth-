@@ -127,7 +127,7 @@ export const LEVEL2 = {
         },
         tomJournal: {
             role: 'tomJournal', name: 'THE HOLLOW',
-            image: ENC + 'hollow-interaction.webp',
+            image: ENC + 'hollow-interaction.webp?v=2',   // V10.30: Scarlett's real art - Olly crouched reaching for the glowing journal
             text: "A battered little journal lies in the grass outside a hollow. It's covered in tiny, very neat handwriting. Somebody clearly loves this book. Do you pick it up?"
         }
     },
