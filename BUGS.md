@@ -7,11 +7,14 @@ nothing gets lost across sessions. We don't have to fix things in the order
 you found them; I'll pick a sensible order (usually: fast, sure fixes first,
 then the ones that need real investigation) and say what I'm picking up next.
 
+Level 2 issues stay in the Level 2 chat, not here.
+
 **Status key:**
 - 🆕 reported — logged, not yet looked at
 - 🔍 investigating — looking into root cause
 - 🛠 fix pushed — code changed and pushed to Testing5, not yet confirmed in-game
 - ✅ verified — you (or I, via direct testing) confirmed it in the actual game
+- ❓ needs your decision — not a bug, a design/content choice I shouldn't make alone
 
 A fix only becomes ✅ after it's actually been seen working, not just reasoned
 about — if I mark something 🛠 and you play it and it's still broken, tell me
@@ -21,26 +24,156 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
 
 ## Open
 
-### Patricia fight
-- 🆕 Green/translucent outline on her sprite
-- 🆕 Can walk straight through her while she's mid-attack
-- 🆕 Sword lunge doesn't visually land near Olly's head
-- 🆕 Jab attack still looks like the old orb, not the "purple glass spray" effect originally asked for
-- 🛠 Intro clip looped with a hard cut (snapped back to frame 1, looked stuck) → now plays forward then reverses (ping-pong) instead of cutting. Pushed V10.25. **Needs you to check it actually looks fluid now.**
+### Controls (keyboard vs. controller)
+- 🆕 The in-game "CONTROLS" popup is showing mixed/wrong bindings — e.g. it
+  lists "X: Punch (tap) / Heavy (hold)" but you expect Heavy Attack to be its
+  own key, **Z**, on keyboard (this is a change from the current design,
+  where punch-tap/hold-for-heavy share one key on purpose — see ❓ below).
+  It also shows "C: Crouch" with no controller equivalent shown alongside it.
+  Likely contributor to heavy attack "not working" in a recent session.
+- 🆕 Whole CONTROLS screen needs rebuilding so keyboard and controller never
+  show mixed together — either detect which you're using (like the live
+  in-combat hint chips already do) or let you pick keyboard/controller when
+  you open it, and always point to Settings → Controls as where to rebind.
+- 🆕 "HEAVY ATTACK UNLOCKED" popup: remove the device-specific instruction
+  line ("Press to unleash your heavy attack") since it's wrong depending on
+  device. Keep "It's got some kick to it — 20 damage · 60s cooldown", and add
+  a small line underneath: "Controls can be found and adjusted in Settings."
 
 ### Map / movement
-*(nothing open right now)*
+- 🆕 Olly's map walk-cycle animation still reads as too slow vs. his actual
+  movement speed, in **all directions**, not just side-on (side-on was sped
+  up in V10.21). Ask: speed the whole map walk-cycle animation up ~20% across
+  all directions.
+- 🆕 Pickup/interact range is too generous — if an object is visible on
+  screen, it can currently be clicked/picked up from far away (e.g. the key,
+  screenshot: Olly nowhere near it). Should require being close/next to it.
+- 🆕 Olly can currently walk straight over map icons (Chain Goth, Zombie
+  Goth, the key, the question mark, the puzzle piece) instead of them
+  blocking him. Wants: these act as real obstacles — must click to interact
+  to get past that part of the map, and must be adjacent to click them (no
+  starting a fight from across the map).
 
-### Other
-*(nothing open right now)*
+### Zombie Goth fight
+- 🆕 Walk animation needs a full redo, not another patch — green-screen
+  background is still visibly present in it.
+
+### Chain Goth fight
+- 🆕 Hair transparency bug in the 3-2-1 intro sequence — parts of her hair
+  go transparent when they shouldn't. Happened too fast to screenshot;
+  reproduce by watching the 3-2-1 intro closely (maybe frame-by-frame).
+- 🆕 Sound effects (not music) can silently drop out after the yellow
+  attack-tutorial popup appears and the fight resumes, and stay gone until
+  the game is paused and unpaused again. Root cause isn't the pause itself —
+  it's specifically tied to that tutorial popup.
+
+### Patricia — visuals
+- 🆕 Green/translucent outline on her sprite (not present on the other
+  frames) — still needs a real fix, not another guess. (Despill is already
+  applied to every one of her packs in code; next step is checking whether
+  the despilled bitmap is actually the one being drawn, or something's
+  silently falling back to the raw un-keyed image.)
+- 🛠 Intro clip looped with a hard cut (snapped back to frame 1) → changed to
+  a ping-pong (plays forward then reverses) in V10.25, so it never cuts.
+  **You're still describing it as having no loop as of V10.25 — can you
+  confirm whether you actually saw the fight's intro again after that build,
+  or if it still looks like a hard restart to you?** Leaving this 🛠, not ✅,
+  until that's confirmed either way.
+- 🆕 Her dialogue speech bubble: too big, floats oddly above her head rather
+  than attached to her, and the pink pointer line down to her doesn't
+  actually touch her, which looks wrong. First pass: drop the pink line
+  entirely, shrink the bubble a bit, leave the position as-is for now and
+  see how that reads before touching placement.
+- 🆕 Half-health transition: she appears bigger than she should be (possibly
+  from the recent rebuild) — needs checking against her normal in-fight size.
+
+### Patricia — combat/collision
+- 🆕 Can run behind her and hide there during her attacks (confirmed by
+  screenshot — Olly fully hidden behind her). This should not be possible.
+  Jumping over her should stay possible (consistent with every other fight
+  teaching that mechanic) — it's specifically running-behind-and-hiding
+  that's the problem, not jumping over.
+- 🆕 Crouch (C) does not work at all in the Patricia fight right now, on
+  V10.25 — confirmed by Scarlett directly, not just inferred. This blocks
+  testing the jab/pink-attack redesign below, so worth checking first.
+- 🆕 Sword lunge doesn't visually land near Olly's head — (note: may become
+  moot if the standalone sword-swipe attack is scrapped per below; the
+  purple-cloud-into-sword-swipe combo version would still need this checked.)
+
+### Patricia — the jab / "pink" attack
+- 🆕 Still fires as the old orb, not the purple-glass-spray effect originally
+  asked for. Depends on crouch actually working (above) since the dodge is
+  "duck under the spray."
+- 🆕 The orb/pink attack is supposed to be the easiest attack but is
+  currently the most punishing — it tracks and hits even when jumped over
+  or when Patricia's already been hit. This should resolve naturally once
+  it's rebuilt as the purple spray below, rather than being a separate
+  balance pass.
+- 🆕 Scrap the sword-swipe as its own standalone attack entirely — it's
+  "incredibly glitchy and laggy" and the art looks bad, a month of attempted
+  fixes hasn't resolved it. Fold the sword swipe into the purple-cloud attack
+  only (purple cloud → disappearing into a sword swipe), which already looks
+  good. A replacement third attack may come later (her idea, TBD).
+
+### Patricia — half-health cutscene
+- 🆕 If Patricia is cornered when the half-health trigger fires, the
+  cutscene/zoom plays with her off-screen (happened when Scarlett hit her
+  while cornered) — wants her to stumble toward the middle/past Olly first
+  if she's cornered, so the cutscene is never off-screen.
+- 🆕 The zoom-in-then-immediately-zoom-back-out reads as a pointless camera
+  shake rather than a cutscene beat. Open to fixing it properly or scrapping
+  it outright — wants my take on which.
+
+### Rewards & items
+- 🆕 "Try Again" (after dying, in ANY fight — Zombie Goth, Chain Goth,
+  Patricia) briefly flashes the map screen before dropping back into the
+  fight, instead of going straight back in. Small, but reads as the game
+  crashing. (Note: this is a *different*, still-open bug from the earlier
+  "try again" bug, which is confirmed fixed — see Verified below.)
+- 🆕 Reward-choice screen: the chest/card size is fine, but the reward icons
+  themselves are too small to make out clearly.
+- 🆕 Moth-Eaten Veil description text is grammatically ambiguous — reads
+  like "3 times it grants 5 seconds" (≈15s total). Should read along the
+  lines of: "Grants 5 seconds of immunity during combat when deployed (3
+  uses)." Whether it should actually be 5s or 10s per use is open — see ❓.
+- 🆕 Chest spawn position: appeared right at Olly's feet on a recent Patricia
+  win instead of somewhere he'd walk to and discover — unclear if this is a
+  real bug or just where the fight happened to end. Needs the actual chest
+  placement logic checked and explained; shouldn't always spawn directly on
+  top of the player either way.
+
+---
+
+## ❓ Needs your decision (not bugs — product/content questions)
+- Heavy Attack key on keyboard: separate dedicated key (Z, as before the
+  V10.16 rebuild) vs. the current tap-Punch/hold-for-Heavy on one key (X)?
+  These are mutually exclusive — pick one before the Controls screen rework.
+- Moth-Eaten Veil: keep immunity at 5s per use, or bump to 10s?
+- Boss chest rewards: keep the current "two options, pick one (or Take All)"
+  style, or move to "one guaranteed reward + one choice between two"?
+- Patricia's half-health zoom: rework it, or cut it entirely?
+
+## Reference requests (not bugs)
+- 🆕 Wants a written list of every Patricia attack with its damage value —
+  will put together once the attack roster settles down a bit (the jab
+  rework and the sword-swipe removal both change it).
 
 ---
 
 ## Verified fixed
 *(kept here for history, not for action)*
 
-- ✅ V10.23 — Crouch no longer usable on the map; combat-only now, like Punch/Heavy Attack
-- ✅ V10.23 — Jab attack's warning-ring popup reverted to the original approved pink text/image
-- ✅ V10.21 — Map ground-shadow under Olly removed (was reading as him floating)
+- ✅ Save-and-quit, across all fights — confirmed fixed by Scarlett.
+- ✅ The *original* "try again" bug — confirmed fixed by Scarlett. (Not to be
+  confused with the still-open map-flash issue above, which is a separate
+  bug on the same button.)
+- ✅ V10.23 — Crouch no longer usable on the map; combat-only now, like
+  Punch/Heavy Attack. (Note: now conflicts with the newly reported "crouch
+  doesn't work in combat at all" bug above — needs checking, since combat is
+  the one place it's supposed to work.)
+- ✅ V10.23 — Jab attack's warning-ring popup reverted to the original
+  approved pink text/image
+- ✅ V10.21 — Map ground-shadow under Olly removed (was reading as him
+  floating)
 - ✅ V10.21 — Side-walk cycle sped up so his feet match his stride
 - ✅ V10.21 — Crouch-walk sprite built from Scarlett's Vidu clip
