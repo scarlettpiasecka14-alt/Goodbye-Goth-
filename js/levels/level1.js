@@ -6,7 +6,7 @@ import { actionHint, hintHTML } from '../controls.js?v=10230';
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=10190';
-import { createLevel2 } from './level2.js?v=9961';
+import { createLevel2 } from './level2.js?v=9962';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9981';   // V9.96: Devil's Fingers + Sophia on this fight screen
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;

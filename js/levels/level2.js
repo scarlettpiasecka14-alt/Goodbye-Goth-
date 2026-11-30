@@ -126,11 +126,11 @@ const FP_END_ANIM_S = 1.6;    // end screen: other mushrooms fade, she pops out 
 const mapBackground = new Image();
 mapBackground.src = 'assets/environment/level2-map-bg.webp';
 
-// Find Scarlett's background - cropped straight from the fairy ring that's already
-// sitting on the Level 2 map art at roughly the mini-game spot's own position (Scarlett's
-// idea), rather than needing new art. Source crop: level2-map-bg.webp (380,600)-(970,1024).
+// Find the Princess minigame background - V10.31: Scarlett's real art (a glowing fairy
+// ring surrounded by standing stones), replacing the old placeholder crop from the Level 2
+// map background.
 const shellGameBackground = new Image();
-shellGameBackground.src = 'assets/environment/find-scarlett-bg.webp';
+shellGameBackground.src = 'assets/environment/find-scarlett-bg.webp?v=2';
 
 const ollySprite = {
     front: new Image(), back: new Image(), left: new Image(), right: new Image()
