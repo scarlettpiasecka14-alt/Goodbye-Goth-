@@ -740,6 +740,9 @@ body.gg-calm *, body.gg-calm *::before, body.gg-calm *::after { animation-durati
 #relationship.overlay, #puzzle.overlay, #boss-intro.overlay, #win.overlay { z-index: 5150 !important; overflow-y: auto !important; }
 #encounter .encounter-copy { white-space: pre-line; }
 #encounter .encounter-copy .enc-lead { display: block; font-size: 1.28em; font-weight: 700; margin-bottom: 6px; }
+/* V10.27: a smaller name/species line under a big joke lead-in (e.g. Devil's Fingers'
+   "YOU'VE ENCOUNTERED... A MUSHROOM?") - the real name still gets said, just not as the headline. */
+#encounter .encounter-copy .enc-sub { display: block; font-size: .62em; font-weight: 600; letter-spacing: .04em; opacity: .75; margin-bottom: 10px; font-style: italic; }
 #dialogue { padding-left: 56px !important; }
 #combat .combat-note { padding-left: 56px !important; }
 .would-pips { display: flex; gap: 8px; justify-content: center; margin: 12px auto 4px; }

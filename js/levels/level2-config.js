@@ -88,22 +88,32 @@ export const LEVEL2 = {
         chainGoth: {
             role: 'chainGoth', name: 'CHAIN GOTH', species: 'Gothica Catenata',
             image: ENC + 'chain-goth-encounter.webp',
-            text: "YOU'VE ENCOUNTERED... CHAIN GOTH!\nOh, an old foe. And she doesn't look particularly pleased to see you.\nWait... is that a BIGGER chain?\nOh, brilliant. Here we go again.\nAre you ready?"
+            // V10.27: "You've encountered..." stays here - it's a fight.
+            text: "YOU'VE ENCOUNTERED... CHAIN GOTH!\nOh, an old foe, and she doesn't look particularly pleased to see you. Wait... is that a BIGGER chain? Oh, brilliant. Here we go again. Are you ready?"
         },
         devilsFingers: {
             role: 'devilsFingers', name: "DEVIL'S FINGERS", species: 'Clathrus archeri',
             image: ENC + 'devils-fingers-encounter.webp',
-            text: "YOU'VE ENCOUNTERED... A MUSHROOM?\nWait... what?\nYou step a little closer. What's that smell?\nBefore you can investigate, acid suddenly spurts from the Devil's Fingers' core and straight into your face.\nSuddenly, everything feels a little... whirly.\nAre you ready?"
+            // V10.27: the joke doesn't land if "DEVIL'S FINGERS" is the big bold title above a
+            // text that then says "a mushroom?" - so the title's hidden (bigLead) and this first
+            // line IS the title instead. Her real name/species still shows, just smaller, right
+            // underneath (see `subtitle`). Sentences collapsed onto fewer lines so this fits the screen.
+            bigLead: true,
+            subtitle: "Devil's Fingers (Clathrus archeri)",
+            text: "YOU'VE ENCOUNTERED... A MUSHROOM?\nWait... what? You step a little closer. What's that smell? Before you can investigate, acid suddenly spurts from the Devil's Fingers' core and straight into your face. Suddenly, everything feels a little... whirly. Are you ready?"
         },
         relationshipChallenge: {
-            role: 'relationshipChallenge', name: 'FIND THE PRINCESS',
+            // V10.27: category name, not the specific challenge's name - matches Level 1's
+            // "RELATIONSHIP CHALLENGE" / "Would You:" pattern. "You've encountered..." dropped
+            // (it's not a fight) since the title above already says what this is.
+            role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
             image: ENC + 'find-the-princess-placeholder.webp',   // placeholder
-            text: "You've encountered a relationship challenge.\nFind the Princess: the princess has hidden herself under a mushroom (as you do). Keep your eyes on her mushroom while they shuffle about, then find her. Mushroom, tall mushroom, big mushroom. Simple. Are you ready?"
+            text: "Find the Princess: the princess has hidden herself under a mushroom (as you do). Keep your eyes on her mushroom while they shuffle about, then find her. Mushroom, tall mushroom, big mushroom. Simple. Are you ready?"
         },
         princessQuestion: {
             role: 'princessQuestion', name: 'PRINCESS QUESTION',
             image: 'assets/encounters/level1/princess-question-encounter.webp',   // same art as Level 1 (Scarlett: "exactly the same")
-            text: 'A Princess Question. Answer it correctly or remain hopelessly lost in the woods. Are you ready?'
+            text: 'Answer it correctly or remain hopelessly lost in the woods. Are you ready?'
         },
         lockedGate: {
             role: 'lockedGate', name: 'THE GATE',

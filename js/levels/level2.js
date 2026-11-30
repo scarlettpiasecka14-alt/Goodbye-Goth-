@@ -1189,15 +1189,29 @@ export function createLevel2(ui, hostOpts = null) {
             drawPrincess(scarlett.cx, floorY, princessH, 1 - hide, 1 - hide * .65);
         }
         // V10.20: the actual "you can see her change mushrooms" moment. Plays across the
-        // WHOLE hop (not a separate instant), peaking right as the two mushrooms cross -
-        // she pops up from the one she's leaving, dashes to the one she's headed for, and
-        // ducks back down, perfectly in sync with that mushroom's own lift/dip.
+        // WHOLE hop (not a separate instant) - she pops up from the one she's leaving, dashes
+        // to the one she's headed for, and ducks down under THAT one.
+        // V10.27: the old version used a symmetric hump (sin curve, 0 at both ends) so her
+        // alpha was already back to 0 by the moment the hop actually landed - the one frame
+        // that should've read as "she's under the NEW mushroom now" instead showed nothing,
+        // so the only thing players actually saw lift was the mushroom she'd LEFT, which reads
+        // as her still being there. Now she rises fast, stays fully visible dashing across most
+        // of the hop, and only ducks down right at the very end, in sync with the destination
+        // mushroom's own dip - so the last thing you see is her disappearing under the new one.
         if (switchSwap) {
             const fromX = slotX(fsActiveSwitchPlan.fromSlot, r.count, vw);
             const toX = slotX(fsActiveSwitchPlan.toSlot, r.count, vw);
             const dashX = fromX + (toX - fromX) * ease;
-            const hump = Math.sin(Math.PI * swapT);   // 0 at the ends, 1 at swapT=.5
-            drawPrincess(dashX, floorY, princessH * .8, Math.max(0, hump), .55 + .45 * hump);
+            const DUCK_START = .8;   // last 20% of the hop is the duck-under-the-new-mushroom beat
+            let alpha, scale;
+            if (swapT < DUCK_START) {
+                const rise = Math.min(1, swapT / .35);
+                alpha = rise; scale = .55 + .45 * rise;
+            } else {
+                const duck = (swapT - DUCK_START) / (1 - DUCK_START);
+                alpha = 1 - duck; scale = 1 - duck * .5;
+            }
+            drawPrincess(dashX, floorY, princessH * .8, Math.max(0, alpha), Math.max(.3, scale));
         }
         placed.forEach(p => {
             let lift = 0, alpha = 1;

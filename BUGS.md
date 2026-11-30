@@ -41,6 +41,30 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   device. Keep "It's got some kick to it — 20 damage · 60s cooldown", and add
   a small line underneath: "Controls can be found and adjusted in Settings."
 
+### Devil's Fingers fight
+- 🛠 She rendered comically oversized (tentacles filling most of the screen) → all 6 animations
+  were rebuilt from fresh footage with consistent cropping/scale, and RS recalibrated against
+  Olly's own true height. Pushed V10.26. **Needs you to check it actually looks right now** -
+  if she's still too big once V10.26 is actually live for you (not the cached V10.25 you were
+  looking at), tell me and I'll cut the scale further.
+- 🛠 The grab skipped straight from "walking" to "in her mouth" with the whole reach/catch/pull-in
+  missing → the grab used to be one clip faked into two states via frame-index math, and the
+  "reaching" state had no draw mapping at all (silently fell back to a default idle pose). Split
+  into two real animations (catch, struggle) and wired the reach-in to actually play. Pushed
+  V10.26. **Needs you to check the full sequence start to finish.**
+- 🆕 She (and Chain Goth) look like they're floating above the ground rather than standing on it
+  - same for Olly. This is a positioning/anchor issue, separate from the size fix above. You want
+    to mark up a screenshot with exactly where everyone should sit - send it whenever you get it.
+- 🆕 Her burrow/disappear attack doesn't visibly travel between where she sinks and where she
+  resurfaces - she just jumps straight to the new spot without using her own sunk-underground
+  moment, so it reads as her randomly teleporting around rather than burrowing over to you.
+- 🆕 During the grab's "thrown down" state, Olly can still press Jump and the jump sound plays,
+  even though he's visually down and the fight is supposed to have taken control away from you -
+  an input-lock bug specific to that state.
+- 🆕 General: this fight is hard to properly critique right now because several things are
+  happening on top of each other (size + grounding + the grab's missing middle) - worth a fresh
+  look together once the above are sorted, rather than trying to judge it as one pass now.
+
 ### Map / movement
 - 🆕 Olly's map walk-cycle animation still reads as too slow vs. his actual
   movement speed, in **all directions**, not just side-on (side-on was sped

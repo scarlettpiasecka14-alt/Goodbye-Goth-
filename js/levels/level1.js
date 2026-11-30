@@ -6,7 +6,7 @@ import { actionHint, hintHTML } from '../controls.js?v=10230';
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=10190';
-import { createLevel2 } from './level2.js?v=9960';
+import { createLevel2 } from './level2.js?v=9961';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9981';   // V9.96: Devil's Fingers + Sophia on this fight screen
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;
@@ -372,13 +372,15 @@ const ENCOUNTER_DATA = {
         role: 'relationshipChallenge',
         name: 'RELATIONSHIP CHALLENGE',
         image: 'assets/encounters/level1/relationship-challenge-encounter.webp?v=501',
-        text: "You've encountered a relationship challenge.\nWould You: sometimes princesses have a lot to say and they get a little bit lost along the way. You could help by trying to figure out what she means... or you could just make fun of her.\nAre you ready?"
+        // V10.27: "You've encountered..." is for fights now - this and Princess Question are
+        // challenges, not foes, so they just lead with their own name (shown as the title above).
+        text: "Would You: sometimes princesses have a lot to say and they get a little bit lost along the way. You could help by trying to figure out what she means... or you could just make fun of her. Are you ready?"
     },
     princessQuestion: {
         role: 'princessQuestion',
         name: 'PRINCESS QUESTION',
         image: 'assets/encounters/level1/princess-question-encounter.webp?v=501',
-        text: "You've encountered a princess question. Answer correctly to prove your love for your princess. Are you ready?"
+        text: "Answer correctly to prove your love for your princess. Are you ready?"
     },
     lockedGate: {
         role: 'lockedGate',
@@ -2061,7 +2063,7 @@ export function createLevel1(ui, opts = {}) {
             else drawZombieSprite(ctx, e.x, e.y, e.type, e.type === 'shambler' ? .84 : .9594, t / 1000, false);
             ctx.restore();
         });
-        if (LV && !metTom && tomJournalIcon) drawMarker(ctx, tomJournalIcon, LV.tomJournal.x, LV.tomJournal.y, 35, 35, '', t / 1000);   // V10.4: 50% smaller, was dwarfing Olly
+        if (LV && !metTom && tomJournalIcon) drawMarker(ctx, tomJournalIcon, LV.tomJournal.x, LV.tomJournal.y, 53, 53, '', t / 1000);   // V10.4 made it 50% smaller (was dwarfing Olly); V10.27: Scarlett asked for 50% bigger than that
         if (!relationshipDone)
             drawMarker(ctx, relationshipChallengeIcon, relationshipChallenge.x, relationshipChallenge.y, 90, 90, '', t / 1000);
         if (!puzzleSolved)
@@ -2166,7 +2168,7 @@ export function createLevel1(ui, opts = {}) {
         c.fillStyle = SH(.3);
         c.beginPath(); c.ellipse(0, 20 + hop, 16, 5, 0, 0, Math.PI * 2); c.fill();
         if (tomSprite.complete && tomSprite.naturalWidth) {
-            const h = 62, w = h * (tomSprite.naturalWidth / tomSprite.naturalHeight);
+            const h = 31, w = h * (tomSprite.naturalWidth / tomSprite.naturalHeight);   // V10.27: Scarlett - too big next to Olly, 50% smaller
             c.drawImage(tomSprite, -w / 2, -h * .82, w, h);
         }
         c.restore();
@@ -2198,6 +2200,15 @@ export function createLevel1(ui, opts = {}) {
     revealInitialUpperLeft();
     let pendingInteraction = null;
     let gateEncounterShown = false;
+    // V10.27: bolds a "Label:" lead-in at the very start of a block of text (e.g. "Would You:",
+    // "Find the Princess:"), returning an array of nodes to append. Plain text if there's no
+    // such label, or the first colon is too far in to be one (just a sentence that happens to use one).
+    function boldLeadPhrase(text) {
+        const colonIdx = text.indexOf(':');
+        if (colonIdx === -1 || colonIdx >= 40) return [document.createTextNode(text)];
+        const strong = document.createElement('strong'); strong.textContent = text.slice(0, colonIdx + 1);
+        return [strong, document.createTextNode(text.slice(colonIdx + 1))];
+    }
     function openInteractionEncounter(kind, enemy=null) {
         const data = (LV ? LV.encounters : ENCOUNTER_DATA)[kind];
         if (!data)
@@ -2214,33 +2225,40 @@ export function createLevel1(ui, opts = {}) {
         };
         mode = 'encounter';
         ui.encounterImage.src = data.image;
-        // V9.34: the Would You screen already says "relationship challenge" in the picture, so the big title is hidden and the first line is just a bit bigger.
+        // V10.27: "You've encountered..." is for fights now - Would You/Find the Princess and
+        // Princess Question are challenges, so they just show their real title ("RELATIONSHIP
+        // CHALLENGE", "PRINCESS QUESTION") and skip straight into their own text underneath it.
+        // bigLead is the separate, rarer case (Devil's Fingers' "...A MUSHROOM?" joke) where the
+        // title is hidden entirely and the first line of text IS the headline instead.
         const relEnc = kind === 'relationshipChallenge';
-        ui.encounter.classList.toggle('enc-rel', relEnc);
+        const bigLead = !!data.bigLead;
+        ui.encounter.classList.toggle('enc-rel', relEnc);   // still controls the bigger art on this screen
         ui.encounterName.textContent = data.name;
-        ui.encounterName.style.display = relEnc ? 'none' : '';   // V10.4: big title duplicated the "Find the Princess:" lead-in, so it's hidden for both levels now
+        ui.encounterName.style.display = bigLead ? 'none' : '';
         // V9.91: the "scientific" Latin name, per the Goth Girl Guide taxonomy - only the Goths that actually have one show it.
         if (ui.encounterSpecies) {
             ui.encounterSpecies.textContent = data.species ? `(${data.species})` : '';
-            ui.encounterSpecies.style.display = relEnc ? 'none' : '';
+            ui.encounterSpecies.style.display = bigLead ? 'none' : '';
         }
-        if (relEnc && data.text.includes('\n')) {
+        if (bigLead && data.text.includes('\n')) {
             const cut = data.text.indexOf('\n');
             ui.encounterText.textContent = '';
             const lead = document.createElement('span'); lead.className = 'enc-lead'; lead.textContent = data.text.slice(0, cut);
-            const restText = data.text.slice(cut + 1);
-            // V10.4: bold the "Find the Princess:" lead-in now that the big duplicate title is gone
-            const fpPhrase = 'Find the Princess:';
-            const fpIdx = restText.indexOf(fpPhrase);
-            if (fpIdx !== -1) {
-                const before = restText.slice(0, fpIdx);
-                const after = restText.slice(fpIdx + fpPhrase.length);
-                const strong = document.createElement('strong'); strong.textContent = fpPhrase;
-                ui.encounterText.append(lead, document.createTextNode(before), strong, document.createTextNode(after));
-            } else {
-                ui.encounterText.append(lead, document.createTextNode(restText));
+            const parts = [lead];
+            // V10.27: a smaller name/species line under the lead (e.g. "Devil's Fingers (Clathrus archeri)")
+            if (data.subtitle) {
+                const sub = document.createElement('span'); sub.className = 'enc-sub'; sub.textContent = data.subtitle;
+                parts.push(sub);
             }
-        } else ui.encounterText.textContent = data.text;
+            parts.push(...boldLeadPhrase(data.text.slice(cut + 1)));
+            ui.encounterText.append(...parts);
+        } else {
+            // V10.27: bold a "Label:" lead-in phrase at the very start of the text when there
+            // is one (e.g. "Would You:", "Find the Princess:") - works for any encounter now,
+            // not just relationshipChallenge, since the title above it no longer duplicates it.
+            ui.encounterText.textContent = '';
+            ui.encounterText.append(...boldLeadPhrase(data.text));
+        }
         if (ui.encounterReady) {
             ui.encounterReady.textContent = 'I\'M READY';
             ui.encounterReady.classList.remove('hidden');
