@@ -43,7 +43,8 @@ export const LEVEL2 = {
     gate: { x: 782, y: 123 },                     // V10.17: measured directly against the baked-in star glow's true bright centre (was 790,120 - a few px right/up of it)
     gateNear: { x: 790, y: 245, r: 150 },         // where Olly has to stand to use the pendant
     tomJournal: { x: 167, y: 553 },                // V10.4: moved up-left to the lantern-lit hollow, per Scarlett's screenshot X
-    tomCutscene: 'assets/video/tom-cutscene/tom-cutscene.mp4',   // Scarlett is uploading this; until then the placeholder lines below show
+    tomCutscene: 'assets/video/tom-cutscene/tom-cutscene.mp4',   // V10.29: the video only has the thin "I'm Tom the Puffle, give it back" line - Scarlett's real exchange below replaces it. Set true to play the video first as a short wordless cold open before the text; false (current) skips straight to the click-through lines, since the video's one line is already covered by the new script.
+    tomCutscenePlaysFirst: false,
 
     // Fog: patches over each objective (the rest of the fog banks are shared with Level 1's layout).
     fogPatches: [
@@ -130,13 +131,28 @@ export const LEVEL2 = {
             text: "A battered little journal lies in the grass outside a hollow. It's covered in tiny, very neat handwriting. Somebody clearly loves this book. Do you pick it up?"
         }
     },
-    tomPlaceholderLines: [
+    // V10.29: Scarlett's real Olly/Tom hollow exchange. Click-through, Stardew-Valley style -
+    // Olly has no spoken voice but DOES have written lines; Tom has neither. Plain string = a
+    // continuing line with no speaker tag shown (the pickup/narration beats); {speaker, text}
+    // = a tagged line. The last two entries are the item-pickup card, shown with its own look.
+    tomDialogue: [
         'Olly picks up a small, battered journal lying by the hollow...',
-        "???: That's my book, give it back!",
-        'Olly: Huh?',
-        "???: Hi, I'm Tom. Tom the Puffle.",
-        "(Tom's full cutscene goes here once it's uploaded.)",
-        'Tom tucks his journal under one arm and hops along behind you.'
+        { speaker: 'Olly', text: 'Huh? Who are you? What are you doing here?' },
+        { speaker: 'Tom', text: "I literally just told you. I'm Tom the Puffle." },
+        { speaker: 'Olly', text: 'What the hell is a Puffle?' },
+        { speaker: 'Tom', text: '...That’s rather rude.' },
+        { speaker: 'Olly', text: 'How did you write a book? You have no hands.' },
+        { speaker: 'Tom', text: 'I have hands!' },
+        { speaker: 'Olly', text: 'I’m looking at you. You have no hands.' },
+        { speaker: 'Tom', text: 'They’re just under all my fluff. Do you want to see?' },
+        { speaker: 'Olly', text: 'No, keep your hands to yourself, mate.' },
+        { speaker: 'Tom', text: 'Of course I have hands! How else would I be able to split the G?' },
+        { speaker: 'Olly', text: 'I’m not going to ask.' },
+        { speaker: 'Olly', text: 'Right. So where are we? What’s going on?' },
+        { speaker: 'Tom', text: 'I really don’t have time to explain that to you. We have to get out of this forest.' },
+        { speaker: 'Olly', text: 'Fine. You can explain along the way.' },
+        { speaker: 'Tom', text: 'Fine, I guess you can carry my book. It was getting rather heavy anyway.' },
+        { item: true, title: "NEW ITEM: TOM'S JOURNAL", text: "Tom's notes have been added to your inventory. Read Tom's Journal to learn more about the Goths, enemies and the goth abyss." }
     ],
 
     princessQuestionData: {

@@ -6354,28 +6354,62 @@ export function createLevel1(ui, opts = {}) {
             stats();
             ui.dialogue.textContent = 'Tom the Puffle hops along beside you, journal tucked under one arm.';
         };
-        // No video yet: show the placeholder lines one at a time instead.
-        const placeholder = () => {
+        // V10.29: Olly and Tom's real click-through exchange (Stardew-Valley style - no voice
+        // acting, just text, one line at a time). This is the hollow interaction's main content
+        // now; the cutscene video (if tomCutscenePlaysFirst is on) is only a short wordless
+        // cold open in front of it, never a replacement for it.
+        const dialogue = () => {
             if (done) return;
             video.remove();
             const box = document.createElement('div');
             box.style.cssText = 'max-width:760px;padding:28px 34px;border:1px solid #6f4a61;border-radius:18px;background:#18101d;color:#f5eaf0;font:600 22px "Cormorant Garamond",Georgia,serif;text-align:center;line-height:1.5;';
+            const speakerEl = document.createElement('div');
+            speakerEl.style.cssText = 'font:800 14px Georgia,serif;letter-spacing:.1em;text-transform:uppercase;opacity:.6;margin-bottom:10px;';
             const line = document.createElement('div');
             const next = document.createElement('button');
             next.type = 'button'; next.className = 'primary'; next.style.marginTop = '18px';
-            box.append(line, next);
+            box.append(speakerEl, line, next);
             overlay.insertBefore(box, skip);
+            const lines = LV.tomDialogue;
             let i = 0;
-            const show = () => { line.textContent = LV.tomPlaceholderLines[i]; next.textContent = i < LV.tomPlaceholderLines.length - 1 ? 'NEXT' : 'KEEP EXPLORING'; };
-            next.addEventListener('click', () => { i++; if (i >= LV.tomPlaceholderLines.length) finish(); else show(); });
+            const show = () => {
+                const entry = lines[i];
+                if (typeof entry === 'string') {
+                    speakerEl.style.display = 'none';
+                    box.style.borderColor = '#6f4a61'; box.style.background = '#18101d';
+                    line.style.fontStyle = 'italic'; line.style.opacity = '.85';
+                    line.textContent = entry;
+                } else if (entry.item) {
+                    // the item-pickup beat gets its own look - a little brighter/gold, so it reads
+                    // as "something just happened" rather than another line of chat.
+                    speakerEl.style.display = ''; speakerEl.style.opacity = '.95'; speakerEl.style.color = '#e8c77a';
+                    speakerEl.textContent = entry.title;
+                    box.style.borderColor = '#b89a4d'; box.style.background = '#201808';
+                    line.style.fontStyle = 'normal'; line.style.opacity = '1';
+                    line.textContent = entry.text;
+                } else {
+                    speakerEl.style.display = ''; speakerEl.style.opacity = '.6'; speakerEl.style.color = '';
+                    speakerEl.textContent = entry.speaker;
+                    box.style.borderColor = '#6f4a61'; box.style.background = '#18101d';
+                    line.style.fontStyle = 'normal'; line.style.opacity = '1';
+                    line.textContent = entry.text;
+                }
+                next.textContent = i < lines.length - 1 ? 'NEXT' : 'KEEP EXPLORING';
+            };
+            next.addEventListener('click', () => { i++; if (i >= lines.length) finish(); else show(); });
             show();
         };
         skip.addEventListener('click', finish);
-        video.addEventListener('ended', finish, { once: true });
-        video.addEventListener('error', placeholder, { once: true });
-        video.addEventListener('canplay', () => { video.play().catch(() => {}); }, { once: true });
-        video.src = LV.tomCutscene;
-        video.load();
+        if (LV.tomCutscenePlaysFirst) {
+            // short wordless cold open, then straight into the real dialogue
+            video.addEventListener('ended', dialogue, { once: true });
+            video.addEventListener('error', dialogue, { once: true });
+            video.addEventListener('canplay', () => { video.play().catch(() => {}); }, { once: true });
+            video.src = LV.tomCutscene;
+            video.load();
+        } else {
+            dialogue();
+        }
     }
     function saveGame(silent = false) {
         try {
