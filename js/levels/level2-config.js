@@ -43,8 +43,8 @@ export const LEVEL2 = {
     gate: { x: 782, y: 123 },                     // V10.17: measured directly against the baked-in star glow's true bright centre (was 790,120 - a few px right/up of it)
     gateNear: { x: 790, y: 245, r: 150 },         // where Olly has to stand to use the pendant
     tomJournal: { x: 167, y: 553 },                // V10.4: moved up-left to the lantern-lit hollow, per Scarlett's screenshot X
-    tomCutscene: 'assets/video/tom-cutscene/tom-cutscene.mp4',   // V10.29: the video only has the thin "I'm Tom the Puffle, give it back" line - Scarlett's real exchange below replaces it. Set true to play the video first as a short wordless cold open before the text; false (current) skips straight to the click-through lines, since the video's one line is already covered by the new script.
-    tomCutscenePlaysFirst: false,
+    tomCutscene: 'assets/video/tom-cutscene/tom-cutscene.mp4',   // V10.29.2: the video is too short to fit the whole exchange - it plays first (Olly picks up the book, Tom's "that's my book, give it back"), then the text dialogue below picks up straight after it, starting from "Olly: Huh? Who are you?"
+    tomCutscenePlaysFirst: true,
 
     // Fog: patches over each objective (the rest of the fog banks are shared with Level 1's layout).
     fogPatches: [
@@ -136,7 +136,6 @@ export const LEVEL2 = {
     // continuing line with no speaker tag shown (the pickup/narration beats); {speaker, text}
     // = a tagged line. The last two entries are the item-pickup card, shown with its own look.
     tomDialogue: [
-        'Olly picks up a small, battered journal lying by the hollow...',
         { speaker: 'Olly', text: 'Huh? Who are you? What are you doing here?' },
         { speaker: 'Tom', text: "I literally just told you. I'm Tom the Puffle." },
         { speaker: 'Olly', text: 'What the hell is a Puffle?' },
