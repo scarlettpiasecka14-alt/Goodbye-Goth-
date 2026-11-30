@@ -88,8 +88,12 @@ export const LEVEL2 = {
         chainGoth: {
             role: 'chainGoth', name: 'CHAIN GOTH', species: 'Gothica Catenata',
             image: ENC + 'chain-goth-encounter.webp',
-            // V10.27: "You've encountered..." stays here - it's a fight.
-            text: "YOU'VE ENCOUNTERED... CHAIN GOTH!\nOh, an old foe, and she doesn't look particularly pleased to see you. Wait... is that a BIGGER chain? Oh, brilliant. Here we go again. Are you ready?"
+            // V10.28: was showing her name 3 times (big title, species, then "...CHAIN GOTH!"
+            // again in the text) - same fix as Devil's Fingers: title/species hidden, the
+            // encounter line is the one big headline, species sits smaller right under it.
+            bigLead: true,
+            subtitle: '(Gothica Catenata)',
+            text: "YOU'VE ENCOUNTERED THE CHAIN GOTH!\nOh, an old foe, and she doesn't look particularly pleased to see you. Wait... is that a BIGGER chain? Oh, brilliant. Here we go again. Are you ready?"
         },
         devilsFingers: {
             role: 'devilsFingers', name: "DEVIL'S FINGERS", species: 'Clathrus archeri',

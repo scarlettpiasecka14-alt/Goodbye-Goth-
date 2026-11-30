@@ -52,9 +52,9 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   "reaching" state had no draw mapping at all (silently fell back to a default idle pose). Split
   into two real animations (catch, struggle) and wired the reach-in to actually play. Pushed
   V10.26. **Needs you to check the full sequence start to finish.**
-- 🆕 She (and Chain Goth) look like they're floating above the ground rather than standing on it
-  - same for Olly. This is a positioning/anchor issue, separate from the size fix above. You want
-    to mark up a screenshot with exactly where everyone should sit - send it whenever you get it.
+- 🆕 She looks like she's floating above the ground rather than standing on it - same issue as
+  Chain Goth's, see the Level 2 Chain Goth section below for the annotated screenshot and notes
+  (it's one underlying issue, affecting both fights on this level).
 - 🆕 Her burrow/disappear attack doesn't visibly travel between where she sinks and where she
   resurfaces - she just jumps straight to the new spot without using her own sunk-underground
   moment, so it reads as her randomly teleporting around rather than burrowing over to you.
@@ -64,6 +64,23 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
 - 🆕 General: this fight is hard to properly critique right now because several things are
   happening on top of each other (size + grounding + the grab's missing middle) - worth a fresh
   look together once the above are sorted, rather than trying to judge it as one pass now.
+
+### Chain Goth fight (Level 2 - the harder rematch)
+- 🆕 Olly and Chain Goth both look too high up / floating, same as Devil's Fingers above. I
+  checked the numbers: the floor height they're drawn at is the literal same constant used in
+  Level 1 (where it looks fine), and measured against both background images directly, that
+  height lines up with each image's own "where the ground starts" - so it's not simply wrong
+  math. Scarlett sent an annotated screenshot marking roughly 90-100px lower (in screenshot
+  pixels) as where she wants them. My read: Level 2's background is a wide-open grass field with
+  no close-up texture or perspective lines near the bottom of frame (unlike Level 1's tiled
+  stone floor), so there's nothing in the art itself giving a strong "this is the near-ground
+  plane" cue - that's likely why a numerically-correct position still reads as floating here.
+  Fix is probably a Level-2-specific floor offset (lower than Level 1's), tuned by eye against
+  her actual markup rather than guessed from a photo of a screen. Not done yet.
+- 🆕 Her animations/attacks look like lower quality in this fight than the same fight in Level 1,
+  even though it's confirmed to be the exact same sprites/code running both times - not yet
+  investigated why (candidates to check: something about the Level 2 background making her read
+  worse by contrast, or a render setting that differs between the two levels' fight screens).
 
 ### Map / movement
 - 🆕 Olly's map walk-cycle animation still reads as too slow vs. his actual
