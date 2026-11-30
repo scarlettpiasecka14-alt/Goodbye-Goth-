@@ -1,4 +1,4 @@
-/* Goodbye Goth V10.22 - Level 2's two new enemies, running on Level 1's fight screen.
+/* Goodbye Goth V10.24 - Level 2's two new enemies, running on Level 1's fight screen.
 
    Devil's Fingers (map fight) and Sophia the Chaos Fairy Goth (boss) were first built as a
    separate preview fight (level2.js, V9.93). They now plug into level1.js's combat engine
@@ -101,7 +101,12 @@ function createDevilsFingers(api) {
 
     return {
         name: "DEVIL'S FINGERS",
-        hitRange: 270,
+        // V10.22: she idles at 220-290 from Olly and can kick off a non-moving attack (flick,
+        // acidtrip) from as far as 320 away - with the old 270 hit range, a punch could only
+        // land in a narrow slice of that, and her sprawling tentacle poses visually reach much
+        // further than her tracked centre-x anyway. Widened so a hit lands whenever Olly's
+        // actually in among her, not just when he's dead-on her exact centre point.
+        hitRange: 340,
         bodyGap: 150,
         background: null,   // Level 2's own fight background
         hurtRate: .62,      // her groans are the Goth ones, pitched way down
