@@ -25,10 +25,11 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
 ## Open
 
 ### Controls (keyboard vs. controller)
+- 🆕 Give keyboard its own dedicated Heavy Attack key (default **Z**,
+  rebindable), separate from Punch — decided, see ❓ section for why.
+  Controller is unaffected (stays Y: punch tap / heavy hold).
 - 🆕 The in-game "CONTROLS" popup is showing mixed/wrong bindings — e.g. it
-  lists "X: Punch (tap) / Heavy (hold)" but you expect Heavy Attack to be its
-  own key, **Z**, on keyboard (this is a change from the current design,
-  where punch-tap/hold-for-heavy share one key on purpose — see ❓ below).
+  lists "X: Punch (tap) / Heavy (hold)" (will need updating once Z exists).
   It also shows "C: Crouch" with no controller equivalent shown alongside it.
   Likely contributor to heavy attack "not working" in a recent session.
 - 🆕 Whole CONTROLS screen needs rebuilding so keyboard and controller never
@@ -73,12 +74,11 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   applied to every one of her packs in code; next step is checking whether
   the despilled bitmap is actually the one being drawn, or something's
   silently falling back to the raw un-keyed image.)
-- 🛠 Intro clip looped with a hard cut (snapped back to frame 1) → changed to
-  a ping-pong (plays forward then reverses) in V10.25, so it never cuts.
-  **You're still describing it as having no loop as of V10.25 — can you
-  confirm whether you actually saw the fight's intro again after that build,
-  or if it still looks like a hard restart to you?** Leaving this 🛠, not ✅,
-  until that's confirmed either way.
+- 🔍 Intro clip looped with a hard cut (snapped back to frame 1) → the
+  ping-pong fix shipped in V10.25, but Scarlett played V10.25 directly and
+  it still didn't loop for her — code and cache-buster both check out as
+  correct on Testing5, so re-investigating with an actual browser test
+  rather than assuming it's a stale build.
 - 🆕 Her dialogue speech bubble: too big, floats oddly above her head rather
   than attached to her, and the pink pointer line down to her doesn't
   actually touch her, which looks wrong. First pass: drop the pink line
@@ -145,9 +145,15 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
 ---
 
 ## ❓ Needs your decision (not bugs — product/content questions)
-- Heavy Attack key on keyboard: separate dedicated key (Z, as before the
-  V10.16 rebuild) vs. the current tap-Punch/hold-for-Heavy on one key (X)?
-  These are mutually exclusive — pick one before the Controls screen rework.
+- ✅ **Decided** — Heavy Attack key: keyboard gets its own dedicated,
+  rebindable key (default **Z**), separate from Punch. The hold-on-one-key
+  trick was only ever needed on the **controller**, where buttons are
+  scarce (jump/crouch/dodge/punch/heavy competing for A/B/X/Y) — keyboard
+  has plenty of free keys and rebindable controls already, so there's no
+  reason to force the same trick there. Controller keeps Y = punch (tap) /
+  heavy (hold), since it's already short a button. Not yet implemented —
+  this is a real code change (new `heavy` action, Controls-screen rebuild
+  depends on it), logged as a 🆕 below, not done yet.
 - Moth-Eaten Veil: keep immunity at 5s per use, or bump to 10s?
 - Boss chest rewards: keep the current "two options, pick one (or Take All)"
   style, or move to "one guaranteed reward + one choice between two"?
