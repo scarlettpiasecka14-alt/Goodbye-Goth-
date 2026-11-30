@@ -1,4 +1,4 @@
-/* Goodbye Goth V10.24 - Level 2's two new enemies, running on Level 1's fight screen.
+/* Goodbye Goth V10.26 - Level 2's two new enemies, running on Level 1's fight screen.
 
    Devil's Fingers (map fight) and Sophia the Chaos Fairy Goth (boss) were first built as a
    separate preview fight (level2.js, V9.93). They now plug into level1.js's combat engine
@@ -12,7 +12,7 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-const DF_CLIPS = ['df_disappear', 'df_grab', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
+const DF_CLIPS = ['df_disappear', 'df_grab_catch', 'df_grab_struggle', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust'];
 const atlases = {};
 const requested = {};
@@ -63,9 +63,15 @@ export function createFoe(type, api) {
 // ---------------------------------------------------------------------------------------
 // DEVIL'S FINGERS - five attacks: Burrowing, Crawling, Tentacle Swipe, Acid Bombs: The Trip, Grab.
 function createDevilsFingers(api) {
-    const MS = { df_disappear: 125, df_grab: 125, df_creepycrawl: 1000 / 12, df_dfcrawl: 1000 / 12, df_flick: 1000 / 12, df_acidtrip: 1000 / 12 };
-    const COUNT = { df_disappear: 65, df_grab: 81, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
-    const RS = .92;              // her size next to Level 1's Olly
+    const MS = { df_disappear: 125, df_grab_catch: 125, df_grab_struggle: 125, df_creepycrawl: 1000 / 12, df_dfcrawl: 1000 / 12, df_flick: 1000 / 12, df_acidtrip: 1000 / 12 };
+    const COUNT = { df_disappear: 65, df_grab_catch: 29, df_grab_struggle: 53, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
+    // V10.25: all six animations were rebuilt from fresh green-screen footage (the old "generator"
+    // output had real cross-clip scale mismatches, and the grab was one clip faked into two states
+    // via frame-index math instead of being two real animations). Every clip - including the grab's
+    // catch/struggle halves - is now cropped, scaled and anchored consistently against the same
+    // reference (Olly's own true in-fight height), so one RS works for all of them. .92 was tuned
+    // against the old, undersized data and made her comically huge once the real art dropped in.
+    const RS = .5;                // her size next to Level 1's Olly
     const REACH = 300;           // how far her attacks reach (Level 1's Olly is bigger than the preview's)
     const ATTACKS = {            // hitMs = when it lands, from the clips' real lengths (PROVISIONAL)
         disappear: { clip: 'df_disappear', dmg: 15, hitMs: 7310, label: 'BURROWING' },
@@ -142,7 +148,7 @@ function createDevilsFingers(api) {
                 if (elapsed >= GRAB_CATCH_MS) {
                     if (Math.abs(px - x) <= REACH && !api.isDodging(now)) {
                         set('grab_qte', now); qteUntil = now + GRAB_QTE_MS; mash = 0;
-                        freezeIdx = GRAB_CATCH_MS / MS.df_grab;
+                        freezeIdx = COUNT.df_grab_catch - 1;   // hold on the catch clip's last frame (the sealed cocoon)
                         api.status('CAUGHT! Mash your punch key to break free!');
                         api.sfx('olly-hurt', .8);
                     } else toIdle(now, 1200);
@@ -157,7 +163,9 @@ function createDevilsFingers(api) {
                 return;
             }
             if (state === 'grab_fail') {
-                if (now - failStart >= COUNT.df_grab * MS.df_grab - GRAB_CATCH_MS) toIdle(now);
+                // df_grab_struggle is its own real animation now, played from frame 0 - not a
+                // continued frame-index offset into one shared clip like the old single df_grab.
+                if (now - failStart >= COUNT.df_grab_struggle * MS.df_grab_struggle) toIdle(now);
                 return;
             }
             if (state === 'creepycrawl') {
@@ -191,17 +199,17 @@ function createDevilsFingers(api) {
                 if (p >= 0 && p <= 1) api.ring(c, x, 260, 'red', p, false, now, WARN_MS);
             }
             let clip = 'df_creepycrawl', idx = 0, alpha = 1, at = x, fy = floorY, f = face;
-            if (state === 'grab_qte') { clip = 'df_grab'; idx = freezeIdx; }
-            else if (state === 'grab_fail') { clip = 'df_grab'; idx = GRAB_CATCH_MS / MS.df_grab + (now - failStart) / MS.df_grab; }
+            if (state === 'grab_approach') { clip = 'df_grab_catch'; idx = Math.min(COUNT.df_grab_catch - 1, elapsed / MS.df_grab_catch); }
+            else if (state === 'grab_qte') { clip = 'df_grab_catch'; idx = freezeIdx; }
+            else if (state === 'grab_fail') { clip = 'df_grab_struggle'; idx = (now - failStart) / MS.df_grab_struggle; }
             else if (state === 'creepycrawl') { clip = 'df_creepycrawl'; idx = elapsed / MS.df_creepycrawl; }
             else if (state === 'death') { clip = 'df_disappear'; idx = (now - deathStart) / (MS.df_disappear / 2.2); alpha = 1 - Math.max(0, (now - deathStart - 1400) / 1000); }
             else if (ATTACKS[state]) { clip = ATTACKS[state].clip; idx = elapsed / MS[clip]; }
             else idx = 0;
-            // V10.21: the grab is a full baked scene with Olly in it, but it used to be drawn
-            // at its own much bigger scale (1.12, centred on screen) while every other attack
-            // uses her normal RS anchored at her tracked spot - that mismatch is what made
-            // Olly suddenly look screen-sized mid-fight. Same RS, same anchor, like the rest.
-            if (clip === 'df_grab') f = 'left';
+            // V10.21: the grab is a full baked scene with Olly in it, drawn at her normal RS/anchor
+            // like every other attack (not its own bigger centred scale - that used to make Olly
+            // suddenly look screen-sized mid-fight). Both grab clips keep her fixed facing.
+            if (clip === 'df_grab_catch' || clip === 'df_grab_struggle') f = 'left';
             const bob = state === 'idle' ? Math.sin(now / 380) * 3 : 0;
             const ok = drawAtlas(c, clip, idx, at, fy + bob, f, 'left', RS, alpha, now < flashUntil ? 'brightness(1.9)' : '');
             if (!ok && state !== 'death') {   // still loading
