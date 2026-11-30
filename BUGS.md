@@ -74,11 +74,20 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   applied to every one of her packs in code; next step is checking whether
   the despilled bitmap is actually the one being drawn, or something's
   silently falling back to the raw un-keyed image.)
-- 🔍 Intro clip looped with a hard cut (snapped back to frame 1) → the
-  ping-pong fix shipped in V10.25, but Scarlett played V10.25 directly and
-  it still didn't loop for her — code and cache-buster both check out as
-  correct on Testing5, so re-investigating with an actual browser test
-  rather than assuming it's a stale build.
+- 🔍 Intro clip "doesn't loop" / looks stagnant. The ping-pong fix (V10.25)
+  checked out in a real local browser test: her frame index genuinely rises
+  0→48 then falls 48→0 and repeats, no snap, exactly as designed. So the
+  frame-selection logic is not the problem. Two real possibilities left:
+  (1) Scarlett's browser was serving a stale/pre-V10.25 build when she
+  tested (worth a hard refresh + checking the on-screen version badge
+  matches what she's actually meant to be on); or (2) most of the clip's
+  49 frames are very subtle (small hair/hand sway) with the one big gesture
+  (the raised hand) concentrated near one end, so even with correct
+  ping-pong math, a short look at the fight's opening may only ever show
+  the subtle, near-static portion and read as "nothing's happening" rather
+  than "it snaps." Need her to watch the full intro through at least one
+  back-and-forth (several seconds) on a hard-refreshed V10.25+ build before
+  this can be marked either way.
 - 🆕 Her dialogue speech bubble: too big, floats oddly above her head rather
   than attached to her, and the pink pointer line down to her doesn't
   actually touch her, which looks wrong. First pass: drop the pink line
