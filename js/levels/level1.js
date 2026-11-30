@@ -4370,6 +4370,31 @@ export function createLevel1(ui, opts = {}) {
             const nx = loop ? (i + 1) % n : Math.min(n - 1, i + 1);
             return { pack, index: base + i, next: base + nx, frac: fr, flipArt };
         };
+        // V10.24: a hard loop (mk's `i %= n`) snaps from the last frame straight back to the first -
+        // fine for a walk cycle (the frames are built to join up), but her intro clip was shot as one
+        // continuous take, so the last frame and first frame don't match and the snap-back reads as a
+        // stutter/stagnant restart rather than a loop. Playing it forward then back (true ping-pong,
+        // reflecting smoothly at both ends - see the mirrored index/frac math below) turns it into
+        // one continuous, fluid motion with no cut at all.
+        const mkPingPong = (pack, t, n, base = 0, flipArt = false) => {
+            t = Math.max(0, t);
+            if (n <= 1) return { pack, index: base, next: base, frac: 0, flipArt };
+            const period = 2 * (n - 1);
+            const tt = t % period;
+            const rising = tt <= n - 1;
+            const s = rising ? tt : period - tt;
+            let index, next, frac;
+            if (rising) {
+                index = Math.floor(s);
+                if (index >= n - 1) { index = n - 1; next = n - 1; frac = 0; }
+                else { frac = s - index; next = index + 1; }
+            } else {
+                index = Math.ceil(s);
+                if (index <= 0) { index = 0; next = 0; frac = 0; }
+                else { frac = index - s; next = index - 1; }
+            }
+            return { pack, index: base + index, next: base + next, frac, flipArt };
+        };
         // V9.44: she used to switch to the idle clip whenever she wasn't actively taking a step, but idle is a different
         // pose/orientation to walk and swapping to it mid-fight made her visibly snap to face the wrong way, which threw combat off.
         // She now always uses the walk cycle while chasing/recovering/readying - zombieCombatWalkIndex only advances while she's
@@ -4381,7 +4406,7 @@ export function createLevel1(ui, opts = {}) {
             return mk(patAtlas.walk, Math.max(0, zombieCombatWalkIndex) / PAT_WALK_FRAME_MS, patAtlas.walk.frames.length, true, 0, true);
         }
         if (st === 'intro') {   // V9.80: her new green-screen intro clip (she stands, hair/dress sway, raises a clawed hand)
-            if (patAtlas.intro?.img?.complete && patAtlas.intro.img.naturalWidth) return mk(patAtlas.intro, (nowMs - zombieCombatStateStart) / PAT_INTRO_FRAME_MS, patAtlas.intro.frames.length, true);
+            if (patAtlas.intro?.img?.complete && patAtlas.intro.img.naturalWidth) return mkPingPong(patAtlas.intro, (nowMs - zombieCombatStateStart) / PAT_INTRO_FRAME_MS, patAtlas.intro.frames.length);
             // V9.90: it hadn't finished loading yet, so we're on the idle fallback above - keep pushing the clip's
             // own start time forward while that's true, so the instant it IS ready we begin at frame 0, not
             // wherever real elapsed time would have put us. Without this, a slow load (most likely right after
