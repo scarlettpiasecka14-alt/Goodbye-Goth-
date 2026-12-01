@@ -87,25 +87,22 @@ export const LEVEL2 = {
 
     encounters: {
         chainGoth: {
+            // V10.33: back to Level 1's plain layout per Scarlett's reference screenshot -
+            // big title ("CHAIN GOTH"), species italic underneath, then ordinary body text.
+            // No bigLead/subtitle here any more - title already says who she is, so the body
+            // just describes the encounter instead of repeating her name as a headline.
             role: 'chainGoth', name: 'CHAIN GOTH', species: 'Gothica Catenata',
             image: ENC + 'chain-goth-encounter.webp',
-            // V10.28: was showing her name 3 times (big title, species, then "...CHAIN GOTH!"
-            // again in the text) - same fix as Devil's Fingers: title/species hidden, the
-            // encounter line is the one big headline, species sits smaller right under it.
-            bigLead: true,
-            subtitle: '(Gothica Catenata)',
-            text: "YOU'VE ENCOUNTERED THE CHAIN GOTH!\nOh, an old foe, and she doesn't look particularly pleased to see you. Wait... is that a BIGGER chain? Oh, brilliant. Here we go again. Are you ready?"
+            text: "An old foe, and she doesn't look particularly pleased to see you. Wait... is that a BIGGER chain? Oh, brilliant. Here we go again. Are you ready?"
         },
         devilsFingers: {
+            // V10.33: same plain Level 1 layout as Chain Goth now - title "DEVIL'S FINGERS",
+            // Latin name small underneath, ordinary body text below. The "...A MUSHROOM?" joke
+            // moves into the body copy itself (small, like the rest of the text) instead of
+            // being blown up into its own giant headline.
             role: 'devilsFingers', name: "DEVIL'S FINGERS", species: 'Clathrus archeri',
             image: ENC + 'devils-fingers-encounter.webp',
-            // V10.27: the joke doesn't land if "DEVIL'S FINGERS" is the big bold title above a
-            // text that then says "a mushroom?" - so the title's hidden (bigLead) and this first
-            // line IS the title instead. Her real name/species still shows, just smaller, right
-            // underneath (see `subtitle`). Sentences collapsed onto fewer lines so this fits the screen.
-            bigLead: true,
-            subtitle: "Devil's Fingers (Clathrus archeri)",
-            text: "YOU'VE ENCOUNTERED... A MUSHROOM?\nWait... what? You step a little closer. What's that smell? Before you can investigate, acid suddenly spurts from the Devil's Fingers' core and straight into your face. Suddenly, everything feels a little... whirly. Are you ready?"
+            text: "YOU'VE ENCOUNTERED... A MUSHROOM? Wait... what? You step a little closer. What's that smell? Before you can investigate, acid suddenly spurts from the Devil's Fingers' core and straight into your face. Suddenly, everything feels a little... whirly. Are you ready?"
         },
         relationshipChallenge: {
             // V10.27: category name, not the specific challenge's name - matches Level 1's
