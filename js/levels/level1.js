@@ -5,7 +5,7 @@ import { actionHint, hintHTML } from '../controls.js?v=10230';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10197';
+import { LEVEL2 } from './level2-config.js?v=10198';
 import { createLevel2 } from './level2.js?v=9963';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9982';   // V9.96: Devil's Fingers + Sophia on this fight screen
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
@@ -186,7 +186,7 @@ const ITEM_INFO = {
     potion: { name: 'Potion', desc: 'Drink to restore to full HP.', tip: 'Drink to restore to full HP.', img: 'assets/items/potion-vial.webp', label: 'POTION' },
     // V9.99f: Patricia's chest reward, shown read-only in the bag (no USE button - it's a quick-deploy
     // panic button during combat, pressed with the veil key, not something you'd click from a paused menu).
-    veil: { name: 'Moth-Eaten Veil', desc: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 5 seconds of immunity during combat - 3 times when deployed.', tip: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 5 seconds of immunity during combat - 3 times when deployed.', img: 'assets/items/moth-eaten-veil.webp', label: 'VEIL' }
+    veil: { name: 'Moth-Eaten Veil', desc: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed (3 uses).', tip: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed (3 uses).', img: 'assets/items/moth-eaten-veil.webp', label: 'VEIL' }
 };
 // V9.22: Olly's drinking animation (50 frames) used before the Patricia fight.
 // V9.84: this was tuned (V9.36b) against PAT_OLLY_SCALE=0.95 and never retuned when that later changed
@@ -490,6 +490,16 @@ for (const [name, data] of Object.entries(PATRICIA_ATLAS_DATA))
 // The loading pipeline already limits concurrency to 3 sheets at a time (see loadPatriciaAssets),
 // so the extra despill work is spread across the pipeline, not concentrated in one spike.
 const PAT_DESPILL = { jab: true, intro: true, walk: true, lunge: true, hurtm: true, lightning: true, smoke: true, stage2: true };
+// V10.37: per Scarlett, a visible green/translucent outline still showed on some of her frames even
+// though despill runs on every pack. Root cause: drawChainAtlasFrame falls back to the RAW,
+// un-despilled img whenever the despilled bitmap (pack.bmp) isn't ready yet (`pack.bmp || pack.img`),
+// and the only gate before that was "has the raw image finished downloading" - not "has despill
+// finished". So the instant a pack's raw file finished loading, before its (synchronous,
+// multi-megapixel) despill pass and createImageBitmap had actually completed, any frame from that
+// pack drew straight from the still-green raw source. Marking each despilled pack here lets
+// drawChainAtlasFrame treat "despill not done yet" the same as "not ready at all" and show the last
+// good frame instead of a green one, closing that window.
+for (const name of Object.keys(PAT_DESPILL)) if (patAtlas[name]) patAtlas[name].needsDespill = true;
 function patDespillCanvas(img) {
     const cv = document.createElement('canvas');
     cv.width = img.naturalWidth; cv.height = img.naturalHeight;
@@ -629,6 +639,7 @@ const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: d
 // window as the old orb (so the balance she already approved doesn't shift), just drawn as many pieces
 // fanning out together instead of one ball. One hit still ends the whole spray - no double-dipping.
 const PAT_SPRAY_COUNT = 9, PAT_SPRAY_SPAWN_SPAN_MS = 150, PAT_SPRAY_BAND = 22, PAT_SPRAY_SPEED = 560;
+const VEIL_IMMUNITY_MS = 10000;   // V10.36: per Scarlett, 5s felt too short to matter - bumped to 10s
 const PAT_SMOKE_FRAME_MS = 125, PAT_SMOKE_FRAMES = 21, PAT_SMOKE_GONE_AT_MS = 560, PAT_SMOKE_REAPPEAR_AT_MS = 1600;   // V9.45: she vanishes twice as fast (was 1120 / 2100)
 const PAT_VSTRIKE_APPEAR_MS = 280, PAT_VSTRIKE_DAMAGE = 32;   // V9.93: damage pass per Scarlett - her signature hit, was 15, now clearly the hardest single hit in the game
 const PAT_LIGHT_WINDUP_FRAMES = 14, PAT_LIGHT_WINDUP_MS = 720, PAT_LIGHT_FRAMES = 9, PAT_LIGHT_FRAME_MS = 167;
@@ -783,7 +794,12 @@ function drawChainAtlasFrame(c, pack, index, x, floorY, face, renderScale = CHAI
     let usePack = pack, useIndex = index;
     const n = usePack?.frames?.length || 0;
     if (n) useIndex = Number.isFinite(useIndex) ? Math.max(0, Math.min(n - 1, Math.floor(useIndex))) : 0;
-    if (!usePack?.img || !usePack.img.complete || !usePack.img.naturalWidth || !usePack.frames?.[useIndex]) {
+    // V10.37: a pack flagged needsDespill (see PAT_DESPILL) isn't "ready" just because its raw image
+    // downloaded - until pack.bmp exists, the only source to draw from is the raw, un-keyed image,
+    // which is exactly the green-spill sprite we're trying not to show. Treat that the same as not
+    // ready yet and hold the last good frame instead.
+    const notReady = !usePack?.img || !usePack.img.complete || !usePack.img.naturalWidth || !usePack.frames?.[useIndex] || (usePack.needsDespill && !usePack.bmp);
+    if (notReady) {
         if (!chainLastGood) return;
         usePack = chainLastGood.pack; useIndex = chainLastGood.index;
     } else chainLastGood = { pack: usePack, index: useIndex };
@@ -4037,7 +4053,12 @@ export function createLevel1(ui, opts = {}) {
             // (no chain noises for Patricia)
             ui.combatStatus.textContent = 'Patricia raises her sword. DODGE or JUMP!';
         } else if (kind === 'jab') {
-            zombieCombatState = 'jab'; queueRingTutorial('pink');   // V10.22: Scarlett asked for the pink ring's original approved text/image back - the jab still dodges by crouching, only the tutorial card reverted
+            // V10.37: per Scarlett, switched back to the mechanically-correct 'duck' tutorial card
+            // (jumping won't help - hold Crouch) - the generic pink "dodge or jump" card was actively
+            // teaching the wrong dodge for this attack, which is the likely cause of her "it hits me
+            // even when I jump" report. The ring itself still draws pink (duck shares pink's RGB -
+            // see ATTACK_RING_RGB) - only the one-time pop-up text/kind changes.
+            zombieCombatState = 'jab'; queueRingTutorial('duck');
             ui.combatStatus.textContent = 'Umbrella jab! Crouch to duck under it, or hit her first to stop it.';
         } else if (kind === 'lightning') {
             zombieCombatState = 'lightning'; queueRingTutorial('yellow');
@@ -4528,7 +4549,7 @@ export function createLevel1(ui, opts = {}) {
     // V9.85: one limited-use ability + one permanent passive, per Scarlett (not a pile of stacking collectibles).
     const PAT_REWARDS = [
         // V9.99f: real art instead of emoji, and hover text per Scarlett's wording (typos tidied up).
-        { id: 'veil', img: 'assets/items/moth-eaten-veil.webp', name: 'Moth-Eaten Veil', desc: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 5 seconds of immunity during combat - 3 times when deployed.', apply() { veilCharges = 3; } },
+        { id: 'veil', img: 'assets/items/moth-eaten-veil.webp', name: 'Moth-Eaten Veil', desc: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed (3 uses).', apply() { veilCharges = 3; } },
         { id: 'heavycd', img: 'assets/items/heavy-attack-reward.webp', name: 'Heavy Attack recharge -25%', desc: 'All that fighting\'s really improved your stamina. Heavy attack cooldown is now 45 seconds.', apply() { heavyCdMul = Math.min(heavyCdMul, .75); } },
     ];
     const PAT_CUTSCENE_FILES = ['assets/video/cutscene4/patricia-death.mp4', 'assets/video/cutscene4/patriciadeath.mp4', 'assets/video/cutscene4/PatriciaDeath.mp4', 'assets/video/cutscene4/patricia-death.mov'];
@@ -5867,10 +5888,10 @@ export function createLevel1(ui, opts = {}) {
         const nowMs = gnow();
         if (nowMs < veilUntil) return;   // already shimmering: can't stack another charge on top
         veilCharges--;
-        veilUntil = nowMs + 5000;
-        player.invuln = nowMs + 5000;
+        veilUntil = nowMs + VEIL_IMMUNITY_MS;
+        player.invuln = nowMs + VEIL_IMMUNITY_MS;
         playSfx('olly-jump', .7);   // V9.85: placeholder sfx - swap for a dedicated veil whoosh once Scarlett has one
-        ui.combatStatus.textContent = `🕸️ VEIL! True invincibility - 5s. (${veilCharges} use${veilCharges === 1 ? '' : 's'} left)`;
+        ui.combatStatus.textContent = `🕸️ VEIL! True invincibility - ${VEIL_IMMUNITY_MS / 1000}s. (${veilCharges} use${veilCharges === 1 ? '' : 's'} left)`;
     }
     function showHeavyAttackReward() {
         heavyUnlocked = true;
