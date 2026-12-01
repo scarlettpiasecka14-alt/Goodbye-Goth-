@@ -87,6 +87,12 @@ function createDevilsFingers(api) {
     let mash = 0, qteUntil = 0, freezeIdx = 0, failStart = 0, acidUntil = 0, flashUntil = 0, deathStart = 0, face = 'left';
     let tutorialAsked = false, moved = false;
     const RESURFACE_MS = 27 * 125;   // frame 27 of the burrow clip: completely underground
+    // V10.35: she used to teleport straight to her new spot the instant she went fully
+    // underground - one single jump cut, not a travel. Now she drifts smoothly across the
+    // ground from where she went under to where she resurfaces, finishing just before the
+    // hit frame (so there's still a beat of her visibly "arriving" before she pops up).
+    const TRAVEL_END_MS = ATTACKS.disappear.hitMs - 300;
+    let travelFromX = 0, travelToX = 0, travelStartMs = 0;
 
     function set(s, now) { state = s; start = now; hitDone = false; moved = false; }
     function toIdle(now, wait = 1600) { set('idle', now); nextAt = now + wait; }
@@ -173,10 +179,22 @@ function createDevilsFingers(api) {
                 return;
             }
             if (state === 'disappear' && !moved && elapsed >= RESURFACE_MS) {
-                // Burrowing: while she's fully underground, she tunnels over and comes back up right next to him
+                // Burrowing: the instant she's fully underground, start drifting over towards
+                // where she'll resurface (captured once, so the travel doesn't jitter if Olly
+                // keeps moving) instead of jumping straight there in one frame.
                 moved = true;
                 const side = px < api.W / 2 ? 1 : -1;
-                api.setX(Math.max(200, Math.min(api.W - 200, px + side * 210)));
+                travelFromX = x;
+                travelToX = Math.max(200, Math.min(api.W - 200, px + side * 210));
+                travelStartMs = elapsed;
+            }
+            if (state === 'disappear' && moved && elapsed < TRAVEL_END_MS) {
+                const t = Math.max(0, Math.min(1, (elapsed - travelStartMs) / Math.max(1, TRAVEL_END_MS - travelStartMs)));
+                // ease in/out so the travel doesn't start or stop on a hard cut
+                const k = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                api.setX(travelFromX + (travelToX - travelFromX) * k);
+            } else if (state === 'disappear' && moved) {
+                api.setX(travelToX);   // travel's finished - hold still for the resurface/hit beat
             }
             if (state === 'dfcrawl') {   // she charges at him along the floor
                 api.setX(Math.max(170, Math.min(api.W - 170, x + (px - x) * Math.min(1, dt * 1.1))));
