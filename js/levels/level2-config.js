@@ -24,7 +24,8 @@ export const LEVEL2 = {
     ollyMapScale: .92,         // V10.5: matched to Level 1's size, per Scarlett's request
     // V10.4: moved to match Scarlett's hand-drawn X on her latest screenshot - up and left of
     // the old spot, under the big mossy archway near the top of the map.
-    start: { x: 460, y: 160 },
+    // V10.38: nudged down slightly - he was reading as floating above the ground at the start spot.
+    start: { x: 460, y: 185 },
     combatBackground: 'assets/environment/combat-background-level2.webp',
 
     // Map enemies. Same shape as Level 1's list. 'devilsfingers' is fought through level2.js.
