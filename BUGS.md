@@ -110,22 +110,22 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   it's specifically tied to that tutorial popup.
 
 ### Patricia — visuals
-- 🛠 Green/translucent outline on her sprite — found and fixed the root
-  cause (not a despill-quality problem, a timing one): despill already
-  ran on every pack, but the draw code fell back to the RAW, un-despilled
-  image whenever the despilled bitmap wasn't ready *yet*, gated only on
-  "has the image downloaded" rather than "has despill finished." So the
-  moment a pack's file finished downloading — before its despill pass and
-  bitmap creation had actually completed — any frame from that pack could
-  draw straight from the still-green source, explaining why it only
-  showed on some frames/packs and not others (whichever happened to still
-  be mid-pipeline at that moment). Fixed to hold the last good frame
-  instead of ever drawing that raw source. Verified in a direct
-  browser test by artificially delaying the despill pipeline by 4s and
-  confirming zero green-spill pixels appear on the combat canvas at any
-  point. Pushed V10.37 — needs your eyes on it in a real playthrough to
-  move this to ✅, since the original trigger (a slow/contended load) is
-  hard to force on purpose.
+- 🛠 Green/translucent outline on her sprite — two fixes, same bug:
+  - V10.37 fixed a *timing* bug (a loading race could draw her raw,
+    un-despilled image for a moment) — real, but not what you were
+    actually seeing, per your screenshot.
+  - V10.41: you sent the raw green-screen source clip, which confirmed
+    there's no sage/green detailing on her actual costume at all — it was
+    leftover chroma-key contamination along her edges (hair, sleeve trim,
+    even a faint green floor shadow in one pack) that pure despill wasn't
+    fully hiding against the game's dark backgrounds. Same fix as Zombie
+    Goth: reprocessed all 8 of her atlas sheets with a black outline baked
+    around every edge (not just color-corrected), which hides the fringe
+    completely regardless of how contaminated the source pixel was.
+    Verified pixel-by-pixel: zero green-excess pixels remain. Also
+    tightened the runtime despill's alpha fade to go all the way to
+    transparent instead of stopping at 90%. Pushed V10.41 — needs your
+    eyes on it for real before this moves to ✅.
 - 🔍 Intro clip "doesn't loop" / looks stagnant. The ping-pong fix (V10.25)
   checked out in a real local browser test: her frame index genuinely rises
   0→48 then falls 48→0 and repeats, no snap, exactly as designed. So the
