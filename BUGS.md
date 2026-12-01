@@ -170,16 +170,13 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   live in-game or against a real crouch input (that still depends on the
   crouch-in-combat bug below). Depends on crouch actually working, since
   the dodge is "duck under the spray."
-- 🔍 Likely explanation found for "it hits me even when I try to jump over
-  it": the tutorial card she approved reverting to (V10.22, 'pink') says
-  "Dodge or jump in whichever direction you fancy" — but this specific
-  attack can only be ducked, not jumped (that's literally how it's coded).
-  There's already a second, correct card for this exact attack ('duck':
-  "This one flies dead level... jumping won't help you here. Hold Crouch
-  to duck underneath it") that just isn't wired up to the jab. Not
-  changing this without asking first, since you explicitly asked for the
-  'pink' card back — flagging it because the card may be telling you to do
-  the one thing that doesn't work.
+- ✅ Fixed (V10.38) — "it hits me even when I try to jump over it": the
+  tutorial card was the culprit. It had been reverted to the generic
+  'pink' card ("Dodge or jump in whichever direction you fancy"), but this
+  attack can only be ducked, not jumped. Rewired to the already-written,
+  correct 'duck' card ("jumping won't help you here - hold Crouch to duck
+  underneath it"). Ring still draws pink (duck shares its colour); only
+  the pop-up text changed.
 - 🆕 The orb/pink attack is supposed to be the easiest attack but is
   currently the most punishing — it tracks and hits even when jumped over
   or when Patricia's already been hit. Should feel fairer now it's a
@@ -233,6 +230,10 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
 - Boss chest rewards: keep the current "two options, pick one (or Take All)"
   style, or move to "one guaranteed reward + one choice between two"?
 - Patricia's half-health zoom: rework it, or cut it entirely?
+- 🔍 Turn the Zombie Goth fight (the first fight in the game) into a real
+  controls tutorial, not just the current pink/red ring pop-ups. Plan
+  sketched out with Scarlett; needs her sign-off on scope before building
+  — see "Zombie Goth as tutorial" note below.
 
 ## Reference requests (not bugs)
 - 🆕 Wants a written list of every Patricia attack with its damage value —
