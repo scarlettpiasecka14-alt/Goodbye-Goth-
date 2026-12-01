@@ -110,11 +110,22 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   it's specifically tied to that tutorial popup.
 
 ### Patricia — visuals
-- 🆕 Green/translucent outline on her sprite (not present on the other
-  frames) — still needs a real fix, not another guess. (Despill is already
-  applied to every one of her packs in code; next step is checking whether
-  the despilled bitmap is actually the one being drawn, or something's
-  silently falling back to the raw un-keyed image.)
+- 🛠 Green/translucent outline on her sprite — found and fixed the root
+  cause (not a despill-quality problem, a timing one): despill already
+  ran on every pack, but the draw code fell back to the RAW, un-despilled
+  image whenever the despilled bitmap wasn't ready *yet*, gated only on
+  "has the image downloaded" rather than "has despill finished." So the
+  moment a pack's file finished downloading — before its despill pass and
+  bitmap creation had actually completed — any frame from that pack could
+  draw straight from the still-green source, explaining why it only
+  showed on some frames/packs and not others (whichever happened to still
+  be mid-pipeline at that moment). Fixed to hold the last good frame
+  instead of ever drawing that raw source. Verified in a direct
+  browser test by artificially delaying the despill pipeline by 4s and
+  confirming zero green-spill pixels appear on the combat canvas at any
+  point. Pushed V10.37 — needs your eyes on it in a real playthrough to
+  move this to ✅, since the original trigger (a slow/contended load) is
+  hard to force on purpose.
 - 🔍 Intro clip "doesn't loop" / looks stagnant. The ping-pong fix (V10.25)
   checked out in a real local browser test: her frame index genuinely rises
   0→48 then falls 48→0 and repeats, no snap, exactly as designed. So the
@@ -197,10 +208,10 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   "try again" bug, which is confirmed fixed — see Verified below.)
 - 🆕 Reward-choice screen: the chest/card size is fine, but the reward icons
   themselves are too small to make out clearly.
-- 🆕 Moth-Eaten Veil description text is grammatically ambiguous — reads
-  like "3 times it grants 5 seconds" (≈15s total). Should read along the
-  lines of: "Grants 5 seconds of immunity during combat when deployed (3
-  uses)." Whether it should actually be 5s or 10s per use is open — see ❓.
+- ✅ Moth-Eaten Veil: duration bumped from 5s to 10s per use (decided —
+  5s felt too short to matter), and the description text rewritten to
+  "Grants 10 seconds of immunity during combat when deployed (3 uses)."
+  Pushed V10.37.
 - 🆕 Chest spawn position: appeared right at Olly's feet on a recent Patricia
   win instead of somewhere he'd walk to and discover — unclear if this is a
   real bug or just where the fight happened to end. Needs the actual chest
@@ -219,7 +230,6 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   heavy (hold), since it's already short a button. Not yet implemented —
   this is a real code change (new `heavy` action, Controls-screen rebuild
   depends on it), logged as a 🆕 below, not done yet.
-- Moth-Eaten Veil: keep immunity at 5s per use, or bump to 10s?
 - Boss chest rewards: keep the current "two options, pick one (or Take All)"
   style, or move to "one guaranteed reward + one choice between two"?
 - Patricia's half-health zoom: rework it, or cut it entirely?
