@@ -542,7 +542,7 @@ function preloadPatriciaEssentials() {
     for (const name of ['intro', 'jab']) {
         if (!patAtlas[name]) continue;
         const img = patAtlas[name].img;
-        if (!img.src) img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10390`;
+        if (!img.src) img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10420`;
     }
 }
 function loadPatriciaAssets() {
@@ -575,7 +575,7 @@ function loadPatriciaAssets() {
         if (next >= entries.length) return;
         const [name, a] = entries[next++];
         const img = a.img;
-        img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10390`;
+        img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10420`;
         const afterDecode = () => {
             const src = (PAT_DESPILL[name] && window.CanvasRenderingContext2D) ? patDespillCanvas(img) : img;
             if (window.createImageBitmap) createImageBitmap(src).then(bmp => { a.bmp = bmp; startOne(); }).catch(() => startOne());
@@ -631,7 +631,7 @@ const PAT_FLOOR_SHIFT = 105;   // V9.31: Patricia's arena floor is lower than th
 const PAT_OLLY_SCALE = 1.0;   // V9.84: back down - he now reads too big next to her (was 1.12, V9.82; 0.95, V9.30)
 // V9.31: Patricia's clips are 24 fps video (41.7 ms per source frame). The V9.25 timings below assumed ~31 fps (some moves 2x), so every move played far too fast.
 // Every number here is now source-frames x 41.7 ms, so she moves exactly as in the clips.
-const PAT_WALK_FRAME_MS = 40, PAT_INTRO_FRAME_MS = 70;   // V9.80: quicker stride   // V9.80: new green-screen walk + intro clips   // V9.93: PAT_IDLE_FRAME_MS removed (old idle atlas deleted)
+const PAT_WALK_FRAME_MS = 40, PAT_INTRO_FRAME_MS = 84;   // V9.80: quicker stride   // V9.80: new green-screen walk + intro clips   // V9.93: PAT_IDLE_FRAME_MS removed (old idle atlas deleted)   // V10.43: intro ping-pong loop slowed 20% per Scarlett (70 -> 84ms/frame)
 const PAT_INTRO_BASE_W = 524;   // V9.91: her resting frame width in the intro clip (arms at her side, between twirls) - see the smoke-gating note in drawPatriciaCombat
 const PAT_LUNGE_WINDUP_FRAMES = 37, PAT_LUNGE_WINDUP_MS = 1500, PAT_LUNGE_STRIKE_FRAMES = 24, PAT_LUNGE_FRAME_MS = 48, PAT_LUNGE_HIT_AT_MS = 290;
 const PAT_LUNGE_DAMAGE = 18, PAT_LUNGE_RANGE = 360, PAT_LUNGE_PUSH = 36;   // V9.93: damage pass per Scarlett, so Patricia clearly hits hardest in the game - was 12
@@ -2868,6 +2868,22 @@ export function createLevel1(ui, opts = {}) {
         } else if (jumping || state === 'jump') {
             cfg = OLLY_ANIMATIONS.jump;
             frames = ollyCombatSprites.jump;
+        } else if (crouching && !zombieIntroActive && !playerDeathTriggered && nowMs >= dodgeUntil) {
+            // V10.43: per Scarlett, holding Crouch in a fight gave zero visual feedback (no
+            // distinct combat crouch art existed), so it read as a dead button even though the
+            // duck/collision-skip logic underneath was always working. Reusing the map's
+            // crouch-walk clip (same side-view rig as the regular walk cycles, so it flips the
+            // same way) until Scarlett shoots dedicated combat crouch footage.
+            const reallyWalking = (held.left !== held.right) && !jumping;
+            const cycleFrame = ollyWalkCrouchCycleFrame(reallyWalking ? nowMs / 1000 : 0);
+            return {
+                img: (cycleFrame && cycleFrame.complete && cycleFrame.naturalWidth) ? cycleFrame : ollyCombatSprites.idle,
+                state: 'crouch',
+                progress: 0,
+                drawDir: combatFacing,
+                height: OLLY_IDLE_HEIGHT * 0.78,
+                feetNudge: 0
+            };
         } else {
             // V10.1 (corrected): standing still in combat keeps the original static art.
             // The braced/fists-up loop is the WALK, used only while Olly is actually
@@ -5098,32 +5114,33 @@ export function createLevel1(ui, opts = {}) {
     }
     // V9.30: comic speech bubble above a character's head (tail points down at (x, tipY)).
     function drawSpeechBubble(c, x, tipY, text, age, shiftX = 0) {
-        // V9.34: gothic bubble: ink-black, cut corners, double pink line, a long thorn-like tail and little stars.
+        // V10.43: per Scarlett - the pink double-line border read wrong, dropped entirely; bubble
+        // sized down 20% across the board (font, padding, height, corner cut, star size/offset).
+        // Border is now a plain dark-ink line instead, matching the fill rather than standing out.
         const pop = Math.min(1, age / 160);
         if (pop <= 0) return;
-        try { document.fonts?.load('italic 600 30px "Cormorant Garamond"'); } catch (e) {}
+        try { document.fonts?.load('italic 600 24px "Cormorant Garamond"'); } catch (e) {}
         c.save();
-        c.font = 'italic 600 34px "Cormorant Garamond", Georgia, serif';
-        const w = Math.min(680, c.measureText(text).width + 90), h = 70, k = 14;
-        const bx = Math.max(16, Math.min(COMBAT_W - w - 16, x + shiftX - w / 2)), by = tipY - 22 - h;
-        const baseL = Math.max(bx + 30, Math.min(bx + w - 70, x - 14));
+        c.font = 'italic 600 27px "Cormorant Garamond", Georgia, serif';
+        const w = Math.min(544, c.measureText(text).width + 72), h = 56, k = 11;
+        const bx = Math.max(16, Math.min(COMBAT_W - w - 16, x + shiftX - w / 2)), by = tipY - 18 - h;
+        const baseL = Math.max(bx + 24, Math.min(bx + w - 56, x - 11));
         c.translate(x, tipY); c.scale(.85 + .15 * pop, .85 + .15 * pop); c.translate(-x, -tipY);
         c.globalAlpha = pop;
         const shape = (ins) => {
             const l = bx + ins, r = bx + w - ins, t = by + ins, b = by + h - ins, kk = Math.max(2, k - ins);
             c.beginPath();
             c.moveTo(l + kk, t); c.lineTo(r - kk, t); c.lineTo(r, t + kk); c.lineTo(r, b - kk); c.lineTo(r - kk, b);
-            if (!ins) { c.lineTo(baseL + 34, b); c.quadraticCurveTo(baseL + 20, b + 8, x, tipY); c.quadraticCurveTo(baseL + 8, b + 4, baseL, b); }
+            if (!ins) { c.lineTo(baseL + 27, b); c.quadraticCurveTo(baseL + 16, b + 6, x, tipY); c.quadraticCurveTo(baseL + 6, b + 3, baseL, b); }
             c.lineTo(l + kk, b); c.lineTo(l, b - kk); c.lineTo(l, t + kk); c.closePath();
         };
-        c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 12; c.shadowOffsetY = 4;
+        c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
         shape(0); c.fillStyle = '#12061a'; c.fill();
         c.shadowColor = 'transparent';
-        c.lineJoin = 'miter'; c.strokeStyle = '#ef87aa'; c.lineWidth = 3; c.stroke();
-        shape(7); c.strokeStyle = 'rgba(239,135,170,.45)'; c.lineWidth = 1.5; c.stroke();
-        c.fillStyle = '#ef87aa'; c.font = '700 16px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText('\u2726', bx + 20, by + h / 2); c.fillText('\u2726', bx + w - 20, by + h / 2);
-        c.font = 'italic 600 34px "Cormorant Garamond", Georgia, serif'; c.fillStyle = '#ffe9f1';
+        c.lineJoin = 'miter'; c.strokeStyle = '#3a2440'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#ef87aa'; c.font = '700 13px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('\u2726', bx + 16, by + h / 2); c.fillText('\u2726', bx + w - 16, by + h / 2);
+        c.font = 'italic 600 27px "Cormorant Garamond", Georgia, serif'; c.fillStyle = '#ffe9f1';
         c.fillText(text, bx + w / 2, by + h / 2 + 2);
         c.restore();
     }

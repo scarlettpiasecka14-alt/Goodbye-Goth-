@@ -110,41 +110,43 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   it's specifically tied to that tutorial popup.
 
 ### Patricia — visuals
-- 🛠 Green/translucent outline on her sprite — two fixes, same bug:
+- 🛠 Green/translucent outline on her sprite — three rounds, same bug:
   - V10.37 fixed a *timing* bug (a loading race could draw her raw,
     un-despilled image for a moment) — real, but not what you were
     actually seeing, per your screenshot.
   - V10.41: you sent the raw green-screen source clip, which confirmed
     there's no sage/green detailing on her actual costume at all — it was
-    leftover chroma-key contamination along her edges (hair, sleeve trim,
-    even a faint green floor shadow in one pack) that pure despill wasn't
-    fully hiding against the game's dark backgrounds. Same fix as Zombie
-    Goth: reprocessed all 8 of her atlas sheets with a black outline baked
-    around every edge (not just color-corrected), which hides the fringe
-    completely regardless of how contaminated the source pixel was.
-    Verified pixel-by-pixel: zero green-excess pixels remain. Also
-    tightened the runtime despill's alpha fade to go all the way to
-    transparent instead of stopping at 90%. Pushed V10.41 — needs your
-    eyes on it for real before this moves to ✅.
-- 🔍 Intro clip "doesn't loop" / looks stagnant. The ping-pong fix (V10.25)
-  checked out in a real local browser test: her frame index genuinely rises
-  0→48 then falls 48→0 and repeats, no snap, exactly as designed. So the
-  frame-selection logic is not the problem. Two real possibilities left:
-  (1) Scarlett's browser was serving a stale/pre-V10.25 build when she
-  tested (worth a hard refresh + checking the on-screen version badge
-  matches what she's actually meant to be on); or (2) most of the clip's
-  49 frames are very subtle (small hair/hand sway) with the one big gesture
-  (the raised hand) concentrated near one end, so even with correct
-  ping-pong math, a short look at the fight's opening may only ever show
-  the subtle, near-static portion and read as "nothing's happening" rather
-  than "it snaps." Need her to watch the full intro through at least one
-  back-and-forth (several seconds) on a hard-refreshed V10.25+ build before
-  this can be marked either way.
-- 🆕 Her dialogue speech bubble: too big, floats oddly above her head rather
-  than attached to her, and the pink pointer line down to her doesn't
-  actually touch her, which looks wrong. First pass: drop the pink line
-  entirely, shrink the bubble a bit, leave the position as-is for now and
-  see how that reads before touching placement.
+    leftover chroma-key contamination along her edges. Fixed by baking a
+    black outline around every edge of all 8 atlas sheets (same trick as
+    Zombie Goth). Verified pixel-clean, zero green-excess pixels, but you
+    called it back: "too cartoonish."
+  - V10.43: reverted the baked outline on all 8 sheets (back to the
+    original art, despill-only). The runtime despill fix (timing bug) and
+    the tightened 90%→100% alpha fade both stay — those are real,
+    low-risk improvements independent of the outline question. This still
+    leaves some chroma fringe visible on the 7 packs with no raw source
+    footage (everything except intro) since despill alone was never fully
+    clean — see the re-key item below for the real fix. Needs your eyes
+    on the despill-only look before this moves to ✅ either way.
+- 🆕 Re-key the intro animation from the raw green-screen clip
+  (Pat321.mp4) as a proper from-scratch chroma-key extraction, replacing
+  `pat-intro.webp`, instead of relying on despill/outline hacks. Biggest
+  remaining item on her list — not started yet. Open question: the raw
+  clip has 145 frames but the current atlas only has 49 (subsampled
+  ~1-in-3), so a re-key needs to either match that exact frame count/grid
+  to avoid touching the atlas frame-coordinate tables elsewhere in the
+  code, or deliberately redo those tables for a new layout. Also unclear
+  whether "remove the outline from all animations" means re-keying is
+  wanted for the other 7 packs too, or just intro (the only one with raw
+  footage provided) — the other 7 are back to despill-only for now, which
+  may still show some fringe.
+- ✅ V10.43 — Intro ping-pong loop: you confirmed the loop itself reads
+  fine now, just too fast. Slowed it down 20% (70ms/frame → 84ms/frame).
+- ✅ V10.43 — Speech bubble: pink double-line border dropped entirely
+  (plain dark-ink border now, matching the fill instead of standing out),
+  bubble shrunk 20% across the board (font, padding, height, corner cut,
+  star size). Position left as-is, per the original "first pass" plan.
+  Verified in a live render.
 - 🆕 Half-health transition: she appears bigger than she should be (possibly
   from the recent rebuild) — needs checking against her normal in-fight size.
 
@@ -154,9 +156,25 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   Jumping over her should stay possible (consistent with every other fight
   teaching that mechanic) — it's specifically running-behind-and-hiding
   that's the problem, not jumping over.
-- 🆕 Crouch (C) does not work at all in the Patricia fight right now, on
-  V10.25 — confirmed by Scarlett directly, not just inferred. This blocks
-  testing the jab/pink-attack redesign below, so worth checking first.
+- 🛠 Crouch (C) "does not work at all" in the Patricia fight — confirmed
+  by Scarlett directly on V10.25, still reported again on a later build.
+  Investigated end-to-end: the underlying mechanism (crouching flag,
+  `setCrouch`, the jab-spray collision-skip) tested clean via a
+  controlled headless browser run — holding crouch reliably blocked a
+  forced jab (100hp → 100hp) while not holding it took the hit (100hp →
+  86hp). The real bug found: **holding Crouch in combat gave zero visual
+  feedback** — Olly's sprite never changed pose, there was no distinct
+  combat-crouch art at all, so from the player's side the button looked
+  completely dead even though it was quietly doing its job. V10.43:
+  reused the existing map crouch-walk clip as a combat crouch pose
+  (scaled ~78% of his idle height) so holding Crouch now visibly ducks
+  him. Verified in a live render — he clearly crouches now. Still open:
+  this was tested via keyboard; the gamepad's crouch (B button) works by
+  synthesizing the same keydown/keyup under the hood
+  (`setHeldKey('crouch', ...)` in js/gamepad.js) and reads correct in the
+  code, but hasn't been verified end-to-end with an actual controller —
+  worth confirming with Scarlett whether she's on keyboard or controller
+  if this still feels broken after the visual fix.
 - 🆕 Sword lunge doesn't visually land near Olly's head — (note: may become
   moot if the standalone sword-swipe attack is scrapped per below; the
   purple-cloud-into-sword-swipe combo version would still need this checked.)
@@ -167,9 +185,8 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   fanned across the same chest-height band, instead of one ball. Same
   speed/damage/duck-window as before (not a balance change, just the
   shape). Preview screenshots + a GIF sent to Scarlett; not yet confirmed
-  live in-game or against a real crouch input (that still depends on the
-  crouch-in-combat bug below). Depends on crouch actually working, since
-  the dodge is "duck under the spray."
+  live in-game against a real crouch input now that crouch has visible
+  feedback (see the crouch fix above) — worth a real playtest next.
 - ✅ Fixed (V10.38) — "it hits me even when I try to jump over it": the
   tutorial card was the culprit. It had been reverted to the generic
   'pink' card ("Dodge or jump in whichever direction you fancy"), but this
