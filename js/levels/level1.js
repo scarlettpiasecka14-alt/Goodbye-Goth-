@@ -4053,7 +4053,12 @@ export function createLevel1(ui, opts = {}) {
             // (no chain noises for Patricia)
             ui.combatStatus.textContent = 'Patricia raises her sword. DODGE or JUMP!';
         } else if (kind === 'jab') {
-            zombieCombatState = 'jab'; queueRingTutorial('pink');   // V10.22: Scarlett asked for the pink ring's original approved text/image back - the jab still dodges by crouching, only the tutorial card reverted
+            // V10.37: per Scarlett, switched back to the mechanically-correct 'duck' tutorial card
+            // (jumping won't help - hold Crouch) - the generic pink "dodge or jump" card was actively
+            // teaching the wrong dodge for this attack, which is the likely cause of her "it hits me
+            // even when I jump" report. The ring itself still draws pink (duck shares pink's RGB -
+            // see ATTACK_RING_RGB) - only the one-time pop-up text/kind changes.
+            zombieCombatState = 'jab'; queueRingTutorial('duck');
             ui.combatStatus.textContent = 'Umbrella jab! Crouch to duck under it, or hit her first to stop it.';
         } else if (kind === 'lightning') {
             zombieCombatState = 'lightning'; queueRingTutorial('yellow');
