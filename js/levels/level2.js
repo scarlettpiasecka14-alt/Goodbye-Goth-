@@ -85,7 +85,7 @@ const MUSHROOM_TYPES = [
 ];
 MUSHROOM_TYPES.forEach(m => { m.img = new Image(); m.img.src = m.src; });
 const fpPrincessImg = new Image(); fpPrincessImg.src = FP_DIR + 'princess-scarlett.webp';
-const fpFoundImg = new Image(); fpFoundImg.src = FP_DIR + 'princess-found-peek.webp';
+const fpFoundImg = new Image(); fpFoundImg.src = FP_DIR + 'princess-found-peek.webp?v=2';   // V10.32: Scarlett's real "Challenge Complete!" art
 // V10.20, Scarlett's redesign: it felt like a pure gamble because you never actually
 // SAW which mushroom she'd swapped into (see the switch-reveal animation in
 // updateMushroom/drawMushroomGame below) - that's the real fix. This structure change is

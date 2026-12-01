@@ -112,7 +112,7 @@ export const LEVEL2 = {
             // "RELATIONSHIP CHALLENGE" / "Would You:" pattern. "You've encountered..." dropped
             // (it's not a fight) since the title above already says what this is.
             role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
-            image: ENC + 'find-the-princess-placeholder.webp',   // placeholder
+            image: ENC + 'relationship-challenge-glade.webp',   // V10.32: Scarlett's real art
             text: "Find the Princess: the princess has hidden herself under a mushroom (as you do). Keep your eyes on her mushroom while they shuffle about, then find her. Mushroom, tall mushroom, big mushroom. Simple. Are you ready?"
         },
         princessQuestion: {
@@ -170,7 +170,7 @@ export const LEVEL2 = {
     },
 
     findPrincessCompleted: {
-        image: 'assets/minigames/find-the-princess/princess-found-peek.webp',
+        image: 'assets/minigames/find-the-princess/princess-found-peek.webp?v=2',   // V10.32: Scarlett's real "Challenge Complete!" art
         title: 'CHALLENGE COMPLETE!',
         copy: "You found her. She was under a mushroom the whole time, which honestly says a lot about both of you."
     },
