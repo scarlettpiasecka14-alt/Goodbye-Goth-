@@ -151,14 +151,29 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   purple-cloud-into-sword-swipe combo version would still need this checked.)
 
 ### Patricia — the jab / "pink" attack
-- 🆕 Still fires as the old orb, not the purple-glass-spray effect originally
-  asked for. Depends on crouch actually working (above) since the dodge is
-  "duck under the spray."
+- 🛠 Was still firing as one orb, not a spray — rebuilt in V10.35 as several
+  small glass shards leaving the umbrella together (see makePatSpray),
+  fanned across the same chest-height band, instead of one ball. Same
+  speed/damage/duck-window as before (not a balance change, just the
+  shape). Preview screenshots + a GIF sent to Scarlett; not yet confirmed
+  live in-game or against a real crouch input (that still depends on the
+  crouch-in-combat bug below). Depends on crouch actually working, since
+  the dodge is "duck under the spray."
+- 🔍 Likely explanation found for "it hits me even when I try to jump over
+  it": the tutorial card she approved reverting to (V10.22, 'pink') says
+  "Dodge or jump in whichever direction you fancy" — but this specific
+  attack can only be ducked, not jumped (that's literally how it's coded).
+  There's already a second, correct card for this exact attack ('duck':
+  "This one flies dead level... jumping won't help you here. Hold Crouch
+  to duck underneath it") that just isn't wired up to the jab. Not
+  changing this without asking first, since you explicitly asked for the
+  'pink' card back — flagging it because the card may be telling you to do
+  the one thing that doesn't work.
 - 🆕 The orb/pink attack is supposed to be the easiest attack but is
   currently the most punishing — it tracks and hits even when jumped over
-  or when Patricia's already been hit. This should resolve naturally once
-  it's rebuilt as the purple spray below, rather than being a separate
-  balance pass.
+  or when Patricia's already been hit. Should feel fairer now it's a
+  spray rather than a single precise ball, but not a balance pass on its
+  own — will reassess once crouch works and this can actually be played.
 - 🆕 Scrap the sword-swipe as its own standalone attack entirely — it's
   "incredibly glitchy and laggy" and the art looks bad, a month of attempted
   fixes hasn't resolved it. Fold the sword swipe into the purple-cloud attack

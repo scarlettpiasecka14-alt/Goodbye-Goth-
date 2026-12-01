@@ -624,6 +624,11 @@ const PAT_LUNGE_DAMAGE = 18, PAT_LUNGE_RANGE = 360, PAT_LUNGE_PUSH = 36;   // V9
 const PAT_LUNGE_STRIKE_DY_NUDGE = 72;   // V9.94: raised from 55 (was 35, was 14) — sword still not touching Olly, 30% lower again
 const PAT_JAB_WINDUP_MS = 1000, PAT_JAB_WINDUP_FRAMES = 23, PAT_JAB_STRIKE_FRAMES = 16, PAT_JAB_FRAME_MS = 45, PAT_JAB_HIT_IDX = 3;   // V9.80 umbrella jab
 const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: damage pass per Scarlett - was 9
+// V10.32: the jab is a SPRAY of several small glass shards leaving the umbrella in a quick burst, not
+// one orb - per Scarlett ("a line of sparks of purple... duck underneath it"). Same speed/height/duck
+// window as the old orb (so the balance she already approved doesn't shift), just drawn as many pieces
+// fanning out together instead of one ball. One hit still ends the whole spray - no double-dipping.
+const PAT_SPRAY_COUNT = 9, PAT_SPRAY_SPAWN_SPAN_MS = 150, PAT_SPRAY_BAND = 22, PAT_SPRAY_SPEED = 560;
 const PAT_SMOKE_FRAME_MS = 125, PAT_SMOKE_FRAMES = 21, PAT_SMOKE_GONE_AT_MS = 560, PAT_SMOKE_REAPPEAR_AT_MS = 1600;   // V9.45: she vanishes twice as fast (was 1120 / 2100)
 const PAT_VSTRIKE_APPEAR_MS = 280, PAT_VSTRIKE_DAMAGE = 32;   // V9.93: damage pass per Scarlett - her signature hit, was 15, now clearly the hardest single hit in the game
 const PAT_LIGHT_WINDUP_FRAMES = 14, PAT_LIGHT_WINDUP_MS = 720, PAT_LIGHT_FRAMES = 9, PAT_LIGHT_FRAME_MS = 167;
@@ -983,7 +988,7 @@ function drawZombieSprite(ctx, x, y, type, s=.68, t=0, attack=false, face='left'
 export function createLevel1(ui, opts = {}) {
     // V9.94: which level this is. LV = null means Level 1 (nothing changes); LV = LEVEL2 for Level 2.
     const LV = opts.level === 2 ? LEVEL2 : null;
-    // V10.35: Level 2's combat background is a wide-open grass field with no close-up ground
+    // V10.36: Level 2's combat background is a wide-open grass field with no close-up ground
     // texture or perspective lines near the bottom of frame (unlike Level 1's tiled stone
     // floor), so the exact same floor height that looks grounded in Level 1 reads as floating
     // here - confirmed by measuring CHAIN_FLOOR_Y against both background images directly, it's
@@ -1537,7 +1542,7 @@ export function createLevel1(ui, opts = {}) {
     }
     const COMBAT_W = 1440,
         COMBAT_H = 810,
-        // V10.35: moved down the same amount as CHAIN_FLOOR_Y above, and for the same reason -
+        // V10.36: moved down the same amount as CHAIN_FLOOR_Y above, and for the same reason -
         // this is the shared floor Olly and the newer foes (Devil's Fingers/Sophia) use for both
         // drawing and hit/collision math, so it has to move together with CHAIN_FLOOR_Y or the
         // visual position and the hit-detection position would drift apart on Level 2.
@@ -2742,7 +2747,7 @@ export function createLevel1(ui, opts = {}) {
     function jump() {
         if (pausedAt) return;
         const nowMs = gnow();
-        // V10.35: Jump (and its sound) still fired while Olly was caught/thrown by Devil's
+        // V10.36: Jump (and its sound) still fired while Olly was caught/thrown by Devil's
         // Fingers' grab - he's visually incapacitated and hidden during grab_qte/grab_fail
         // (foe.untargetable()), so Jump has no business working then either.
         if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered || jumping || heavyAttackAnimUntil > nowMs || nowMs < zombieBiteHoldUntil || nowMs < playerStunUntil || foe?.untargetable(nowMs))
@@ -4296,10 +4301,11 @@ export function createLevel1(ui, opts = {}) {
                 playSfx('chain-impact-spin', .7, 1.5);   // a sharp little zap as the sparks leave the umbrella
                 playMagicZap('launch', .9);   // V9.81: a clear descending zap right as the orb fires, distinct from any other attack sound
                 const dir = patFace === 'left' ? -1 : 1;
-                // V10.16: per Scarlett's redesign - the purple glass spray now flies dead level at chest height
+                // V10.16: per Scarlett's redesign - the purple glass spray flies dead level at chest height
                 // instead of skipping off the floor, so CROUCH ducks it (not jump): stand in its path and it
                 // hits, crouch and it sails clean overhead while you close the distance and punish her for it.
-                patSpark = { x: zombieCombatX + dir * 95, y: CHAIN_FLOOR_Y - 140, vx: dir * 560, dir, born: nowMs, hit: false, dead: false };
+                // V10.32: now an actual multi-shard spray (see PAT_SPRAY_* above), not one orb.
+                patSpark = makePatSpray(zombieCombatX, dir, nowMs);
             }
             if (t >= PAT_JAB_STRIKE_FRAMES * PAT_JAB_FRAME_MS + 200) patToRecover(nowMs, 650);
             return;
@@ -4912,27 +4918,56 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
         drawOrbWisps(c, x, y, R, nowMs, alpha);   // the connecting layer - present in every style, same smoke family throughout
     }
+    // V10.32: builds the spray - several small glass shards leaving the umbrella together, fanned out
+    // across a tight vertical band at chest height (same band the old single orb occupied), each on its
+    // own short launch delay so they don't all leave in one unnaturally perfect instant.
+    function makePatSpray(originX, dir, nowMs) {
+        const baseY = CHAIN_FLOOR_Y - 140;
+        const shards = [];
+        for (let i = 0; i < PAT_SPRAY_COUNT; i++) {
+            const t = PAT_SPRAY_COUNT > 1 ? i / (PAT_SPRAY_COUNT - 1) : .5;
+            shards.push({
+                x: originX + dir * 95,
+                y: baseY + (t - .5) * 2 * PAT_SPRAY_BAND,
+                vx: dir * PAT_SPRAY_SPEED * (.94 + Math.random() * .12),
+                vy: (Math.random() - .5) * 36,
+                delay: t * PAT_SPRAY_SPAWN_SPAN_MS + Math.random() * 30,
+                size: 8 + Math.random() * 7,
+                spin0: Math.random() * Math.PI * 2,
+                spinSpeed: (Math.random() - .5) * 6,
+                dead: false,
+            });
+        }
+        return { shards, dir, born: nowMs, dead: false };
+    }
     function updatePatSpark(dt, nowMs) {
         if (!patSpark || patSpark.dead) return;
-        const s = patSpark;
-        const prevX = s.x;
-        s.x += s.vx * dt;   // V10.16: dead level now - no gravity, no floor bounce, just a straight line at chest height
-        // V9.82: check the whole path it swept this frame, not just where it ended up - at speed, a slow frame could
-        // step it clean past Olly's hit window and never register, which read as "sometimes it just doesn't do anything."
-        if (!s.hit) {
-            const steps = Math.max(1, Math.ceil(Math.abs(s.x - prevX) / 24));
-            for (let i = 1; i <= steps && !s.hit; i++) {
-                const px = prevX + (s.x - prevX) * (i / steps);
+        const grp = patSpark;
+        let anyAlive = false;
+        for (const sh of grp.shards) {
+            if (sh.dead) continue;
+            const age = nowMs - grp.born - sh.delay;
+            if (age < 0) { anyAlive = true; continue; }   // still gathering at the umbrella tip, not launched yet
+            const prevX = sh.x;
+            sh.x += sh.vx * dt; sh.y += sh.vy * dt;   // V10.16: dead level-ish now - no gravity, no floor bounce, a straight line at chest height
+            if (sh.x < -120 || sh.x > COMBAT_W + 120) { sh.dead = true; continue; }
+            anyAlive = true;
+            // V9.82: check the whole path it swept this frame, not just where it ended up - at speed, a slow frame could
+            // step it clean past Olly's hit window and never register, which read as "sometimes it just doesn't do anything."
+            const steps = Math.max(1, Math.ceil(Math.abs(sh.x - prevX) / 24));
+            for (let i = 1; i <= steps; i++) {
+                const px = prevX + (sh.x - prevX) * (i / steps);
                 if (Math.abs(px - player.x) < 70) {
-                    if (crouching) continue;           // V10.16: ducked - it sails clean overhead
+                    if (crouching) continue;             // V10.16: ducked - the whole spray sails clean overhead
                     if (player.invuln > nowMs) continue;   // dodged some other way: it sails past
-                    s.hit = true; s.dead = true;
-                    patSparkShards = { x: px, y: s.y, t: nowMs };   // V9.82: burst into purple shards on impact so the hit is unmistakable
-                    patDamage(PAT_JAB_DAMAGE, 1e5, PAT_JAB_PUSH, 'UMBRELLA SPARK', nowMs, true);   // V9.94: ignoreAir — the orb already did its own hit check, so applyZombieDamage must not re-check airborne
+                    patSparkShards = { x: px, y: sh.y, t: nowMs };   // V9.82: burst into purple shards on impact so the hit is unmistakable
+                    patDamage(PAT_JAB_DAMAGE, 1e5, PAT_JAB_PUSH, 'UMBRELLA SPARK', nowMs, true);   // V9.94: ignoreAir — the spray already did its own hit check, so applyZombieDamage must not re-check airborne
+                    patSpark = null;   // V10.32: one hit ends the whole spray at once - never double-dips off the other shards
+                    return;
                 }
             }
         }
-        if (s.x < -100 || s.x > COMBAT_W + 100 || nowMs - s.born > 3200) patSpark = null;
+        if (!anyAlive || nowMs - grp.born > 3200) patSpark = null;
     }
     function drawPatSpark(c, nowMs) {
         // V9.82: on impact with Olly it explodes into purple shards (same deep-purple family as her teleport smoke) - an
@@ -4977,49 +5012,43 @@ export function createLevel1(ui, opts = {}) {
             if (k >= 1) patSparkShards = null;
         } else if (patSparkShards) patSparkShards = null;
         if (!patSpark || patSpark.dead) return;
-        // V9.91: per Scarlett's redesign - the orb should read as the wind-up smoke itself, shot out and
-        // transformed, not something that just pops into existence. For its first PAT_ORB_FORM_MS it grows
-        // in from a small, bright, smoke-wreathed point up to full size, so the transformation actually reads.
-        const formAge = nowMs - patSpark.born, formK = Math.min(1, formAge / PAT_ORB_FORM_MS);
-        const formEase = 1 - (1 - formK) * (1 - formK);   // ease-out: fast at first, settling into full size
-        const x = patSpark.x, y = patSpark.y, R = 62 * (.3 + .7 * formEase);   // V9.81: bigger still, and given a hard bright edge so it reads against any background, not just a dark one
-        // a trailing comet tail opposite the travel direction (drawn first, underneath) - fades in with the orb, so it never trails from nothing
-        c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = formEase;
-        const tg = c.createLinearGradient(x - patSpark.dir * 130, y, x, y);
-        tg.addColorStop(0, 'rgba(110,40,170,0)'); tg.addColorStop(1, 'rgba(176,100,230,.65)');
-        c.fillStyle = tg; c.beginPath(); c.ellipse(x - patSpark.dir * 62, y, 76, 22, 0, 0, Math.PI * 2); c.fill();
-        c.restore();
-        // V9.82: deeper, more saturated purple - matching the family of colors in her teleport smoke (patPuffs) -
-        // it used to skew pink/pastel and read as not-quite-belonging in her palette.
-        // V9.91: the straight radiating "spark" lines that used to sit on top of this glow are gone - per
-        // Scarlett, they were the main thing making this (and the wind-up below) read as a cartoon pink
-        // star rather than something she'd have drawn. The glow, ring and drifting smoke below carry it now.
+        // V10.32: per Scarlett ("a line of sparks of purple... not an orb") - this used to be one big glowing
+        // ball; now it's the shard group from makePatSpray, each one a small glass splinter in the same deep
+        // purple family as her teleport smoke, fanning across the chest-height band together. Each shard grows
+        // in from nothing over its own first PAT_SHARD_FORM_MS once it actually leaves the umbrella, so the
+        // launch still reads as a transformation, not shards just appearing.
+        const grp = patSpark;
         c.save(); c.globalCompositeOperation = 'lighter';
-        const g = c.createRadialGradient(x, y, 3, x, y, R);
-        g.addColorStop(0, 'rgba(216,170,255,1)'); g.addColorStop(.4, 'rgba(168,80,230,.88)'); g.addColorStop(.75, 'rgba(110,40,170,.5)'); g.addColorStop(1, 'rgba(70,20,120,0)');
-        c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
-        c.restore();
-        // V9.91: simplified to just the 'crystal' look (a glass shell with smoke curling inside) full-time,
-        // instead of continuously morphing through 3 styles - a single, deliberate shape reads as more
-        // hand-drawn than something visibly cycling, and "glassy" is the one that actually matches her being
-        // a mystic ORB that then explodes into glass SHARDS.
-        drawOrbSmoke('crystal', c, x, y, R, patSpark.dir, nowMs, 1);
-        // V9.81: a crisp, fully-opaque white-purple ring + core drawn WITHOUT additive blending, on top -
-        // the 'lighter' glow above can wash out against a bright patch of background; this hard edge never does.
-        c.save();
-        c.strokeStyle = '#e8cdfa'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, R * .62, 0, Math.PI * 2); c.stroke();
-        c.strokeStyle = '#8f3fd1'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, R * .62 + 5, 0, Math.PI * 2); c.stroke();
-        c.fillStyle = '#f3e4ff'; c.beginPath(); c.arc(x, y, 11, 0, Math.PI * 2); c.fill();
+        for (const sh of grp.shards) {
+            if (sh.dead) continue;
+            const age = nowMs - grp.born - sh.delay;
+            if (age < 0) continue;   // still gathering at the umbrella tip - the wind-up smoke covers this
+            const formK = Math.min(1, age / PAT_SHARD_FORM_MS);
+            const formEase = 1 - (1 - formK) * (1 - formK);
+            const size = sh.size * (.35 + .65 * formEase);
+            // a short trailing streak opposite the travel direction, same deep-purple family throughout
+            const tg = c.createLinearGradient(sh.x - grp.dir * 44, sh.y, sh.x, sh.y);
+            tg.addColorStop(0, 'rgba(110,40,170,0)'); tg.addColorStop(1, `rgba(176,100,230,${.55 * formEase})`);
+            c.save(); c.translate(sh.x - grp.dir * 20, sh.y); c.scale(1, .55);
+            c.fillStyle = tg; c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.fill(); c.restore();
+            // the shard itself - a small glass diamond with a bright facet, same look as the impact debris below
+            c.save(); c.translate(sh.x, sh.y); c.rotate(sh.spin0 + (nowMs / 1000) * sh.spinSpeed);
+            const sg = c.createLinearGradient(0, -size, 0, size);
+            sg.addColorStop(0, `rgba(216,170,255,${formEase})`); sg.addColorStop(1, `rgba(110,40,170,${formEase})`);
+            c.fillStyle = sg; c.beginPath(); c.moveTo(0, -size); c.lineTo(size * .55, 0); c.lineTo(0, size); c.lineTo(-size * .55, 0); c.closePath(); c.fill();
+            c.strokeStyle = `rgba(255,255,255,${formEase * .85})`; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -size); c.lineTo(size * .55, 0); c.stroke();
+            c.restore();
+        }
         c.restore();
     }
-    // V9.91: how long the orb takes to finish forming out of the wind-up smoke once it's launched (ms)
-    const PAT_ORB_FORM_MS = 190;
+    // V10.32: how long each shard takes to finish forming once it leaves the umbrella (ms) - was PAT_ORB_FORM_MS
+    const PAT_SHARD_FORM_MS = 140;
     // V9.80: purple smoke gathers and wraps the umbrella tip during the jab wind-up, as a charge-up telegraph.
     // V9.91: per Scarlett's redesign - this used to be a burst of straight pink lines (read as a cartoon star,
     // didn't fit her at all, and didn't connect visually to the orb it led into). Replaced with the same
     // gothic purple smoke family as her teleport (patPuffs/drawOrbWisps), coiling tighter and brighter around
     // the tip as the charge builds, so it reads as the umbrella itself being wrapped in smoke - the same smoke
-    // that shoots out and becomes the orb the instant she throws (see PAT_ORB_FORM_MS above).
+    // that shoots out and becomes the spray of shards the instant she throws (see PAT_SHARD_FORM_MS above).
     function drawJabCharge(c, enemyX, nowMs) {
         if (zombieCombatState !== 'jab') return;
         const el = nowMs - zombieCombatStateStart; if (el >= PAT_JAB_WINDUP_MS) return;
@@ -5767,7 +5796,7 @@ export function createLevel1(ui, opts = {}) {
         if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
             return;
         const nowMs = gnow();
-        if (foe?.untargetable(nowMs)) return;   // V10.35: same grab-state input lock as Jump
+        if (foe?.untargetable(nowMs)) return;   // V10.36: same grab-state input lock as Jump
         if (nowMs < zombieBiteHoldUntil) return;
         if (nowMs < dodgeUntil) {
             ui.combatStatus.textContent = '↪ Dodge is still recovering.';

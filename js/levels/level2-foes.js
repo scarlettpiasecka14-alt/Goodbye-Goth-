@@ -87,7 +87,7 @@ function createDevilsFingers(api) {
     let mash = 0, qteUntil = 0, freezeIdx = 0, failStart = 0, acidUntil = 0, flashUntil = 0, deathStart = 0, face = 'left';
     let tutorialAsked = false, moved = false;
     const RESURFACE_MS = 27 * 125;   // frame 27 of the burrow clip: completely underground
-    // V10.35: she used to teleport straight to her new spot the instant she went fully
+    // V10.36: she used to teleport straight to her new spot the instant she went fully
     // underground - one single jump cut, not a travel. Now she drifts smoothly across the
     // ground from where she went under to where she resurfaces, finishing just before the
     // hit frame (so there's still a beat of her visibly "arriving" before she pops up).
