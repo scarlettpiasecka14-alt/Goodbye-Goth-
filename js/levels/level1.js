@@ -7,7 +7,7 @@ import { actionHint, hintHTML } from '../controls.js?v=10230';
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=10197';
 import { createLevel2 } from './level2.js?v=9963';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9981';   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9982';   // V9.96: Devil's Fingers + Sophia on this fight screen
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;
 const gnow = () => (pausedAt || performance.now()) - pausedTotal;
@@ -988,6 +988,14 @@ function drawZombieSprite(ctx, x, y, type, s=.68, t=0, attack=false, face='left'
 export function createLevel1(ui, opts = {}) {
     // V9.94: which level this is. LV = null means Level 1 (nothing changes); LV = LEVEL2 for Level 2.
     const LV = opts.level === 2 ? LEVEL2 : null;
+    // V10.36: Level 2's combat background is a wide-open grass field with no close-up ground
+    // texture or perspective lines near the bottom of frame (unlike Level 1's tiled stone
+    // floor), so the exact same floor height that looks grounded in Level 1 reads as floating
+    // here - confirmed by measuring CHAIN_FLOOR_Y against both background images directly, it's
+    // not a wrong-number bug. This shadows the module-level CHAIN_FLOOR_Y with a Level-2-only
+    // offset (first pass, tuned against Scarlett's annotated screenshot) for the rest of this
+    // function, so Level 1's Patricia/Zombie Goth/Chain Goth fights are completely untouched.
+    const CHAIN_FLOOR_Y = LV ? 535 + 100 : 535;
     MAP_ZOOM = LV ? LV.mapZoom : 1.5;
     ACTIVE_WALK = LV ? decodeWalkRle(LV.walkRle) : WALK;
     ACTIVE_START = LV ? { ...LV.start } : { x: 240, y: 372 };
@@ -1534,7 +1542,11 @@ export function createLevel1(ui, opts = {}) {
     }
     const COMBAT_W = 1440,
         COMBAT_H = 810,
-        COMBAT_GROUND_Y = 470;
+        // V10.36: moved down the same amount as CHAIN_FLOOR_Y above, and for the same reason -
+        // this is the shared floor Olly and the newer foes (Devil's Fingers/Sophia) use for both
+        // drawing and hit/collision math, so it has to move together with CHAIN_FLOOR_Y or the
+        // visual position and the hit-detection position would drift apart on Level 2.
+        COMBAT_GROUND_Y = LV ? 470 + 100 : 470;
     const combatBackgroundImage = new Image();
     combatBackgroundImage.src = LV ? LV.combatBackground : 'assets/environment/combat-background-level1.webp';
     const patriciaArenaImage = new Image();
@@ -2735,7 +2747,10 @@ export function createLevel1(ui, opts = {}) {
     function jump() {
         if (pausedAt) return;
         const nowMs = gnow();
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered || jumping || heavyAttackAnimUntil > nowMs || nowMs < zombieBiteHoldUntil || nowMs < playerStunUntil)
+        // V10.36: Jump (and its sound) still fired while Olly was caught/thrown by Devil's
+        // Fingers' grab - he's visually incapacitated and hidden during grab_qte/grab_fail
+        // (foe.untargetable()), so Jump has no business working then either.
+        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered || jumping || heavyAttackAnimUntil > nowMs || nowMs < zombieBiteHoldUntil || nowMs < playerStunUntil || foe?.untargetable(nowMs))
             return;
         jumping = true;
         lastJumpStart = gnow();
@@ -5781,6 +5796,7 @@ export function createLevel1(ui, opts = {}) {
         if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
             return;
         const nowMs = gnow();
+        if (foe?.untargetable(nowMs)) return;   // V10.36: same grab-state input lock as Jump
         if (nowMs < zombieBiteHoldUntil) return;
         if (nowMs < dodgeUntil) {
             ui.combatStatus.textContent = '↪ Dodge is still recovering.';
