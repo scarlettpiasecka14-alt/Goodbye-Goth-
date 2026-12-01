@@ -515,10 +515,14 @@ function patDespillCanvas(img) {
             d[i + 1] = mx;   // pull the green channel down to whichever of red/blue is stronger
             // V9.99d: fade out edge pixels that were heavily green-screen — these are fringe artifacts
             // the chroma key didn't fully remove (the visible green outline around her sprites).
-            // Ramps from no fade at excess=20 to 90% fade at excess=110+.
+            // Ramps from no fade at excess=20 to fully transparent at excess=110+.
+            // V10.39: was capped at 90% fade, so the worst-contaminated edge pixels always kept a
+            // sliver of visible colour - tightened to 100% now that the source atlases themselves
+            // have also been reprocessed (outline baked in over every semi-transparent edge, see
+            // assets/characters/patricia/atlas/*.webp) so this runtime pass is now just a safety net.
             if (excess > 20) {
                 const fade = Math.min(1, (excess - 20) / 90);
-                d[i + 3] = Math.max(0, Math.round(a * (1 - fade * 0.9)));
+                d[i + 3] = Math.max(0, Math.round(a * (1 - fade)));
             }
         }
     }
@@ -538,7 +542,7 @@ function preloadPatriciaEssentials() {
     for (const name of ['intro', 'jab']) {
         if (!patAtlas[name]) continue;
         const img = patAtlas[name].img;
-        if (!img.src) img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=999c`;
+        if (!img.src) img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10390`;
     }
 }
 function loadPatriciaAssets() {
@@ -571,7 +575,7 @@ function loadPatriciaAssets() {
         if (next >= entries.length) return;
         const [name, a] = entries[next++];
         const img = a.img;
-        img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=999c`;
+        img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10390`;
         const afterDecode = () => {
             const src = (PAT_DESPILL[name] && window.CanvasRenderingContext2D) ? patDespillCanvas(img) : img;
             if (window.createImageBitmap) createImageBitmap(src).then(bmp => { a.bmp = bmp; startOne(); }).catch(() => startOne());
@@ -2543,7 +2547,7 @@ export function createLevel1(ui, opts = {}) {
         // to land on the icon itself (unchanged radius, for click precision); Olly's own
         // standing distance gets extra slack on top of that.
         const STAND_PAD = 60;
-        const near = (px, py, r) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + STAND_PAD;
+        const near = (px, py, r, pad = STAND_PAD) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
         const enemyHit = enemies.find(z => !z.dead && near(z.x, z.y, 70));
         if (enemyHit) {
             openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : 'chainGoth', enemyHit);
@@ -2571,7 +2575,11 @@ export function createLevel1(ui, opts = {}) {
         }
         // Gate is click-to-interact only. Walking nearby never changes mode.
         // The clickable target is the lock icon itself.
-        if (near(boss.x, boss.y - 58, 66)) {
+        // V10.42: the gate is a solid barrier, so Olly can never actually walk up flush
+        // against its icon the way he can with a journal or key lying in the open - the
+        // collision boundary stops him a bit further back than that. Give it extra standing
+        // allowance on top of the usual pad so "standing in front of the gate" reliably counts.
+        if (near(boss.x, boss.y - 58, 66, STAND_PAD + 90)) {
             if (!keyCollected) {
                 openInteractionEncounter('lockedGate');
                 return;
