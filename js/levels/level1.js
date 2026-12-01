@@ -2501,7 +2501,12 @@ export function createLevel1(ui, opts = {}) {
         if (mode !== 'map')
             return;
         const pt = canvasPointToWorld(e);
-        const near = (px, py, r) => Math.hypot(pt.x - px, pt.y - py) < r;
+        // V10.34: this used to only check whether the CLICK landed near the icon's world
+        // position - nothing checked where Olly himself actually was standing, so clicking
+        // an icon from way across the map triggered it just fine. Now both have to be true:
+        // the click has to land on the icon (same radius as before, for click tolerance) AND
+        // Olly has to actually be standing within that same radius of it.
+        const near = (px, py, r) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r;
         const enemyHit = enemies.find(z => !z.dead && near(z.x, z.y, 70));
         if (enemyHit) {
             openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : 'chainGoth', enemyHit);
