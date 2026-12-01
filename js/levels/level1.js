@@ -6,7 +6,7 @@ import { actionHint, hintHTML } from '../controls.js?v=10230';
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=10198';
-import { createLevel2 } from './level2.js?v=9963';
+import { createLevel2 } from './level2.js?v=10400';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9982';   // V9.96: Devil's Fingers + Sophia on this fight screen
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;
@@ -2536,10 +2536,14 @@ export function createLevel1(ui, opts = {}) {
         const pt = canvasPointToWorld(e);
         // V10.34: this used to only check whether the CLICK landed near the icon's world
         // position - nothing checked where Olly himself actually was standing, so clicking
-        // an icon from way across the map triggered it just fine. Now both have to be true:
-        // the click has to land on the icon (same radius as before, for click tolerance) AND
-        // Olly has to actually be standing within that same radius of it.
-        const near = (px, py, r) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r;
+        // an icon from way across the map triggered it just fine.
+        // V10.40: using the SAME radius for both was too strict - clicking the icon while
+        // visibly standing right next to it (not on top of it) could still fail, since Olly's
+        // own drawn position doesn't sit exactly on the icon's world x/y. The click still has
+        // to land on the icon itself (unchanged radius, for click precision); Olly's own
+        // standing distance gets extra slack on top of that.
+        const STAND_PAD = 60;
+        const near = (px, py, r) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + STAND_PAD;
         const enemyHit = enemies.find(z => !z.dead && near(z.x, z.y, 70));
         if (enemyHit) {
             openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : 'chainGoth', enemyHit);

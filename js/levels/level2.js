@@ -1198,10 +1198,18 @@ export function createLevel2(ui, hostOpts = null) {
         // as her still being there. Now she rises fast, stays fully visible dashing across most
         // of the hop, and only ducks down right at the very end, in sync with the destination
         // mushroom's own dip - so the last thing you see is her disappearing under the new one.
+        // V10.40: that fix still ducked her at the WRONG screen spot. fromSlot/toSlot are just
+        // the two slots in this swap - but this swap also SWAPS which mushroom sits at each
+        // slot, so the mushroom she's switching TO (toId) doesn't end this hop at toSlot's
+        // position, it ends at fromSlot's (the two mushrooms cross paths). Ducking her at
+        // slotX(toSlot) therefore landed her exactly where the mushroom she's LEAVING ends up,
+        // not the one she's now under - which is exactly "always wrong" rather than random.
+        // Tracking the destination mushroom's own already-correct animated position (from
+        // `placed`, the same values used to draw it) instead of recomputing a path guarantees
+        // she always ducks exactly on top of wherever that mushroom visually ends up.
         if (switchSwap) {
-            const fromX = slotX(fsActiveSwitchPlan.fromSlot, r.count, vw);
-            const toX = slotX(fsActiveSwitchPlan.toSlot, r.count, vw);
-            const dashX = fromX + (toX - fromX) * ease;
+            const toMushroom = placed.find(p => p.m.id === fsActiveSwitchPlan.toId);
+            const dashX = toMushroom ? toMushroom.cx : slotX(fsActiveSwitchPlan.toSlot, r.count, vw);
             const DUCK_START = .8;   // last 20% of the hop is the duck-under-the-new-mushroom beat
             let alpha, scale;
             if (swapT < DUCK_START) {
