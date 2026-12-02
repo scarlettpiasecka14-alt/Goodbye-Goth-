@@ -180,11 +180,13 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   further in the right place.
 
 ### Patricia — combat/collision
-- 🆕 Can run behind her and hide there during her attacks (confirmed by
-  screenshot — Olly fully hidden behind her). This should not be possible.
-  Jumping over her should stay possible (consistent with every other fight
-  teaching that mechanic) — it's specifically running-behind-and-hiding
-  that's the problem, not jumping over.
+- 🛠 Could run behind her and hide there during her attacks (confirmed by
+  screenshot — Olly fully hidden behind her). Root cause: her sword lunge
+  and vanish-strike were deliberately built (V9.80) to only hit in the
+  direction she's facing, so standing behind her was a permanent, built-in
+  safe zone - not a glitch, an old design choice that's now the wrong call.
+  Removed that exemption. Jumping over her is untouched and still works
+  (it's a separate check). Pushed. **Needs you to check.**
 - 🛠 Crouch (C) "does not work at all" in the Patricia fight — confirmed
   by Scarlett directly on V10.25, still reported again on a later build.
   Investigated end-to-end: the underlying mechanism (crouching flag,
