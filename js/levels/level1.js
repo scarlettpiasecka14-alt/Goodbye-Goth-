@@ -32,13 +32,29 @@ window.addEventListener('gg-settings', ev => {
 // of nowhere, with nothing having visibly happened first. Freeze the same clock Settings already freezes,
 // while the tab itself is hidden, so nothing times out while nobody's watching.
 let tabFroze = false;
+// V10.44: tabAudioHeld tracks ONLY "did leaving the tab suspend audio", separately from tabFroze
+// ("did leaving the tab also freeze the clock"). They used to be the same question - but a ring
+// tutorial freezes the clock too (pausedAt gets set by showRingTutorial, further up this file,
+// without ever touching audio), so if the tab was hidden while a tutorial was already open,
+// `if (!pausedAt)` was false and tabFroze never got set to true. setAudioHeld(true) still fired
+// on the way out, but the matching setAudioHeld(false) on the way back was gated behind that same
+// tabFroze flag - so it silently never ran, leaving sound effects suspended for good (music was
+// unaffected since it isn't gated by `held`). Only opening and closing Settings, which pairs its
+// own setAudioHeld(true)/(false) independent of all this, happened to undo it. Tracking the audio
+// hold with its own flag means every setAudioHeld(true) from tabbing away is always matched by a
+// setAudioHeld(false) on return, whatever else was open at the time.
+let tabAudioHeld = false;
 document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
         if (!pausedAt) { pausedAt = performance.now(); tabFroze = true; }
-        setAudioHeld(true);
-    } else if (tabFroze) {
-        tabFroze = false;
-        if (!settingsFroze && pausedAt) { pausedTotal += performance.now() - pausedAt; pausedAt = 0; setAudioHeld(false); }
+        if (!tabAudioHeld) { tabAudioHeld = true; setAudioHeld(true); }
+    } else if (tabAudioHeld) {
+        tabAudioHeld = false;
+        if (!settingsFroze) setAudioHeld(false);   // Settings, if still open, keeps its own hold until it closes
+        if (tabFroze) {
+            tabFroze = false;
+            if (!settingsFroze && pausedAt) { pausedTotal += performance.now() - pausedAt; pausedAt = 0; }
+        }
     }
 });
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
