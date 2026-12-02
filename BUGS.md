@@ -153,6 +153,12 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   bubble shrunk 20% across the board (font, padding, height, corner cut,
   star size). Position left as-is, per the original "first pass" plan.
   Verified in a live render.
+- 🔍 (Dec 2) Faint stray line coming off the speech bubble, not where it
+  should go. Checked the V10.43 diff that shrunk the bubble - every tail
+  dimension actually was scaled down proportionally with everything else,
+  and the path geometry reads clean on paper (no self-intersection found).
+  Couldn't find it by reading the code alone - needs a screenshot from
+  Scarlett of where/when it shows up before touching this one again.
 - 🆕 Half-health transition: she appears bigger than she should be (possibly
   from the recent rebuild) — needs checking against her normal in-fight size.
 
@@ -244,11 +250,14 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   the stage2 beat's own timing (see PAT_STAGE2_SEG) is settled. Pushed.
 
 ### Rewards & items
-- 🆕 "Try Again" (after dying, in ANY fight — Zombie Goth, Chain Goth,
-  Patricia) briefly flashes the map screen before dropping back into the
-  fight, instead of going straight back in. Small, but reads as the game
-  crashing. (Note: this is a *different*, still-open bug from the earlier
-  "try again" bug, which is confirmed fixed — see Verified below.)
+- 🛠 "Try Again" (after dying, in ANY fight — Zombie Goth, Chain Goth,
+  Patricia) briefly flashed the map screen before dropping back into the
+  fight. Root cause: it switched to map mode immediately, then restarted
+  combat 100ms later - so the map rendered for that whole gap every time.
+  Now only switches to map mode when it's NOT about to restart a fight.
+  Pushed. **Needs you to check.** (Note: this is a *different*, now-fixed
+  bug from the earlier "try again" bug, which is confirmed fixed — see
+  Verified below.)
 - 🛠 Reward-choice screen: icons were only drawn at 72px, too small to make
   out clearly. Bumped to 112px (plenty of room in the card, no layout change
   needed). Pushed. **Needs you to check.**
@@ -256,8 +265,13 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   5s felt too short to matter), and the description text rewritten to
   "Grants 10 seconds of immunity during combat when deployed (3 uses)."
   Pushed V10.37.
-- 🆕 Chest spawn position: confirmed by Scarlett (Dec 2) this does need
-  fixing, not just where the fight happened to end. Not started yet.
+- 🛠 Chest spawn position: confirmed by Scarlett (Dec 2) this does need
+  fixing. Root cause: it always spawned at the exact dead-centre of the
+  arena with zero regard for where Olly actually was, so whenever he
+  happened to already be near the centre (common), the chest landed right
+  on top of him. Keeps that same centre spot as the default, but now pushes
+  off to whichever side has more room if Olly's standing too close when it
+  spawns. Pushed. **Needs you to check.**
 - ✅ New (Dec 2) — Sneak attack: landing a punch while still crouched (duck
   an attack, counter without standing back up) now deals 8 damage instead
   of the normal 5, same style as the existing stun bonus. Duck ring-tutorial
