@@ -124,7 +124,7 @@ const FP_INTRO_STEP_S = FP_INTRO_HOLD_S + FP_INTRO_MOVE_S;
 const FP_END_ANIM_S = 1.6;    // end screen: other mushrooms fade, she pops out of hers
 
 const mapBackground = new Image();
-mapBackground.src = 'assets/environment/level2-map-bg.webp';
+mapBackground.src = 'assets/environment/level2-map-bg-5x.webp?v=10460';   // V10.48: same Upscayl 5x pass as level2-config.js's mapBg, kept in sync
 
 // Find the Princess minigame background - V10.31: Scarlett's real art (a glowing fairy
 // ring surrounded by standing stones), replacing the old placeholder crop from the Level 2

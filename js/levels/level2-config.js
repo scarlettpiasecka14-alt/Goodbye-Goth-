@@ -18,7 +18,7 @@ const ENC = 'assets/encounters/level2/';
 export const LEVEL2 = {
     number: 2,
     name: 'THE MYSTICAL FOREST',
-    mapBg: 'assets/environment/level2-map-bg.webp',
+    mapBg: 'assets/environment/level2-map-bg-5x.webp?v=10460',   // V10.48: Scarlett's free Upscayl 5x pass (same picture, 5x the pixels) - built for the eventual 4K/TV app build
     walkRle: LEVEL2_WALK_RLE,
     mapZoom: 1.9,              // Scarlett asked for the closer framing on this map
     ollyMapScale: .92,         // V10.5: matched to Level 1's size, per Scarlett's request
