@@ -665,6 +665,7 @@ const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: d
 // window as the old orb (so the balance she already approved doesn't shift), just drawn as many pieces
 // fanning out together instead of one ball. One hit still ends the whole spray - no double-dipping.
 const PAT_SPRAY_COUNT = 9, PAT_SPRAY_SPAWN_SPAN_MS = 150, PAT_SPRAY_BAND = 22, PAT_SPRAY_SPEED = 560;
+const PAT_SPRAY_FAN_MS = 260;   // V10.47: how long each shard takes to drift out to its final lane after leaving the tip - see makePatSpray
 const VEIL_IMMUNITY_MS = 10000;   // V10.36: per Scarlett, 5s felt too short to matter - bumped to 10s
 const PAT_SMOKE_FRAME_MS = 125, PAT_SMOKE_FRAMES = 21, PAT_SMOKE_GONE_AT_MS = 560, PAT_SMOKE_REAPPEAR_AT_MS = 1600;   // V9.45: she vanishes twice as fast (was 1120 / 2100)
 const PAT_VSTRIKE_APPEAR_MS = 280, PAT_VSTRIKE_DAMAGE = 32;   // V9.93: damage pass per Scarlett - her signature hit, was 15, now clearly the hardest single hit in the game
@@ -5020,16 +5021,25 @@ export function createLevel1(ui, opts = {}) {
     // V10.32: builds the spray - several small glass shards leaving the umbrella together, fanned out
     // across a tight vertical band at chest height (same band the old single orb occupied), each on its
     // own short launch delay so they don't all leave in one unnaturally perfect instant.
+    // V10.47: per Scarlett's reference clip - every shard used to spawn already sitting at its final lane
+    // in the band, so the whole fan appeared to "pop in" pre-spread the instant the first one launched.
+    // Now every shard is born at the SAME single point (the umbrella tip) and only drifts out to its own
+    // lane as it travels (see laneY/PAT_SPRAY_FAN_MS below), so the spray genuinely bursts outward from
+    // the tip and fans open in flight, instead of leaving the umbrella already shaped like a fan.
     function makePatSpray(originX, dir, nowMs) {
         const baseY = CHAIN_FLOOR_Y - 140;
+        const tipX = originX + dir * 95;
         const shards = [];
         for (let i = 0; i < PAT_SPRAY_COUNT; i++) {
             const t = PAT_SPRAY_COUNT > 1 ? i / (PAT_SPRAY_COUNT - 1) : .5;
             shards.push({
-                x: originX + dir * 95,
-                y: baseY + (t - .5) * 2 * PAT_SPRAY_BAND,
+                x: tipX,
+                y: baseY,                                   // V10.47: born at the tip, not already in its lane
+                tipX, baseY,
+                laneY: baseY + (t - .5) * 2 * PAT_SPRAY_BAND,   // V10.47: the lane it fans out to over PAT_SPRAY_FAN_MS
                 vx: dir * PAT_SPRAY_SPEED * (.94 + Math.random() * .12),
-                vy: (Math.random() - .5) * 36,
+                wobble: (Math.random() - .5) * 10,   // V10.47: tiny per-shard lane wobble once it's fanned out, for an organic (not laser-straight) drift
+                wobblePhase: Math.random() * Math.PI * 2,
                 delay: t * PAT_SPRAY_SPAWN_SPAN_MS + Math.random() * 30,
                 size: 8 + Math.random() * 7,
                 spin0: Math.random() * Math.PI * 2,
@@ -5048,7 +5058,12 @@ export function createLevel1(ui, opts = {}) {
             const age = nowMs - grp.born - sh.delay;
             if (age < 0) { anyAlive = true; continue; }   // still gathering at the umbrella tip, not launched yet
             const prevX = sh.x;
-            sh.x += sh.vx * dt; sh.y += sh.vy * dt;   // V10.16: dead level-ish now - no gravity, no floor bounce, a straight line at chest height
+            // V10.47: ease from the tip out to this shard's own lane over PAT_SPRAY_FAN_MS, then hold the lane -
+            // the fan genuinely opens in flight instead of existing the instant the shard is born.
+            const fanK = Math.min(1, age / PAT_SPRAY_FAN_MS);
+            const fanEase = 1 - (1 - fanK) * (1 - fanK);
+            sh.y = sh.baseY + (sh.laneY - sh.baseY) * fanEase + Math.sin(age / 90 + sh.wobblePhase) * sh.wobble * fanEase;
+            sh.x += sh.vx * dt;   // V10.16: dead level-ish now - no gravity, no floor bounce, a straight line at chest height
             if (sh.x < -120 || sh.x > COMBAT_W + 120) { sh.dead = true; continue; }
             anyAlive = true;
             // V9.82: check the whole path it swept this frame, not just where it ended up - at speed, a slow frame could
