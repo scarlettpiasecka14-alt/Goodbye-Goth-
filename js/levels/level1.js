@@ -208,8 +208,14 @@ const ITEM_INFO = {
 // V9.84: this was tuned (V9.36b) against PAT_OLLY_SCALE=0.95 and never retuned when that later changed
 // (0.95 -> 1.12 in V9.82, now 1.0 in V9.84) - so the drink animation drifted out of sync with his actual
 // size in the rest of the fight ("much smaller than the others"). Scaled by the same ratio so it tracks.
-const DRINK_FRAMES = 50, DRINK_FRAME_MS = 50, DRINK_HEAL_FRAME = 28, DRINK_DRAW_K = 0.51 * (1.0 / 0.95);
+// V10.46: that tracking math was chasing the wrong thing - drawOllyDrink never actually goes through the
+// boss-mode PAT_OLLY_SCALE camera wrapper (it's drawn in its own branch, before that wrapper even applies),
+// so the k was still ~6% short of the 300px every other combat pose uses (OLLY_IDLE_HEIGHT) no matter what
+// PAT_OLLY_SCALE was set to. Measured the art directly instead: it's drawn at the same full-bleed proportions
+// as the idle pose, so there's no padding correction needed, just matching the same 300px target height.
+const DRINK_FRAMES = 50, DRINK_FRAME_MS = 50, DRINK_HEAL_FRAME = 28;
 const DRINK_ART = { w: 369, h: 527, feetY: 524, centerX: 191 };
+const DRINK_DRAW_K = 300 / DRINK_ART.h;   // V10.46: 300 = OLLY_IDLE_HEIGHT's value (hardcoded - that const isn't declared yet at this point in the file)
 const drinkImgs = [];
 function loadDrinkFrames() {
     if (drinkImgs.length) return;
@@ -651,7 +657,7 @@ const PAT_WALK_FRAME_MS = 40, PAT_INTRO_FRAME_MS = 84;   // V9.80: quicker strid
 const PAT_INTRO_BASE_W = 524;   // V9.91: her resting frame width in the intro clip (arms at her side, between twirls) - see the smoke-gating note in drawPatriciaCombat
 const PAT_LUNGE_WINDUP_FRAMES = 37, PAT_LUNGE_WINDUP_MS = 1500, PAT_LUNGE_STRIKE_FRAMES = 24, PAT_LUNGE_FRAME_MS = 48, PAT_LUNGE_HIT_AT_MS = 290;
 const PAT_LUNGE_DAMAGE = 18, PAT_LUNGE_RANGE = 360, PAT_LUNGE_PUSH = 36;   // V9.93: damage pass per Scarlett, so Patricia clearly hits hardest in the game - was 12
-const PAT_LUNGE_STRIKE_DY_NUDGE = 72;   // V9.94: raised from 55 (was 35, was 14) — sword still not touching Olly, 30% lower again
+const PAT_LUNGE_STRIKE_DY_NUDGE = 115;   // V10.46: raised from 72 — per Scarlett, still hitting too high at 72. Needs a playtest check, not a measured number (the blade's real position isn't tracked anywhere, so this is tuned by eye).
 const PAT_JAB_WINDUP_MS = 1000, PAT_JAB_WINDUP_FRAMES = 23, PAT_JAB_STRIKE_FRAMES = 16, PAT_JAB_FRAME_MS = 45, PAT_JAB_HIT_IDX = 3;   // V9.80 umbrella jab
 const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: damage pass per Scarlett - was 9
 // V10.32: the jab is a SPRAY of several small glass shards leaving the umbrella in a quick burst, not
@@ -2900,7 +2906,7 @@ export function createLevel1(ui, opts = {}) {
                 state: 'crouch',
                 progress: 0,
                 drawDir: combatFacing,
-                height: OLLY_IDLE_HEIGHT * 0.78,
+                height: OLLY_IDLE_HEIGHT * 0.88,   // V10.46: was .78, an unmeasured guess Scarlett felt was "smaller than the others" - the crouch footage itself isn't that much shorter than idle (checked both images' actual visible pixel height, only ~3-5% apart), so .78's extra shrink wasn't coming from the art. Bumped to .88; still a judgment call to eyeball in-game, not a measured fix like the drink one below.
                 feetNudge: 0
             };
         } else {
@@ -4667,7 +4673,7 @@ export function createLevel1(ui, opts = {}) {
         PAT_REWARDS.forEach(r => {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'inventory-slot inventory-filled gg-reward';
-            b.innerHTML = `<img src="${r.img}?v=9420" alt="${r.name}" draggable="false" style="width:72px;height:72px;object-fit:contain;display:block;margin:0 auto"><span style="font-size:.95rem!important;max-width:100%">${r.name}</span>`;
+            b.innerHTML = `<img src="${r.img}?v=9420" alt="${r.name}" draggable="false" style="width:112px;height:112px;object-fit:contain;display:block;margin:0 auto"><span style="font-size:.95rem!important;max-width:100%">${r.name}</span>`;
             b.style.aspectRatio = 'auto'; b.style.padding = '14px 8px'; b.style.cursor = 'pointer';
             b.addEventListener('mouseenter', () => { note.textContent = r.desc; });
             b.addEventListener('click', () => {
@@ -5432,11 +5438,13 @@ export function createLevel1(ui, opts = {}) {
     function drawCombat() {
         syncHiRes(ui.combatCanvas, cctx, COMBAT_W, COMBAT_H);
         let zoomed = false;
-        if (isBoss && zombieCombatState === 'stage2') {   // V9.36: half-health beat: the camera pushes in on Patricia, then eases back
-            const e = gnow() - zombieCombatStateStart, up = Math.min(1, e / 600), down = Math.min(1, (PAT_STAGE2_MS - e) / 450);
-            const z = 1 + .15 * Math.sin(Math.max(0, Math.min(up, down)) * Math.PI / 2);
-            if (z > 1.002) { zoomed = true; cctx.save(); const cx = Math.max(300, Math.min(COMBAT_W - 300, zombieCombatX)), cy = 420; cctx.translate(cx, cy); cctx.scale(z, z); cctx.translate(-cx, -cy); }
-        }
+        // V10.46: the half-health camera push was cut per Scarlett - the beat is currently too short for a
+        // zoom to read well. Re-enable once the stage2 beat's own timing is settled (see PAT_STAGE2_SEG).
+        // if (isBoss && zombieCombatState === 'stage2') {   // V9.36: half-health beat: the camera pushes in on Patricia, then eases back
+        //     const e = gnow() - zombieCombatStateStart, up = Math.min(1, e / 600), down = Math.min(1, (PAT_STAGE2_MS - e) / 450);
+        //     const z = 1 + .15 * Math.sin(Math.max(0, Math.min(up, down)) * Math.PI / 2);
+        //     if (z > 1.002) { zoomed = true; cctx.save(); const cx = Math.max(300, Math.min(COMBAT_W - 300, zombieCombatX)), cy = 420; cctx.translate(cx, cy); cctx.scale(z, z); cctx.translate(-cx, -cy); }
+        // }
         drawCombatBackground(cctx);
         const shakeNow = performance.now();
         if (shakeNow < shakeUntil) {   // screen shake: the whole arena jolts, then settles

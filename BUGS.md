@@ -52,9 +52,9 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   "reaching" state had no draw mapping at all (silently fell back to a default idle pose). Split
   into two real animations (catch, struggle) and wired the reach-in to actually play. Pushed
   V10.26. **Needs you to check the full sequence start to finish.**
-- 🆕 She looks like she's floating above the ground rather than standing on it - same issue as
-  Chain Goth's, see the Level 2 Chain Goth section below for the annotated screenshot and notes
-  (it's one underlying issue, affecting both fights on this level).
+- 🆕 Not floating exactly - per Scarlett (Dec 2), it's that she and Olly both read as too high
+  up / off-center in the arena, same root issue as Chain Goth's Level 2 rematch below. Needs
+  fixing in both fights.
 - 🆕 Her burrow/disappear attack doesn't visibly travel between where she sinks and where she
   resurfaces - she just jumps straight to the new spot without using her own sunk-underground
   moment, so it reads as her randomly teleporting around rather than burrowing over to you.
@@ -66,7 +66,8 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   look together once the above are sorted, rather than trying to judge it as one pass now.
 
 ### Chain Goth fight (Level 2 - the harder rematch)
-- 🆕 Olly and Chain Goth both look too high up / floating, same as Devil's Fingers above. I
+- 🆕 Olly and Chain Goth both look too high up / off-center, same as Devil's Fingers above
+  (confirmed by Scarlett, Dec 2, needs fixing in both). I
   checked the numbers: the floor height they're drawn at is the literal same constant used in
   Level 1 (where it looks fine), and measured against both background images directly, that
   height lines up with each image's own "where the ground starts" - so it's not simply wrong
@@ -87,27 +88,33 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   movement speed, in **all directions**, not just side-on (side-on was sped
   up in V10.21). Ask: speed the whole map walk-cycle animation up ~20% across
   all directions.
-- 🆕 Pickup/interact range is too generous — if an object is visible on
-  screen, it can currently be clicked/picked up from far away (e.g. the key,
-  screenshot: Olly nowhere near it). Should require being close/next to it.
-- 🆕 Olly can currently walk straight over map icons (Chain Goth, Zombie
-  Goth, the key, the question mark, the puzzle piece) instead of them
-  blocking him. Wants: these act as real obstacles — must click to interact
-  to get past that part of the map, and must be adjacent to click them (no
-  starting a fight from across the map).
+- Not a bug (decided Dec 2) — Olly walking over map icons instead of them
+  blocking him is intentional: if icons physically blocked him, he could get
+  boxed in with no way past (there's a "keep exploring" option that needs the
+  map to stay freely walkable). Leaving this as-is.
 
 ### Zombie Goth fight
 - 🆕 Walk animation needs a full redo, not another patch — green-screen
   background is still visibly present in it.
 
 ### Chain Goth fight
-- 🆕 Hair transparency bug in the 3-2-1 intro sequence — parts of her hair
-  go transparent when they shouldn't. Happened too fast to screenshot;
-  reproduce by watching the 3-2-1 intro closely (maybe frame-by-frame).
-- 🆕 Sound effects (not music) can silently drop out after the yellow
+- 🛠 Sound effects (not music) can silently drop out after the yellow
   attack-tutorial popup appears and the fight resumes, and stay gone until
-  the game is paused and unpaused again. Root cause isn't the pause itself —
-  it's specifically tied to that tutorial popup.
+  the game is paused and unpaused again. Root cause: the tab-switch pause and
+  the tutorial's own pause were sharing one hold flag, so switching tabs
+  while the hold was already set could silently skip re-enabling audio.
+  Split into its own dedicated flag. Pushed V10.44. **Needs you to check.**
+
+### Olly
+- 🛠 Crouch and drink animations rendered smaller than his other poses.
+  Drink: measured directly against the idle pose's own art - the draw-height
+  math was chasing a camera-scale wrapper (PAT_OLLY_SCALE) that drinking
+  never actually goes through, so it was ~6% short of the 300px standard no
+  matter what that scale was set to. Fixed to match 300px exactly. Crouch:
+  the .78 height multiplier was an unmeasured guess: checked the actual
+  crouch footage against idle and it's only ~3-5% shorter in real pixels, not
+  22%, so bumped to .88. This one's a judgment call, not a clean measured
+  fix like drink - **needs your eyes on it in-game**, may need further tuning.
 
 ### Patricia — visuals
 - 🛠 Green/translucent outline on her sprite — three rounds, same bug:
@@ -191,8 +198,12 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   `crouching` flag visible, however it gets set), so it should hold for
   gamepad too if that's ever used. Needs a real playtest on V10.43+ to
   confirm before this moves to ✅.
-- 🆕 Sword lunge doesn't visually land near Olly's head — (note: may become
-  moot if the standalone sword-swipe attack is scrapped per below; the
+- 🛠 Sword lunge doesn't visually land near Olly's head — a previous pass
+  already nudged the strike down once (V9.90, +72px-equivalent) but it's
+  still landing too high. Pushed a further nudge (72 → 115) on Dec 2 - this
+  is tuned by eye, not measured from anything, so **needs a playtest check**,
+  and may need another pass either way. (Note: may become moot if the
+  standalone sword-swipe attack is scrapped per below; the
   purple-cloud-into-sword-swipe combo version would still need this checked.)
 
 ### Patricia — the jab / "pink" attack
@@ -226,9 +237,11 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   cutscene/zoom plays with her off-screen (happened when Scarlett hit her
   while cornered) — wants her to stumble toward the middle/past Olly first
   if she's cornered, so the cutscene is never off-screen.
-- 🆕 The zoom-in-then-immediately-zoom-back-out reads as a pointless camera
-  shake rather than a cutscene beat. Open to fixing it properly or scrapping
-  it outright — wants my take on which.
+- 🛠 Decided (Dec 2) — the zoom-in-then-immediately-zoom-back-out reads as a
+  pointless camera shake rather than a cutscene beat because the beat itself
+  is too short for a zoom to read well right now. Removed for now (code
+  left in place, commented out) rather than reworked. Revisit properly once
+  the stage2 beat's own timing (see PAT_STAGE2_SEG) is settled. Pushed.
 
 ### Rewards & items
 - 🆕 "Try Again" (after dying, in ANY fight — Zombie Goth, Chain Goth,
@@ -236,17 +249,20 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   fight, instead of going straight back in. Small, but reads as the game
   crashing. (Note: this is a *different*, still-open bug from the earlier
   "try again" bug, which is confirmed fixed — see Verified below.)
-- 🆕 Reward-choice screen: the chest/card size is fine, but the reward icons
-  themselves are too small to make out clearly.
+- 🛠 Reward-choice screen: icons were only drawn at 72px, too small to make
+  out clearly. Bumped to 112px (plenty of room in the card, no layout change
+  needed). Pushed. **Needs you to check.**
 - ✅ Moth-Eaten Veil: duration bumped from 5s to 10s per use (decided —
   5s felt too short to matter), and the description text rewritten to
   "Grants 10 seconds of immunity during combat when deployed (3 uses)."
   Pushed V10.37.
-- 🆕 Chest spawn position: appeared right at Olly's feet on a recent Patricia
-  win instead of somewhere he'd walk to and discover — unclear if this is a
-  real bug or just where the fight happened to end. Needs the actual chest
-  placement logic checked and explained; shouldn't always spawn directly on
-  top of the player either way.
+- 🆕 Chest spawn position: confirmed by Scarlett (Dec 2) this does need
+  fixing, not just where the fight happened to end. Not started yet.
+- ✅ New (Dec 2) — Sneak attack: landing a punch while still crouched (duck
+  an attack, counter without standing back up) now deals 8 damage instead
+  of the normal 5, same style as the existing stun bonus. Duck ring-tutorial
+  text updated to describe it. Pushed. Still outstanding: duck's own picture
+  (`ring-duck.webp` - Scarlett's art, not a bug) and a non-"Pink Ring" label.
 
 ---
 
@@ -261,12 +277,25 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   this is a real code change (new `heavy` action, Controls-screen rebuild
   depends on it), logged as a 🆕 below, not done yet.
 - Boss chest rewards: keep the current "two options, pick one (or Take All)"
-  style, or move to "one guaranteed reward + one choice between two"?
-- Patricia's half-health zoom: rework it, or cut it entirely?
-- 🔍 Turn the Zombie Goth fight (the first fight in the game) into a real
-  controls tutorial, not just the current pink/red ring pop-ups. Plan
-  sketched out with Scarlett; needs her sign-off on scope before building
-  — see "Zombie Goth as tutorial" note below.
+  style, or move to "one guaranteed reward + one choice between two"? Still
+  open - separate from the icon-size fix above, which is just cosmetic.
+- ✅ **Decided (Dec 2)** — Patricia's half-health zoom: cut for now (see
+  Patricia — half-health cutscene above), revisit once the beat's timing is
+  settled.
+- ✅ **Decided (Dec 2)** — Turn Zombie Goth into a real controls tutorial:
+  yes. Scope agreed: the fight itself never shows device-specific text
+  (no "press Spacebar"/"press A") - only generic cues like the existing
+  ring pop-ups already use ("dodge", "jump"). Physical key/button bindings
+  live only on the unified Controls screen (see below), so in-fight text
+  never has to branch by input device. First-time-only: Zombie Goth holds
+  back her later attacks (yellow/purple) until the player's successfully
+  reacted to the earlier ones, using the per-kind "seen" flag the ring
+  tutorials already track (`ringTutorialSeen`) - every fight after the
+  first, including replays/new saves past that point, runs at full speed.
+  Not built yet.
+- Unified Controls screen: smaller build than first scoped - per Scarlett,
+  all the bindings already exist, this is just one screen showing them with
+  a keyboard/controller toggle, not new control logic. Not built yet.
 
 ## Reference requests (not bugs)
 - 🆕 Wants a written list of every Patricia attack with its damage value —
@@ -292,3 +321,7 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   floating)
 - ✅ V10.21 — Side-walk cycle sped up so his feet match his stride
 - ✅ V10.21 — Crouch-walk sprite built from Scarlett's Vidu clip
+- ✅ V10.45 — Hair transparency bug in Chain Goth's 3-2-1 intro sequence —
+  confirmed fixed in Level 1 by Scarlett (Dec 2).
+- ✅ Pickup/interact range being too generous — confirmed fixed in Level 1
+  by Scarlett (Dec 2).
