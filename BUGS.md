@@ -149,6 +149,23 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
 - 🆕 Half-health transition: she appears bigger than she should be (possibly
   from the recent rebuild) — needs checking against her normal in-fight size.
 
+### Patricia — fight entry
+- 🔍 On loading into the fight: the wrong sprite shows (her walking sprite),
+  it stays then shrinks, then her death-cutscene audio ("no it can't be,
+  this isn't over") starts playing even though the fight hasn't begun.
+  Investigated via an instrumented live test of a fresh walk-up-to-her
+  entry: only a muted, self-correcting warm-up blip of the death video
+  fires at fight start, nothing audible, no wrong sprite - couldn't
+  reproduce that way. Working theory: this happens specifically after
+  Load Game / Try Again rather than a fresh approach, because of how the
+  save flag that means "resume her at half health" (`bossIntroPending` +
+  `patCheckpoint`) never gets cleared by actually beating her - if a save
+  ever lands during the death cutscene or the reward screen (before the
+  game's fully back on the map), loading it could resume the fight
+  mid-stage-2 instead of a clean restart. Waiting on Scarlett to confirm
+  whether her repro was a fresh approach or a loaded save before digging
+  further in the right place.
+
 ### Patricia — combat/collision
 - 🆕 Can run behind her and hide there during her attacks (confirmed by
   screenshot — Olly fully hidden behind her). This should not be possible.
