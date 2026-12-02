@@ -232,11 +232,22 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   or when Patricia's already been hit. Should feel fairer now it's a
   spray rather than a single precise ball, but not a balance pass on its
   own — will reassess once crouch works and this can actually be played.
-- 🆕 Scrap the sword-swipe as its own standalone attack entirely — it's
+- 🛠 Scrap the sword-swipe as its own standalone attack entirely — it's
   "incredibly glitchy and laggy" and the art looks bad, a month of attempted
   fixes hasn't resolved it. Fold the sword swipe into the purple-cloud attack
   only (purple cloud → disappearing into a sword swipe), which already looks
-  good. A replacement third attack may come later (her idea, TBD).
+  good. Removed 'lunge' from the weighted attack chooser entirely (it was
+  never referenced by anything else live - two older pattern arrays that
+  also listed it standalone, PAT_PATTERN_1/2, turned out to be dead code,
+  deleted). The vanish/smoke combo's own strike ('vstrike') is a separate,
+  untouched code path, so it keeps working exactly as before. Caught and
+  fixed a knock-on issue while doing this: the sword-height fix from
+  earlier today only applied to the now-unreachable standalone 'lunge'
+  state, not 'vstrike' - extended it to cover vstrike too, or it would
+  never have actually run in real gameplay. Pushed. **Needs you to check**
+  (both that the standalone swipe never happens any more, and that the
+  combo version still looks right). A replacement third attack may come
+  later (her idea, TBD).
 
 ### Patricia — half-health cutscene
 - 🆕 If Patricia is cornered when the half-health trigger fires, the

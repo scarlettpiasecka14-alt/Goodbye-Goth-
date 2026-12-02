@@ -695,8 +695,10 @@ const PAT_STUN_HITS = 3, PAT_STUN_WINDOW_MS = 4500, PAT_STUN_COOLDOWN_MS = 12000
 const patSeqMs = (q) => q.reduce((a, e) => a + e[1], 0);
 const PAT_HURT_SEGS = [[0, 10], [11, 21], [22, 34], [35, 48]], PAT_HURT_DY = [1, -9, 42, 119], PAT_HURT_FRAME_MS = 48, PAT_HURT_GRUNTS = ['grunt-4', 'grunt-7', 'grunt-3', 'grunt-8'];
 const PAT_DEFEAT_HOLD_MS = 450;   // no death animation any more: she freezes for a beat, then the death cutscene plays
-const PAT_PATTERN_1 = ['lunge', 'jab', 'vanish', 'jab', 'lunge'];
-const PAT_PATTERN_2 = ['jab', 'lightning', 'vanish', 'lunge', 'jab', 'lightning', 'vanish'];
+// V10.46: PAT_PATTERN_1/2 removed - they were dead code (never referenced anywhere; the real attack
+// selection is the weighted patChooseAttack below), and both still listed 'lunge' as a standalone
+// move, which per Scarlett is being scrapped as its own attack and kept only inside the
+// vanish/smoke/vstrike combo.
 // V9.80: the reward chest (Patricia's chest) opening clip, 97 frames at 24 fps (tools/build_chest.py)
 const chestPack = { img: new Image(), frames: CHEST_ATLAS_DATA.frames.map(f => [f[0], f[1], f[2], f[3], f[4] / 0.28, f[5] / 0.28]), scale: 0.28 };   // V9.80: the table's offsets are in atlas pixels; the draw multiplies by the scale, so they are pre-divided (the chest used to sit too low and off to one side)
 const CHEST_FRAME_MS = 1000 / 24, CHEST_REWARDS_AT_MS = 4200;   // V9.99c: let the 97-frame chest animation fully finish (~4042ms) before rewards pop up
@@ -4138,17 +4140,20 @@ export function createLevel1(ui, opts = {}) {
     function patChooseAttack(nowMs, forced) {
         const gap = Math.abs(player.x - zombieCombatX);
         const punches = patRecent(patPunchLog, 3000, nowMs), evades = patRecent(patEvadeLog, 10000, nowMs), jumps = patRecent(patJumpLog, 5000, nowMs);
-        const w = { lunge: 3, jab: 3, vanish: 2, lightning: patStage === 2 ? 2.5 : 0 };
-        if (gap > 270) { w.jab = 0; w.lunge += 3; w.vanish += 3; }   // too far to swing at him: close in or teleport
-        else if (gap < 200) { w.jab += 3; w.lunge -= 1.5; }
+        // V10.46: 'lunge' (sword swipe) removed as a standalone pick, per Scarlett - it's "incredibly
+        // glitchy and laggy" on its own and only looks good as the strike at the end of the vanish/
+        // smoke combo (patBeginAttack's 'vanish' branch -> 'smoke' -> 'vstrike', unaffected by this).
+        const w = { jab: 3, vanish: 2, lightning: patStage === 2 ? 2.5 : 0 };
+        if (gap > 270) { w.jab = 0; w.vanish += 3; }   // too far to swing at him: teleport in with vanish
+        else if (gap < 200) { w.jab += 3; }
         if (punches >= 3) w.jab += 6;                                 // he is spamming punches: punish it
-        if (jumps >= 2) { if (w.lightning) w.lightning += 7; w.lunge += 1; }   // he keeps jumping: lightning only hits jumpers' landing
+        if (jumps >= 2) { if (w.lightning) w.lightning += 7; }   // he keeps jumping: lightning only hits jumpers' landing
         if (evades >= 2) w.vanish += 4;                                // he keeps dodging: go around him
         if (w[patLastKind]) w[patLastKind] *= .2;                       // never the same move twice in a row
         let next = forced;
         if (!next) {
             let tot = 0; for (const k in w) tot += Math.max(0, w[k]);
-            let r = Math.random() * tot; next = 'lunge';
+            let r = Math.random() * tot; next = 'jab';
             for (const k in w) { const v = Math.max(0, w[k]); if (r < v) { next = k; break; } r -= v; }
         }
         patLastKind = next; patStep++;
@@ -4820,7 +4825,13 @@ export function createLevel1(ui, opts = {}) {
         // though the hit (applyZombieDamage) has no vertical check at all, so it always lands regardless. Nudging
         // her down a touch for just the strike half (not the windup raise) brings the blade closer to his height
         // without disturbing the windup pose or her feet in every other clip.
-        if (st === 'lunge' && nowMs - zombieCombatStateStart >= PAT_LUNGE_WINDUP_MS) dy += PAT_LUNGE_STRIKE_DY_NUDGE * rs;
+        // V10.46: now that standalone 'lunge' is unreachable (removed as its own attack - see
+        // patChooseAttack) and 'vstrike' (the vanish-combo's own sword strike) is the ONLY path this
+        // swing ever plays through, the height nudge needs to apply there too, or it never actually
+        // runs in real gameplay. 'lunge' kept here too in case it's ever re-enabled some other way.
+        if ((st === 'lunge' && nowMs - zombieCombatStateStart >= PAT_LUNGE_WINDUP_MS) ||
+            (st === 'vstrike' && nowMs - zombieCombatStateStart >= PAT_VSTRIKE_APPEAR_MS))
+            dy += PAT_LUNGE_STRIKE_DY_NUDGE * rs;
         // V9.54: breathing while she stands still + a flinch on every hit (scaled around her feet)
         if (zombieCombatWalkIndex !== patLastWalkIdx) { patLastWalkIdx = zombieCombatWalkIndex; patWalkMovedAt = nowMs; }
         let sx = 1, sy = 1, shx = 0;
