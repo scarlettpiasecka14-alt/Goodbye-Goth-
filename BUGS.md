@@ -167,13 +167,13 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   completely dead even though it was quietly doing its job. V10.43:
   reused the existing map crouch-walk clip as a combat crouch pose
   (scaled ~78% of his idle height) so holding Crouch now visibly ducks
-  him. Verified in a live render — he clearly crouches now. Still open:
-  this was tested via keyboard; the gamepad's crouch (B button) works by
-  synthesizing the same keydown/keyup under the hood
-  (`setHeldKey('crouch', ...)` in js/gamepad.js) and reads correct in the
-  code, but hasn't been verified end-to-end with an actual controller —
-  worth confirming with Scarlett whether she's on keyboard or controller
-  if this still feels broken after the visual fix.
+  him. Verified in a live render — he clearly crouches now. Scarlett
+  confirmed (Dec 2) she's on keyboard, which is exactly the input path
+  tested clean above, so V10.43 should resolve this for her directly.
+  The fix isn't input-specific either way (it just makes the existing
+  `crouching` flag visible, however it gets set), so it should hold for
+  gamepad too if that's ever used. Needs a real playtest on V10.43+ to
+  confirm before this moves to ✅.
 - 🆕 Sword lunge doesn't visually land near Olly's head — (note: may become
   moot if the standalone sword-swipe attack is scrapped per below; the
   purple-cloud-into-sword-swipe combo version would still need this checked.)
