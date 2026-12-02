@@ -504,7 +504,7 @@ const PATRICIA_ATLAS_DATA = {"walk":{"size":[4068,4522],"scale":1.0,"frames":[[0
 const patAtlas = {};
 PATRICIA_ATLAS_DATA.hurtm = {"size":[4096,1627],"scale":1.0,"frames":[[0,0,372,542,-220,-539],[374,0,381,538,-218,-535],[757,0,390,537,-213,-534],[1149,0,406,535,-208,-533],[1557,0,426,534,-206,-531],[1985,0,445,530,-206,-528],[2432,0,454,530,-206,-527],[2888,0,455,530,-204,-528],[3345,0,451,531,-204,-529],[0,544,442,532,-203,-530],[444,544,436,532,-203,-530],[882,544,427,532,-203,-530],[1311,544,419,532,-203,-530],[1732,544,410,532,-203,-530],[2144,544,403,533,-203,-530],[2549,544,394,534,-201,-531],[2945,544,388,534,-201,-532],[3335,544,382,535,-200,-533],[3719,544,377,537,-198,-534],[0,1083,374,539,-198,-537],[376,1083,370,542,-196,-539]]};   // V9.80: her new hurt-reaction clip (medium hit, also used for heavy)
 PATRICIA_ATLAS_DATA.jab = {"size":[4007,3392],"scale":1.0,"frames":[[0,0,322,573,-164,-570],[324,0,318,571,-160,-570],[644,0,318,568,-158,-570],[964,0,318,568,-158,-570],[1284,0,329,568,-158,-570],[1615,0,394,568,-158,-570],[2011,0,420,568,-157,-570],[2433,0,440,568,-157,-569],[2875,0,454,568,-157,-569],[3331,0,466,568,-157,-569],[0,575,469,568,-157,-569],[471,575,471,568,-157,-569],[944,575,472,567,-157,-569],[1418,575,473,567,-157,-569],[1893,575,469,567,-157,-569],[2364,575,458,566,-157,-568],[2824,575,437,566,-156,-568],[3263,575,369,566,-155,-568],[3634,575,373,566,-160,-568],[0,1145,383,566,-169,-569],[385,1145,398,566,-183,-569],[785,1145,428,566,-213,-569],[1215,1145,516,566,-301,-569],[1733,1145,595,566,-380,-569],[2330,1145,650,565,-435,-569],[2982,1145,696,561,-482,-565],[0,1713,710,560,-495,-563],[712,1713,716,558,-502,-561],[1430,1713,722,557,-507,-561],[2154,1713,728,556,-512,-560],[2884,1713,731,556,-514,-560],[0,2275,733,556,-515,-560],[735,2275,733,556,-515,-560],[1470,2275,732,556,-515,-560],[2204,2275,731,556,-515,-560],[2937,2275,729,556,-514,-560],[0,2833,727,557,-514,-561],[729,2833,723,557,-514,-561],[1454,2833,720,557,-514,-561]]};   // V9.80: the umbrella jab (pink attack): atlas idx 0-22 = wind-up, 23-38 = thrust (lands at idx 26)
-PATRICIA_ATLAS_DATA.stage2 = {"size":[3981,7626],"scale":1.0,"frames":[[0,0,567,712,-133,-707],[569,0,567,711,-133,-706],[1138,0,567,712,-133,-707],[1707,0,567,712,-133,-707],[2276,0,567,712,-133,-707],[2845,0,567,712,-133,-707],[3414,0,567,712,-133,-707],[0,714,567,712,-133,-707],[569,714,563,709,-129,-705],[1134,714,557,711,-125,-707],[1693,714,550,713,-120,-709],[2245,714,548,710,-112,-706],[2795,714,552,708,-108,-704],[3349,714,556,706,-104,-702],[0,1429,568,704,-106,-700],[570,1429,585,698,-109,-694],[1157,1429,598,691,-112,-689],[1757,1429,609,683,-115,-684],[2368,1429,622,671,-118,-675],[2992,1429,643,653,-123,-661],[0,2135,656,636,-126,-648],[658,2135,666,626,-128,-639],[1326,2135,678,604,-130,-620],[2006,2135,699,567,-135,-584],[2707,2135,709,526,-135,-544],[0,2773,711,515,-131,-533],[713,2773,715,514,-129,-532],[1430,2773,708,522,-123,-538],[2140,2773,702,528,-120,-542],[2844,2773,697,531,-117,-544],[0,3306,694,534,-116,-546],[696,3306,694,536,-116,-548],[1392,3306,694,536,-116,-548],[2088,3306,694,536,-116,-548],[2784,3306,695,536,-117,-548],[0,3844,695,536,-117,-548],[697,3844,695,534,-117,-546],[1394,3844,695,530,-117,-542],[2091,3844,696,526,-118,-538],[2789,3844,696,525,-118,-537],[0,4382,696,525,-118,-537],[698,4382,696,526,-118,-538],[1396,4382,696,526,-118,-538],[2094,4382,696,526,-118,-538],[2792,4382,697,525,-119,-537],[0,4910,698,525,-120,-537],[700,4910,698,526,-122,-538],[1400,4910,700,536,-128,-548],[2102,4910,698,552,-134,-564],[2802,4910,695,566,-139,-578],[0,5478,682,592,-142,-605],[684,5478,650,630,-137,-646],[1336,5478,620,669,-130,-675],[1958,5478,596,697,-120,-692],[2556,5478,568,715,-104,-705],[3126,5478,581,720,-123,-710],[0,6200,634,720,-174,-710],[636,6200,706,714,-242,-704],[1344,6200,766,704,-296,-694],[2112,6200,778,702,-302,-692],[2892,6200,779,702,-299,-692],[0,6922,777,704,-297,-694],[779,6922,774,704,-296,-694],[1555,6922,770,704,-296,-694],[2327,6922,770,704,-296,-694]]};   // V9.99c: new half-health cutscene from Scarlett's new Vidu video (65 frames, every 3rd of 193 source)
+PATRICIA_ATLAS_DATA.stage2 = {"size":[4042,7726],"scale":1.0,"frames":[[0,0,576,716,-288,-714],[578,0,576,716,-288,-714],[1156,0,576,716,-288,-714],[1734,0,576,716,-288,-714],[2312,0,576,716,-288,-714],[2890,0,576,716,-288,-714],[3468,0,574,716,-286,-714],[0,718,570,716,-286,-714],[572,718,568,718,-282,-716],[1142,718,562,718,-278,-716],[1706,718,554,718,-272,-716],[2262,718,552,716,-264,-714],[2816,718,554,714,-260,-712],[3372,718,558,714,-258,-712],[0,1438,572,708,-260,-708],[574,1438,588,704,-262,-704],[1164,1438,604,702,-266,-702],[1770,1438,612,690,-268,-692],[2384,1438,628,682,-272,-684],[3014,1438,648,668,-276,-670],[0,2148,658,654,-278,-658],[660,2148,670,644,-282,-648],[1332,2148,682,628,-284,-632],[2016,2148,702,604,-288,-610],[2720,2148,712,550,-288,-558],[0,2804,716,534,-284,-542],[718,2804,720,534,-286,-542],[1440,2804,712,542,-278,-550],[2154,2804,706,544,-274,-552],[2862,2804,700,544,-270,-552],[0,3350,700,546,-270,-554],[702,3350,698,548,-270,-556],[1402,3350,698,550,-270,-558],[2102,3350,698,550,-270,-558],[2802,3350,698,550,-270,-558],[0,3902,698,550,-270,-558],[700,3902,698,548,-270,-556],[1400,3902,698,542,-270,-550],[2100,3902,700,538,-272,-546],[2802,3902,698,538,-272,-546],[0,4454,698,538,-272,-546],[700,4454,698,538,-272,-546],[1400,4454,698,538,-272,-546],[2100,4454,700,538,-272,-546],[2802,4454,700,538,-272,-546],[0,4994,702,538,-274,-546],[704,4994,702,538,-276,-546],[1408,4994,704,548,-282,-556],[2114,4994,702,564,-288,-572],[2818,4994,698,578,-292,-586],[0,5574,686,606,-296,-614],[688,5574,652,655,-290,-661],[1342,5574,622,680,-282,-682],[1966,5574,600,706,-274,-702],[2568,5574,576,718,-262,-714],[3146,5574,586,720,-278,-716],[0,6296,644,720,-330,-716],[646,6296,708,720,-394,-716],[1356,6296,770,706,-450,-702],[2128,6296,782,704,-456,-700],[2912,6296,782,706,-452,-702],[0,7018,780,706,-450,-702],[782,7018,778,706,-450,-702],[1562,7018,776,706,-450,-702],[2340,7018,776,706,-450,-702]]};   // V10.49: rebuilt again from Scarlett's newest reference clip (65 frames, every 3rd of 193 source) - re-keyed with a 2-stage chroma cleanup (dilated "core" zone) that catches a faint green-screen lighting-falloff band the old single-threshold cleanup missed
 for (const [name, data] of Object.entries(PATRICIA_ATLAS_DATA))
     patAtlas[name] = { img: new Image(), frames: data.frames, scale: data.scale };
 // V9.93: per Scarlett, her hair tips show a green fringe across ALL packs (green-screen spill left
@@ -564,7 +564,7 @@ function preloadPatriciaEssentials() {
     for (const name of ['intro', 'jab']) {
         if (!patAtlas[name]) continue;
         const img = patAtlas[name].img;
-        if (!img.src) img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10420`;
+        if (!img.src) img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10470`;
     }
 }
 function loadPatriciaAssets() {
@@ -597,7 +597,7 @@ function loadPatriciaAssets() {
         if (next >= entries.length) return;
         const [name, a] = entries[next++];
         const img = a.img;
-        img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10420`;
+        img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10470`;
         const afterDecode = () => {
             const src = (PAT_DESPILL[name] && window.CanvasRenderingContext2D) ? patDespillCanvas(img) : img;
             if (window.createImageBitmap) createImageBitmap(src).then(bmp => { a.bmp = bmp; startOne(); }).catch(() => startOne());
@@ -634,15 +634,23 @@ const PAT_FOOT_SRC = { walk: 5 };
 // end dragged and felt choppy. Tightened the silent kneel (shortens the dead-air wait before she
 // speaks) and the closing hold (shortens the drag at the end); the speaking segment itself stays
 // locked to the voice line's real length so her mouth never falls out of sync with the audio.
-const PAT_STAGE2_SEG = [   // V9.99c: rebuilt from Scarlett's new Vidu green-screen video (65 atlas frames, every 3rd of 193 source)
-    { from: 0, ms: 50 },    // standing + initial shocked reaction (8 frames × 50ms = 400ms)
-    { from: 8, ms: 70 },    // dropping to knees: 17 frames × 70ms = 1190ms
-    { from: 25, ms: 140 },  // kneeling hold/talking: 21 frames × 140ms = 2940ms — voice plays during this, stretched to fit the 2.87s line
-    { from: 46, ms: 45 },   // rising back to feet: 9 frames × 45ms = 405ms — quick and punchy
+const PAT_STAGE2_SEG = [   // V10.49: rebuilt again from Scarlett's newest reference clip (65 atlas frames, every 3rd of 193 source).
+    // Segment boundaries picked objectively from the packed atlas's own frame heights (not eyeballed): her
+    // bbox height holds flat ~716-718 while standing, drops steadily as she lowers herself, then falls sharply
+    // right where she settles onto her knee (frame 24, 604->550) and holds flat there through the kneel - that
+    // flat stretch (24-47) is the kneeling/talking hold; it starts climbing again at 47 as she rises, and goes
+    // flat again once she's back up in her aggressive stance (55 on).
+    { from: 0, ms: 55 },    // standing + initial shocked reaction, slowed for dramatic effect per Scarlett: 8 frames × 55ms = 440ms
+    { from: 8, ms: 75 },    // dropping to knees, same dramatic slow-mo: 16 frames × 75ms = 1200ms
+    { from: 24, ms: 128 },  // kneeling hold/talking: 23 frames × 128ms = 2944ms — voice plays during this, stretched to fit
+                            // the voice line's REAL speech length (see PAT_VOICE_MS['pay-for-that']), not the raw mp3 file's
+                            // length - the file has ~0.2s of trailing silence after she actually stops talking, and stretching
+                            // to the full file length was what made the kneel hold run on in silence after the line finished.
+    { from: 47, ms: 45 },   // rising back to feet: 8 frames × 45ms = 360ms — quick and punchy
     { from: 55, ms: 55 },   // aggressive battle stance hold: 10 frames × 55ms = 550ms — she glares, then lightning starts
     { from: 65, ms: 0 }
 ];
-const PAT_STAGE2_SPEAK_AT = PAT_STAGE2_SEG[0].ms * (PAT_STAGE2_SEG[1].from - PAT_STAGE2_SEG[0].from) + PAT_STAGE2_SEG[1].ms * (PAT_STAGE2_SEG[2].from - PAT_STAGE2_SEG[1].from) + 300;   // V9.99c: voice starts 300ms into the kneeling hold (once she's fully down and settled)
+const PAT_STAGE2_SPEAK_AT = PAT_STAGE2_SEG[0].ms * (PAT_STAGE2_SEG[1].from - PAT_STAGE2_SEG[0].from) + PAT_STAGE2_SEG[1].ms * (PAT_STAGE2_SEG[2].from - PAT_STAGE2_SEG[1].from) + 300;   // voice starts 300ms into the kneeling hold (once she's fully down and settled)
 const PAT_STAGE2_MS = (() => {
     let t = 0;
     for (let i = 0; i < PAT_STAGE2_SEG.length - 1; i++) t += PAT_STAGE2_SEG[i].ms * (PAT_STAGE2_SEG[i + 1].from - PAT_STAGE2_SEG[i].from);
@@ -4037,7 +4045,10 @@ export function createLevel1(ui, opts = {}) {
     let patVanishX = 0, patPlayerNoteAt = 0, patLastHurtGrunt = -1e9, patMoving = false, patMoveUntil = 0;
     // ---- V9.31: Patricia's voice lines. One voice at a time (a line never talks over another); attack grunts give way to lines. ----
     // Line -> length in ms. Which moment plays which line is decided in patSay(...) calls below (search "patSay").
-    const PAT_VOICE_MS = { 'hey': 630, 'ugh-stop-it': 2010, 'nice-try': 1930, 'nice-try-cutie': 2530, 'who-do-you': 2900, 'pay-for-that': 2900, 'not-funny': 2200, 'kill-you': 5040, 'trying-hard': 2430,
+    const PAT_VOICE_MS = { 'hey': 630, 'ugh-stop-it': 2010, 'nice-try': 1930, 'nice-try-cutie': 2530, 'who-do-you': 2900, 'pay-for-that': 2650, 'not-funny': 2200, 'kill-you': 5040, 'trying-hard': 2430,
+    // V10.49: 'pay-for-that' was 2900 (the raw mp3 file's length) - measured the actual waveform (ffmpeg
+    // silencedetect) and she really only speaks for ~2.63s; the file has ~0.2s of trailing silence after that.
+    // Using the file length made the half-health kneel hold run on in silence for that last ~0.25s. 2650 instead.
         'grunt-1': 290, 'grunt-3': 620, 'grunt-4': 240, 'grunt-5': 890, 'grunt-6': 310, 'grunt-7': 410, 'grunt-8': 430, 'grunt-9': 1010 };
     const PAT_GRUNTS = ['grunt-1', 'grunt-3', 'grunt-4', 'grunt-5', 'grunt-6', 'grunt-7', 'grunt-8', 'grunt-9'];
     let patVoiceUntil = 0, patVoiceLast = {}, patVoiceOnce = {}, patLastGrunt = '', patVoiceIsGrunt = false, patLastAnyLine = 0, patStage2At = -1e9;
