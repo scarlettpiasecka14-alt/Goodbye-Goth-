@@ -3514,9 +3514,12 @@ export function createLevel1(ui, opts = {}) {
         const horizontalDistance = Math.abs(zombieCombatX - player.x);
         const airborne = !ignoreAir && (jumping || jumpOffset < -20);
         const dodging = !ignoreDodge && player.invuln > nowMs;
-        // V9.80: a forward thrust (lunge / vanish strike) only hits in the direction she is facing - standing behind her is safe.
-        const behind = facing && ((facing === 'left' && player.x > zombieCombatX + 45) || (facing === 'right' && player.x < zombieCombatX - 45));
-        if (horizontalDistance > range || airborne || dodging || behind) {
+        // V9.80 let a forward thrust (lunge / vanish strike) only hit in the direction she's facing, so standing
+        // behind her was a permanent safe zone. V10.48: per Scarlett ("can run behind her and hide there during
+        // her attacks - this should not be possible"), that's removed - running behind her no longer blocks a
+        // hit on its own. Jumping over her stays a valid dodge; that's the separate `airborne` check above and
+        // isn't touched by this.
+        if (horizontalDistance > range || airborne || dodging) {
             ui.combatStatus.textContent = `↪ ${attackName} missed!`;
             if (isPatriciaFight() && (airborne || dodging)) patNote(patEvadeLog, nowMs);
             if (isPatriciaFight() && (airborne || dodging)) patSay(Math.random() < .5 ? 'nice-try' : 'nice-try-cutie', { cd: 7000, chance: .9, gap: 0 });   // V9.31: Olly dodged / jumped her attack
