@@ -70,7 +70,7 @@ const RING_TUTORIAL = {   // V9.80: new wording. title = big heading, paras = on
     purple: { label: 'Purple Ring', title: 'Oh, This Is Just Cheating', paras: ['Some Goths have rather... unusual abilities.', 'A purple ring signals a special ability unique to the enemy. These abilities don\'t necessarily follow the usual rules of combat, so watch carefully.'] },
     stun: { label: 'Dazed', title: 'Some Enemies Can Be Stunned!', paras: ['A few well-placed hits might leave an enemy seeing stars.', "Keep an eye on their stun bar. Once they're stunned, they'll be briefly vulnerable, giving you a chance to strike.", "Some enemies take more damage while they're stunned. Others are just kind enough to give you a moment to breathe.", "But don't get too comfortable. Not every enemy goes down so easily!"] },
     yellow: { label: 'Yellow Ring', title: 'A Little More Personal Space, Please?', paras: ['This attack covers a much larger area, so you\'ll need to think carefully about how to avoid it.', 'And don\'t bother trying to interrupt it. Enemies are completely invincible during yellow attacks.', 'Your best bet? Get out of her way.'] },
-    duck: { label: 'Pink Ring', title: 'Get Down', paras: ['Seriously? Now she\'s trying to take your head off.', 'This one flies dead level — crouch to duck under it, then come up swinging the moment it\'s passed.', 'A good hit might stop her before she can try it again.'] }
+    duck: { label: 'Pink Ring', title: 'Get Down', paras: ['Seriously? Now she\'s trying to take your head off.', 'This one flies dead level — crouch to duck under it, then counter without standing back up.', 'Land the hit while you\'re still crouched for a sneak attack - bonus damage for catching her off guard.'] }
 };
 const RING_TUTORIAL_ASPECT = { pink: '1672/941', red: '1672/941', purple: '1672/941', yellow: '1672/941', stun: '1280/801', duck: '1672/941' };
 // V9.83: these were never preloaded, so the FIRST time each ring showed, the card rendered small/squarish (no intrinsic
@@ -5738,13 +5738,14 @@ export function createLevel1(ui, opts = {}) {
 
         if (hit) {
             const stunBonus = isPatriciaFight() && patStunning;   // V9.99: bonus damage when Patricia is stunned
-            const damage = stunBonus ? 10 : 5;   // V9.92: punch damage tuning, per Scarlett - was 10; V9.99: double during stun
+            const sneakBonus = !stunBonus && crouching;   // V10.46: landed a hit while still crouched (ducked an attack, then countered without standing up first) - per Scarlett, reward that with bonus damage, same idea as the stun bonus
+            const damage = stunBonus ? 10 : sneakBonus ? 8 : 5;   // V9.92: punch damage tuning, per Scarlett - was 10; V9.99: double during stun; V10.46: sneak attack +60%
             combatHp = Math.max(0, combatHp - damage);
             ui.enemyHp.style.width = (combatHp / combatMax * 100) + '%';
             ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`;
             comboCount++;
             playRandomSfx(['punch-1', 'punch-2', 'punch-3']);
-            ui.combatStatus.textContent = stunBonus ? `⚡ STUN BONUS! ${damage} damage!` : `👊 HIT! ${damage} damage.`;
+            ui.combatStatus.textContent = stunBonus ? `⚡ STUN BONUS! ${damage} damage!` : sneakBonus ? `🗡️ SNEAK ATTACK! ${damage} damage!` : `👊 HIT! ${damage} damage.`;
             if (combatHp <= 0) {
                 if (target?.type === 'shambler')
                     triggerZombieDeath(nowMs);
