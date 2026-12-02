@@ -125,21 +125,20 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
     the tightened 90%→100% alpha fade both stay — those are real,
     low-risk improvements independent of the outline question. This still
     leaves some chroma fringe visible on the 7 packs with no raw source
-    footage (everything except intro) since despill alone was never fully
-    clean — see the re-key item below for the real fix. Needs your eyes
-    on the despill-only look before this moves to ✅ either way.
+    footage. Scarlett confirmed (Dec 2) the outline fringe was only ever
+    visible on the intro pack — the other 7 are fine as despill-only, no
+    re-key needed there. Needs her eyes on the despill-only intro look
+    before this moves to ✅.
 - 🆕 Re-key the intro animation from the raw green-screen clip
   (Pat321.mp4) as a proper from-scratch chroma-key extraction, replacing
-  `pat-intro.webp`, instead of relying on despill/outline hacks. Biggest
-  remaining item on her list — not started yet. Open question: the raw
-  clip has 145 frames but the current atlas only has 49 (subsampled
-  ~1-in-3), so a re-key needs to either match that exact frame count/grid
-  to avoid touching the atlas frame-coordinate tables elsewhere in the
-  code, or deliberately redo those tables for a new layout. Also unclear
-  whether "remove the outline from all animations" means re-keying is
-  wanted for the other 7 packs too, or just intro (the only one with raw
-  footage provided) — the other 7 are back to despill-only for now, which
-  may still show some fringe.
+  `pat-intro.webp`, instead of relying on despill/outline hacks. Scoped
+  to intro only (confirmed Dec 2) — the other 7 packs don't need this.
+  Biggest remaining item on her list — not started yet. Open question:
+  the raw clip has 145 frames but the current atlas only has 49
+  (subsampled ~1-in-3), so a re-key needs to either match that exact
+  frame count/grid to avoid touching the atlas frame-coordinate tables
+  elsewhere in the code, or deliberately redo those tables for a new
+  layout.
 - ✅ V10.43 — Intro ping-pong loop: you confirmed the loop itself reads
   fine now, just too fast. Slowed it down 20% (70ms/frame → 84ms/frame).
 - ✅ V10.43 — Speech bubble: pink double-line border dropped entirely
