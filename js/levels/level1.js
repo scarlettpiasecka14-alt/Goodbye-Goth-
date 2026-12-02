@@ -4646,7 +4646,21 @@ export function createLevel1(ui, opts = {}) {
         // side, which is the "wrong side again" regression. Put it on the side of Olly that's away from
         // where she fell (zombieCombatX stays put through the death + cutscene) instead.
         const dir = zombieCombatX >= player.x ? -1 : 1;   // V9.80: on the OTHER side of Olly
-        patReward = { phase: 'chest', t0: gnow(), x: COMBAT_W / 2 };   // V9.93: fixed position (centre of arena) — spawning relative to Olly was confusing per Scarlett
+        // V9.93 made this a fixed centre-of-arena spot, since spawning relative to Olly was confusing -
+        // but that meant it always landed at the exact same x regardless of where he actually was when
+        // Patricia died, so whenever he happened to already be near the centre (common - a lot of the
+        // fight gravitates there), the chest spawned right on top of him instead of somewhere to walk to.
+        // V10.46: keep the fixed-centre default (still the clearest spot, per Scarlett) but push it off
+        // to whichever side has more room if Olly's currently standing too close to it.
+        const CHEST_MIN_DIST = 260, chestMinX = 140, chestMaxX = COMBAT_W - 140;
+        let chestX = COMBAT_W / 2;
+        if (Math.abs(chestX - player.x) < CHEST_MIN_DIST) {
+            const roomLeft = player.x - chestMinX, roomRight = chestMaxX - player.x;
+            chestX = roomRight >= roomLeft
+                ? Math.min(chestMaxX, player.x + CHEST_MIN_DIST)
+                : Math.max(chestMinX, player.x - CHEST_MIN_DIST);
+        }
+        patReward = { phase: 'chest', t0: gnow(), x: chestX };
         ui.combatStatus.textContent = 'A chest has appeared! Walk up to it and click it.';
     }
     function patChestInteract() {
@@ -6093,9 +6107,15 @@ export function createLevel1(ui, opts = {}) {
             y = combatCheckpoint.y;
             reveal();
         }
-        mode = 'map';
+        // V10.46: this used to set mode = 'map' unconditionally, then restart combat 100ms later -
+        // so when we WERE about to drop straight back into a fight (target || isBoss, the normal
+        // Try Again case), the map screen would render for that 100ms gap first, reading as a crash/
+        // flash. Only go to 'map' when we're actually not restarting combat; otherwise leave mode as
+        // it is ('dead') until startCombat flips it straight to 'combat'.
         if (target || isBoss)
             setTimeout(() => startCombat(isBoss, isBoss && patCheckpoint), 100);
+        else
+            mode = 'map';
     }
     function backToMap() {
         ui.death.classList.add('hidden');
