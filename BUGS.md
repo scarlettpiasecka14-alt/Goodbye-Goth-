@@ -115,6 +115,10 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   interaction ends once all the dialogue's been clicked through. Not
   rebuilt yet - current playTomCutscene() needs replacing with this
   movable-scene + bottom-bar pattern instead of its full-screen overlay.
+- 🆕 (Dec 3) Full written design spec received for the journal's actual
+  discovery/unlock/notification system (tabs, locked-entry presentation,
+  Level-1-before-journal handling, persistence, visual style) — saved in
+  full under "Design specs to implement later" below. Not started.
 
 ### Olly's bow (Level 2 feature, not built yet)
 - 🆕 Confirmed: unlocks at the end of Level 2 - Sofia (Chaos Fairy) fights
@@ -708,6 +712,112 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   of the normal 5, same style as the existing stun bonus. Duck ring-tutorial
   text updated to describe it. Pushed. Still outstanding: duck's own picture
   (`ring-duck.webp` - Scarlett's art, not a bug) and a non-"Pink Ring" label.
+
+---
+
+## Design specs to implement later (not bugs)
+*(full written specs from Scarlett, saved verbatim-in-substance for when we
+actually build these — not started, no code changes yet)*
+
+### Tom's Journal — full design (received Dec 3)
+An in-game notebook/field guide, not a conventional menu — should feel like
+Tom's actual notebook, matching the gothic storybook aesthetic and keeping
+his voice/humour in his own notes on each entry.
+
+- **Two main tabs:**
+  - **THE INHABITANTS** — one profile per character/creature (Patricia,
+    Sophia, the Satanist Goth, Zombie Goths, the Devil's Fingers, etc.):
+    illustration, name + type, description/background, attacks & abilities
+    (folded into the profile, not a separate section), weaknesses/useful
+    combat info where relevant, and Tom's personal observations.
+  - **THE GOTH ABYSS** — three sub-categories: **Places** (locations/
+    landmarks Olly's explored + lore), **Items & Equipment** (weapons,
+    upgrades, discovered objects), **Curiosities** (optional environmental
+    discoveries — strange plants/mushrooms/objects/phenomena, pure
+    world-building with no gameplay function; these matter because they let
+    us add world-building without making every discovery mandatory).
+- **Entries are locked until actually discovered in-game** — no spoilers.
+  Each entry has its own unlock condition (meeting a character, witnessing
+  a specific attack for the first time so it gets added to an existing
+  profile, picking up an item, reaching a location, inspecting a curiosity).
+  So one profile can grow over multiple unlocks (e.g. an enemy's basic
+  profile unlocks on first encounter, individual attacks unlock as Olly
+  sees each one for the first time).
+- **Locked entries are still visible as entries**, just contentless — a
+  blank/faded illustration, a question mark or obscured title, "Not yet
+  discovered." The point is the player can see there's more to find without
+  it being a spoiler.
+- **New-entry notification** on unlock — small, brief, non-interrupting:
+  e.g. "NEW JOURNAL ENTRY — THE DEVIL'S FINGERS — Added to The Inhabitants."
+  or "...Added to The Goth Abyss → Curiosities." An entry that gets *updated*
+  (not newly created) should say so ("entry updated"), not be announced as
+  a brand new entry.
+- **The journal itself isn't given to Olly until Level 2** (Tom hands it
+  over), but discoveries made beforehand (Level 1) must still be tracked in
+  the background even though the player can't see the journal yet — see the
+  "Optional Lore Discoveries" spec below for exactly how that Level 1 flow
+  should read (Tom's specific line, etc). Once Tom hands over the journal in
+  Level 2, every already-made discovery should auto-populate into it
+  immediately — the journal should never start empty for someone who
+  explored in Level 1.
+- **Persistence**: unlocked entries stay unlocked forever (no relocking on
+  level exit), survive save/reload, and should ride on the game's existing
+  save/progression system rather than a separate save mechanism of its own.
+- **Visual design**: burgundy leather-ish cover, warm aged-parchment pages,
+  handwritten-style headings/annotations, small decorative sketches, subtle
+  gothic details (stars, crescent moons, ivy, ornamental borders) — feels
+  collected/annotated, not a polished corporate menu. Each character
+  profile should have a prominent illustration with text arranged around/
+  under it. Readability and clarity about what's locked vs. unlocked always
+  wins over the decoration.
+- Design principles to hold onto throughout: reward exploration without
+  making it compulsory; never reveal undiscovered content; grow gradually
+  with progress; keep Tom's voice in his notes; give useful (not
+  walkthrough-level) combat info; integrate with existing save/progression;
+  stay easy to navigate.
+  (NB: a basic page-by-page journal UI already exists and was rebuilt in
+  V10.50 per the earlier entry above — this spec is the full discovery/
+  unlock/notification system around it, which is the part not built yet.)
+
+### Optional lore discoveries — interactive environmental objects (received Dec 3)
+Small inspectable objects placed in the existing level art, feeding entries
+into Tom's Journal above. Meant to make the world feel alive and reward
+exploring, without being a compulsory collectible hunt and **without
+requiring the existing map art to be rebuilt** (maps are flat PNGs — this
+has to layer on top of them, not inside them).
+
+- **Spotting them**: small glowing particles (gently floating/sparkling/
+  pulsing) around the specific object in the existing map art — noticeable
+  but not a big loud quest-marker, and the same particle style everywhere
+  so players learn to recognise "this can be inspected" on sight. Example
+  given: a specific gravestone in the Level 1 graveyard with subtle purple
+  particles around it.
+- **Interacting**: walking up to/near a discoverable object shows an
+  INSPECT prompt. Choosing Inspect: shows the lore text, marks it
+  discovered (saved to progression data immediately, in the background),
+  fires the appropriate notification, and removes the particles + prompt
+  for good (it's now "inspected").
+- **Before the journal exists (Level 1)**: the lore text still displays
+  immediately on inspection and the discovery still saves in the
+  background — but since Olly doesn't have the journal yet, the
+  interaction should end with Tom saying, verbatim: **"Hmm... how
+  interesting. If only you had a way to keep track of your discoveries."**
+  — a deliberate bit of foreshadowing, not an explanation of the journal
+  itself.
+- **From Level 2 onward** (once Tom's given Olly the journal): new
+  discoveries auto-add to the correct journal section immediately, and the
+  player gets a notification saying the entry's been added and can now be
+  read in the journal (distinct from the Level-1-era Tom line above, which
+  only plays before the journal exists).
+- **Implementation notes from Scarlett directly**: maps are flat PNGs, so
+  discoverable spots should be separate interactive hit-areas positioned
+  over the relevant part of the existing map art (not drawn into the map
+  itself), with the glow particles as a separate overlay/animation layered
+  on top of that hit-area. Each discovery needs its own persistent
+  discovered/undiscovered flag. Discoveries made before the journal is
+  unlocked must be retained and still show up once it is. This whole
+  system is optional flavour — it must never gate or affect level
+  completion/progression.
 
 ---
 
