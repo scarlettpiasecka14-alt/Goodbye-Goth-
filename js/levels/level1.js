@@ -5047,15 +5047,22 @@ export function createLevel1(ui, opts = {}) {
     // lane as it travels (see laneY/PAT_SPRAY_FAN_MS below), so the spray genuinely bursts outward from
     // the tip and fans open in flight, instead of leaving the umbrella already shaped like a fan.
     function makePatSpray(originX, dir, nowMs) {
-        // V10.54: per Scarlett's Dec 3 playtest - this was landing at roughly Olly's knee height
-        // (CHAIN_FLOOR_Y - 140 is only ~75px above his own ground line, COMBAT_GROUND_Y, out of his
-        // 300px standing height), nowhere near the umbrella tip or his chest, so it visually came out
-        // of nowhere and couldn't be ducked in any way that looked believable. Anchored to Olly's own
-        // height instead of the enemy floor line, aiming for roughly chest height on him. This is a
-        // judgment-call estimate, not something checked in-game - needs Scarlett to confirm it
-        // actually lines up with the umbrella tip and reads as duckable once she's back in the fight.
-        const baseY = COMBAT_GROUND_Y - OLLY_IDLE_HEIGHT * 0.58;
-        const tipX = originX + dir * 95;
+        // V10.55: per Scarlett's correction - V10.54's fix (a flat height guessed relative to Olly)
+        // was the wrong kind of fix. The spray has to visually leave the actual tip of the umbrella in
+        // HER jab sprite, wherever that tip is at the exact instant she strikes - not a constant offset
+        // from Olly's own height, which has nothing to do with where her umbrella is.
+        // So this is now measured directly off assets/characters/patricia/atlas/pat-jab.webp: the hit
+        // lands at atlas frame 26 (PAT_JAB_WINDUP_FRAMES=23 + PAT_JAB_HIT_IDX=3, same frame the comment
+        // on PATRICIA_ATLAS_DATA.jab calls out as "lands at idx 26"). I cropped that exact frame
+        // (atlas [0,1713,710,560], offset [-495,-563]) and found the umbrella tip's own pixel (the
+        // leftmost non-transparent point of the sprite in that pose) at local (2, 185.5). Added to the
+        // frame's own feet-relative offset that's PAT_JAB_TIP_DX/DY below: (-493, -377.5) in the same
+        // feet-relative source-pixel space PAT_INTRO_TIP_DX/DY already use for the 3-2-1 intro's smoke,
+        // which is the pattern Scarlett wants repeated here - anchored to the real art, not estimated.
+        const PAT_JAB_TIP_DX = 493, PAT_JAB_TIP_DY = -377.5;
+        const PAT_JAB_RS = PAT_SCALE * PAT_SIZE_K * (PAT_PACK_K.jab || 1);
+        const baseY = CHAIN_FLOOR_Y + PAT_JAB_TIP_DY * PAT_JAB_RS;
+        const tipX = originX + dir * PAT_JAB_TIP_DX * PAT_JAB_RS;
         const shards = [];
         for (let i = 0; i < PAT_SPRAY_COUNT; i++) {
             const t = PAT_SPRAY_COUNT > 1 ? i / (PAT_SPRAY_COUNT - 1) : .5;
@@ -6801,11 +6808,14 @@ export function createLevel1(ui, opts = {}) {
             hp = 0; stats(); triggerPlayerKO(gnow());
             return true;
         },
-        // V9.32: start a fight straight from the map. kind: 'zombie' | 'chain' | 'patricia'. skipIntro (Patricia only) = no speech / potion scene.
+        // V9.32: start a fight straight from the map. kind: 'zombie' | 'chain' | 'patricia' | 'sophia' | 'df'. skipIntro (Patricia only) = no speech / potion scene.
+        // V10.55: 'sophia' is its own kind now, not folded into 'patricia' - see cheats.js. Needs
+        // Level 2's own LV context (the Level 2 map) to actually find her; same as 'patricia' needs
+        // Level 1's.
         startFight: (kind, skipIntro = false) => {
             if (mode === 'bossintro' && kind === 'patricia') { startBoss(); }
             else if (mode !== 'map') return false;
-            else if (kind === 'patricia') { startBoss(); }
+            else if (kind === 'patricia' || kind === 'sophia') { if (!!LV !== (kind === 'sophia')) return false; startBoss(); }
             else {
                 // V9.94: find the enemy by type (Level 2 has no Zombie Goth, and has Devil's Fingers)
                 const want = kind === 'zombie' ? 'shambler' : kind === 'df' ? 'devilsfingers' : 'chain';

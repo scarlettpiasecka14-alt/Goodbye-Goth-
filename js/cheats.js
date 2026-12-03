@@ -86,7 +86,13 @@ function runCode(raw) {
     // V9.94: Level 2 codes. "devil's fingers" arrives here as "devil s fingers" (the apostrophe is stripped).
     const m = c.match(/^(patricia|queen goth|chain goth|chain|zombie goth|zombie|devil s fingers|devils fingers|devil|df|sophia|chaos fairy|fairy)(?: (skip|fight|start|win|loss|lose|lost))?$|^(win|loss|lose|lost)$/);
     if (!m) return 'Unknown code. Type help.';
-    const who = m[1] ? (m[1].startsWith('chain') ? 'chain' : m[1].startsWith('zombie') ? 'zombie' : (m[1].startsWith('devil') || m[1] === 'df') ? 'df' : 'patricia') : null;
+    // V10.55: "sophia"/"chaos fairy"/"fairy" used to fall through to 'patricia' here (none of them
+    // start with 'chain', 'zombie' or 'devil', and none is 'df', so the old ternary's only
+    // remaining branch was 'patricia') - it happened to still *start* Sophia's fight if you were
+    // actually on the Level 2 map, since startBoss() itself branches on LV, but it printed
+    // "patricia fight started" while doing it, and would start the wrong boss outright from
+    // anywhere that isn't the Level 2 map. Gets its own real 'sophia' kind now.
+    const who = m[1] ? (m[1].startsWith('chain') ? 'chain' : m[1].startsWith('zombie') ? 'zombie' : (m[1].startsWith('devil') || m[1] === 'df') ? 'df' : (m[1] === 'sophia' || m[1] === 'chaos fairy' || m[1] === 'fairy') ? 'sophia' : 'patricia') : null;
     const act = m[2] || m[3] || 'start';
     const result = act === 'win' ? 'win' : (act === 'loss' || act === 'lose' || act === 'lost') ? 'loss' : null;
     const end = () => result === 'win' ? hooks.winFight() : hooks.loseFight();

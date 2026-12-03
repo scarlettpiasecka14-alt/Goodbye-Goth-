@@ -79,6 +79,22 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   them - more involved than the one-line fix above. Let me know if you want
   that built too.
 
+### Cheat codes
+- 🛠 (Dec 3) Sophia's cheat code didn't work for Scarlett, and she asked for
+  a Patricia-style one explicitly spelled "Sophia." Root cause: js/cheats.js's
+  `who` ternary had no branch for "sophia"/"chaos fairy"/"fairy" - none of
+  them start with "chain"/"zombie"/"devil" and none equals "df", so they all
+  silently fell through to the final `'patricia'` branch, even though
+  "sophia" etc. were already valid regex matches and listed in the HELP
+  text. In practice it would still start Sophia's fight if you were already
+  on the Level 2 map (since startBoss() itself branches on the level), but
+  it printed "patricia fight started" while doing it, and would start the
+  wrong boss outright from anywhere else. Gave "sophia"/"chaos fairy"/
+  "fairy" their own real `'sophia'` kind in cheats.js, and taught
+  startFight() in level1.js to handle it (reusing startBoss(), with a guard
+  so "patricia"/"sophia" only fire on the level they actually belong to).
+  Not yet pushed/confirmed in-game.
+
 ### Tom's Journal
 - 🛠 Rebuilt from one long scrolling list into an actual page-by-page book,
   per your request - one entry per page, with a page counter and Prev/Next.
@@ -86,6 +102,19 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   Controller: LB/RB turn the page, B closes it (fixed, like Start - not
   shown in Settings to rebind, since it's book-specific rather than a
   general action). Pushed V10.50. **Needs you to check it in-game.**
+- 🆕 (Dec 3) This is a different interaction to the above - the hollow/Tom
+  scene itself (playTomCutscene) is wrong, not the journal book UI. Per
+  Scarlett's correction: it must NOT be a full-screen black modal with a
+  locked video and a "NEXT" button (that's what it currently does, and
+  it reads as "locked into a black screen," not what she wants). The
+  real design: Olly should be able to move freely around the hollow's own
+  background art while a bottom text bar (like the existing dialogue UI)
+  shows Tom/Olly's lines to click through; Tom sits in place as a
+  stationary bouncing sprite (not yet following the player); the book
+  itself isn't shown anymore since it's already been picked up. The
+  interaction ends once all the dialogue's been clicked through. Not
+  rebuilt yet - current playTomCutscene() needs replacing with this
+  movable-scene + bottom-bar pattern instead of its full-screen overlay.
 
 ### Olly's bow (Level 2 feature, not built yet)
 - 🆕 Confirmed: unlocks at the end of Level 2 - Sofia (Chaos Fairy) fights
@@ -100,6 +129,28 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   arrow physics, hit detection) isn't built yet - that's its own feature,
   separate from this controls pass, for whenever Level 2's ending/Sofia's
   defeat sequence is being built.
+
+### Find the Princess (Level 2 minigame)
+- 🆕 (Dec 3) The challenge-complete screen shouldn't be a card overlaid on
+  the live forest background - it should match Level 1's own pattern
+  (fade to black, then show "Keep Exploring" or "Try Again" depending on
+  outcome). Root cause found: the PASS path already calls the shared
+  showCompletionScreen() black-background pattern correctly (via
+  startFindPrincess() in level1.js), but level2.js's own drawFpEnd()
+  draws its own redundant hand-drawn end-card on the live canvas first,
+  and the FAIL path never calls showCompletionScreen() at all - it only
+  ever shows level2.js's own card. Not fixed yet: needs drawFpEnd()
+  removed/suppressed and a FAIL path added that calls
+  showCompletionScreen() the same way the PASS path does.
+- 🆕 (Dec 3) Fairness question, not yet resolved either way: single-type
+  3-mushroom rounds felt fine, but multi-mushroom and "tall mushroom"
+  rounds felt completely unclear/unfair - the princess appeared to switch
+  which mushroom she's under with no visible transition at all. Could be
+  a genuine bug (a swap happening off-screen/instantly with no animation)
+  or just a difficulty/pacing issue (too fast to track). Needs checking
+  against SHELL_ROUNDS' actual swap counts/speeds for those round types
+  specifically - if it's a bug, fix it; if it's just difficulty, slow it
+  down.
 
 ### Level 1 map - reverted from the 4x upscale to the 2x upscale
 - 🛠 Root cause of the "feels too smooth/photoshopped," shifted icons and
@@ -155,6 +206,23 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
 - 🆕 General: this fight is hard to properly critique right now because several things are
   happening on top of each other (size + grounding + the grab's missing middle) - worth a fresh
   look together once the above are sorted, rather than trying to judge it as one pass now.
+- 🆕 (Dec 3) Still feels too small (separate from the V10.26 size pass above - that one may not
+  have been enough, or regressed). No combat AI/logic yet at all - expected at this stage, needs
+  deciding and building. The "crawl along the screen" animation is conceptually the right idea
+  but looks visually bad as-is.
+- 🆕 (Dec 3) **Two Ollys bug**: during the grab cutscene there are visibly two Ollys on screen at
+  once - the player's own sprite was never hidden/separated from the cutscene's own version of
+  Olly, so both draw simultaneously. Needs the player sprite suppressed for the duration of the
+  grab cutscene.
+- 🆕 (Dec 3) Full intended design for the grab attack, per Scarlett (her best guess on the colour,
+  not certain): a warning flash (likely purple, possibly yellow) appears under the player just
+  before the grab fires. Dodging in time cancels the whole attack. Failing to dodge means getting
+  grabbed and held - the player has to mash the attack button (X on keyboard, Y/equivalent on
+  controller) to escape; succeeding drops the player to the floor, failing means getting swallowed
+  and spat back out. None of this (warning flash, dodge-to-cancel, mash-to-escape) exists yet -
+  currently "completely random" disappear/reappear with no real logic. Also needs: a 3-2-1
+  fight-intro animation, a death animation, and a slightly larger sprite scale on top of the size
+  fix above. Scarlett can send the original reference clip if the grab needs re-animating.
 
 ### Chain Goth fight (Level 2 - the harder rematch)
 - 🆕 Olly and Chain Goth both look too high up / off-center, same as Devil's Fingers above
@@ -375,11 +443,22 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   - It was spawning at roughly Olly's knee height (only ~75px above his
     own ground line out of his 300px standing height), nowhere near the
     umbrella tip, so it looked like it came out of nowhere rather than
-    the umbrella and didn't line up with a believable duck. Moved it to
-    roughly chest height on Olly instead (anchored to his own height
-    constant, not the enemy floor line). **This is a judgment-call
-    estimate, not checked live - needs a playtest to confirm it now
-    actually lines up with the umbrella tip.** Pushed V10.54.
+    the umbrella and didn't line up with a believable duck. V10.54's
+    first attempt moved it to a flat estimated height relative to Olly -
+    **Scarlett correctly rejected this**: the issue was never the height
+    in isolation, it's the height *relative to the umbrella* - a flat
+    guess could never make it look like it leaves the tip. ✅ Properly
+    fixed in V10.55: measured the real umbrella-tip pixel directly off
+    assets/characters/patricia/atlas/pat-jab.webp at the exact atlas
+    frame the hit already lands on (frame 26 - the comment on
+    PATRICIA_ATLAS_DATA.jab calls this out as "lands at idx 26"),
+    the same way PAT_INTRO_TIP_DX/DY are measured off her 3-2-1 clip for
+    the smoke puffs. Verified visually (not just in code) by compositing
+    that exact frame at the exact scale the game draws it and plotting
+    the computed spawn point over it — it lands exactly on the umbrella
+    tip. Still worth Scarlett's own in-game confirmation once she's back
+    in the fight, since the measurement is against the static frame, not
+    a live capture of the actual animation.
   - It still doesn't read as the constant beam/spray that was asked for
     (per Scarlett: "like a lightsaber - a constant beam of glass") - it
     currently reads as a handful of shards that drift out and then fall,
