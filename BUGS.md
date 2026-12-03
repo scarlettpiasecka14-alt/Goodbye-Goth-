@@ -61,6 +61,15 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   exist before they're earned. It now only shows Move, Jump, Dodge,
   Crouch, Punch, Pick up/interact, Inventory and Settings. Pushed V10.51.
   **Needs you to check it still reads fine with those two rows gone.**
+- 🛠 The intro CONTROLS screen now has two explicit tabs - ⌨ KEYBOARD and
+  🎮 CONTROLLER - instead of silently guessing which to show. It defaults
+  to whichever device's already been used so far that session, but either
+  tab is one click away regardless, so a controller player who hasn't
+  touched their controller yet never lands on a keyboard-only screen and
+  thinks they have to dig through Settings. Pushed V10.52.
+  **Needs you to check both tabs show the right keys/buttons, and that the
+  default tab picks sensibly when you launch with a controller already in
+  hand vs. not.**
 - ❓ Flagging, not fixed yet: Settings → Controls still lists "Heavy Attack
   (once earned)" and "Moth-Eaten Veil / Potion (if earned, in a fight)" as
   rebindable actions from the very start of the game, same spoiler problem

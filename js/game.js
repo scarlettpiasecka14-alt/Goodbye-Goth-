@@ -4,7 +4,7 @@ import { LEVEL2 } from './levels/level2-config.js?v=10198';   // V9.94: Level 2 
 import { createLevel3 } from './levels/level3.js?v=9850';
 import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=9820';
 import { initSettings, openSettings } from './settings.js?v=9820';
-import { actionForKey, hintHTML } from './controls.js?v=10500';
+import { actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=10500';
 import { initCheats, registerCheats } from './cheats.js?v=9820';
 import { initGamepad } from './gamepad.js?v=10500';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
@@ -248,26 +248,61 @@ function showAbyssObjective(){
   );
 }
 
+// V10.52: two explicit tabs (Keyboard / Controller) instead of one auto-detected list - a
+// controller player who hasn't touched their controller yet (so isUsingPad() hasn't flipped on)
+// would otherwise land on this very first screen seeing keyboard keys and think they need to dig
+// into Settings to find controller controls. Defaults to whichever device's already been detected
+// in use so far this session, but either tab is one click away regardless.
+function controlsRowsHTML(mode){
+  const kb = getBindings(), pad = getPadBindings();
+  const rows = mode === 'pad'
+    ? [
+        ['LEFT STICK', 'Move'],
+        [padLabel(pad.jump), 'Jump / interact'],
+        [padLabel(pad.dodge), 'Dodge'],
+        [padLabel(pad.crouch), 'Crouch (hold, in a fight)'],
+        [padLabel(pad.attack), 'Punch'],
+        [padLabel(pad.inventory), 'Open inventory (backpack)'],
+        ['START', 'Settings']
+      ]
+    : [
+        ['WASD / ARROWS', 'Move'],
+        [keyLabel(kb.jump), 'Jump'],
+        [keyLabel(kb.dodge), 'Dodge'],
+        [keyLabel(kb.crouch), 'Crouch (hold, in a fight)'],
+        [keyLabel(kb.attack), 'Punch'],
+        ['LEFT CLICK / ENTER', 'Pick up / interact'],
+        [keyLabel(kb.inventory), 'Open inventory (backpack)'],
+        ['O', 'Settings (or the ⚙ button)']
+      ];
+  return rows.map(([key, label]) => `<div class="control-item"><span class="control-key">${key}</span><span class="control-action">${label}</span></div>`).join('');
+}
 function showControls(){
+  let mode = isUsingPad() ? 'pad' : 'kb';
   root.innerHTML = `
     <section class="controls-screen" aria-label="Controls">
       <div class="controls-card">
         <div class="controls-decor" aria-hidden="true">☠ ♥ ☠</div>
         <h1>CONTROLS</h1>
-        <div class="controls-list">
-          <div class="control-item"><span class="control-key">${hintHTML('move')}</span><span class="control-action">Move</span></div>
-          <div class="control-item"><span class="control-key">${hintHTML('jump')}</span><span class="control-action">Jump</span></div>
-          <div class="control-item"><span class="control-key">${hintHTML('dodge')}</span><span class="control-action">Dodge</span></div>
-          <div class="control-item"><span class="control-key">${hintHTML('crouch')}</span><span class="control-action">Crouch (hold, in a fight)</span></div>
-          <div class="control-item"><span class="control-key">${hintHTML('attack')}</span><span class="control-action">Punch</span></div>
-          <div class="control-item"><span class="control-key">${hintHTML('interact')}</span><span class="control-action">Pick up / interact</span></div>
-          <div class="control-item"><span class="control-key">${hintHTML('inventory')}</span><span class="control-action">Open inventory (backpack)</span></div>
-          <div class="control-item"><span class="control-key">${hintHTML('settings')}</span><span class="control-action">Settings (or the ⚙ button)</span></div>
+        <div class="controls-tabs">
+          <button id="controls-tab-kb" class="controls-tab" type="button">⌨ KEYBOARD</button>
+          <button id="controls-tab-pad" class="controls-tab" type="button">🎮 CONTROLLER</button>
         </div>
+        <div class="controls-list" id="controls-list"></div>
         <p class="controls-note">Keys and controller buttons can be changed in Settings, under Controls. Saving your game is in Settings too.</p>
         <button id="controls-next" class="controls-next" type="button">CLICK TO CONTINUE →</button>
       </div>
     </section>`;
+  const list = document.getElementById('controls-list');
+  const tabKb = document.getElementById('controls-tab-kb'), tabPad = document.getElementById('controls-tab-pad');
+  const render = () => {
+    list.innerHTML = controlsRowsHTML(mode);
+    tabKb.classList.toggle('active', mode === 'kb');
+    tabPad.classList.toggle('active', mode === 'pad');
+  };
+  tabKb.addEventListener('click', () => { mode = 'kb'; render(); });
+  tabPad.addEventListener('click', () => { mode = 'pad'; render(); });
+  render();
   document.getElementById('controls-next').addEventListener('click', showLevel1Intro, { once: true });
 }
 

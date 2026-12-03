@@ -346,6 +346,11 @@ html,body,#app{height:100%;overflow:hidden}
   letter-spacing:3px;
   text-shadow:0 4px 0 #120b16;
 }
+/* V10.52: explicit Keyboard/Controller tabs on the intro CONTROLS screen */
+.controls-tabs{display:flex;gap:10px;justify-content:center;margin:0 auto 20px;max-width:420px}
+.controls-tab{flex:1;padding:10px 14px;border-radius:999px;border:1px solid #70405e;background:#0c0910;color:#f6e6ee;font:700 13px Georgia,serif;letter-spacing:.08em;cursor:pointer}
+.controls-tab:hover{background:#231320}
+.controls-tab.active{background:#7a2f55;border-color:#ff72b4;color:#fff}
 .controls-list{display:grid;gap:10px;margin:0 auto 24px}
 .control-item{
   display:grid;
