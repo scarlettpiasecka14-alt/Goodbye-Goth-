@@ -727,7 +727,11 @@ const PAT_OLLY_SCALE = 1.0;   // V9.84: back down - he now reads too big next to
 const PAT_WALK_FRAME_MS = 40, PAT_INTRO_FRAME_MS = 84;   // V9.80: quicker stride   // V9.80: new green-screen walk + intro clips   // V9.93: PAT_IDLE_FRAME_MS removed (old idle atlas deleted)   // V10.43: intro ping-pong loop slowed 20% per Scarlett (70 -> 84ms/frame)
 const PAT_INTRO_BASE_W = 524;   // V9.91: her resting frame width in the intro clip (arms at her side, between twirls) - see the smoke-gating note in drawPatriciaCombat
 const PAT_LUNGE_WINDUP_FRAMES = 37, PAT_LUNGE_WINDUP_MS = 1500, PAT_LUNGE_STRIKE_FRAMES = 24, PAT_LUNGE_FRAME_MS = 48, PAT_LUNGE_HIT_AT_MS = 290;
-const PAT_LUNGE_DAMAGE = 18, PAT_LUNGE_RANGE = 360, PAT_LUNGE_PUSH = 36;   // V9.93: damage pass per Scarlett, so Patricia clearly hits hardest in the game - was 12
+const PAT_LUNGE_DAMAGE = 18, PAT_LUNGE_RANGE = 480, PAT_LUNGE_PUSH = 36;   // V9.93: damage pass per Scarlett, so Patricia clearly hits hardest in the game - was 12
+// V10.59: was 360 - too short to ever register at the ~450px distance the blade-measurement in
+// patBehindX found to be her actual ideal/aimed-for position (standing still, last third of the blade),
+// so the "ideal" position would have whiffed the mechanical hit entirely. Bumped past that with a little
+// slack (480, just short of the blade's true full-tip reach of ~493px) rather than matching it exactly.
 const PAT_LUNGE_STRIKE_DY_NUDGE = 115;   // V10.46: raised from 72 — per Scarlett, still hitting too high at 72. Needs a playtest check, not a measured number (the blade's real position isn't tracked anywhere, so this is tuned by eye).
 const PAT_JAB_WINDUP_MS = 1000, PAT_JAB_WINDUP_FRAMES = 23, PAT_JAB_STRIKE_FRAMES = 16, PAT_JAB_FRAME_MS = 45, PAT_JAB_HIT_IDX = 3;   // V9.80 umbrella jab
 const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: damage pass per Scarlett - was 9
@@ -4244,11 +4248,20 @@ export function createLevel1(ui, opts = {}) {
         // the sword is nowhere near me... it also doesn't look right that she's jumping over me." She was
         // reappearing only 150px from Olly, and the in-state tracking during 'vstrike' is a no-op below
         // that (its own threshold is 200px) - so she stayed essentially on top of him the whole swing.
-        // Pushed out to 300px (comfortably inside PAT_LUNGE_RANGE=360, so the hit still registers) so the
-        // swing actually crosses real distance instead of landing right as she appears.
+        // V10.59: 300px (the first attempt) still wasn't right either, per her follow-up: "patricia's ideal
+        // position... should be that the last 3rd of the blade hits olly as a real sword would." Measured
+        // this properly instead of guessing again - cropped the real hit-instant frame of the swing
+        // (atlas frame 43 of pat-lunge.webp, the frame playing exactly at PAT_LUNGE_HIT_AT_MS, where the
+        // blade is at full extension) and found the hilt/guard at local x≈280 and the tip at the very edge
+        // of the sprite, local x≈0; both converted to world distance from her anchor the same way the
+        // umbrella-tip math does (offX, then * PAT_SCALE*PAT_SIZE_K * the extra CHAIN_WIDTH_STRETCH the
+        // draw call applies to x only) - that's a blade reaching from ~264px to ~493px out from her, so
+        // its last third sits at roughly 417-493px out, centre ≈450px. That's PAT_LUNGE_RANGE's new value
+        // too (see its own definition) - the old 360px range wouldn't even have registered a hit at the
+        // position that actually looks right.
         const dir = combatFacing === 'left' ? 1 : -1;
-        let x = player.x + dir * 300;
-        if (x < 170 || x > COMBAT_W - 170) x = player.x - dir * 300;
+        let x = player.x + dir * 450;
+        if (x < 170 || x > COMBAT_W - 170) x = player.x - dir * 450;
         return Math.max(170, Math.min(COMBAT_W - 170, x));
     }
     function patFrozen() { return isPatriciaFight() && zombieCombatState === 'stage2'; }
@@ -4298,7 +4311,13 @@ export function createLevel1(ui, opts = {}) {
         // V9.39: every hit makes her flinch (a punch = short flinch, Heavy = the long one). Mid-attack she only flinches during the WIND-UP (before the strike lands).
         const e = nowMs - zombieCombatStateStart;
         const jabWind = st === 'jab' && e < PAT_JAB_WINDUP_MS;   // V9.80: the pink jab CAN be interrupted during its wind-up
-        const canFlinch = jabWind;   // V9.80: only the pink jab can be interrupted; everything else is just a flinch   // V9.80: a red attack (lunge, combo) can never be interrupted, hits still do damage
+        // V10.59: per Scarlett - "you duck, crouch and walk over to her, and you hit her, and that's what
+        // makes the purple spray stop." The jab's whole post-windup spray phase used to be uninterruptible
+        // (only the windup could be flinched) - extended that to cover the live stream too, since landing
+        // a hit on her mid-spray is now the ONLY thing meant to cut the attack short (see updatePatSpark,
+        // which no longer ends it just because it touched Olly).
+        const jabActive = st === 'jab' && !jabWind && patSpark && !patSpark.dead;
+        const canFlinch = jabWind || jabActive;   // V9.80: only the pink jab can be interrupted; everything else is just a flinch   // V9.80: a red attack (lunge, combo) can never be interrupted, hits still do damage
         // V9.99c: 3 clean hits in 4.5s stun her, but only once every 2 minutes
         if (st !== 'phurt' && st !== 'death' && !patInvuln() && nowMs - patLastStunAt >= PAT_STUN_COOLDOWN_MS) {
             if (nowMs - chainStunLastHit > PAT_STUN_WINDOW_MS) chainStunHits = 0;
@@ -4306,8 +4325,11 @@ export function createLevel1(ui, opts = {}) {
             chainStunLastHit = nowMs;
             if (chainStunHits >= PAT_STUN_HITS) { startPatStun(nowMs); return; }
         }
-        // a hit during the pink jab's wind-up stops it: she plays her hurt reaction once
-        if (canFlinch) { patHurtMs = patSeqMs(PAT_HURT_SEQ); patStunning = false; patBeginHurt(nowMs); }
+        // a hit during the pink jab's wind-up (or now, its live spray) stops it: she plays her hurt reaction once
+        if (canFlinch) {
+            if (jabActive) { patSpark = null; patSparkShards = null; }   // V10.59: landing the hit is what ends the spray now, not the spray touching Olly
+            patHurtMs = patSeqMs(PAT_HURT_SEQ); patStunning = false; patBeginHurt(nowMs);
+        }
     }
     function patBeginHurt(nowMs) {
         patHurtLvl = 'medium';
@@ -4542,7 +4564,11 @@ export function createLevel1(ui, opts = {}) {
             if (elapsed < strikeAt - 120) {
                 patFace = player.x < zombieCombatX ? 'left' : 'right';
                 const g = Math.abs(player.x - zombieCombatX);
-                if (g > 200) zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - 200, 100 * dt);
+                // V10.59: threshold matched to patBehindX's own measured ideal (450px, where the blade's
+                // last third lands on Olly) instead of the old 200px "get as close as possible" value -
+                // if Olly drifts further than that before the swing she still leans in a bit, but no
+                // longer all the way down to right on top of him.
+                if (g > 430) zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - 430, 100 * dt);
             }
             if (!zombieCombatAttackHit && elapsed >= strikeAt + PAT_LUNGE_HIT_AT_MS) {
                 zombieCombatAttackHit = true;
@@ -5219,12 +5245,19 @@ export function createLevel1(ui, opts = {}) {
         // V10.57: continuous check every frame the stream is extended, not a one-off sweep - per
         // Scarlett, this has to behave like a hose/swinging barrier: standing in it at ANY point while
         // it's out gets you hit, staying crouched the WHOLE time it's out is what gets you through clean.
+        // V10.59: per Scarlett - getting hit by the beam must NOT end the attack. "Once it's hit u she
+        // stops, which she shouldn't... the point is u need to stay crouched to avoid it." The spray is
+        // meant to keep flowing for its full duration regardless of whether Olly's standing in it taking
+        // damage - the only thing that should cut it short is Olly landing a punch on HER (see
+        // onPatriciaHit's jabActive branch, which nulls patSpark directly). grp.hasHit stops the damage/
+        // push/shard-burst from firing more than once per spray, without killing the stream itself.
         if (player.x >= minX && player.x <= maxX) {
             if (crouching) return;                  // V10.16: ducked - the whole stream sails clean overhead
             if (player.invuln > nowMs) return;       // dodged some other way
+            if (grp.hasHit) return;                  // already hit him once this spray - the beam just keeps flowing, no repeat hits
+            grp.hasHit = true;
             patSparkShards = { x: player.x, y: grp.baseY, t: nowMs };   // burst into purple smoke on impact so the hit is unmistakable
             patDamage(PAT_JAB_DAMAGE, 1e5, PAT_JAB_PUSH, 'UMBRELLA SPARK', nowMs, true);   // V9.94: ignoreAir — the stream already did its own hit check, so applyZombieDamage must not re-check airborne
-            patSpark = null;   // one hit ends the whole stream at once - never double-dips
         }
     }
     function drawPatSpark(c, nowMs) {

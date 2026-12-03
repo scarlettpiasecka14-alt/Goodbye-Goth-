@@ -577,7 +577,27 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   visibly happens - no stop, no reaction, it just keeps going. Per
   Scarlett, a "pink" attack's whole point is that a hit stops it (not a
   stun, a stop) - right now hitting her during the spray doesn't
-  interrupt it at all. Not investigated yet.
+  interrupt it at all.
+  Update (Dec 3, V10.58 tested, found the real bug): turned out to be
+  the OPPOSITE problem too. Testing with the no-damage cheat, Scarlett
+  found the spray was ending the INSTANT it touched Olly - which it was
+  never supposed to do ("once it's hit u she stops, which she shouldn't
+  ... the point is u need to stay crouched to avoid it"). That early
+  cutoff, combined with the closer lean-in V10.58 added, meant the beam
+  died within a frame or two of appearing - too fast to ever read as a
+  stream, which is also almost certainly why it "seems to have gone
+  back to the orb animation" (all that was actually visible was the
+  tiny impact-burst) and why it seemed to fire "before she ever raised
+  her umbrella" (the windup/fire-frame timing was checked directly and
+  is correct - 26/39 frames in, matching the atlas's own "lands at idx
+  26" - it was just too brief to read properly). ✅ Fixed in V10.59,
+  both halves at once: the spray no longer ends when it touches Olly
+  (it still only damages him once per spray, but now keeps flowing for
+  its full duration regardless); and hitting HER during the live spray
+  (not just during the windup, as before) now does stop it, same as the
+  wind-up already could. **Not yet confirmed in-game** - this should
+  also resolve the "orb" look and the mistimed-fire perception as a
+  side effect, but worth specifically re-checking both of those too.
 - ✅ Fixed (V10.38) — "it hits me even when I try to jump over it": the
   tutorial card was the culprit. It had been reverted to the generic
   'pink' card ("Dodge or jump in whichever direction you fancy"), but this
@@ -635,6 +655,26 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   Not yet confirmed in-game - worth a check specifically on whether the
   longer reappear distance still reads as "right next to him" rather
   than overshooting into feeling disconnected.
+  Update (Dec 3, V10.58 tested): "the sword swipe is better but she
+  still seems a bit too close to him" - per Scarlett, if Olly stands
+  still, Patricia's aimed-for position should put the *last third of
+  the blade* on him, like a real sword swing (full contact is a design
+  ask here, not just "close enough"; she was explicit that a moving
+  player not getting the perfect position is fine, damage should still
+  land - it's specifically the AI's own ideal/aimed-for spot that
+  needed to be right). 300px was still a guess, not a measurement, so
+  this time ✅ actually measured it in V10.59: cropped the real
+  hit-instant frame of the swing (atlas frame 43 of pat-lunge.webp, the
+  exact frame drawn when the hit fires) and found the hilt and the
+  blade's tip directly off the pixels, converted to world distance the
+  same way the umbrella-tip math already does. That puts the blade's
+  last third at roughly 417-493px out from her, centre ≈450px - nowhere
+  near 300px. Updated patBehindX (now 450px), the in-attack tracking
+  threshold (now re-aims for 450px if Olly moves, instead of pulling
+  all the way to 200px), and PAT_LUNGE_RANGE itself (360px → 480px -
+  the old value was actually SHORTER than the new ideal distance, so
+  even the "right" position would have mechanically whiffed before
+  this). **Not yet confirmed in-game.**
 - 🆕 (Dec 3, screenshot received) A "purple line" stray chroma-key-style
   artifact visible on the vanish-strike (sword swipe) clip, after the
   speech bubble had already disappeared - same bug *family* as the
@@ -663,6 +703,22 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   needs your eyes on both clips. If the line is still there on either
   one, she's offered to resend the frames and that would point at
   something else entirely.
+  Update (Dec 3, V10.58 tested): confirmed still there on both ("outline
+  and purple line on speech bubble are still there"). Went back and
+  checked properly rather than guessing again - scanned every single
+  frame of BOTH the intro pack and the lunge pack directly (not by eye,
+  the actual pixel data, the same dilated-silhouette check from the
+  V10.58 fix) and found zero contamination in either - nothing in the
+  source frames themselves, on any frame. That, plus the atlas-bleed
+  fix not having cleared it, means my V10.58 diagnosis for this
+  specific artifact was wrong (or it's being caused by something
+  outside the character-sprite drawing path altogether - possibly the
+  speech-bubble shape/stroke itself, given she describes it as being on
+  the bubble). 🆕 **Need a fresh, tightly zoomed-in screenshot** of
+  exactly where the line/outline sits (ideally paused on the frame
+  where it's clearest) before trying another fix "blind" a fourth time
+  - the pixel data genuinely doesn't show anything wrong, so I need to
+  see exactly what you're seeing to find the real cause.
 
 ### Patricia — half-health cutscene
 - 🆕 If Patricia is cornered when the half-health trigger fires, the
