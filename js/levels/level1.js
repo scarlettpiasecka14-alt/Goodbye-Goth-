@@ -678,8 +678,13 @@ const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: d
 // one orb - per Scarlett ("a line of sparks of purple... duck underneath it"). Same speed/height/duck
 // window as the old orb (so the balance she already approved doesn't shift), just drawn as many pieces
 // fanning out together instead of one ball. One hit still ends the whole spray - no double-dipping.
-const PAT_SPRAY_COUNT = 9, PAT_SPRAY_SPAWN_SPAN_MS = 150, PAT_SPRAY_BAND = 22, PAT_SPRAY_SPEED = 560;
-const PAT_SPRAY_FAN_MS = 260;   // V10.47: how long each shard takes to drift out to its final lane after leaving the tip - see makePatSpray
+const PAT_SPRAY_BAND = 24;   // half-height of the stream's chest-height band
+// V10.57: per Scarlett (Dec 3) - "it's not just a thing that shoots out and goes away, it's a constant
+// stream" (her comparison: Ninja Warrior's swinging barriers, or a hose - you have to STAY ducked for a
+// real stretch of time, not one quick dodge). EXTEND is how fast it reaches full length once she fires,
+// RETRACT is how fast it collapses back when the attack ends, REACH is how far out it extends from the
+// umbrella tip - comfortably past PAT_JAB_RANGE (340) so it always reaches Olly at any legal engage range.
+const PAT_STREAM_EXTEND_MS = 110, PAT_STREAM_RETRACT_MS = 160, PAT_STREAM_REACH = 820;
 const VEIL_IMMUNITY_MS = 10000;   // V10.36: per Scarlett, 5s felt too short to matter - bumped to 10s
 const PAT_SMOKE_FRAME_MS = 125, PAT_SMOKE_FRAMES = 21, PAT_SMOKE_GONE_AT_MS = 560, PAT_SMOKE_REAPPEAR_AT_MS = 1600;   // V9.45: she vanishes twice as fast (was 1120 / 2100)
 const PAT_VSTRIKE_APPEAR_MS = 280, PAT_VSTRIKE_DAMAGE = 32;   // V9.93: damage pass per Scarlett - her signature hit, was 15, now clearly the hardest single hit in the game
@@ -4401,11 +4406,15 @@ export function createLevel1(ui, opts = {}) {
                 playSfx('chain-impact-spin', .7, 1.5);   // a sharp little zap as the sparks leave the umbrella
                 playMagicZap('launch', .9);   // V9.81: a clear descending zap right as the orb fires, distinct from any other attack sound
                 const dir = patFace === 'left' ? -1 : 1;
-                // V10.16: per Scarlett's redesign - the purple glass spray flies dead level at chest height
+                // V10.16: per Scarlett's redesign - the purple stream flies dead level at chest height
                 // instead of skipping off the floor, so CROUCH ducks it (not jump): stand in its path and it
                 // hits, crouch and it sails clean overhead while you close the distance and punish her for it.
-                // V10.32: now an actual multi-shard spray (see PAT_SPRAY_* above), not one orb.
-                patSpark = makePatSpray(zombieCombatX, dir, nowMs);
+                // V10.57: it's now a sustained stream (see PAT_STREAM_* above), not a one-shot spray - active
+                // for as long as she's still visibly holding the strike pose (the same window patToRecover
+                // below already uses to know when she's done), so Olly has to hold crouch for a real stretch
+                // of time, not duck one quick pass.
+                const streamDurationMs = (PAT_JAB_STRIKE_FRAMES * PAT_JAB_FRAME_MS + 200) - (PAT_JAB_HIT_IDX * PAT_JAB_FRAME_MS);
+                patSpark = makePatSpray(zombieCombatX, dir, nowMs, streamDurationMs);
             }
             if (t >= PAT_JAB_STRIKE_FRAMES * PAT_JAB_FRAME_MS + 200) patToRecover(nowMs, 650);
             return;
@@ -5038,84 +5047,59 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
         drawOrbWisps(c, x, y, R, nowMs, alpha);   // the connecting layer - present in every style, same smoke family throughout
     }
-    // V10.32: builds the spray - several small glass shards leaving the umbrella together, fanned out
-    // across a tight vertical band at chest height (same band the old single orb occupied), each on its
-    // own short launch delay so they don't all leave in one unnaturally perfect instant.
-    // V10.47: per Scarlett's reference clip - every shard used to spawn already sitting at its final lane
-    // in the band, so the whole fan appeared to "pop in" pre-spread the instant the first one launched.
-    // Now every shard is born at the SAME single point (the umbrella tip) and only drifts out to its own
-    // lane as it travels (see laneY/PAT_SPRAY_FAN_MS below), so the spray genuinely bursts outward from
-    // the tip and fans open in flight, instead of leaving the umbrella already shaped like a fan.
-    function makePatSpray(originX, dir, nowMs) {
-        // V10.55: per Scarlett's correction - V10.54's fix (a flat height guessed relative to Olly)
-        // was the wrong kind of fix. The spray has to visually leave the actual tip of the umbrella in
-        // HER jab sprite, wherever that tip is at the exact instant she strikes - not a constant offset
-        // from Olly's own height, which has nothing to do with where her umbrella is.
-        // So this is now measured directly off assets/characters/patricia/atlas/pat-jab.webp: the hit
-        // lands at atlas frame 26 (PAT_JAB_WINDUP_FRAMES=23 + PAT_JAB_HIT_IDX=3, same frame the comment
-        // on PATRICIA_ATLAS_DATA.jab calls out as "lands at idx 26"). I cropped that exact frame
+    // V10.57: builds the stream - see the big comment above PAT_STREAM_EXTEND_MS. originX/dir/nowMs as
+    // before; durationMs is the whole lifetime (extend + hold + retract) the caller wants it active for.
+    function makePatSpray(originX, dir, nowMs, durationMs) {
+        // V10.55: per Scarlett's correction - the spray has to visually leave the actual tip of the
+        // umbrella in HER jab sprite, wherever that tip is at the exact instant she strikes - not a
+        // constant offset from Olly's own height, which has nothing to do with where her umbrella is.
+        // Measured directly off assets/characters/patricia/atlas/pat-jab.webp: the hit lands at atlas
+        // frame 26 (PAT_JAB_WINDUP_FRAMES=23 + PAT_JAB_HIT_IDX=3, the same frame the comment on
+        // PATRICIA_ATLAS_DATA.jab calls out as "lands at idx 26"). Cropped that exact frame
         // (atlas [0,1713,710,560], offset [-495,-563]) and found the umbrella tip's own pixel (the
-        // leftmost non-transparent point of the sprite in that pose) at local (2, 185.5). Added to the
-        // frame's own feet-relative offset that's PAT_JAB_TIP_DX/DY below: (-493, -377.5) in the same
-        // feet-relative source-pixel space PAT_INTRO_TIP_DX/DY already use for the 3-2-1 intro's smoke,
-        // which is the pattern Scarlett wants repeated here - anchored to the real art, not estimated.
+        // leftmost non-transparent point of the sprite in that pose) at local (2, 185.5) - added to the
+        // frame's own feet-relative offset, that's PAT_JAB_TIP_DX/DY below: (-493, -377.5), same
+        // feet-relative source-pixel space PAT_INTRO_TIP_DX/DY already use for the 3-2-1 intro's smoke.
         const PAT_JAB_TIP_DX = 493, PAT_JAB_TIP_DY = -377.5;
         const PAT_JAB_RS = PAT_SCALE * PAT_SIZE_K * (PAT_PACK_K.jab || 1);
         const baseY = CHAIN_FLOOR_Y + PAT_JAB_TIP_DY * PAT_JAB_RS;
         const tipX = originX + dir * PAT_JAB_TIP_DX * PAT_JAB_RS;
-        const shards = [];
-        for (let i = 0; i < PAT_SPRAY_COUNT; i++) {
-            const t = PAT_SPRAY_COUNT > 1 ? i / (PAT_SPRAY_COUNT - 1) : .5;
-            shards.push({
-                x: tipX,
-                y: baseY,                                   // V10.47: born at the tip, not already in its lane
-                tipX, baseY,
-                laneY: baseY + (t - .5) * 2 * PAT_SPRAY_BAND,   // V10.47: the lane it fans out to over PAT_SPRAY_FAN_MS
-                vx: dir * PAT_SPRAY_SPEED * (.94 + Math.random() * .12),
-                wobble: (Math.random() - .5) * 10,   // V10.47: tiny per-shard lane wobble once it's fanned out, for an organic (not laser-straight) drift
-                wobblePhase: Math.random() * Math.PI * 2,
-                delay: t * PAT_SPRAY_SPAWN_SPAN_MS + Math.random() * 30,
-                size: 8 + Math.random() * 7,
-                spin0: Math.random() * Math.PI * 2,
-                spinSpeed: (Math.random() - .5) * 6,
-                dead: false,
-            });
+        return { tipX, baseY, dir, born: nowMs, durationMs, dead: false };
+    }
+    // The stream's current reach (0..PAT_STREAM_REACH): shoots out fast, holds at full length, then
+    // collapses back at the end - shared by the hit-check and the draw so they always agree on exactly
+    // how far it currently extends.
+    function patStreamLen(age, durationMs) {
+        if (age <= PAT_STREAM_EXTEND_MS) {
+            const k = Math.max(0, age / PAT_STREAM_EXTEND_MS);
+            return PAT_STREAM_REACH * (1 - (1 - k) * (1 - k));   // ease-out: shoots out fast, settles at full reach
         }
-        return { shards, dir, born: nowMs, dead: false };
+        const retractStart = durationMs - PAT_STREAM_RETRACT_MS;
+        if (age >= retractStart) {
+            const k = Math.max(0, Math.min(1, (durationMs - age) / PAT_STREAM_RETRACT_MS));
+            return PAT_STREAM_REACH * (k * k);   // ease-in: holds near full length, then collapses fast right at the end
+        }
+        return PAT_STREAM_REACH;
     }
     function updatePatSpark(dt, nowMs) {
         if (!patSpark || patSpark.dead) return;
         const grp = patSpark;
-        let anyAlive = false;
-        for (const sh of grp.shards) {
-            if (sh.dead) continue;
-            const age = nowMs - grp.born - sh.delay;
-            if (age < 0) { anyAlive = true; continue; }   // still gathering at the umbrella tip, not launched yet
-            const prevX = sh.x;
-            // V10.47: ease from the tip out to this shard's own lane over PAT_SPRAY_FAN_MS, then hold the lane -
-            // the fan genuinely opens in flight instead of existing the instant the shard is born.
-            const fanK = Math.min(1, age / PAT_SPRAY_FAN_MS);
-            const fanEase = 1 - (1 - fanK) * (1 - fanK);
-            sh.y = sh.baseY + (sh.laneY - sh.baseY) * fanEase + Math.sin(age / 90 + sh.wobblePhase) * sh.wobble * fanEase;
-            sh.x += sh.vx * dt;   // V10.16: dead level-ish now - no gravity, no floor bounce, a straight line at chest height
-            if (sh.x < -120 || sh.x > COMBAT_W + 120) { sh.dead = true; continue; }
-            anyAlive = true;
-            // V9.82: check the whole path it swept this frame, not just where it ended up - at speed, a slow frame could
-            // step it clean past Olly's hit window and never register, which read as "sometimes it just doesn't do anything."
-            const steps = Math.max(1, Math.ceil(Math.abs(sh.x - prevX) / 24));
-            for (let i = 1; i <= steps; i++) {
-                const px = prevX + (sh.x - prevX) * (i / steps);
-                if (Math.abs(px - player.x) < 70) {
-                    if (crouching) continue;             // V10.16: ducked - the whole spray sails clean overhead
-                    if (player.invuln > nowMs) continue;   // dodged some other way: it sails past
-                    patSparkShards = { x: px, y: sh.y, t: nowMs };   // V9.82: burst into purple shards on impact so the hit is unmistakable
-                    patDamage(PAT_JAB_DAMAGE, 1e5, PAT_JAB_PUSH, 'UMBRELLA SPARK', nowMs, true);   // V9.94: ignoreAir — the spray already did its own hit check, so applyZombieDamage must not re-check airborne
-                    patSpark = null;   // V10.32: one hit ends the whole spray at once - never double-dips off the other shards
-                    return;
-                }
-            }
+        const age = nowMs - grp.born;
+        if (age >= grp.durationMs) { patSpark = null; return; }
+        const len = patStreamLen(age, grp.durationMs);
+        if (len <= 1) return;   // hasn't reached out far enough to threaten anyone yet
+        const farX = grp.tipX + grp.dir * len;
+        const minX = Math.min(grp.tipX, farX) - 35, maxX = Math.max(grp.tipX, farX) + 35;
+        // V10.57: continuous check every frame the stream is extended, not a one-off sweep - per
+        // Scarlett, this has to behave like a hose/swinging barrier: standing in it at ANY point while
+        // it's out gets you hit, staying crouched the WHOLE time it's out is what gets you through clean.
+        if (player.x >= minX && player.x <= maxX) {
+            if (crouching) return;                  // V10.16: ducked - the whole stream sails clean overhead
+            if (player.invuln > nowMs) return;       // dodged some other way
+            patSparkShards = { x: player.x, y: grp.baseY, t: nowMs };   // burst into purple smoke on impact so the hit is unmistakable
+            patDamage(PAT_JAB_DAMAGE, 1e5, PAT_JAB_PUSH, 'UMBRELLA SPARK', nowMs, true);   // V9.94: ignoreAir — the stream already did its own hit check, so applyZombieDamage must not re-check airborne
+            patSpark = null;   // one hit ends the whole stream at once - never double-dips
         }
-        if (!anyAlive || nowMs - grp.born > 3200) patSpark = null;
     }
     function drawPatSpark(c, nowMs) {
         // V9.82: on impact with Olly it explodes into purple shards (same deep-purple family as her teleport smoke) - an
@@ -5123,9 +5107,10 @@ export function createLevel1(ui, opts = {}) {
         // V9.87: per Scarlett ("should explode into little purple sparks and shards") - the jagged shards are joined
         // by a separate, denser flock of small bright sparks (different size/motion/look from the shards, so the
         // burst genuinely reads as two kinds of debris), and the whole thing runs a touch longer so it's unmissable.
-        // V10.56: per Scarlett (Dec 3) the whole attack is smoke now, not glass (see drawPatSmokeTrail above) - a
-        // sudden burst of hard-edged glass shards right after a smoke spray would look mismatched, so these are
-        // now soft smoke puffs too (same palette), blooming outward and up instead of flying and falling like debris.
+        // V10.56: per Scarlett (Dec 3) the whole attack is smoke now, not glass (see the sustained purple
+        // stream below) - a sudden burst of hard-edged glass shards right after a smoke spray would look
+        // mismatched, so these are now soft smoke puffs too (same palette), blooming outward and up
+        // instead of flying and falling like debris.
         // The bright "sparks" flock right below is unchanged - it was always a soft radial glint, not glass.
         if (patSparkShards && nowMs - patSparkShards.t < 520) {
             const k = (nowMs - patSparkShards.t) / 520, sx = patSparkShards.x, sy = patSparkShards.y;
@@ -5161,52 +5146,51 @@ export function createLevel1(ui, opts = {}) {
             if (k >= 1) patSparkShards = null;
         } else if (patSparkShards) patSparkShards = null;
         if (!patSpark || patSpark.dead) return;
-        // V10.56: per Scarlett (Dec 3) - this used to be hard-edged glass diamonds, which read as pink,
-        // not purple, and didn't look like the continuous "spray" she asked for. Replaced with rolling
-        // purple smoke, same gothic palette/soft-gradient language as patPuffs/drawOrbWisps (her teleport
-        // and 3-2-1 twirl smoke, which she confirmed works) - each lane is now a small cluster of drifting
-        // smoke puffs trailing behind its own travel point instead of one rigid glass shape, and because
-        // the 9 lanes sit tightly packed in their chest-height band, the overlapping clouds read as one
-        // continuous beam of smoke rather than a handful of separate objects.
+        // V10.57: per Scarlett (Dec 3) - two asks at once here. (1) V10.56 made this purple smoke instead
+        // of pink glass, which was right, but it still looked like a brief pass, not what she actually
+        // wants: "a constant stream... like a hose... you have to stay ducked underneath it." So this is
+        // no longer a handful of things travelling a distance - it's a single continuous band that
+        // extends out to its reach almost immediately and then just HOLDS there, flowing, for the rest of
+        // the attack (see patStreamLen/PAT_STREAM_* above), the same way a sprayed hose or one of Ninja
+        // Warrior's swinging barriers stays a real, sustained threat rather than a one-frame pass.
         const grp = patSpark;
-        c.save(); c.globalCompositeOperation = 'lighter';
-        for (const sh of grp.shards) {
-            if (sh.dead) continue;
-            const age = nowMs - grp.born - sh.delay;
-            if (age < 0) continue;   // still gathering at the umbrella tip - the wind-up smoke covers this
-            const formK = Math.min(1, age / PAT_SHARD_FORM_MS);
-            const formEase = 1 - (1 - formK) * (1 - formK);
-            drawPatSmokeTrail(c, sh.x, sh.y, grp.dir, sh.size, formEase, nowMs, sh.spin0);
+        const age = nowMs - grp.born;
+        const len = patStreamLen(age, grp.durationMs);
+        if (len > 1) {
+            const farX = grp.tipX + grp.dir * len;
+            const minX = Math.min(grp.tipX, farX), maxX = Math.max(grp.tipX, farX);
+            c.save(); c.globalCompositeOperation = 'lighter';
+            // the solid core of the band - brighter near the umbrella, tapering off at the leading edge
+            // so it still reads as flowing outward even while fully extended and holding
+            const coreG = c.createLinearGradient(grp.tipX, 0, farX, 0);
+            coreG.addColorStop(0, 'rgba(150,70,210,.48)'); coreG.addColorStop(.88, 'rgba(172,92,232,.44)'); coreG.addColorStop(1, 'rgba(172,92,232,0)');
+            c.fillStyle = coreG;
+            c.beginPath(); c.rect(minX, grp.baseY - PAT_SPRAY_BAND, maxX - minX, PAT_SPRAY_BAND * 2); c.fill();
+            // flowing smoke puffs that scroll from the tip out to the current edge and loop - what
+            // actually sells this as moving, sprayed smoke rather than a static coloured bar
+            const n = Math.max(5, Math.round(len / 50));
+            for (let i = 0; i < n; i++) {
+                const flowU = ((age / 420) + i / n) % 1;
+                const px = grp.tipX + grp.dir * flowU * len;
+                const seed = i * 7.3 + grp.born * .0003;
+                const r1 = Math.sin(seed * 12.9898) * 43758.5453, rr = r1 - Math.floor(r1);
+                const py = grp.baseY + (rr - .5) * PAT_SPRAY_BAND * 1.7;
+                const edgeFade = Math.sin(Math.min(1, Math.max(0, flowU)) * Math.PI);   // soft at the tip and at the current leading edge, strong in between
+                const a = .58 * edgeFade;
+                const rad = 20 + rr * 15;
+                const g = c.createRadialGradient(px, py, 0, px, py, rad);
+                g.addColorStop(0, `rgba(216,170,255,${a})`); g.addColorStop(.55, `rgba(140,60,200,${a * .65})`); g.addColorStop(1, 'rgba(70,20,120,0)');
+                c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
+            }
+            c.restore();
         }
-        c.restore();
     }
-    // V10.56: a small roiling cluster of purple smoke trailing behind one travel point in the spray -
-    // same radial-gradient puff look and colour family as patPuffs, just drifting backward along the
-    // beam's own travel direction instead of rising, so many of these side by side read as one flowing
-    // spray instead of discrete rising clouds.
-    function drawPatSmokeTrail(c, x, y, dir, size, formEase, nowMs, seed) {
-        if (formEase <= .01) return;
-        const n = 4;
-        for (let i = 0; i < n; i++) {
-            const u = ((nowMs / 240) + i / n + seed) % 1;
-            const r1 = Math.sin((seed * 11 + i) * 12.9898) * 43758.5453, rr = r1 - Math.floor(r1);
-            const px = x - dir * (4 + u * 30) + (rr - .5) * size * 1.1;
-            const py = y + (rr - .5) * size * 1.1 - u * size * .3;
-            const rad = size * (.5 + u * .7);
-            const a = formEase * (1 - u) * .62;
-            const g = c.createRadialGradient(px, py, 0, px, py, rad);
-            g.addColorStop(0, `rgba(216,170,255,${a})`); g.addColorStop(.55, `rgba(140,60,200,${a * .65})`); g.addColorStop(1, 'rgba(70,20,120,0)');
-            c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
-        }
-    }
-    // V10.32: how long each shard takes to finish forming once it leaves the umbrella (ms) - was PAT_ORB_FORM_MS
-    const PAT_SHARD_FORM_MS = 140;
     // V9.80: purple smoke gathers and wraps the umbrella tip during the jab wind-up, as a charge-up telegraph.
     // V9.91: per Scarlett's redesign - this used to be a burst of straight pink lines (read as a cartoon star,
     // didn't fit her at all, and didn't connect visually to the orb it led into). Replaced with the same
     // gothic purple smoke family as her teleport (patPuffs/drawOrbWisps), coiling tighter and brighter around
     // the tip as the charge builds, so it reads as the umbrella itself being wrapped in smoke - the same smoke
-    // that shoots out and becomes the spray of shards the instant she throws (see PAT_SHARD_FORM_MS above).
+    // that shoots out and becomes the sustained stream the instant she throws (see PAT_STREAM_* above).
     function drawJabCharge(c, enemyX, nowMs) {
         if (zombieCombatState !== 'jab') return;
         const el = nowMs - zombieCombatStateStart; if (el >= PAT_JAB_WINDUP_MS) return;

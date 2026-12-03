@@ -473,13 +473,28 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
     flowing spray rather than a handful of discrete falling objects.
     The impact-hit burst was updated to match (soft smoke bloom instead
     of a glass-shard explosion), so the whole attack is visually
-    consistent start to finish now. Checked by rendering the actual
-    drawing code in a real browser canvas (not guessed) - it reads as a
-    continuous purple cloud, not separate shapes. **Still needs Scarlett's
-    own in-game look**, since a synthetic render isn't the same as seeing
-    it fire against her in a real fight at full speed - if it's still not
-    right, she's offered to send a reference video of a purple spray to
-    animate to directly instead.
+    consistent start to finish now.
+    Update (Dec 3, still not right): looked better but "very short" -
+    per Scarlett, the whole mechanic was never meant to be a quick pass
+    you dodge once, it's meant to be a sustained threat you have to stay
+    ducked under for a real stretch of time - her comparison: Ninja
+    Warrior's swinging barriers, or standing under a hose that's actively
+    spraying. "It's not just a thing that shoots out and goes away."
+    ✅ Rebuilt properly in V10.57: this is no longer several things
+    travelling a distance at all - it's one continuous band that shoots
+    out to its full reach almost immediately (~110ms), then HOLDS there,
+    flowing, for the rest of the attack (~515ms - tied to how long
+    she's still actually in the strike pose, not an arbitrary number),
+    then collapses back (~160ms). Olly has to hold crouch for that whole
+    ~785ms window, not duck one quick pass - the hit-check runs
+    continuously the entire time it's extended, same as a real hose/
+    barrier would. Checked by rendering the actual drawing/timing code
+    in a real browser across that whole window (not guessed) - it snaps
+    out, holds as one solid flowing band, then retracts, exactly as
+    intended. **Still needs Scarlett's own in-game look** - a synthetic
+    render proves the shape/timing but not the in-fight feel; if it's
+    still not right, she's offered to send a reference video of a purple
+    spray to animate to directly instead.
 - 🆕 (Dec 3) When Olly lands a hit on Patricia during this attack, nothing
   visibly happens - no stop, no reaction, it just keeps going. Per
   Scarlett, a "pink" attack's whole point is that a hit stops it (not a
