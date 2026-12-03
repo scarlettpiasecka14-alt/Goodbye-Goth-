@@ -173,7 +173,13 @@ function safeParseSave() {
 }
 
 const mapBackground = new Image();
-mapBackground.src = 'assets/environment/level1-map-bg-4x.webp?v=10460';   // V10.48: Scarlett's free Upscayl 4x pass (same picture, 4x the pixels) - built for the eventual 4K/TV app build
+// V10.53: back to the 2x Upscayl pass, not 4x - the 4x pass wasn't a clean pixel upscale, it
+// genuinely redrew parts of the scene (a lamp post and fairy-lights that don't exist in the
+// original got added near the gate; a bench and candle shifted/reshaped near the entrance).
+// That's also *why* collision and icon positions went slightly off in places - both were baked
+// against the original composition, which the 4x pass had quietly moved. The 2x pass matches the
+// original pixel-for-pixel in composition (just cleaner), confirmed by direct crop comparison.
+mapBackground.src = 'assets/environment/level1-map-bg-2x.webp?v=10530';
 // V9.30: Settings options (window.ggPrefs is created by settings.js)
 const prefOn = k => !(window.ggPrefs && window.ggPrefs[k] === false);
 const SH = a => prefOn('shadows') ? `rgba(0,0,0,${a})` : 'rgba(0,0,0,0)';

@@ -101,6 +101,30 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   separate from this controls pass, for whenever Level 2's ending/Sofia's
   defeat sequence is being built.
 
+### Level 1 map - reverted from the 4x upscale to the 2x upscale
+- 🛠 Root cause of the "feels too smooth/photoshopped," shifted icons and
+  broken collision from your Dec 3 playtest: the 4x Upscayl pass you did on
+  Nov 24 wasn't a clean pixel upscale - it genuinely redrew parts of the
+  scene (a lamp post and fairy-lights near the gate that don't exist in the
+  original art; a reshaped bench and shifted candle near the entrance -
+  confirmed by cropping the same spot from the original, the 2x, and the
+  4x image and comparing them directly). Collision and the map icons were
+  baked against the original composition, so anywhere the 4x pass quietly
+  moved something, you'd get stuck on a "clearly a path" or find an icon
+  off-center - exactly what you ran into.
+  Switched the live map back to your 2x upscale (`level1-map-bg-2x.webp`),
+  which matches the original pixel-for-pixel in composition (just cleaner)
+  in every spot checked - collision and icon positions should be back to
+  normal. Pushed V10.53. **Needs you to confirm you're not getting stuck
+  anywhere and the icons line up again.** If you still want 4K-scale art
+  for the eventual TV build, that needs a different upscale pass (or
+  model/settings in Upscayl) that doesn't add or move content - not
+  something to solve mid-playtest, happy to dig into it separately.
+- Didn't touch fog thickness or add grain back - the "too smooth" feeling
+  was almost certainly the 4x pass's doing, so it may just resolve itself
+  now that it's gone. Have a look once you're back in and let me know if
+  fog/grain still needs adjusting on the 2x version.
+
 ### Devil's Fingers fight
 - 🛠 She rendered comically oversized (tentacles filling most of the screen) → all 6 animations
   were rebuilt from fresh footage with consistent cropping/scale, and RS recalibrated against
