@@ -65,21 +65,19 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   shown in Settings to rebind, since it's book-specific rather than a
   general action). Pushed V10.50. **Needs you to check it in-game.**
 
-### Olly's bow (Level 3 feature, not built yet)
-- ❓ You said this unlocks "after the Level 2 boss defeated"; our last
-  decided plan (26 Nov) had it locked until Level 3. Flagging the mismatch
-  rather than guessing - let me know if that's moved up, or if you just mean
-  the controls should be ready for whenever it unlocks (they already are,
-  see below).
+### Olly's bow (Level 2 feature, not built yet)
+- 🆕 Confirmed: unlocks at the end of Level 2 - Sofia (Chaos Fairy) fights
+  with a bow and arrow, and once she's defeated Olly takes it from her.
+  Not Level 3 as my notes had said - corrected.
 - Not a bug — the control scheme for it was already decided (26 Nov) and
   nothing needed to change: **controller** - hold LT to draw/nock, aim with
   the left stick, tap RB for a quick snap-shot or hold RB to keep aiming
   longer (capped) before it fires; **keyboard/mouse** - hold right-click to
   draw+aim (mouse moves the aim), release to fire, same tap-vs-hold-longer
   logic on the one button. The actual shooting mechanic itself (aiming,
-  arrow physics, hit detection) isn't built - that's its own, much bigger
-  feature for when Level 3 is actually underway, separate from this
-  controls pass.
+  arrow physics, hit detection) isn't built yet - that's its own feature,
+  separate from this controls pass, for whenever Level 2's ending/Sofia's
+  defeat sequence is being built.
 
 ### Devil's Fingers fight
 - 🛠 She rendered comically oversized (tentacles filling most of the screen) → all 6 animations
