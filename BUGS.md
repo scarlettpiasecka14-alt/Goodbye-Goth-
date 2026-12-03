@@ -258,9 +258,33 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   recreated walk footage has arrived and is clean green-screen, no issue
   with the source. Chroma-keying and wiring it in as her map walk now -
   not done yet, will flag when it's in to check.
+  Update (Dec 3, later): confirmed still not in-game - the new walk
+  footage has NOT been chroma-keyed/wired in yet (not a separate bug,
+  just hadn't gotten to it). **Tabled along with everything else below
+  while focus is on Patricia** - will pick back up once she's done.
 - 🆕 (Dec 3) Hurt reaction: a bit of her head looks like it's missing
   during this animation - sounds like a cropping/frame issue rather than
   a chroma-key one. Not investigated yet.
+  Update (Dec 3, later): Scarlett's going to resend the reference video
+  so the head can be fixed and this animation properly re-keyed - needs
+  that video before this can be redone.
+- 🆕 (Dec 3) During the 3-2-1 fight-intro, the "3" is missing entirely -
+  it goes straight from "2" to "1", and the "3" sound effect doesn't
+  play either. Possibly a loading issue (Scarlett's connection was
+  unstable during this playtest and several things failed to load - see
+  below) rather than a real bug, but flagging in case it recurs.
+  Not investigated yet.
+- 🆕 (Dec 3) The "Are you ready?" image (part of the same 3-2-1 intro
+  sequence) also failed to load during this playtest. Same loading-issue
+  caveat as the missing "3" above - could be her connection, could be a
+  real asset issue (possibly related to the amount of asset churn from
+  recent chroma-key/map-upscale work bloating load). Not investigated
+  yet - worth re-checking on a stable connection before assuming it's a
+  real bug.
+- 🆕 (Dec 3) Her scratch attack has a thick black outline that shouldn't
+  be there - per Scarlett, this is one of the original sprite-sheet-
+  generated attacks (not a chroma-keyed video), so it shouldn't need any
+  outline cleanup at all. Not investigated yet.
 
 ### Chain Goth fight
 - 🛠 Sound effects (not music) can silently drop out after the yellow
