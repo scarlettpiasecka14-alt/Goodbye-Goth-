@@ -4,9 +4,9 @@ import { LEVEL2 } from './levels/level2-config.js?v=10198';   // V9.94: Level 2 
 import { createLevel3 } from './levels/level3.js?v=9850';
 import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=9820';
 import { initSettings, openSettings } from './settings.js?v=9820';
-import { actionForKey, hintHTML } from './controls.js?v=10230';
+import { actionForKey, hintHTML } from './controls.js?v=10500';
 import { initCheats, registerCheats } from './cheats.js?v=9820';
-import { initGamepad } from './gamepad.js?v=10190';
+import { initGamepad } from './gamepad.js?v=10500';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
 
 const root = document.getElementById('game-root');
@@ -259,8 +259,9 @@ function showControls(){
           <div class="control-item"><span class="control-key">${hintHTML('jump')}</span><span class="control-action">Jump</span></div>
           <div class="control-item"><span class="control-key">${hintHTML('dodge')}</span><span class="control-action">Dodge</span></div>
           <div class="control-item"><span class="control-key">${hintHTML('crouch')}</span><span class="control-action">Crouch (hold, in a fight)</span></div>
-          <div class="control-item"><span class="control-key">${hintHTML('attack')}</span><span class="control-action">Punch (tap) / Heavy attack (hold, once earned)</span></div>
-          <div class="control-item"><span class="control-key">${hintHTML('up')}</span><span class="control-action">Potion (in a fight)</span></div>
+          <div class="control-item"><span class="control-key">${hintHTML('attack')}</span><span class="control-action">Punch</span></div>
+          <div class="control-item"><span class="control-key">${hintHTML('heavy')}</span><span class="control-action">Heavy attack (once earned)</span></div>
+          <div class="control-item"><span class="control-key">${hintHTML('veil')}</span><span class="control-action">Moth-Eaten Veil / Potion (in a fight, once earned)</span></div>
           <div class="control-item"><span class="control-key">${hintHTML('interact')}</span><span class="control-action">Pick up / interact</span></div>
           <div class="control-item"><span class="control-key">${hintHTML('inventory')}</span><span class="control-action">Open inventory (backpack)</span></div>
           <div class="control-item"><span class="control-key">${hintHTML('settings')}</span><span class="control-action">Settings (or the ⚙ button)</span></div>
@@ -348,6 +349,11 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
           <div class="story-title">TOM'S JOURNAL</div>
           <div class="journal-intro">Notes from Tom, reluctant travelling companion and even more reluctant biographer.</div>
           <div id="journal-list" class="journal-list"></div>
+          <div class="journal-nav">
+            <button id="journal-prev" type="button" class="journal-nav-btn" aria-label="Previous page">‹ PREV</button>
+            <span id="journal-page" class="journal-page-count"></span>
+            <button id="journal-next" type="button" class="journal-nav-btn" aria-label="Next page">NEXT ›</button>
+          </div>
           <button id="journal-close" type="button" class="primary inventory-close-button">CLOSE</button>
         </div>
       </div>
@@ -456,6 +462,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
     hpEl:document.getElementById('player-hp-text'), hpFill:document.getElementById('player-hp-fill'), gothEl:document.getElementById('goth-count'), relEl:document.getElementById('rel-state'), puzzleEl:document.getElementById('puzzle-state'),
     inventory:document.getElementById('inventory'), inventoryButton:document.getElementById('inventory-button'), inventoryClose:document.getElementById('inventory-close'),
     journal:document.getElementById('journal'), journalOpenButton:document.getElementById('journal-open-button'), journalClose:document.getElementById('journal-close'), journalList:document.getElementById('journal-list'),
+    journalPrev:document.getElementById('journal-prev'), journalNext:document.getElementById('journal-next'), journalPage:document.getElementById('journal-page'),
     encounter:document.getElementById('encounter'), encounterImage:document.getElementById('encounter-image'), encounterName:document.getElementById('encounter-name'), encounterSpecies:document.getElementById('encounter-species'), encounterText:document.getElementById('encounter-text'), encounterReady:document.getElementById('encounter-ready'), encounterExplore:document.getElementById('encounter-explore'),
     combat:document.getElementById('combat'), combatCanvas:document.getElementById('combat-canvas'), combatName:document.getElementById('combat-name'), enemyHp:document.getElementById('enemy-hp'), enemyHpText:document.getElementById('enemy-hp-text'), enemyStunWrap:document.getElementById('enemy-stun-wrap'), enemyStun:document.getElementById('enemy-stun'), enemyStunLabel:document.getElementById('enemy-stun-label'), combatStatus:document.getElementById('combat-status'),
     death:document.getElementById('death'), deathText:document.getElementById('death-text'), retryCombat:document.getElementById('retry-combat'), backMap:document.getElementById('back-map'),
@@ -523,28 +530,47 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
 
   // V10.15: Tom's Journal - the in-game compendium, built fresh from L2.journal + level.journalStatus()
   // every time it opens, so it always reflects what's actually been uncovered/defeated so far.
+  // V10.50: rebuilt from a single scrolling list into a one-entry-per-page book, per Scarlett -
+  // journalPage tracks which entry is showing; turnJournalPage() moves it and re-renders. Not
+  // saved between sessions - it always opens back on page 1, same as the old scroll always
+  // started at the top.
+  let journalPage = 0;
   function renderJournal(){
     if(!ui.journalList || !L2?.journal) return;
     const status = level.journalStatus?.() || {};
-    ui.journalList.innerHTML = L2.journal.map(entry => {
-      const unlocked = !!entry.always || (!entry.future && !!status.seen?.[entry.key]);
-      const defeated = !unlocked ? false
-        : entry.defeated !== undefined ? entry.defeated
-        : entry.key === 'sophia' ? !!status.bossDefeated
-        : entry.enemyType ? !!status.enemyDead?.[entry.enemyType]
-        : false;
-      const img = unlocked && entry.image ? `<img class="journal-entry-img" src="${entry.image}" alt="${entry.name}">` : '<div class="journal-entry-img journal-entry-mystery">❔</div>';
-      const name = unlocked ? entry.name : '???';
-      const species = unlocked && entry.species ? `<div class="journal-entry-species">(${entry.species})</div>` : '';
-      const status2 = unlocked ? `<div class="journal-entry-status">${defeated ? 'DEFEATED' : 'AT LARGE'}</div>` : '';
-      const text = unlocked ? entry.lore : entry.teaser;
-      return `<div class="journal-entry ${unlocked ? 'journal-unlocked' : 'journal-locked'}">${img}<div class="journal-entry-body"><div class="journal-entry-name">${name}</div>${species}${status2}<p class="journal-entry-text">${text}</p></div></div>`;
-    }).join('');
+    const entries = L2.journal;
+    journalPage = Math.max(0, Math.min(journalPage, entries.length - 1));
+    const entry = entries[journalPage];
+    const unlocked = !!entry.always || (!entry.future && !!status.seen?.[entry.key]);
+    const defeated = !unlocked ? false
+      : entry.defeated !== undefined ? entry.defeated
+      : entry.key === 'sophia' ? !!status.bossDefeated
+      : entry.enemyType ? !!status.enemyDead?.[entry.enemyType]
+      : false;
+    const img = unlocked && entry.image ? `<img class="journal-entry-img" src="${entry.image}" alt="${entry.name}">` : '<div class="journal-entry-img journal-entry-mystery">❔</div>';
+    const name = unlocked ? entry.name : '???';
+    const species = unlocked && entry.species ? `<div class="journal-entry-species">(${entry.species})</div>` : '';
+    const status2 = unlocked ? `<div class="journal-entry-status">${defeated ? 'DEFEATED' : 'AT LARGE'}</div>` : '';
+    const text = unlocked ? entry.lore : entry.teaser;
+    ui.journalList.innerHTML = `<div class="journal-entry ${unlocked ? 'journal-unlocked' : 'journal-locked'}">${img}<div class="journal-entry-body"><div class="journal-entry-name">${name}</div>${species}${status2}<p class="journal-entry-text">${text}</p></div></div>`;
+    if(ui.journalPage) ui.journalPage.textContent = `${journalPage + 1} / ${entries.length}`;
+    if(ui.journalPrev) ui.journalPrev.disabled = journalPage <= 0;
+    if(ui.journalNext) ui.journalNext.disabled = journalPage >= entries.length - 1;
   }
+  function turnJournalPage(dir){
+    if(!ui.journal || ui.journal.classList.contains('hidden')) return;
+    const entries = L2?.journal; if(!entries) return;
+    const next = journalPage + dir;
+    if(next < 0 || next >= entries.length) return;   // no wraparound - Prev/Next just stop at the covers
+    journalPage = next;
+    renderJournal();
+  }
+  window.ggTurnJournalPage = turnJournalPage;   // so gamepad.js (LB/RB) can flip pages without importing this module
   function toggleJournal(forceOpen){
     if(!ui.journal) return;
     const willOpen = forceOpen !== undefined ? forceOpen : ui.journal.classList.contains('hidden');
     if(willOpen){
+      journalPage = 0;
       renderJournal();
       level.setMoveKey?.('w',false); level.setMoveKey?.('a',false); level.setMoveKey?.('s',false); level.setMoveKey?.('d',false);
       ui.journal.classList.remove('hidden');
@@ -559,23 +585,25 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   // closes the inventory first, rather than stacking the two overlays.
   ui.journalOpenButton?.addEventListener('click',()=>{ toggleInventory(false); toggleJournal(true); });
   ui.journalClose?.addEventListener('click',()=>toggleJournal(false));
+  ui.journalPrev?.addEventListener('click',()=>turnJournalPage(-1));
+  ui.journalNext?.addEventListener('click',()=>turnJournalPage(1));
 
   const MOVE_KEY = { up:'w', down:'s', left:'a', right:'d' };
-  // V10.16: Punch and Heavy share one key now - tap it for a punch, hold it past HEAVY_HOLD_MS
-  // for Heavy (fires the instant the hold crosses the threshold, rather than waiting for release,
-  // so it feels responsive). If Heavy isn't unlocked yet, combatHeavyAttack() itself shows the
-  // "locked" message and does nothing, same as it always has - that one held press just doesn't
-  // land a punch, which only ever happens before both Level 1 Goths are beaten.
-  const HEAVY_HOLD_MS = 350;
-  let attackTimer = 0, attackFiredHeavy = false, attackIsDown = false;
+  // V10.50: Punch and Heavy Attack are separate keys now (no more tap-vs-hold on one key) - each
+  // just fires immediately on keydown. If Heavy isn't unlocked yet, combatHeavyAttack() itself
+  // shows the "locked" message and does nothing, same as it always has.
   function isInFight(){ return !ui.combat.classList.contains('hidden') || !!level.inExtraFight?.(); }   // V9.94: Devil's Fingers / Sophia have their own arena
-  window.ggIsInFight = isInFight;   // so gamepad.js (a separate, DOM-only module) can gate D-pad-Up potion quick-deploy to fights only
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey || e.metaKey || e.altKey) return;
     const act = actionForKey(e.key);
     if(!act) return;
     if(act==='inventory' && !e.repeat){ e.preventDefault(); toggleInventory(); return; }
-    if(!ui.journal?.classList.contains('hidden')){ if(e.key==='Escape') toggleJournal(false); return; }   // V10.15: Tom's Journal - no map/combat input while it's open
+    if(!ui.journal?.classList.contains('hidden')){   // V10.15: Tom's Journal - no map/combat input while it's open
+      if(e.key==='Escape') toggleJournal(false);
+      else if(e.key==='ArrowLeft') turnJournalPage(-1);      // V10.50: page the book with the arrow keys
+      else if(e.key==='ArrowRight') turnJournalPage(1);
+      return;
+    }
     if(!ui.inventory?.classList.contains('hidden')) return;
     const inFight = isInFight();
     if(act==='dodge' && inFight){
@@ -590,21 +618,17 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
     }
     if(act==='attack' && inFight){
       e.preventDefault();
-      if(!e.repeat){
-        attackIsDown = true; attackFiredHeavy = false;
-        clearTimeout(attackTimer);
-        attackTimer = setTimeout(()=>{ if(attackIsDown){ attackFiredHeavy = true; level.combatHeavyAttack?.(); } }, HEAVY_HOLD_MS);
-      }
+      if(!e.repeat) level.combatAttack?.();
+      return;
+    }
+    if(act==='heavy' && inFight){
+      e.preventDefault();
+      if(!e.repeat) level.combatHeavyAttack?.();
       return;
     }
     if(act==='veil' && inFight){
       e.preventDefault();
-      if(!e.repeat) level.combatVeil?.();
-      return;
-    }
-    if(act==='up' && inFight){
-      e.preventDefault();
-      if(!e.repeat) level.combatPotionQuick?.();
+      if(!e.repeat) level.combatQuickItem?.();   // V10.50: Veil and Potion share this one key - see combatQuickItem()
       return;
     }
     if(MOVE_KEY[act]){ e.preventDefault(); level.setMoveKey?.(MOVE_KEY[act],true); return; }
@@ -616,11 +640,6 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   window.addEventListener('keyup',e=>{
     const act = actionForKey(e.key);
     if(act==='crouch') level.setCrouch?.(false);
-    if(act==='attack' && attackIsDown){
-      attackIsDown = false;
-      clearTimeout(attackTimer);
-      if(!attackFiredHeavy) level.combatAttack?.();   // released before the hold threshold - a plain punch
-    }
     if(MOVE_KEY[act]) level.setMoveKey?.(MOVE_KEY[act],false);
   }, listen);
   // V10.3: "stuck walking in place" bug - if the window/tab loses focus while a direction is
@@ -629,12 +648,10 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   // Olly reads as permanently "moving" in that direction until the same key happens to be
   // pressed and released again. Clear every direction whenever the window loses focus or the
   // tab is hidden, so a missed keyup can never leave him walking against nothing.
-  // V10.16: the same missed-keyup risk applies to crouch (he'd be stuck crouched) and to the
-  // attack hold-timer (a stale timeout could fire Heavy well after the key was actually let go).
+  // V10.16: the same missed-keyup risk applies to crouch (he'd be stuck crouched).
   const clearAllMoveKeys = () => {
     for (const k of Object.values(MOVE_KEY)) level.setMoveKey?.(k, false);
     level.setCrouch?.(false);
-    attackIsDown = false; attackFiredHeavy = false; clearTimeout(attackTimer);
   };
   window.addEventListener('blur', clearAllMoveKeys);
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllMoveKeys(); });

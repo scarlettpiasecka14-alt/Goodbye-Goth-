@@ -2,14 +2,16 @@
    Works by turning controller buttons into the same key presses the keyboard makes, so every fight and map move
    follows the keyboard bindings. In menus / pop-ups the D-pad or left stick moves a pink highlight, A presses it, B goes back.
 
-   Layout (Xbox style), V10.16:  stick / D-pad = move (and move the highlight in menus)
-     A = jump / interact / select      B = crouch (hold)      X = dodge      Y = punch (tap) / heavy (hold)
-     RS click = veil      D-pad Up = potion quick-deploy (fight only - normal movement everywhere else)
-     Start = Settings      View (Back) = backpack      bumpers + triggers are kept free for the bow later. */
-import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=10230';
+   Layout (Xbox style), V10.50:  LEFT STICK ONLY = move during play (D-pad is reserved, see below)
+     A = jump / interact / select      B = crouch (hold) / goes back in a menu      X = dodge
+     Y = punch      LB = heavy attack      RB = free for now      RS click = veil / potion quick-deploy
+     Start = Settings      View (Back) = backpack
+     D-pad (not used for movement) = Tom's Journal page turning: LB previous page / RB next page,
+     B closes it - fixed, not rebindable, same as Start. LT/RT are kept free for the bow later. */
+import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=10500';
 
 const DEAD = 0.5;                 // stick dead zone
-const BTN = { A: 0, B: 1, X: 2, Y: 3, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 const SKIP = '.story-skip-intro, .skip-cutscene-btn, [class*="skip"]';
 const HUD_IDS = new Set(['inventory-button', 'hud-gear', 'gg-gear']);   // always on screen on the map: they do not count as a menu
 const CAND = 'summary, button:not(:disabled), [role="button"], input[type="range"]:not(:disabled), input[type="checkbox"]:not(:disabled), select:not(:disabled)';
@@ -109,7 +111,7 @@ function nudgeSlider(el, dir) {
 }
 function goBack() {
     if (document.querySelector('.gg-settings.open')) { tapKey('o'); return; }                 // Settings closes with O
-    const back = document.querySelector('.slot-back, .slot-no, #inventory:not(.hidden) #inventory-close, #back-map, #encounter-explore');
+    const back = document.querySelector('.slot-back, .slot-no, #inventory:not(.hidden) #inventory-close, #journal:not(.hidden) #journal-close, #back-map, #encounter-explore');
     if (back && visible(back)) back.click();                                                    // pop-ups with a single button: B does nothing
 }
 function tapKey(k) { pressKey(k, 'keydown'); pressKey(k, 'keyup'); }
@@ -123,9 +125,15 @@ function frame(now) {
     padIndex = gp.index;
     const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    // V10.50: `dir` (stick + D-pad combined) still drives menu-highlight navigation below - that's
+    // fine, the D-pad is only taken away from MOVING Olly around, not from menus. `moveDir` (stick
+    // only) is what actually moves him during play, further down.
     const dir = { up: b(BTN.UP) || ay < -DEAD, down: b(BTN.DOWN) || ay > DEAD, left: b(BTN.LEFT) || ax < -DEAD, right: b(BTN.RIGHT) || ax > DEAD };
     if (dir.left && dir.right) dir.left = dir.right = false;
     if (dir.up && dir.down) dir.up = dir.down = false;
+    const moveDir = { up: ay < -DEAD, down: ay > DEAD, left: ax < -DEAD, right: ax > DEAD };
+    if (moveDir.left && moveDir.right) moveDir.left = moveDir.right = false;
+    if (moveDir.up && moveDir.down) moveDir.up = moveDir.down = false;
     const now2 = {
         A: b(BTN.A), B: b(BTN.B), X: b(BTN.X), Y: b(BTN.Y), VIEW: b(BTN.VIEW), START: b(BTN.START)
     };
@@ -166,20 +174,20 @@ function frame(now) {
         if (!focusEl || !list.includes(focusEl)) setFocus(pickStart(list));
         if (edge('A') && focusEl) focusEl.click();
         if (edge('B')) goBack();
+        // V10.50: Tom's Journal is a book now - LB/RB turn the page while it's open. Fixed,
+        // like Start and the D-pad, not something the player can rebind onto something else.
+        if (document.querySelector('#journal:not(.hidden)')) {
+            if (edgeBtn(BTN.LB)) window.ggTurnJournalPage?.(-1);
+            if (edgeBtn(BTN.RB)) window.ggTurnJournalPage?.(1);
+        }
     } else {
-        // Playing: stick / D-pad = move, buttons = actions. Crouch and Attack are held buttons
-        // (Attack needs to stay held so js/game.js can tell a tap from a hold-for-Heavy); the
-        // rest are one-shot taps on the press. D-pad Up is movement everywhere except mid-fight,
-        // where it's repurposed as the potion quick-deploy instead (see js/game.js) - the left
-        // stick alone still can't trigger it, same as the keyboard only reusing the Up key, not
-        // every way to move up.
-        const fighting = window.ggIsInFight ? window.ggIsInFight() : false;
-        for (const d of ['down', 'left', 'right']) setMove(d, dir[d]);
-        if (fighting) { setMove('up', false); if (edgeBtn(BTN.UP)) tapAction('up'); }
-        else setMove('up', dir.up);
-        for (const act of ['jump', 'dodge', 'veil']) if (edgeBtn(pb[act])) tapAction(act);
+        // Playing: left stick moves (D-pad is reserved for the journal/future menus, not
+        // movement - see moveDir above). Crouch is a held button; everything else, Punch and
+        // Heavy included, is a one-shot tap on the press now that they're separate buttons
+        // instead of one button needing to stay held to tell a tap from a hold.
+        for (const d of ['up', 'down', 'left', 'right']) setMove(d, moveDir[d]);
+        for (const act of ['jump', 'dodge', 'attack', 'heavy', 'veil']) if (edgeBtn(pb[act])) tapAction(act);
         setHeldKey('crouch', b(pb.crouch));
-        setHeldKey('attack', b(pb.attack));
     }
     Object.assign(prev, now2); prev.dir = dir;
 }
@@ -210,7 +218,7 @@ export function initGamepad() {
     window.addEventListener('gamepadconnected', e => {
         padIndex = e.gamepad ? e.gamepad.index : padIndex;
         if (!rafId) rafId = requestAnimationFrame(frame);
-        toast('🎮 Controller connected<br>A jump / select · B crouch (hold) · X dodge · Y punch (tap) / heavy (hold)<br>Start settings · View backpack');
+        toast('🎮 Controller connected<br>A jump / select · B crouch (hold) · X dodge · Y punch · LB heavy<br>RS click veil/potion · Start settings · View backpack');
     });
     window.addEventListener('gamepaddisconnected', e => {
         if (!e.gamepad || e.gamepad.index !== padIndex) return;

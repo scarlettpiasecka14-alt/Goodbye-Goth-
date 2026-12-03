@@ -25,21 +25,61 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
 ## Open
 
 ### Controls (keyboard vs. controller)
-- 🆕 Give keyboard its own dedicated Heavy Attack key (default **Z**,
-  rebindable), separate from Punch — decided, see ❓ section for why.
-  Controller is unaffected (stays Y: punch tap / heavy hold).
-- 🆕 The in-game "CONTROLS" popup is showing mixed/wrong bindings — e.g. it
-  lists "X: Punch (tap) / Heavy (hold)" (will need updating once Z exists).
-  It also shows "C: Crouch" with no controller equivalent shown alongside it.
-  Likely contributor to heavy attack "not working" in a recent session.
-- 🆕 Whole CONTROLS screen needs rebuilding so keyboard and controller never
-  show mixed together — either detect which you're using (like the live
-  in-combat hint chips already do) or let you pick keyboard/controller when
-  you open it, and always point to Settings → Controls as where to rebind.
-- 🆕 "HEAVY ATTACK UNLOCKED" popup: remove the device-specific instruction
-  line ("Press to unleash your heavy attack") since it's wrong depending on
-  device. Keep "It's got some kick to it — 20 damage · 60s cooldown", and add
-  a small line underneath: "Controls can be found and adjusted in Settings."
+- 🛠 Keyboard Heavy Attack is now its own dedicated key (**Z** by default,
+  rebindable in Settings → Controls → Customise), separate from Punch (**X**).
+  Controller gets the same split: **LB** is Heavy Attack by default (also
+  rebindable), Y is Punch only. Pushed V10.50. **Needs you to check both.**
+- 🛠 Moth-Eaten Veil and the Potion quick-deploy now share one key/button
+  instead of two (**K** on keyboard, **RS click** on controller) — per your
+  note that they're really the same kind of action. One press uses Veil if
+  you have a charge available, otherwise falls back to Potion (see the
+  comment on `combatQuickItem()` in level1.js if you ever want that order
+  flipped). The old "potion on the Move Up key" special-case is gone.
+  Pushed V10.50. **Needs you to check both items still trigger correctly.**
+- 🛠 Controller movement is left stick only now; the D-pad is freed up
+  entirely (no longer doubles as movement or as the old potion-on-D-pad-Up).
+  Pushed V10.50. **Needs you to check movement still feels right on a stick.**
+- 🛠 The in-game "CONTROLS" popup (shown once at the start of the game) was
+  showing stale/mixed text — fixed to show Heavy Attack and the Veil/Potion
+  key as their own correct, per-device lines instead of outdated tap/hold
+  phrasing. Settings → Controls → Default tab also had two leftover lines
+  from an old control scheme ("LEFT CLICK: Attack", a duplicate "R: Dodge")
+  that didn't match anything the game actually does anymore — removed,
+  replaced with the real fixed bindings (left click/Enter to interact, arrow
+  keys also move). Pushed V10.50. **Needs you to check both screens.**
+- 🛠 "HEAVY ATTACK UNLOCKED" popup: the "Press ___ to unleash your heavy
+  attack" line already auto-adapts per device (keyboard shows Z, controller
+  shows LB) now that Heavy has its own real binding to read - before this
+  fix it was actually broken (literally showed "Press UNDEFINED", since
+  there was no separate Heavy binding for it to read), so this was worse
+  than "wrong depending on device", it just didn't work at all. Kept that
+  line since it's now accurate, and added the requested line underneath:
+  "Controls can be found and adjusted in Settings." Pushed V10.50.
+  **Needs you to check it next time you unlock Heavy Attack.**
+
+### Tom's Journal
+- 🛠 Rebuilt from one long scrolling list into an actual page-by-page book,
+  per your request - one entry per page, with a page counter and Prev/Next.
+  Keyboard: Left/Right arrow keys turn the page, Escape still closes it.
+  Controller: LB/RB turn the page, B closes it (fixed, like Start - not
+  shown in Settings to rebind, since it's book-specific rather than a
+  general action). Pushed V10.50. **Needs you to check it in-game.**
+
+### Olly's bow (Level 3 feature, not built yet)
+- ❓ You said this unlocks "after the Level 2 boss defeated"; our last
+  decided plan (26 Nov) had it locked until Level 3. Flagging the mismatch
+  rather than guessing - let me know if that's moved up, or if you just mean
+  the controls should be ready for whenever it unlocks (they already are,
+  see below).
+- Not a bug — the control scheme for it was already decided (26 Nov) and
+  nothing needed to change: **controller** - hold LT to draw/nock, aim with
+  the left stick, tap RB for a quick snap-shot or hold RB to keep aiming
+  longer (capped) before it fires; **keyboard/mouse** - hold right-click to
+  draw+aim (mouse moves the aim), release to fire, same tap-vs-hold-longer
+  logic on the one button. The actual shooting mechanic itself (aiming,
+  arrow physics, hit detection) isn't built - that's its own, much bigger
+  feature for when Level 3 is actually underway, separate from this
+  controls pass.
 
 ### Devil's Fingers fight
 - 🛠 She rendered comically oversized (tentacles filling most of the screen) → all 6 animations

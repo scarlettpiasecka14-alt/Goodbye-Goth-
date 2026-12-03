@@ -6004,6 +6004,18 @@ export function createLevel1(ui, opts = {}) {
         playSfx('olly-jump', .7);   // V9.85: placeholder sfx - swap for a dedicated veil whoosh once Scarlett has one
         ui.combatStatus.textContent = `🕸️ VEIL! True invincibility - ${VEIL_IMMUNITY_MS / 1000}s. (${veilCharges} use${veilCharges === 1 ? '' : 's'} left)`;
     }
+    // V10.50: Veil and the Potion quick-deploy now share one key (see js/game.js/js/gamepad.js) -
+    // per Scarlett, they're "the same thing" (an emergency item used mid-fight), so one press
+    // should just use whichever's appropriate rather than needing two separate buttons. Veil
+    // fires first if it's available and off cooldown (it's the rarer, boss-fight-specific panic
+    // button); Potion is the fallback. NOTE for Scarlett: if you ever have both at once and want
+    // Potion to take priority instead (e.g. so a near-death hit gets healed rather than dodged),
+    // flip the order here - this was a judgment call, not something you asked for explicitly.
+    function combatQuickItem() {
+        const hadVeil = veilCharges > 0 && gnow() >= veilUntil;
+        if (hadVeil) { combatVeil(); return; }
+        combatPotionQuick();
+    }
     function showHeavyAttackReward() {
         heavyUnlocked = true;
         mode = 'reward';
@@ -6031,6 +6043,11 @@ export function createLevel1(ui, opts = {}) {
         copy.innerHTML = '<em>Well, look at you \u2014 you\'ve finally learnt to put some weight behind those swings.</em><br><strong>Press ' + hintHTML('heavy') + '</strong> to unleash your heavy attack. It\u2019s got some <em>kick</em> to it \u2014 20 damage &middot; 60s cooldown.';   // V9.92: text updated to match the new 60s cooldown
         copy.style.cssText = 'color:#f5eaf0;font:700 clamp(16px,2vw,21px) Georgia,serif;text-align:center;line-height:1.55;max-width:860px;';
         box.appendChild(copy);
+
+        const controlsNote = document.createElement('div');   // V10.50: Heavy now has its own dedicated key/button - point to where it (and everything else) can be rebound, instead of hardcoding a device-specific line that can go stale
+        controlsNote.textContent = 'Controls can be found and adjusted in Settings.';
+        controlsNote.style.cssText = 'color:#cdb8c7;font:600 clamp(12px,1.3vw,14px) Georgia,serif;text-align:center;opacity:.85;';
+        box.appendChild(controlsNote);
 
         const button = document.createElement('button');
         button.textContent = 'KEEP EXPLORING';
@@ -6856,6 +6873,7 @@ export function createLevel1(ui, opts = {}) {
         combatDodge: () => inExtraFight() ? extras.combatDodge() : combatDodge(),
         combatVeil,
         combatPotionQuick,
+        combatQuickItem,
         setCrouch,
         shootAtPointer,
         retryCombat,

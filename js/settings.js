@@ -2,8 +2,8 @@
    Everything is built here and lives on <body>, so it survives the game swapping screens.
    Opened from the title menu (SETTINGS) or by pressing O anywhere outside a fight; closes with O, Esc or CLOSE. */
 import { getVolumes, setVolume } from './audio.js?v=9820';
-import { ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=10230';
-import { listenForPadButton, padConnected } from './gamepad.js?v=10160';
+import { ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=10500';
+import { listenForPadButton, padConnected } from './gamepad.js?v=10500';
 
 // V9.30: display / accessibility preferences. Saved in the browser; the game reads window.ggPrefs.
 const PREFS_KEY = 'goodbyeGothPrefs_v1';
@@ -95,7 +95,7 @@ function renderControls() {
     const b = getBindings();
     const def = overlay.querySelector('#gg-controls-default');
     const rows = ACTIONS.map(a => `<dt>${keyLabel(b[a.id])}</dt><dd>${a.label}</dd>`).join('');
-    def.innerHTML = `<dl class="gg-keys">${rows}<dt>LEFT CLICK</dt><dd>Attack</dd><dt>R</dt><dd>Dodge</dd><dt>ARROW KEYS</dt><dd>Also move</dd></dl>` +
+    def.innerHTML = `<dl class="gg-keys">${rows}<dt>LEFT CLICK / ENTER</dt><dd>Pick up / interact / confirm</dd><dt>ARROW KEYS</dt><dd>Also move</dd></dl>` +
         (isDefault() ? '' : '<p class="gg-note">These are your customised keys. Press RESET TO DEFAULT in Customise to go back.</p>');
     const slots = overlay.querySelector('#gg-slots'); slots.innerHTML = '';
     for (const a of ACTIONS) {
@@ -216,13 +216,13 @@ export function initSettings() {
           <div id="gg-controls-default"></div>
           <div id="gg-controls-pad" hidden>
             <div class="gg-slots" id="gg-pad-slots"></div>
-            <p class="gg-note">Stick or D-pad moves. Start opens Settings (or skips a cutscene). In menus A selects and B goes back.</p>
+            <p class="gg-note">Left stick moves. Start opens Settings (or skips a cutscene). In menus the D-pad or stick highlights, A selects and B goes back. LB/RB turn the page in Tom's Journal - fixed, like Start, not shown below to rebind.</p>
             <p class="gg-note" id="gg-pad-note"></p>
             <div class="gg-btns"><button id="gg-reset-pad" class="gg-btn" type="button">RESET TO DEFAULT</button></div>
           </div>
           <div id="gg-controls-custom" hidden>
             <div class="gg-slots" id="gg-slots"></div>
-            <p class="gg-note">Drag an action onto another box to swap keys, or click a key and press the one you want. Arrow keys always move, X punches, R dodges.</p>
+            <p class="gg-note">Drag an action onto another box to swap keys, or click a key and press the one you want. Arrow keys always move.</p>
             <div class="gg-btns"><button id="gg-reset-keys" class="gg-btn" type="button">RESET TO DEFAULT</button></div>
           </div>
         </div></details>

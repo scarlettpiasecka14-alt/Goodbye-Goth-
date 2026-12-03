@@ -906,3 +906,9 @@ html,body,#app{height:100%;overflow:hidden}
 .journal-entry-status{display:inline-block;margin-top:4px;font:800 10px Georgia,serif;letter-spacing:.08em;padding:2px 7px;border-radius:6px;background:#2a1b26;color:#e7a6c3}
 .journal-entry-text{margin:6px 0 0;font:500 13px/1.5 Georgia,serif;color:#dccbd8}
 @media(max-width:600px){.journal-entry{gap:9px}.journal-entry-img{width:52px;height:52px}}
+/* V10.50: book-style page nav - one entry per page instead of one long scroll */
+.journal-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0 4px}
+.journal-nav-btn{padding:7px 16px;border-radius:9px;border:1px solid var(--line);background:#2a1a30;color:#f6eaf0;font:700 12px Georgia,serif;letter-spacing:.08em;cursor:pointer}
+.journal-nav-btn:hover:not(:disabled){background:#402040}
+.journal-nav-btn:disabled{opacity:.35;cursor:default}
+.journal-page-count{font:700 12px Georgia,serif;letter-spacing:.1em;color:#cdb8c7;min-width:52px;text-align:center}

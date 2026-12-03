@@ -1,25 +1,27 @@
 /* Goodbye Goth - keyboard bindings. One place decides which key does which action.
    Defaults can be changed in Settings > Controls > CUSTOMISE (saved in the browser).
-   Arrow keys always move too, and the mouse (right click dodge) is not rebindable. Saving lives in Settings (no key).
-   V10.16: full control-scheme rebuild, per Scarlett's finalised 2026-11-26 layout. Punch and Heavy Attack
-   are no longer separate keys - tap Punch for a light hit, hold it (~350ms) for Heavy once it's unlocked.
-   Crouch is new: a combat-only move (not usable on the map), held to duck
-   under it in a fight. Potion quick-deploy during a fight reuses the Move Up key/D-pad Up rather than a
-   separate binding - see js/game.js and js/gamepad.js. */
+   Arrow keys always move too, and the mouse (left click interacts/confirms) is not rebindable. Saving lives in Settings (no key).
+   V10.16: full control-scheme rebuild, per Scarlett's finalised 2026-11-26 layout.
+   V10.50: Heavy Attack split off Punch into its own dedicated key (Z), per Scarlett - no more
+   tap-vs-hold-same-key. Veil and the Potion quick-deploy are the same kind of action (an
+   emergency item used mid-fight), so they now share one key too, instead of Veil on K and
+   Potion piggybacking on the Move Up key - see combatQuickItem() in js/levels/level1.js for
+   which one actually fires if the player has both. */
 const KEY = 'goodbyeGothControls_v1';
 export const ACTIONS = [
-    { id: 'up', label: 'Move up / potion (in a fight)' },
+    { id: 'up', label: 'Move up' },
     { id: 'down', label: 'Move down' },
     { id: 'left', label: 'Move left' },
     { id: 'right', label: 'Move right' },
     { id: 'jump', label: 'Jump / interact' },
     { id: 'dodge', label: 'Dodge' },
     { id: 'crouch', label: 'Crouch (hold, in a fight)' },
-    { id: 'attack', label: 'Punch (tap) / Heavy (hold, once earned)' },
-    { id: 'veil', label: 'Moth-Eaten Veil (if earned)' },
+    { id: 'attack', label: 'Punch' },
+    { id: 'heavy', label: 'Heavy Attack (once earned)' },
+    { id: 'veil', label: 'Moth-Eaten Veil / Potion (if earned, in a fight)' },
     { id: 'inventory', label: 'Inventory (backpack)' }
 ];
-export const DEFAULTS = { up: 'w', down: 's', left: 'a', right: 'd', jump: ' ', dodge: 'r', crouch: 'c', attack: 'x', veil: 'k', inventory: 'y' };
+export const DEFAULTS = { up: 'w', down: 's', left: 'a', right: 'd', jump: ' ', dodge: 'r', crouch: 'c', attack: 'x', heavy: 'z', veil: 'k', inventory: 'y' };
 const ARROWS = { arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right' };
 const RESERVED = new Set(['o', 'escape', 'tab', 'enter', '`', 'f5', 'f11', 'f12', 'meta', 'control', 'alt', 'shift', 'capslock']);
 
@@ -65,14 +67,16 @@ export function keyLabel(key) {
 }
 
 /* ---- V9.80: controller buttons (Gamepad API "standard" numbering) ---- */
-/* V10.16: rebuilt per Scarlett's finalised layout - A jump/interact, B crouch (hold), X dodge,
-   Y punch (tap) / heavy (hold), RS click veil, D-pad Up potion quick-deploy (fight only, see
-   js/gamepad.js), View/Back inventory. */
+/* V10.16: rebuilt per Scarlett's finalised layout.
+   V10.50: Move is the left stick only now - the D-pad is freed up entirely (Tom's Journal uses
+   LB/RB to turn pages, fixed/not rebindable, same as Start). Heavy Attack gets its own button
+   (LB by default) instead of hold-Y. Veil and the Potion quick-deploy share one button (R3)
+   instead of Potion using D-pad Up, matching the keyboard side. */
 const PAD_KEY = 'goodbyeGothPad_v1';
-export const PAD_ACTIONS = ['jump', 'crouch', 'dodge', 'attack', 'veil', 'inventory'];
-export const PAD_DEFAULTS = { jump: 0, crouch: 1, dodge: 2, attack: 3, veil: 11, inventory: 8 };
+export const PAD_ACTIONS = ['jump', 'crouch', 'dodge', 'attack', 'heavy', 'veil', 'inventory'];
+export const PAD_DEFAULTS = { jump: 0, crouch: 1, dodge: 2, attack: 3, heavy: 4, veil: 11, inventory: 8 };
 export const PAD_NAMES = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'VIEW', 9: 'START', 11: 'R3 (right stick click)' };
-export const PAD_ALLOWED = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];     // Start and D-pad stay fixed; R3 (click-in) is free to use, per Scarlett for the veil
+export const PAD_ALLOWED = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];     // Start and D-pad stay fixed (D-pad is reserved for the journal, not rebindable); R3 (click-in) is free to use, per Scarlett for the veil/potion
 let padMap = { ...PAD_DEFAULTS };
 try {
     const saved = JSON.parse(localStorage.getItem(PAD_KEY) || 'null');
@@ -97,7 +101,7 @@ export function resetPad() { padMap = { ...PAD_DEFAULTS }; persistPad(); }
 
 /* On-screen prompts: show the keyboard key, or the controller button once a controller is being used. */
 let padOn = false;
-const EXTRA = { move: ['WASD / ARROWS', 'STICK / D-PAD'], settings: ['O', 'START'], interact: ['LEFT CLICK / ENTER', 'A'] };
+const EXTRA = { move: ['WASD / ARROWS', 'LEFT STICK'], settings: ['O', 'START'], interact: ['LEFT CLICK / ENTER', 'A'] };
 export function actionHint(act) {
     if (EXTRA[act]) return EXTRA[act][padOn ? 1 : 0];
     if (padOn && PAD_ACTIONS.includes(act)) return padLabel(padMap[act]);
