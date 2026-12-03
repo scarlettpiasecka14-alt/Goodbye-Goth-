@@ -5047,7 +5047,14 @@ export function createLevel1(ui, opts = {}) {
     // lane as it travels (see laneY/PAT_SPRAY_FAN_MS below), so the spray genuinely bursts outward from
     // the tip and fans open in flight, instead of leaving the umbrella already shaped like a fan.
     function makePatSpray(originX, dir, nowMs) {
-        const baseY = CHAIN_FLOOR_Y - 140;
+        // V10.54: per Scarlett's Dec 3 playtest - this was landing at roughly Olly's knee height
+        // (CHAIN_FLOOR_Y - 140 is only ~75px above his own ground line, COMBAT_GROUND_Y, out of his
+        // 300px standing height), nowhere near the umbrella tip or his chest, so it visually came out
+        // of nowhere and couldn't be ducked in any way that looked believable. Anchored to Olly's own
+        // height instead of the enemy floor line, aiming for roughly chest height on him. This is a
+        // judgment-call estimate, not something checked in-game - needs Scarlett to confirm it
+        // actually lines up with the umbrella tip and reads as duckable once she's back in the fight.
+        const baseY = COMBAT_GROUND_Y - OLLY_IDLE_HEIGHT * 0.58;
         const tipX = originX + dir * 95;
         const shards = [];
         for (let i = 0; i < PAT_SPRAY_COUNT; i++) {

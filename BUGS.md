@@ -124,6 +124,13 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   was almost certainly the 4x pass's doing, so it may just resolve itself
   now that it's gone. Have a look once you're back in and let me know if
   fog/grain still needs adjusting on the 2x version.
+- Confirmed (Dec 3) - the 2x map now visually reads as "just the old map,
+  not upscaled at all," which checks out (that's the 2x pass, correctly
+  faithful to the original). Collision/walking confirmed working again.
+  Scarlett's going to try a fresh upscale attempt herself and send it over
+  for a check (crops compared against the original, like this one was)
+  before it goes anywhere near the live game - no action needed from this
+  side until that arrives.
 
 ### Devil's Fingers fight
 - 🛠 She rendered comically oversized (tentacles filling most of the screen) → all 6 animations
@@ -179,7 +186,13 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
 
 ### Zombie Goth fight
 - 🆕 Walk animation needs a full redo, not another patch — green-screen
-  background is still visibly present in it.
+  background is still visibly present in it. Update (Dec 3): the
+  recreated walk footage has arrived and is clean green-screen, no issue
+  with the source. Chroma-keying and wiring it in as her map walk now -
+  not done yet, will flag when it's in to check.
+- 🆕 (Dec 3) Hurt reaction: a bit of her head looks like it's missing
+  during this animation - sounds like a cropping/frame issue rather than
+  a chroma-key one. Not investigated yet.
 
 ### Chain Goth fight
 - 🛠 Sound effects (not music) can silently drop out after the yellow
@@ -188,6 +201,11 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   the tutorial's own pause were sharing one hold flag, so switching tabs
   while the hold was already set could silently skip re-enabling audio.
   Split into its own dedicated flag. Pushed V10.44. **Needs you to check.**
+- 🆕 (Dec 3) Her new 3-2-1 image has its transparency fixed (the earlier
+  green-outline fix held), but the floor she's standing on and her boots
+  now have a green outline of their own. Not investigated yet - same
+  chroma-key family of bug as everything in the green-outline list below,
+  just on a different asset.
 
 ### Olly
 - 🛠 Crouch and drink animations rendered smaller than his other poses.
@@ -199,6 +217,15 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   crouch footage against idle and it's only ~3-5% shorter in real pixels, not
   22%, so bumped to .88. This one's a judgment call, not a clean measured
   fix like drink - **needs your eyes on it in-game**, may need further tuning.
+- 🆕 (Dec 3) Green-screen outline, not fixed yet on several of his poses:
+  his map walk in every direction (all of them except the static idle
+  image - the actual walking frames all show it, mostly in his hair), his
+  combat running animation (same, mostly hair), and his crouch, which on
+  top of the outline also still reads as too small even after the .88
+  bump above. All need a proper re-run of the despill/cleanup pass
+  (the two-stage core-blob + dilate approach used on Patricia's
+  half-health rebuild this session, not the older single-threshold
+  method) rather than another guess at the multiplier. Not started.
 
 ### Patricia — visuals
 - 🛠 Green/translucent outline on her sprite — three rounds, same bug:
@@ -237,14 +264,28 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   bubble shrunk 20% across the board (font, padding, height, corner cut,
   star size). Position left as-is, per the original "first pass" plan.
   Verified in a live render.
-- 🔍 (Dec 2) Faint stray line coming off the speech bubble, not where it
-  should go. Checked the V10.43 diff that shrunk the bubble - every tail
-  dimension actually was scaled down proportionally with everything else,
-  and the path geometry reads clean on paper (no self-intersection found).
-  Couldn't find it by reading the code alone - needs a screenshot from
-  Scarlett of where/when it shows up before touching this one again.
-- 🆕 Half-health transition: she appears bigger than she should be (possibly
-  from the recent rebuild) — needs checking against her normal in-fight size.
+- 🆕 (Dec 3, screenshot received) The stray line off the speech bubble is
+  during the 3-2-1 intro - a near-horizontal white/pale line running
+  right across her face and through her hair, well below the bubble
+  itself. Not the tail (that reads fine in the screenshot) - this is a
+  separate stray line, somewhere else in the intro draw. Not
+  investigated yet now that there's finally a screenshot to go on.
+- 🆕 (Dec 3) Green/translucent-grey outline is still visible on the 3-2-1
+  intro - confirmed again via screenshot, worst in her hair. This is the
+  same outline that's been through three rounds already (see above) -
+  the V10.43 revert (despill-only, no baked black outline) was supposed
+  to have settled this but evidently hasn't. Needs the actual two-stage
+  despill pass re-run on this atlas, checked by extracting and inspecting
+  real frames before calling it done (not just by eye in a code diff) -
+  per Scarlett, this exact category of bug has now come up enough times
+  that it needs to stop being guessed at.
+- 🆕 Half-health transition: confirmed again (Dec 3) - she's still too big,
+  same green/translucent outline as the intro, and the voice line has a
+  sync gap: "going to pay for that" is in time with her mouth, but "you
+  are" (the start of the line) plays with no mouth movement at all -
+  sounds like frames are missing for that part rather than a timing
+  issue. Three separate things to fix on this one clip: size, outline,
+  and the missing mouth frames.
 
 ### Patricia — fight entry
 - 🔍 On loading into the fight: the wrong sprite shows (her walking sprite),
@@ -264,6 +305,17 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   further in the right place.
 
 ### Patricia — combat/collision
+- 🆕 (Dec 3) Her hurt reaction only seems to play roughly every 5th hit -
+  the rest of the time she just stands there with no visible reaction at
+  all, which reads as a glitch ("like you didn't actually hit her").
+  Fine to have different-sized reactions for different hits (that was
+  discussed before), but every hit needs *some* reaction - right now most
+  hits get none. Not investigated yet.
+- 🆕 (Dec 3) The heavy-attack/lightning stun sequence looks glitchy - she
+  appears to spin, spin back, spin back again, then flop to the floor,
+  and she looks too big during it. Wasn't doing this last time Scarlett
+  played it, so something may have regressed, or the speed of the
+  lightning animation specifically may have changed. Not investigated yet.
 - 🛠 Could run behind her and hide there during her attacks (confirmed by
   screenshot — Olly fully hidden behind her). Root cause: her sword lunge
   and vanish-strike were deliberately built (V9.80) to only hit in the
@@ -297,6 +349,19 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   and may need another pass either way. (Note: may become moot if the
   standalone sword-swipe attack is scrapped per below; the
   purple-cloud-into-sword-swipe combo version would still need this checked.)
+  Update (Dec 3): confirmed still off - now goes halfway through his head
+  rather than landing above/beside it, the opposite direction from the
+  115px nudge above. Likely tangled up with the next item (her whole
+  sprite sitting lower on screen than intended) rather than needing its
+  own further nudge in isolation - worth re-checking this once that's
+  sorted rather than nudging it again blind.
+- 🆕 (Dec 3) Her sprite now sits lower on screen than before - confirmed
+  fine if that's deliberate (it reads as going with the more
+  compressed/crouched look discussed earlier, rather than just an
+  accident), but the reappear-after-teleport ring wasn't moved to match,
+  so she pops back in at the old height and then the rest of her sprite
+  is lower than where the ring said she'd be. Needs the ring's spawn
+  position lowered by the same amount. Not investigated yet.
 
 ### Patricia — the jab / "pink" attack
 - 🛠 Was still firing as one orb, not a spray — rebuilt in V10.35 as several
@@ -306,6 +371,26 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   shape). Preview screenshots + a GIF sent to Scarlett; not yet confirmed
   live in-game against a real crouch input now that crouch has visible
   feedback (see the crouch fix above) — worth a real playtest next.
+  Update (Dec 3, playtested): two real problems found.
+  - It was spawning at roughly Olly's knee height (only ~75px above his
+    own ground line out of his 300px standing height), nowhere near the
+    umbrella tip, so it looked like it came out of nowhere rather than
+    the umbrella and didn't line up with a believable duck. Moved it to
+    roughly chest height on Olly instead (anchored to his own height
+    constant, not the enemy floor line). **This is a judgment-call
+    estimate, not checked live - needs a playtest to confirm it now
+    actually lines up with the umbrella tip.** Pushed V10.54.
+  - It still doesn't read as the constant beam/spray that was asked for
+    (per Scarlett: "like a lightsaber - a constant beam of glass") - it
+    currently reads as a handful of shards that drift out and then fall,
+    which doesn't look duckable even once the height's right. Not
+    addressed yet - the height fix above doesn't fix this on its own,
+    it's a separate motion/shape problem in makePatSpray.
+- 🆕 (Dec 3) When Olly lands a hit on Patricia during this attack, nothing
+  visibly happens - no stop, no reaction, it just keeps going. Per
+  Scarlett, a "pink" attack's whole point is that a hit stops it (not a
+  stun, a stop) - right now hitting her during the spray doesn't
+  interrupt it at all. Not investigated yet.
 - ✅ Fixed (V10.38) — "it hits me even when I try to jump over it": the
   tutorial card was the culprit. It had been reverted to the generic
   'pink' card ("Dodge or jump in whichever direction you fancy"), but this
@@ -347,6 +432,15 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   the stage2 beat's own timing (see PAT_STAGE2_SEG) is settled. Pushed.
 
 ### Rewards & items
+- 🆕 (Dec 3) Chest-opening cutscene: a bit of green screen is still
+  visible in the left corner of the chest when it opens. Death sequence
+  itself is fine - this is just the corner of the chest clip. Per
+  Scarlett, please don't re-key the whole chest animation to fix this (it
+  was a real faff to get right the first time, and re-keying would also
+  mean re-fixing that corner being cut off) - a smaller/local patch would
+  be much preferred if one's possible; if it genuinely isn't, that's okay
+  too, just say so rather than redoing the whole thing. Not investigated
+  yet.
 - 🛠 "Try Again" (after dying, in ANY fight — Zombie Goth, Chain Goth,
   Patricia) briefly flashed the map screen before dropping back into the
   fight. Root cause: it switched to map mode immediately, then restarted
