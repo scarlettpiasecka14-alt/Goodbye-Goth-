@@ -56,6 +56,19 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   line since it's now accurate, and added the requested line underneath:
   "Controls can be found and adjusted in Settings." Pushed V10.50.
   **Needs you to check it next time you unlock Heavy Attack.**
+- 🛠 The one-time intro CONTROLS screen no longer lists Heavy Attack or
+  Veil/Potion - you're right that showing them there spoils that they
+  exist before they're earned. It now only shows Move, Jump, Dodge,
+  Crouch, Punch, Pick up/interact, Inventory and Settings. Pushed V10.51.
+  **Needs you to check it still reads fine with those two rows gone.**
+- ❓ Flagging, not fixed yet: Settings → Controls still lists "Heavy Attack
+  (once earned)" and "Moth-Eaten Veil / Potion (if earned, in a fight)" as
+  rebindable actions from the very start of the game, same spoiler problem
+  as the intro screen had. Didn't touch this since you only asked about
+  the intro screen and fixing it properly means Settings needs to know
+  whether you've actually unlocked Heavy/Veil yet to decide whether to show
+  them - more involved than the one-line fix above. Let me know if you want
+  that built too.
 
 ### Tom's Journal
 - 🛠 Rebuilt from one long scrolling list into an actual page-by-page book,
