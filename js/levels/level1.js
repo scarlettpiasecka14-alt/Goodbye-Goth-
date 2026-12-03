@@ -5123,12 +5123,16 @@ export function createLevel1(ui, opts = {}) {
         // V9.87: per Scarlett ("should explode into little purple sparks and shards") - the jagged shards are joined
         // by a separate, denser flock of small bright sparks (different size/motion/look from the shards, so the
         // burst genuinely reads as two kinds of debris), and the whole thing runs a touch longer so it's unmissable.
+        // V10.56: per Scarlett (Dec 3) the whole attack is smoke now, not glass (see drawPatSmokeTrail above) - a
+        // sudden burst of hard-edged glass shards right after a smoke spray would look mismatched, so these are
+        // now soft smoke puffs too (same palette), blooming outward and up instead of flying and falling like debris.
+        // The bright "sparks" flock right below is unchanged - it was always a soft radial glint, not glass.
         if (patSparkShards && nowMs - patSparkShards.t < 520) {
             const k = (nowMs - patSparkShards.t) / 520, sx = patSparkShards.x, sy = patSparkShards.y;
             if (!patSparkShards.pts) {
-                patSparkShards.pts = Array.from({ length: 18 }, (_, i) => {
-                    const a = (i / 18) * Math.PI * 2 + Math.random() * .4;
-                    return { a, speed: 200 + Math.random() * 280, size: 7 + Math.random() * 11, spin: (Math.random() - .5) * 9 };
+                patSparkShards.pts = Array.from({ length: 14 }, (_, i) => {
+                    const a = (i / 14) * Math.PI * 2 + Math.random() * .4;
+                    return { a, speed: 160 + Math.random() * 220, size: 16 + Math.random() * 20 };
                 });
                 patSparkShards.sparks = Array.from({ length: 20 }, () => {
                     const a = Math.random() * Math.PI * 2;
@@ -5137,16 +5141,13 @@ export function createLevel1(ui, opts = {}) {
             }
             c.save(); c.globalCompositeOperation = 'lighter';
             for (const p of patSparkShards.pts) {
-                const dist = p.speed * k, fall = 420 * k * k * .4;
-                const px = sx + Math.cos(p.a) * dist, py = sy + Math.sin(p.a) * dist * .6 + fall;
-                const a = Math.max(0, 1 - k) * .9;
-                c.save(); c.translate(px, py); c.rotate(p.spin * k);
-                const sg = c.createLinearGradient(0, -p.size, 0, p.size);
-                sg.addColorStop(0, `rgba(196,128,255,${a})`); sg.addColorStop(1, `rgba(90,30,150,${a})`);
-                c.fillStyle = sg; c.beginPath(); c.moveTo(0, -p.size); c.lineTo(p.size * .55, 0); c.lineTo(0, p.size); c.lineTo(-p.size * .55, 0); c.closePath(); c.fill();
-                // V9.91: a thin bright edge along one facet - the glint that actually sells these as glass, not just purple confetti
-                c.strokeStyle = `rgba(255,255,255,${a * .8})`; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -p.size); c.lineTo(p.size * .55, 0); c.stroke();
-                c.restore();
+                const dist = p.speed * k, rise = -160 * k * k;
+                const px = sx + Math.cos(p.a) * dist, py = sy + Math.sin(p.a) * dist * .6 + rise;
+                const a = Math.max(0, 1 - k) * .75;
+                const rad = p.size * (.6 + k * .7);
+                const g = c.createRadialGradient(px, py, 0, px, py, rad);
+                g.addColorStop(0, `rgba(216,170,255,${a})`); g.addColorStop(.55, `rgba(140,60,200,${a * .65})`); g.addColorStop(1, 'rgba(70,20,120,0)');
+                c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
             }
             for (const sp of patSparkShards.sparks) {
                 const dist = sp.speed * k, fall = 520 * k * k * .5;
@@ -5160,11 +5161,13 @@ export function createLevel1(ui, opts = {}) {
             if (k >= 1) patSparkShards = null;
         } else if (patSparkShards) patSparkShards = null;
         if (!patSpark || patSpark.dead) return;
-        // V10.32: per Scarlett ("a line of sparks of purple... not an orb") - this used to be one big glowing
-        // ball; now it's the shard group from makePatSpray, each one a small glass splinter in the same deep
-        // purple family as her teleport smoke, fanning across the chest-height band together. Each shard grows
-        // in from nothing over its own first PAT_SHARD_FORM_MS once it actually leaves the umbrella, so the
-        // launch still reads as a transformation, not shards just appearing.
+        // V10.56: per Scarlett (Dec 3) - this used to be hard-edged glass diamonds, which read as pink,
+        // not purple, and didn't look like the continuous "spray" she asked for. Replaced with rolling
+        // purple smoke, same gothic palette/soft-gradient language as patPuffs/drawOrbWisps (her teleport
+        // and 3-2-1 twirl smoke, which she confirmed works) - each lane is now a small cluster of drifting
+        // smoke puffs trailing behind its own travel point instead of one rigid glass shape, and because
+        // the 9 lanes sit tightly packed in their chest-height band, the overlapping clouds read as one
+        // continuous beam of smoke rather than a handful of separate objects.
         const grp = patSpark;
         c.save(); c.globalCompositeOperation = 'lighter';
         for (const sh of grp.shards) {
@@ -5173,21 +5176,28 @@ export function createLevel1(ui, opts = {}) {
             if (age < 0) continue;   // still gathering at the umbrella tip - the wind-up smoke covers this
             const formK = Math.min(1, age / PAT_SHARD_FORM_MS);
             const formEase = 1 - (1 - formK) * (1 - formK);
-            const size = sh.size * (.35 + .65 * formEase);
-            // a short trailing streak opposite the travel direction, same deep-purple family throughout
-            const tg = c.createLinearGradient(sh.x - grp.dir * 44, sh.y, sh.x, sh.y);
-            tg.addColorStop(0, 'rgba(110,40,170,0)'); tg.addColorStop(1, `rgba(176,100,230,${.55 * formEase})`);
-            c.save(); c.translate(sh.x - grp.dir * 20, sh.y); c.scale(1, .55);
-            c.fillStyle = tg; c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.fill(); c.restore();
-            // the shard itself - a small glass diamond with a bright facet, same look as the impact debris below
-            c.save(); c.translate(sh.x, sh.y); c.rotate(sh.spin0 + (nowMs / 1000) * sh.spinSpeed);
-            const sg = c.createLinearGradient(0, -size, 0, size);
-            sg.addColorStop(0, `rgba(216,170,255,${formEase})`); sg.addColorStop(1, `rgba(110,40,170,${formEase})`);
-            c.fillStyle = sg; c.beginPath(); c.moveTo(0, -size); c.lineTo(size * .55, 0); c.lineTo(0, size); c.lineTo(-size * .55, 0); c.closePath(); c.fill();
-            c.strokeStyle = `rgba(255,255,255,${formEase * .85})`; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -size); c.lineTo(size * .55, 0); c.stroke();
-            c.restore();
+            drawPatSmokeTrail(c, sh.x, sh.y, grp.dir, sh.size, formEase, nowMs, sh.spin0);
         }
         c.restore();
+    }
+    // V10.56: a small roiling cluster of purple smoke trailing behind one travel point in the spray -
+    // same radial-gradient puff look and colour family as patPuffs, just drifting backward along the
+    // beam's own travel direction instead of rising, so many of these side by side read as one flowing
+    // spray instead of discrete rising clouds.
+    function drawPatSmokeTrail(c, x, y, dir, size, formEase, nowMs, seed) {
+        if (formEase <= .01) return;
+        const n = 4;
+        for (let i = 0; i < n; i++) {
+            const u = ((nowMs / 240) + i / n + seed) % 1;
+            const r1 = Math.sin((seed * 11 + i) * 12.9898) * 43758.5453, rr = r1 - Math.floor(r1);
+            const px = x - dir * (4 + u * 30) + (rr - .5) * size * 1.1;
+            const py = y + (rr - .5) * size * 1.1 - u * size * .3;
+            const rad = size * (.5 + u * .7);
+            const a = formEase * (1 - u) * .62;
+            const g = c.createRadialGradient(px, py, 0, px, py, rad);
+            g.addColorStop(0, `rgba(216,170,255,${a})`); g.addColorStop(.55, `rgba(140,60,200,${a * .65})`); g.addColorStop(1, 'rgba(70,20,120,0)');
+            c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
+        }
     }
     // V10.32: how long each shard takes to finish forming once it leaves the umbrella (ms) - was PAT_ORB_FORM_MS
     const PAT_SHARD_FORM_MS = 140;

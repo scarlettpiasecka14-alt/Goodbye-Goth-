@@ -462,9 +462,24 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   - It still doesn't read as the constant beam/spray that was asked for
     (per Scarlett: "like a lightsaber - a constant beam of glass") - it
     currently reads as a handful of shards that drift out and then fall,
-    which doesn't look duckable even once the height's right. Not
-    addressed yet - the height fix above doesn't fix this on its own,
-    it's a separate motion/shape problem in makePatSpray.
+    which doesn't look duckable even once the height's right.
+    ✅ Addressed in V10.56, along with a separate colour complaint: per
+    Scarlett, it was reading as 3 pink shards of glass, not a spray of
+    purple - two different things. Rather than try to fix "pink glass
+    reading as purple," swapped the whole visual for rolling purple
+    smoke instead (same gothic gradient palette as patPuffs/drawOrbWisps
+    - her teleport and 3-2-1 twirl smoke, which she already confirmed
+    works), since smoke is also what naturally reads as one continuous
+    flowing spray rather than a handful of discrete falling objects.
+    The impact-hit burst was updated to match (soft smoke bloom instead
+    of a glass-shard explosion), so the whole attack is visually
+    consistent start to finish now. Checked by rendering the actual
+    drawing code in a real browser canvas (not guessed) - it reads as a
+    continuous purple cloud, not separate shapes. **Still needs Scarlett's
+    own in-game look**, since a synthetic render isn't the same as seeing
+    it fire against her in a real fight at full speed - if it's still not
+    right, she's offered to send a reference video of a purple spray to
+    animate to directly instead.
 - 🆕 (Dec 3) When Olly lands a hit on Patricia during this attack, nothing
   visibly happens - no stop, no reaction, it just keeps going. Per
   Scarlett, a "pink" attack's whole point is that a hit stops it (not a
