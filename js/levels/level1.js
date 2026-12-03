@@ -156,6 +156,28 @@ function drawAttackRing(c, x, floorY, radius, kind, progress, active, nowMs, win
     c.lineWidth = 4; c.strokeStyle = `rgba(255,255,255,${.55 * a})`; c.stroke();
     c.restore();
 }
+// V10.58: per Scarlett - "when her arm is actually up and the spray is coming out, it's unclear that
+// it's still pink." drawAttackRing's own flash pattern is scoped entirely to the windup's own timeline
+// (by design, for every other attack) and hard-stops the instant the strike goes active, so it can't
+// just be reused here - this is a separate, continuously-pulsing version of the same ring, for drawing
+// underneath her for as long as an attack is still genuinely live (e.g. while patSpark is still out).
+function drawPulseRing(c, x, floorY, radius, kind, nowMs, periodMs) {
+    const rgb = ATTACK_RING_RGB[kind] || ATTACK_RING_RGB.pink;
+    const a = .45 + .4 * Math.pow(Math.abs(Math.sin(nowMs / (periodMs || 420))), .7);
+    c.save();
+    c.translate(x, floorY);
+    c.scale(1, .2);
+    c.beginPath();
+    c.arc(0, 0, radius, 0, Math.PI * 2);
+    c.fillStyle = `rgba(${rgb},${.34 * a})`;
+    c.fill();
+    c.lineWidth = 12;
+    c.strokeStyle = `rgba(${rgb},${.98 * a})`;
+    c.stroke();
+    c.beginPath(); c.arc(0, 0, radius * .94, 0, Math.PI * 2);
+    c.lineWidth = 4; c.strokeStyle = `rgba(255,255,255,${.55 * a})`; c.stroke();
+    c.restore();
+}
 // V9.23: how close the map camera is (was 1.42; 1.7 in V9.23). Bigger = closer, characters and objects look larger.
 let MAP_ZOOM = 1.5;   // V9.94: Level 2 sets its own (createLevel1)
 // V9.27: the map camera sits this many map-pixels above Olly, so you see more of what is ahead/north (the church corner at the start).
@@ -533,14 +555,49 @@ function patDespillCanvas(img) {
     cv.width = img.naturalWidth; cv.height = img.naturalHeight;
     const ctx = cv.getContext('2d');
     ctx.drawImage(img, 0, 0);
-    const id = ctx.getImageData(0, 0, cv.width, cv.height);
+    const W = cv.width, H = cv.height;
+    const id = ctx.getImageData(0, 0, W, H);
     const d = id.data;
-    for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 3] === 0) continue;   // fully transparent - nothing to despill
-        const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3], mx = Math.max(r, b);
+    const n = W * H;
+    // V10.58: a faint green-screen fringe can survive the plain per-pixel check below on some packs even
+    // after a re-key - a soft, washed-out halo with little colour "excess" to trip the fade below, but
+    // still visible once composited over the game's dark background. (The specific "purple line" Scarlett
+    // flagged on the sword/vanish-strike swing turned out to be a separate draw-time atlas-bleed issue,
+    // fixed in drawChainAtlasFrame instead - checked this pack's own frame data directly and it was
+    // already clean, nothing here to catch.) This 2-stage clean is still a worthwhile general safety net
+    // for the kind of fringe it DOES catch: find her solid, unambiguous silhouette (>40 alpha), dilate it
+    // generously, then zero the alpha of anything OUTSIDE that dilated zone outright, however faint - only
+    // fringe can be that far from her actual silhouette, a real part of her never is. (Same idea already
+    // hand-applied once, directly to the stage2 asset, in V10.49 - baked in here instead so every
+    // PAT_DESPILL-flagged pack gets it automatically.)
+    const DILATE_R = 18;
+    const core = new Uint8Array(n);
+    for (let i = 0, p = 3; i < n; i++, p += 4) core[i] = d[p] > 40 ? 1 : 0;
+    // separable binary dilation: for each row/column, track the nearest "1" seen so far in each
+    // direction and mark anything within DILATE_R of one - O(W*H) total, fast even on a 4000x7000 sheet.
+    const dilate1D = (src, dst, offset, stride, len) => {
+        let nearest = -1e9;
+        for (let x = 0; x < len; x++) {
+            if (src[offset + x * stride]) nearest = x;
+            dst[offset + x * stride] = (x - nearest <= DILATE_R) ? 1 : 0;
+        }
+        nearest = 1e9;
+        for (let x = len - 1; x >= 0; x--) {
+            if (src[offset + x * stride]) nearest = x;
+            if (nearest - x <= DILATE_R) dst[offset + x * stride] = 1;
+        }
+    };
+    const dil1 = new Uint8Array(n);
+    for (let y = 0; y < H; y++) dilate1D(core, dil1, y * W, 1, W);
+    const dilated = new Uint8Array(n);
+    for (let x = 0; x < W; x++) dilate1D(dil1, dilated, x, W, H);
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+        if (d[p + 3] === 0) continue;   // fully transparent - nothing to despill
+        if (!dilated[i]) { d[p + 3] = 0; continue; }   // far enough from her real silhouette to be fringe - gone, whatever its colour
+        const r = d[p], g = d[p + 1], b = d[p + 2], a = d[p + 3], mx = Math.max(r, b);
         const excess = g - mx;
         if (excess > 0) {
-            d[i + 1] = mx;   // pull the green channel down to whichever of red/blue is stronger
+            d[p + 1] = mx;   // pull the green channel down to whichever of red/blue is stronger
             // V9.99d: fade out edge pixels that were heavily green-screen — these are fringe artifacts
             // the chroma key didn't fully remove (the visible green outline around her sprites).
             // Ramps from no fade at excess=20 to fully transparent at excess=110+.
@@ -550,7 +607,7 @@ function patDespillCanvas(img) {
             // assets/characters/patricia/atlas/*.webp) so this runtime pass is now just a safety net.
             if (excess > 20) {
                 const fade = Math.min(1, (excess - 20) / 90);
-                d[i + 3] = Math.max(0, Math.round(a * (1 - fade)));
+                d[p + 3] = Math.max(0, Math.round(a * (1 - fade)));
             }
         }
     }
@@ -685,6 +742,11 @@ const PAT_SPRAY_BAND = 24;   // half-height of the stream's chest-height band
 // RETRACT is how fast it collapses back when the attack ends, REACH is how far out it extends from the
 // umbrella tip - comfortably past PAT_JAB_RANGE (340) so it always reaches Olly at any legal engage range.
 const PAT_STREAM_EXTEND_MS = 110, PAT_STREAM_RETRACT_MS = 160, PAT_STREAM_REACH = 820;
+// V10.58: per Scarlett (Dec 3) - the old post-strike hold (200ms) was "too short" to register as anything
+// happening; she wants Patricia held in the final umbrella-up pose, spray and all, for a lot longer so the
+// player has real time to duck-and-close rather than it being over in a blink. Shared by the firing code
+// (streamDurationMs below) and the recovery trigger, so the two always stay in lockstep.
+const PAT_JAB_HOLD_MS = 950;
 const VEIL_IMMUNITY_MS = 10000;   // V10.36: per Scarlett, 5s felt too short to matter - bumped to 10s
 const PAT_SMOKE_FRAME_MS = 125, PAT_SMOKE_FRAMES = 21, PAT_SMOKE_GONE_AT_MS = 560, PAT_SMOKE_REAPPEAR_AT_MS = 1600;   // V9.45: she vanishes twice as fast (was 1120 / 2100)
 const PAT_VSTRIKE_APPEAR_MS = 280, PAT_VSTRIKE_DAMAGE = 32;   // V9.93: damage pass per Scarlett - her signature hit, was 15, now clearly the hardest single hit in the game
@@ -860,6 +922,27 @@ function drawChainAtlasFrame(c, pack, index, x, floorY, face, renderScale = CHAI
     const rs = renderScale;
     const k = rs / pack.scale;          // 1 when drawn at the pack's own size = no resampling = crisp
     const snap = Math.abs(k - 1) < 0.001;
+    // V10.58: per Scarlett - a "purple line" keeps showing up along the edge of her sprite on more than
+    // one clip now (first the 3-2-1 intro, now the sword/vanish-strike swing too), even after the frame
+    // data itself was checked pixel-by-pixel and came back clean. Every one of her clips is packed as many
+    // frames tightly side-by-side on one big atlas sheet with no padding between them, and drawImage below
+    // scales a sub-rectangle of that sheet with smoothing on - at non-1:1 scale, GPU-accelerated canvas
+    // filtering can sample a sliver of the NEXT frame packed right next to this one, which is exactly a
+    // thin stray line in whatever colour that neighbour happens to be (here, purple). The real fix is to
+    // stop sampling the shared sheet directly for the final scaled draw: first copy just this one frame,
+    // 1:1 with no scaling, onto its own small canvas (nothing else exists at its edges to bleed in from),
+    // cached per frame so this copy only happens once per frame ever actually used, then do the scaled
+    // draw from THAT isolated canvas instead of the shared sheet.
+    if (!pack._frameCache) pack._frameCache = {};
+    let fcv = pack._frameCache[index];
+    if (!fcv) {
+        fcv = document.createElement('canvas');
+        fcv.width = f[2]; fcv.height = f[3];
+        const fctx = fcv.getContext('2d');
+        fctx.imageSmoothingEnabled = false;   // exact 1:1 pixel copy - no scaling happening here, nothing to smooth
+        fctx.drawImage(img, f[0], f[1], f[2], f[3], 0, 0, f[2], f[3]);
+        pack._frameCache[index] = fcv;
+    }
     c.save();
     c.globalAlpha = alpha;
     c.translate(Math.round(x + offsetX), floorY);
@@ -869,9 +952,9 @@ function drawChainAtlasFrame(c, pack, index, x, floorY, face, renderScale = CHAI
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'high';
     if (snap)
-        c.drawImage(img, f[0], f[1], f[2], f[3], Math.round(f[4] * rs), Math.round(f[5] * rs), f[2], f[3]);
+        c.drawImage(fcv, 0, 0, f[2], f[3], Math.round(f[4] * rs), Math.round(f[5] * rs), f[2], f[3]);
     else
-        c.drawImage(img, f[0], f[1], f[2], f[3], f[4] * rs, f[5] * rs, f[2] * k, f[3] * k);
+        c.drawImage(fcv, 0, 0, f[2], f[3], f[4] * rs, f[5] * rs, f[2] * k, f[3] * k);
     c.restore();
 }
 
@@ -4157,9 +4240,15 @@ export function createLevel1(ui, opts = {}) {
     function patNote(arr, nowMs) { arr.push(nowMs); while (arr.length > 8) arr.shift(); }
     function patRecent(arr, ms, nowMs) { return arr.filter(t => nowMs - t < ms).length; }
     function patBehindX() {   // directly behind Olly (the side he is NOT facing), always from his live position
+        // V10.58: per Scarlett - "if I just stand still and let her attack me, this is where she aims...
+        // the sword is nowhere near me... it also doesn't look right that she's jumping over me." She was
+        // reappearing only 150px from Olly, and the in-state tracking during 'vstrike' is a no-op below
+        // that (its own threshold is 200px) - so she stayed essentially on top of him the whole swing.
+        // Pushed out to 300px (comfortably inside PAT_LUNGE_RANGE=360, so the hit still registers) so the
+        // swing actually crosses real distance instead of landing right as she appears.
         const dir = combatFacing === 'left' ? 1 : -1;
-        let x = player.x + dir * 150;
-        if (x < 170 || x > COMBAT_W - 170) x = player.x - dir * 150;
+        let x = player.x + dir * 300;
+        if (x < 170 || x > COMBAT_W - 170) x = player.x - dir * 300;
         return Math.max(170, Math.min(COMBAT_W - 170, x));
     }
     function patFrozen() { return isPatriciaFight() && zombieCombatState === 'stage2'; }
@@ -4397,6 +4486,13 @@ export function createLevel1(ui, opts = {}) {
                 patFace = player.x < zombieCombatX ? 'left' : 'right';
                 const g = Math.abs(player.x - zombieCombatX);
                 if (g > 220) zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - 220, 90 * dt);
+            } else if (elapsed < PAT_JAB_WINDUP_MS) {
+                // V10.58: per Scarlett - in the last stretch before she fires, lean in noticeably closer
+                // (mirrors 'lunge's own late-windup close-in) so she visibly reaches toward Olly instead of
+                // firing from a standstill - same tracking, just a tighter final standoff.
+                patFace = player.x < zombieCombatX ? 'left' : 'right';
+                const g = Math.abs(player.x - zombieCombatX);
+                if (g > 130) zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - 130, 160 * dt);
             }
             if (patJabChargeSoundAt < zombieCombatStateStart) { patJabChargeSoundAt = zombieCombatStateStart; playMagicZap('charge', .8); }   // V9.81: rising charge-up zap so the attack is audible from the first instant of the windup
             const t = elapsed - PAT_JAB_WINDUP_MS;
@@ -4411,12 +4507,16 @@ export function createLevel1(ui, opts = {}) {
                 // hits, crouch and it sails clean overhead while you close the distance and punish her for it.
                 // V10.57: it's now a sustained stream (see PAT_STREAM_* above), not a one-shot spray - active
                 // for as long as she's still visibly holding the strike pose (the same window patToRecover
-                // below already uses to know when she's done), so Olly has to hold crouch for a real stretch
-                // of time, not duck one quick pass.
-                const streamDurationMs = (PAT_JAB_STRIKE_FRAMES * PAT_JAB_FRAME_MS + 200) - (PAT_JAB_HIT_IDX * PAT_JAB_FRAME_MS);
+                // below already uses to know when she's done).
+                // V10.58: per Scarlett, that hold was still "too short" to register and the beam's near
+                // edge (the umbrella tip) sat well past where her windup-tracking actually leaves Olly - so
+                // the stream never covered the space between her and him at all. Both fixed below:
+                // PAT_JAB_HOLD_MS pushes the hold way out, and makePatSpray (next) now spans from near her
+                // torso all the way out, not from the tip outward.
+                const streamDurationMs = (PAT_JAB_STRIKE_FRAMES * PAT_JAB_FRAME_MS + PAT_JAB_HOLD_MS) - (PAT_JAB_HIT_IDX * PAT_JAB_FRAME_MS);
                 patSpark = makePatSpray(zombieCombatX, dir, nowMs, streamDurationMs);
             }
-            if (t >= PAT_JAB_STRIKE_FRAMES * PAT_JAB_FRAME_MS + 200) patToRecover(nowMs, 650);
+            if (t >= PAT_JAB_STRIKE_FRAMES * PAT_JAB_FRAME_MS + PAT_JAB_HOLD_MS) patToRecover(nowMs, 650);
             return;
         }
         if (st === 'smoke') {
@@ -4835,12 +4935,29 @@ export function createLevel1(ui, opts = {}) {
         // V9.36: warning rings flash twice during the wind-up, then go (red = dodge or jump, yellow = only jumping works, purple = special ability)
         const ringY = CHAIN_FLOOR_Y + 8, tt = nowMs - zombieCombatStateStart;
         if (st === 'lunge') drawAttackRing(c, enemyX, ringY, PAT_LUNGE_RANGE - 40, 'red', tt / PAT_LUNGE_WINDUP_MS, tt >= PAT_LUNGE_WINDUP_MS, nowMs, PAT_LUNGE_WINDUP_MS);
-        else if (st === 'jab') drawAttackRing(c, enemyX, ringY, PAT_JAB_RANGE - 30, 'pink', tt / PAT_JAB_WINDUP_MS, tt >= PAT_JAB_WINDUP_MS, nowMs, PAT_JAB_WINDUP_MS);   // V10.22: reverted to the pink ring per Scarlett
+        else if (st === 'jab') {
+            drawAttackRing(c, enemyX, ringY, PAT_JAB_RANGE - 30, 'pink', tt / PAT_JAB_WINDUP_MS, tt >= PAT_JAB_WINDUP_MS, nowMs, PAT_JAB_WINDUP_MS);   // V10.22: reverted to the pink ring per Scarlett
+            // V10.58: per Scarlett - "when her arm is actually up and the spray is coming out, it's
+            // unclear that it's still pink." drawAttackRing stops on its own the instant windup ends, so
+            // keep a separate, continuously-pulsing pink ring going under her for as long as the stream
+            // itself is actually out.
+            if (patSpark && !patSpark.dead) drawPulseRing(c, enemyX, ringY, PAT_JAB_RANGE - 30, 'pink', nowMs, 380);
+        }
         else if (st === 'lightning') drawAttackRing(c, enemyX, ringY, PAT_LIGHT_RANGE, 'yellow', tt / PAT_LIGHT_WINDUP_MS, tt >= PAT_LIGHT_WINDUP_MS, nowMs, PAT_LIGHT_WINDUP_MS);
         else if (st === 'smoke') {
             const pr = tt / PAT_SMOKE_REAPPEAR_AT_MS;
             if (tt < PAT_SMOKE_GONE_AT_MS) drawAttackRing(c, enemyX, ringY, 150, 'purple', pr, false, nowMs, PAT_SMOKE_REAPPEAR_AT_MS);   // her own ring: she is using a special ability
             drawAttackRing(c, patVanishX, ringY, 230, 'purple', pr, false, nowMs, PAT_SMOKE_REAPPEAR_AT_MS);                                // where she will strike
+        }
+        else if (st === 'vstrike') {
+            // V10.58: per Scarlett - "the red ring still needs to flash underneath her when she's doing
+            // the actual swipe. Otherwise, it's unclear to the player that she's going to attack" - there
+            // was previously no ring branch for 'vstrike' at all (the vanish/reappear combo only rang the
+            // purple 'smoke' rings above, for the vanish itself). This adds the missing telegraph: a
+            // normal flashing red ring through her short reappear windup, then a continuously-pulsing red
+            // ring for the actual swing (same active-phase treatment as the jab's pink ring above).
+            drawAttackRing(c, enemyX, ringY, PAT_LUNGE_RANGE - 40, 'red', tt / PAT_VSTRIKE_APPEAR_MS, tt >= PAT_VSTRIKE_APPEAR_MS, nowMs, PAT_VSTRIKE_APPEAR_MS);
+            if (tt >= PAT_VSTRIKE_APPEAR_MS) drawPulseRing(c, enemyX, ringY, PAT_LUNGE_RANGE - 40, 'red', nowMs, 340);
         }
         // V9.41: our own soft purple smoke puffs on top of the clip (hides hard edges, makes the vanish / reappear flow)
         if (st === 'smoke') {
@@ -5064,7 +5181,16 @@ export function createLevel1(ui, opts = {}) {
         const PAT_JAB_RS = PAT_SCALE * PAT_SIZE_K * (PAT_PACK_K.jab || 1);
         const baseY = CHAIN_FLOOR_Y + PAT_JAB_TIP_DY * PAT_JAB_RS;
         const tipX = originX + dir * PAT_JAB_TIP_DX * PAT_JAB_RS;
-        return { tipX, baseY, dir, born: nowMs, durationMs, dead: false };
+        // V10.58: per Scarlett - "she hasn't been moved forward, so even when Ollie is standing completely
+        // straight, the attack just misses him." Root cause: the stream used to start its hit/visual span
+        // AT the umbrella tip (tipX, ~384px out from her) and only extend FURTHER from there - but her own
+        // windup-tracking only closes to ~130-220px, so Olly stands well inside that 384px gap and the
+        // stream (which never covers the space between her and the tip) sails past him entirely. nearX is
+        // the stream's actual near edge now - close to her torso, not the umbrella - so the beam covers
+        // the ground between her and Olly as well as out past him. tipX/baseY are kept too, purely as the
+        // muzzle-glow accent point so the spray still visibly leaves the umbrella itself.
+        const nearX = originX + dir * 30;
+        return { tipX, nearX, baseY, dir, born: nowMs, durationMs, dead: false };
     }
     // The stream's current reach (0..PAT_STREAM_REACH): shoots out fast, holds at full length, then
     // collapses back at the end - shared by the hit-check and the draw so they always agree on exactly
@@ -5088,8 +5214,8 @@ export function createLevel1(ui, opts = {}) {
         if (age >= grp.durationMs) { patSpark = null; return; }
         const len = patStreamLen(age, grp.durationMs);
         if (len <= 1) return;   // hasn't reached out far enough to threaten anyone yet
-        const farX = grp.tipX + grp.dir * len;
-        const minX = Math.min(grp.tipX, farX) - 35, maxX = Math.max(grp.tipX, farX) + 35;
+        const farX = grp.nearX + grp.dir * len;   // V10.58: spans out from near her torso now, not from the umbrella tip - see makePatSpray
+        const minX = Math.min(grp.nearX, farX) - 35, maxX = Math.max(grp.nearX, farX) + 35;
         // V10.57: continuous check every frame the stream is extended, not a one-off sweep - per
         // Scarlett, this has to behave like a hose/swinging barrier: standing in it at ANY point while
         // it's out gets you hit, staying crouched the WHOLE time it's out is what gets you through clean.
@@ -5157,31 +5283,50 @@ export function createLevel1(ui, opts = {}) {
         const age = nowMs - grp.born;
         const len = patStreamLen(age, grp.durationMs);
         if (len > 1) {
-            const farX = grp.tipX + grp.dir * len;
-            const minX = Math.min(grp.tipX, farX), maxX = Math.max(grp.tipX, farX);
+            // V10.58: per Scarlett - "far too blocky, doesn't really look like a spray." Replaced the
+            // old hard rect()-filled band with a loose tube of many overlapping, jittered soft blobs (no
+            // straight edges anywhere), plus the brighter scrolling "flow" puffs from before on top. The
+            // tube now runs from nearX (close to her torso - see makePatSpray/updatePatSpark) out to the
+            // current reach, so it also visually covers the ground in front of her, not just the far end.
+            const farX = grp.nearX + grp.dir * len;
             c.save(); c.globalCompositeOperation = 'lighter';
-            // the solid core of the band - brighter near the umbrella, tapering off at the leading edge
-            // so it still reads as flowing outward even while fully extended and holding
-            const coreG = c.createLinearGradient(grp.tipX, 0, farX, 0);
-            coreG.addColorStop(0, 'rgba(150,70,210,.48)'); coreG.addColorStop(.88, 'rgba(172,92,232,.44)'); coreG.addColorStop(1, 'rgba(172,92,232,0)');
-            c.fillStyle = coreG;
-            c.beginPath(); c.rect(minX, grp.baseY - PAT_SPRAY_BAND, maxX - minX, PAT_SPRAY_BAND * 2); c.fill();
-            // flowing smoke puffs that scroll from the tip out to the current edge and loop - what
-            // actually sells this as moving, sprayed smoke rather than a static coloured bar
-            const n = Math.max(5, Math.round(len / 50));
-            for (let i = 0; i < n; i++) {
-                const flowU = ((age / 420) + i / n) % 1;
-                const px = grp.tipX + grp.dir * flowU * len;
+            const n = Math.max(10, Math.round(len / 22));
+            for (let i = 0; i <= n; i++) {
+                const u = i / n;   // 0 = near her, 1 = current leading edge
+                const px = grp.nearX + grp.dir * u * len;
+                const seed = i * 12.9 + grp.born * .0001;
+                const r1 = Math.sin(seed * 78.233) * 43758.5453, rr1 = r1 - Math.floor(r1);
+                const r2 = Math.sin(seed * 39.17 + 11) * 12543.195, rr2 = r2 - Math.floor(r2);
+                const wobble = Math.sin(u * 9 + age * .006 + seed * 4) * PAT_SPRAY_BAND * .35;
+                const py = grp.baseY + (rr1 - .5) * PAT_SPRAY_BAND * 1.3 + wobble;
+                const edgeFade = Math.sin(Math.min(1, Math.max(.02, u)) * Math.PI);   // soft near her, soft at the current leading edge, solid in between
+                const a = .5 * edgeFade;
+                const rad = (16 + rr2 * 14) * (0.8 + edgeFade * 0.4);
+                const g = c.createRadialGradient(px, py, 0, px, py, rad);
+                g.addColorStop(0, `rgba(216,170,255,${a})`); g.addColorStop(.55, `rgba(140,60,200,${a * .62})`); g.addColorStop(1, 'rgba(70,20,120,0)');
+                c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
+            }
+            // flowing brighter puffs that scroll from near her out to the current edge and loop - what
+            // actually sells this as moving, sprayed smoke rather than a static cloud
+            const nf = Math.max(5, Math.round(len / 50));
+            for (let i = 0; i < nf; i++) {
+                const flowU = ((age / 420) + i / nf) % 1;
+                const px = grp.nearX + grp.dir * flowU * len;
                 const seed = i * 7.3 + grp.born * .0003;
                 const r1 = Math.sin(seed * 12.9898) * 43758.5453, rr = r1 - Math.floor(r1);
                 const py = grp.baseY + (rr - .5) * PAT_SPRAY_BAND * 1.7;
-                const edgeFade = Math.sin(Math.min(1, Math.max(0, flowU)) * Math.PI);   // soft at the tip and at the current leading edge, strong in between
+                const edgeFade = Math.sin(Math.min(1, Math.max(0, flowU)) * Math.PI);
                 const a = .58 * edgeFade;
                 const rad = 20 + rr * 15;
                 const g = c.createRadialGradient(px, py, 0, px, py, rad);
                 g.addColorStop(0, `rgba(216,170,255,${a})`); g.addColorStop(.55, `rgba(140,60,200,${a * .65})`); g.addColorStop(1, 'rgba(70,20,120,0)');
                 c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
             }
+            // a brighter little glow right at the umbrella's own tip, so the spray still visibly leaves
+            // the umbrella itself even though the hit/body of the stream now starts closer to her torso
+            const mg = c.createRadialGradient(grp.tipX, grp.baseY, 0, grp.tipX, grp.baseY, 26);
+            mg.addColorStop(0, 'rgba(230,195,255,.65)'); mg.addColorStop(1, 'rgba(140,60,200,0)');
+            c.fillStyle = mg; c.beginPath(); c.arc(grp.tipX, grp.baseY, 26, 0, Math.PI * 2); c.fill();
             c.restore();
         }
     }

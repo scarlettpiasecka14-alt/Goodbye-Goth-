@@ -360,8 +360,15 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   during the 3-2-1 intro - a near-horizontal white/pale line running
   right across her face and through her hair, well below the bubble
   itself. Not the tail (that reads fine in the screenshot) - this is a
-  separate stray line, somewhere else in the intro draw. Not
-  investigated yet now that there's finally a screenshot to go on.
+  separate stray line, somewhere else in the intro draw.
+  Update (Dec 3, same day): a stray line of the same general *family*
+  turned up again, now on the sword-swipe clip (see "Patricia — the
+  vanish/sword-swipe" below) - traced that one to a draw-time atlas-edge
+  bleed, not a per-pixel colour defect, and fixed it in shared code used
+  by every one of her clips (V10.58). This one may well have cleared up
+  as a side effect, since it's the same shared draw path - **not
+  confirmed either way yet**, needs your eyes on the 3-2-1 intro
+  specifically next time you're through it.
 - 🆕 (Dec 3) Green/translucent-grey outline is still visible on the 3-2-1
   intro - confirmed again via screenshot, worst in her hair. This is the
   same outline that's been through three rounds already (see above) -
@@ -519,6 +526,49 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
     render proves the shape/timing but not the in-fight feel; if it's
     still not right, she's offered to send a reference video of a purple
     spray to animate to directly instead.
+    Update (Dec 3, playtested again, screenshots received): four more
+    things, the most important being a real miss. ✅ All addressed in
+    V10.58:
+    - **The attack completely missed Olly, even standing still.** Root
+      cause: the stream's near edge used to start AT the umbrella tip
+      (~384px out from her), and only extended further away from there -
+      but her own windup-tracking only closes the gap to ~220px, so Olly
+      stood well inside that 384px dead zone and the stream, which never
+      covered the space between her and the tip, sailed past him every
+      time. The screenshot showed exactly this - a visible gap between
+      the umbrella and the beam, with Olly standing right next to her.
+      Fixed by changing the stream's actual span (both the hit-check and
+      the drawing) to start close to her torso instead of the umbrella
+      tip - the umbrella tip is now only a small glow accent layered on
+      top, not where the beam itself begins. Verified with a rendered
+      filmstrip: the beam now visibly covers Olly from the very first
+      instant it fires.
+    - Still "far too blocky." Replaced the flat rect-filled band with a
+      loose tube of many overlapping, jittered soft blobs (varying size,
+      a bit of up/down wobble, no straight edges anywhere) - reads as an
+      actual cloud of spray now, not a coloured bar.
+    - "Too short... hold her in that last position with the umbrella up
+      for a lot longer." The post-strike hold (previously 200ms) is now
+      950ms (PAT_JAB_HOLD_MS), and the stream's own duration is
+      recalculated from the same constant so the two can never drift out
+      of sync.
+    - "She hasn't been moved forward... there's a reason for him to
+      crouch." Added a second, tighter closing step in the last 150ms of
+      the windup (closes to a 130px gap, up to 160px/s - noticeably
+      faster than the earlier 220px/90px·s tracking), mirroring how the
+      sword-lunge attack already leans in before it strikes, so she
+      visibly reaches toward Olly right before firing.
+    - "The pink ring should flash for longer... when the spray is coming
+      out, it's unclear that it's still pink." The ring used to be purely
+      a windup telegraph (by design, shared machinery with every other
+      attack's ring) and hard-stopped the instant the strike went active.
+      Added a separate, continuously-pulsing version of the same ring,
+      drawn underneath her for as long as the stream is actually still
+      out - it doesn't vanish until the spray itself does.
+    All four checked via rendered output (a filmstrip of the new beam
+    shape/reach at several points in its lifetime), not just read in the
+    code - still worth your own in-game pass, especially the "feel" of
+    the longer hold and the closer lean-in.
 - 🆕 (Dec 3) When Olly lands a hit on Patricia during this attack, nothing
   visibly happens - no stop, no reaction, it just keeps going. Per
   Scarlett, a "pink" attack's whole point is that a hit stops it (not a
@@ -552,6 +602,63 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   (both that the standalone swipe never happens any more, and that the
   combo version still looks right). A replacement third attack may come
   later (her idea, TBD).
+  Update (Dec 3, playtested, screenshot of "VANISH STRIKE blocked"
+  received): three things, per Scarlett standing still and letting the
+  combo's sword strike ('vstrike') hit her. ✅ All addressed in V10.58:
+  - "The sword is nowhere near me... she's jumping over me, her hands
+    are what hits you and the sword isn't... she has to do that attack
+    from further back." Root cause: `patBehindX()` (where she reappears
+    after vanishing) was only placing her 150px from Olly - and the
+    attack's own in-state tracking is a no-op below 200px, so she stayed
+    essentially on top of him for the whole swing regardless. Pushed the
+    reappear distance to 300px (still comfortably inside her 360px hit
+    range, so the hit itself still lands fine) - the swing now has to
+    visibly cross real ground to reach him, and her own tracking will
+    pull her in a bit further as it plays.
+  - "The red ring still needs to flash underneath her when she's doing
+    the actual swipe... otherwise it's unclear to the player she's going
+    to attack." There was no ring at all for 'vstrike' - the vanish/
+    reappear combo only ever drew the purple rings for the vanish itself
+    (see 'smoke' above), nothing for the sword swing after she reappears.
+    Added a normal flashing red telegraph through her short reappear
+    windup, then (same treatment as the jab's pink ring, above) a
+    continuously-pulsing red ring for the actual swing, so it stays lit
+    the whole time the sword is live.
+  - She confirmed herself, without needing a fix, that "disappearing and
+    reappearing in the exact same spot" was because she hadn't moved
+    Olly during that test - tracking does follow his live position once
+    he moves. No action needed on that part.
+  Not yet confirmed in-game - worth a check specifically on whether the
+  longer reappear distance still reads as "right next to him" rather
+  than overshooting into feeling disconnected.
+- 🆕 (Dec 3, screenshot received) A "purple line" stray chroma-key-style
+  artifact visible on the vanish-strike (sword swipe) clip, after the
+  speech bubble had already disappeared - same bug *family* as the
+  longstanding stray line on the 3-2-1 intro (see above), but now
+  confirmed on the sword/lunge atlas too. Investigated properly this
+  time rather than guessed at: extracted and inspected the actual pixel
+  data for every frame of the sword swing directly from
+  `pat-lunge.webp` (not eyeballed) - every one of them came back clean,
+  no stray colour, no isolated fringe far from her silhouette. That
+  ruled out a leftover chroma-key defect in the source frames
+  themselves, and points instead at a draw-time issue: all of her clips
+  are packed as many frames tightly side-by-side on one sheet with no
+  gap between them, and the scaled draw was sampling straight off that
+  shared sheet with smoothing on - which can bleed in a sliver of
+  whatever's packed right next to the frame being drawn (here, more of
+  her own purple dress/smoke from a neighbouring frame), especially at
+  the odd intermediate scale she's drawn at. 🛠 Fixed in V10.58 by
+  having every one of her clips copy each frame to its own small,
+  padding-free canvas the first time it's actually used (cached from
+  then on), then drawing the scaled frame from that isolated copy
+  instead of the shared sheet directly - nothing else exists at its
+  edges any more to bleed in from. This is shared drawing code used by
+  every one of her packs, so if the diagnosis is right it should also
+  quietly clear the older, separate stray-line report on the 3-2-1
+  intro (logged above) as a bonus - **not yet confirmed either way**,
+  needs your eyes on both clips. If the line is still there on either
+  one, she's offered to resend the frames and that would point at
+  something else entirely.
 
 ### Patricia — half-health cutscene
 - 🆕 If Patricia is cornered when the half-health trigger fires, the
