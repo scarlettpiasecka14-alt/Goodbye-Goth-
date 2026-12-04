@@ -555,7 +555,7 @@ for (const [name, data] of Object.entries(PATRICIA_ATLAS_DATA))
 // are NOT in this list any more - both already come out of their own build pipeline with a proper
 // linear-unmix chroma key (see tools/build_patricia_newclips.py), not just a despill pass over an
 // already-bad key, so there's no green spill left for this runtime pass to find or fix.
-const PAT_DESPILL = { jab: true, walk: true, lunge: true, hurtm: true, lightning: true, smoke: true, stage2: true };
+const PAT_DESPILL = { jab: true, walk: true, lunge: true, hurtm: true, hurtm2: true, lightning: true, smoke: true, stage2: true, intro: true, dialogue: true };   // V10.61: added hurtm2 (was missing → visible outline), intro & dialogue (re-keyed but still benefit from despill)
 // V10.37: per Scarlett, a visible green/translucent outline still showed on some of her frames even
 // though despill runs on every pack. Root cause: drawChainAtlasFrame falls back to the RAW,
 // un-despilled img whenever the despilled bitmap (pack.bmp) isn't ready yet (`pack.bmp || pack.img`),
@@ -700,7 +700,7 @@ const PAT_STAND_OFF = 215, PAT_CHASE_SPEED = 280;   // V9.94: faster walk (was 2
 // for the K that lands 'intro' on that same ~438px so she doesn't change size switching in and out of
 // the 3-2-1 countdown. 'dialogue' (new pack, new clip, ~678px standing height) measured and solved the
 // same way.
-const PAT_PACK_K = { walk: .885, intro: .890, dialogue: .833 };   // V9.54: combo 1.23 -> 1.11 (it was drawn ~11% bigger than her idle); salv also ramps up for its first frames (see patSalvK)   // V9.41: combo art is smaller in its picture; 1.23 makes her the same height as in every other move
+const PAT_PACK_K = { walk: .885, intro: .890, dialogue: .833, stage2: .777, hurtm2: .802 };   // V10.61: stage2/hurtm2 measured & solved to match walk's ~433px screen height (stage2: 716px frames at scale 1.0 → .777; hurtm2: 560px frames at scale 0.8 → .802)
 // V9.91: per Scarlett, the umbrella/purple-smoke intro clip reads as too large. Confirmed directly from the atlas's
 // own anchor offsets - every intro frame's offY (feet-to-top distance, scale-independent) runs ~639 vs idle/lunge's
 // ~566, a consistent ~13% oversize across the whole clip, not just one pose. 566/639 = .886 - coincidentally almost
@@ -2853,7 +2853,7 @@ export function createLevel1(ui, opts = {}) {
             const airborne = jumping || jumpOffset < -8;
             const nextX = Math.max(playerMinX, Math.min(playerMaxX, player.x + dx * (airborne ? 720 : speed) * dt));   // faster in the air so a jump can clear Chain Goth
             const grounded = !jumping && jumpOffset > -8 && nowMs >= dodgeUntil;
-            const gap = 92;
+            const gap = 140;   // V10.61: increased from 92 to 140 so Olly can't hide behind Patricia's sprite
 
             // On the ground, the Goth has a physical presence. During a jump or
             // dodge, Olly can cross her and reposition on the other side.
@@ -2921,7 +2921,7 @@ export function createLevel1(ui, opts = {}) {
         // zombie visually reached Olly but got pushed back to 108px — outside the 85px catch
         // range — so the bite never actually connected ("she's right on top of me but nothing happens").
         const zombieBiting = target?.type === 'shambler' && zombieCombatState === 'heavyKick' && zombieBiteCaughtAt === 0;
-        const minGap = foe ? foe.bodyGap : (zombieBiting ? 20 : 108);
+        const minGap = foe ? foe.bodyGap : (zombieBiting ? 20 : 140);   // V10.61: increased from 108 to 140 to prevent Olly hiding behind Patricia
         const playerMinX = 140;
         const playerMaxX = COMBAT_W - 140;
         const dx = player.x - zombieCombatX;
@@ -4682,7 +4682,8 @@ export function createLevel1(ui, opts = {}) {
         for (let k = 0; k < q.length; k++) {
             if (t < q[k][1] || k === q.length - 1) {
                 const last = k === q.length - 1, u = last ? 0 : Math.max(0, (t / q[k][1] - .45) / .55);
-                return { pack: patHurtPack || patAtlas.hurtm, index: q[k][0], next: last ? q[k][0] : q[k + 1][0], frac: u * u * (3 - 2 * u), flipArt: false, dySrc: 0 };
+                const isAlt = patHurtPack === patAtlas.hurtm2;   // V10.61: hurtm2 clip was filmed facing the other way - flip it so she faces the same direction as hurtm
+                return { pack: patHurtPack || patAtlas.hurtm, index: q[k][0], next: last ? q[k][0] : q[k + 1][0], frac: u * u * (3 - 2 * u), flipArt: isAlt, dySrc: 0 };
             }
             t -= q[k][1];
         }
@@ -5011,7 +5012,7 @@ export function createLevel1(ui, opts = {}) {
         const drawFace = frame.flipArt ? (face === 'left' ? 'right' : 'left') : face;
         const alpha = (nowMs < zombieHitFlashUntil ? .75 : 1) * (frame.alpha ?? 1);
         // floor shadow
-        if (st !== 'death' && !patGone()) {
+        if (st !== 'death' && st !== 'stage2' && !patGone()) {   // V10.61: no floor shadow during stage2 (half-health animation) per Scarlett
             c.save(); c.fillStyle = SH(.30);
             c.beginPath(); c.ellipse(enemyX, CHAIN_FLOOR_Y + 6, 74, 12, 0, 0, Math.PI * 2); c.fill(); c.restore();
         }
@@ -5159,7 +5160,7 @@ export function createLevel1(ui, opts = {}) {
             }
         }
         updateChainStunMeter(nowMs);
-        if (patSpeech) drawSpeechBubble(c, enemyX + 10, 120, patSpeech.text, nowMs - patSpeech.start, -310);   // V10.7: per Scarlett, the tail was still cutting right across her face - verified live (not guessed) with an instrumented headless run that this tipY/x combo lands the tail just above her hairline instead
+        if (patSpeech) drawSpeechBubble(c, enemyX + 10, 100, patSpeech.text, nowMs - patSpeech.start, -120);   // V10.61: per Scarlett - bubble was floating too far from Patricia now that the tail/pointer line is gone; brought shiftX from -310 to -120 and tipY from 120 to 100 so it sits just above her head
         drawJabCharge(c, enemyX, nowMs);
         drawPatSpark(c, nowMs);
     }
@@ -5376,17 +5377,17 @@ export function createLevel1(ui, opts = {}) {
         const age = nowMs - grp.born;
         const len = patStreamLen(age, grp.durationMs);
         if (len > 1) {
-            // V10.58: per Scarlett - "far too blocky, doesn't really look like a spray." Replaced the
-            // old hard rect()-filled band with a loose tube of many overlapping, jittered soft blobs (no
-            // straight edges anywhere), plus the brighter scrolling "flow" puffs from before on top. The
-            // tube now runs from nearX (close to her torso - see makePatSpray/updatePatSpark) out to the
-            // current reach, so it also visually covers the ground in front of her, not just the far end.
-            const farX = grp.nearX + grp.dir * len;
+            // V10.61: per Scarlett - spray visual must come from the umbrella tip, not her arm/torso.
+            // The hitbox (updatePatSpark) still uses nearX so it covers the gap between her and Olly,
+            // but the visible spray body now starts at tipX (the actual umbrella tip) and extends outward.
+            const visOriginX = grp.tipX;   // visual spray starts at the umbrella tip
+            const farX = grp.nearX + grp.dir * len;   // hit reach still from nearX
+            const visLen = Math.abs(farX - visOriginX);   // visual length: from tip to the far edge
             c.save(); c.globalCompositeOperation = 'lighter';
-            const n = Math.max(10, Math.round(len / 22));
+            const n = Math.max(10, Math.round(visLen / 22));
             for (let i = 0; i <= n; i++) {
-                const u = i / n;   // 0 = near her, 1 = current leading edge
-                const px = grp.nearX + grp.dir * u * len;
+                const u = i / n;   // 0 = at umbrella tip, 1 = current leading edge
+                const px = visOriginX + grp.dir * u * visLen;
                 const seed = i * 12.9 + grp.born * .0001;
                 const r1 = Math.sin(seed * 78.233) * 43758.5453, rr1 = r1 - Math.floor(r1);
                 const r2 = Math.sin(seed * 39.17 + 11) * 12543.195, rr2 = r2 - Math.floor(r2);
@@ -5399,12 +5400,11 @@ export function createLevel1(ui, opts = {}) {
                 g.addColorStop(0, `rgba(216,170,255,${a})`); g.addColorStop(.55, `rgba(140,60,200,${a * .62})`); g.addColorStop(1, 'rgba(70,20,120,0)');
                 c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
             }
-            // flowing brighter puffs that scroll from near her out to the current edge and loop - what
-            // actually sells this as moving, sprayed smoke rather than a static cloud
-            const nf = Math.max(5, Math.round(len / 50));
+            // flowing brighter puffs that scroll from the umbrella tip out to the current edge and loop
+            const nf = Math.max(5, Math.round(visLen / 50));
             for (let i = 0; i < nf; i++) {
                 const flowU = ((age / 420) + i / nf) % 1;
-                const px = grp.nearX + grp.dir * flowU * len;
+                const px = visOriginX + grp.dir * flowU * visLen;
                 const seed = i * 7.3 + grp.born * .0003;
                 const r1 = Math.sin(seed * 12.9898) * 43758.5453, rr = r1 - Math.floor(r1);
                 const py = grp.baseY + (rr - .5) * PAT_SPRAY_BAND * 1.7;
@@ -5415,11 +5415,10 @@ export function createLevel1(ui, opts = {}) {
                 g.addColorStop(0, `rgba(216,170,255,${a})`); g.addColorStop(.55, `rgba(140,60,200,${a * .65})`); g.addColorStop(1, 'rgba(70,20,120,0)');
                 c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
             }
-            // a brighter little glow right at the umbrella's own tip, so the spray still visibly leaves
-            // the umbrella itself even though the hit/body of the stream now starts closer to her torso
-            const mg = c.createRadialGradient(grp.tipX, grp.baseY, 0, grp.tipX, grp.baseY, 26);
-            mg.addColorStop(0, 'rgba(230,195,255,.65)'); mg.addColorStop(1, 'rgba(140,60,200,0)');
-            c.fillStyle = mg; c.beginPath(); c.arc(grp.tipX, grp.baseY, 26, 0, Math.PI * 2); c.fill();
+            // V10.61: brighter muzzle glow at the umbrella tip origin (spray now starts here)
+            const mg = c.createRadialGradient(grp.tipX, grp.baseY, 0, grp.tipX, grp.baseY, 30);
+            mg.addColorStop(0, 'rgba(230,195,255,.75)'); mg.addColorStop(.4, 'rgba(190,140,240,.4)'); mg.addColorStop(1, 'rgba(140,60,200,0)');
+            c.fillStyle = mg; c.beginPath(); c.arc(grp.tipX, grp.baseY, 30, 0, Math.PI * 2); c.fill();
             c.restore();
         }
     }
