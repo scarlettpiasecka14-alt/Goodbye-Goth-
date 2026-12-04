@@ -528,18 +528,34 @@ const CHAIN_SLAM_VF = [37,39,41,43,45,47,49,51,53,55,57,59,61,62,63,64,65,66,67,
 /* V9.25: Patricia (Level 1 boss) animation packs: one WebP per move, built by tools/build_patricia_assets.py.
    Frame rows are [atlasX, atlasY, w, h, offX, offY] with offsets relative to her feet (source px). Her art faces LEFT
    (except the walk, which faces right and is flipped when drawn). */
-const PATRICIA_ATLAS_DATA = {"walk":{"size":[4068,4522],"scale":1.0,"frames":[[0,0,449,636,-223,-632],[451,0,451,635,-224,-632],[904,0,453,634,-225,-632],[1359,0,453,634,-224,-634],[1814,0,452,635,-223,-635],[2268,0,449,635,-219,-636],[2719,0,446,637,-215,-638],[3167,0,442,638,-211,-638],[3611,0,438,642,-206,-640],[0,644,433,642,-201,-640],[435,644,431,644,-199,-640],[868,644,431,644,-199,-640],[1301,644,434,643,-201,-638],[1737,644,438,641,-204,-637],[2177,644,443,639,-208,-635],[2622,644,446,638,-212,-633],[3070,644,452,635,-216,-631],[3524,644,456,635,-221,-631],[0,1290,459,633,-223,-631],[461,1290,461,634,-224,-632],[924,1290,461,635,-224,-633],[1387,1290,457,636,-221,-634],[1846,1290,454,638,-219,-636],[2302,1290,448,639,-213,-638],[2752,1290,443,640,-210,-639],[3197,1290,437,642,-204,-640],[3636,1290,432,644,-201,-641],[0,1936,429,645,-199,-641],[431,1936,428,645,-199,-640],[861,1936,428,644,-201,-639],[1291,1936,429,642,-202,-638],[1722,1936,436,640,-208,-636],[2160,1936,437,638,-212,-633],[2599,1936,443,636,-217,-632],[3044,1936,446,635,-221,-631],[3492,1936,450,634,-224,-631],[0,2583,452,634,-224,-632],[454,2583,451,634,-223,-634],[907,2583,450,635,-221,-635],[1359,2583,447,635,-217,-636],[1808,2583,443,638,-213,-638],[2253,2583,440,640,-208,-639],[2695,2583,434,642,-202,-640],[3131,2583,431,645,-199,-641],[3564,2583,431,645,-197,-640],[0,3230,431,644,-197,-639],[433,3230,433,643,-199,-638],[868,3230,439,641,-204,-636],[1309,3230,443,639,-208,-634],[1754,3230,447,637,-213,-632],[2203,3230,452,635,-217,-631],[2657,3230,456,635,-221,-631],[3115,3230,456,633,-221,-631],[3573,3230,457,634,-221,-632],[0,3876,454,636,-219,-634],[456,3876,453,637,-217,-635],[911,3876,446,638,-212,-637],[1359,3876,441,640,-207,-638],[1802,3876,435,641,-202,-639],[2239,3876,429,644,-197,-640],[2670,3876,426,644,-195,-640]]},"lunge":{"size":[4074,6998],"scale":1.0,"frames":[[0,0,514,569,-254,-566],[516,0,521,569,-255,-566],[1039,0,508,569,-255,-566],[1549,0,481,570,-255,-567],[2032,0,468,570,-255,-567],[2502,0,462,570,-254,-567],[2966,0,440,570,-254,-567],[3408,0,428,570,-254,-567],[0,572,426,569,-255,-566],[428,572,431,569,-254,-566],[861,572,453,569,-254,-566],[1316,572,486,569,-254,-566],[1804,572,503,569,-254,-566],[2309,572,507,569,-254,-566],[2818,572,508,569,-254,-566],[3328,572,507,569,-257,-566],[0,1143,480,572,-254,-569],[482,1143,443,577,-249,-575],[927,1143,412,577,-234,-577],[1341,1143,402,582,-221,-584],[1745,1143,402,580,-210,-588],[2149,1143,410,585,-207,-594],[2561,1143,430,590,-209,-599],[2993,1143,475,595,-251,-604],[3470,1143,604,618,-381,-627],[0,1763,792,599,-579,-608],[794,1763,589,600,-390,-609],[1385,1763,545,599,-371,-608],[1932,1763,497,596,-352,-605],[2431,1763,491,591,-355,-600],[2924,1763,512,583,-289,-592],[3438,1763,543,579,-277,-570],[0,2365,608,538,-246,-532],[610,2365,650,537,-233,-527],[1262,2365,629,568,-205,-544],[1893,2365,639,571,-188,-561],[2534,2365,620,564,-167,-568],[3156,2365,602,609,-175,-613],[0,2976,590,676,-202,-679],[592,2976,590,700,-246,-702],[1184,2976,615,694,-264,-696],[1801,2976,607,689,-263,-690],[2410,2976,670,860,-277,-861],[0,3838,1038,644,-603,-646],[1040,3838,1088,534,-623,-536],[2130,3838,1053,487,-623,-489],[0,4484,1025,488,-619,-491],[1027,4484,984,489,-618,-491],[2013,4484,993,510,-616,-491],[3008,4484,1000,521,-617,-491],[0,5007,1005,516,-617,-490],[1007,5007,1006,512,-618,-490],[2015,5007,1001,509,-619,-490],[3018,5007,1006,500,-619,-490],[0,5525,1036,487,-619,-490],[1038,5525,1059,487,-619,-490],[2099,5525,1073,487,-619,-490],[0,6014,1081,487,-619,-490],[1083,6014,1068,487,-618,-490],[2153,6014,1043,488,-619,-490],[0,6504,1009,492,-619,-490]]},"lightning":{"size":[4050,3735],"scale":0.56,"frames":[[0,0,288,319,-254,-566],[290,0,295,324,-266,-576],[587,0,310,339,-297,-600],[899,0,315,348,-333,-630],[1216,0,337,357,-369,-656],[1555,0,379,364,-432,-675],[1936,0,427,362,-514,-687],[2365,0,462,366,-578,-691],[2829,0,467,379,-589,-684],[3298,0,417,519,-475,-889],[3717,0,333,598,-311,-999],[0,600,345,601,-326,-999],[347,600,414,389,-333,-613],[763,600,389,400,-363,-567],[1154,600,732,627,-685,-999],[1888,600,773,703,-704,-999],[2663,600,806,785,-760,-999],[0,1387,806,799,-760,-999],[808,1387,806,789,-760,-999],[1616,1387,806,781,-760,-974],[2424,1387,806,806,-760,-999],[3232,1387,806,806,-760,-999],[0,2195,806,802,-760,-991],[808,2195,806,796,-760,-980],[1616,2195,806,774,-760,-942],[2424,2195,806,743,-760,-885],[3232,2195,806,755,-760,-907],[0,2999,806,730,-760,-862],[808,2999,806,718,-760,-841],[1616,2999,806,734,-760,-869],[2424,2999,806,701,-760,-810]]},"smoke":{"size":[3860,2369],"scale":0.66,"frames":[[0,0,340,376,-254,-566],[342,0,339,376,-254,-566],[683,0,350,374,-271,-568],[1035,0,395,401,-339,-575],[1432,0,407,419,-320,-584],[1841,0,463,432,-352,-590],[2306,0,385,447,-186,-601],[2693,0,556,461,-403,-598],[3251,0,294,428,-287,-580],[3547,0,313,449,-265,-587],[0,463,817,566,-590,-737],[819,463,877,603,-655,-770],[1698,463,688,654,-716,-804],[2388,463,942,677,-754,-826],[0,1142,855,661,-621,-837],[857,1142,326,393,-248,-580],[1185,1142,827,567,-604,-845],[2014,1142,812,593,-576,-859],[2828,1142,809,595,-565,-857],[0,1805,714,562,-542,-827],[716,1805,688,440,-526,-645]]},"intro":{"size":[4030,5148],"scale":1.0,"frames":[[0,0,536,642,-305,-639],[538,0,536,642,-305,-639],[1076,0,536,642,-305,-639],[1614,0,536,642,-305,-639],[2152,0,534,642,-305,-639],[2688,0,530,642,-305,-639],[3220,0,526,642,-303,-639],[0,644,524,640,-303,-637],[526,644,522,640,-301,-637],[1050,644,522,640,-301,-637],[1574,644,524,640,-301,-637],[2100,644,526,640,-303,-637],[2628,644,532,640,-309,-637],[3162,644,542,640,-319,-637],[0,1286,560,640,-337,-637],[562,1286,580,634,-357,-637],[1144,1286,638,628,-419,-637],[1784,1286,662,628,-447,-637],[2448,1286,652,628,-445,-637],[3102,1286,580,640,-379,-637],[0,1928,538,642,-345,-639],[540,1928,526,642,-335,-639],[1068,1928,560,642,-369,-639],[1630,1928,646,640,-449,-637],[2278,1928,626,638,-423,-637],[2906,1928,574,632,-367,-637],[3482,1928,548,628,-341,-637],[0,2572,572,634,-367,-637],[574,2572,654,640,-453,-637],[1230,2572,646,640,-449,-637],[1878,2572,562,640,-369,-637],[2442,2572,530,632,-339,-637],[2974,2572,542,628,-351,-637],[0,3214,586,632,-395,-639],[588,3214,630,640,-439,-639],[1220,3214,610,644,-421,-641],[1832,3214,538,644,-349,-641],[2372,3214,518,644,-325,-641],[2892,3214,510,642,-307,-639],[3404,3214,528,642,-315,-639],[0,3860,540,642,-319,-639],[542,3860,544,642,-321,-639],[1088,3860,546,642,-325,-639],[1636,3860,540,642,-323,-639],[2178,3860,530,642,-319,-639],[2710,3860,524,642,-317,-639],[3236,3860,522,642,-317,-639],[0,4504,522,642,-317,-639],[524,4504,524,642,-317,-639]]}};
+const PATRICIA_ATLAS_DATA = {"walk":{"size":[4068,4522],"scale":1.0,"frames":[[0,0,449,636,-223,-632],[451,0,451,635,-224,-632],[904,0,453,634,-225,-632],[1359,0,453,634,-224,-634],[1814,0,452,635,-223,-635],[2268,0,449,635,-219,-636],[2719,0,446,637,-215,-638],[3167,0,442,638,-211,-638],[3611,0,438,642,-206,-640],[0,644,433,642,-201,-640],[435,644,431,644,-199,-640],[868,644,431,644,-199,-640],[1301,644,434,643,-201,-638],[1737,644,438,641,-204,-637],[2177,644,443,639,-208,-635],[2622,644,446,638,-212,-633],[3070,644,452,635,-216,-631],[3524,644,456,635,-221,-631],[0,1290,459,633,-223,-631],[461,1290,461,634,-224,-632],[924,1290,461,635,-224,-633],[1387,1290,457,636,-221,-634],[1846,1290,454,638,-219,-636],[2302,1290,448,639,-213,-638],[2752,1290,443,640,-210,-639],[3197,1290,437,642,-204,-640],[3636,1290,432,644,-201,-641],[0,1936,429,645,-199,-641],[431,1936,428,645,-199,-640],[861,1936,428,644,-201,-639],[1291,1936,429,642,-202,-638],[1722,1936,436,640,-208,-636],[2160,1936,437,638,-212,-633],[2599,1936,443,636,-217,-632],[3044,1936,446,635,-221,-631],[3492,1936,450,634,-224,-631],[0,2583,452,634,-224,-632],[454,2583,451,634,-223,-634],[907,2583,450,635,-221,-635],[1359,2583,447,635,-217,-636],[1808,2583,443,638,-213,-638],[2253,2583,440,640,-208,-639],[2695,2583,434,642,-202,-640],[3131,2583,431,645,-199,-641],[3564,2583,431,645,-197,-640],[0,3230,431,644,-197,-639],[433,3230,433,643,-199,-638],[868,3230,439,641,-204,-636],[1309,3230,443,639,-208,-634],[1754,3230,447,637,-213,-632],[2203,3230,452,635,-217,-631],[2657,3230,456,635,-221,-631],[3115,3230,456,633,-221,-631],[3573,3230,457,634,-221,-632],[0,3876,454,636,-219,-634],[456,3876,453,637,-217,-635],[911,3876,446,638,-212,-637],[1359,3876,441,640,-207,-638],[1802,3876,435,641,-202,-639],[2239,3876,429,644,-197,-640],[2670,3876,426,644,-195,-640]]},"lunge":{"size":[4074,6998],"scale":1.0,"frames":[[0,0,514,569,-254,-566],[516,0,521,569,-255,-566],[1039,0,508,569,-255,-566],[1549,0,481,570,-255,-567],[2032,0,468,570,-255,-567],[2502,0,462,570,-254,-567],[2966,0,440,570,-254,-567],[3408,0,428,570,-254,-567],[0,572,426,569,-255,-566],[428,572,431,569,-254,-566],[861,572,453,569,-254,-566],[1316,572,486,569,-254,-566],[1804,572,503,569,-254,-566],[2309,572,507,569,-254,-566],[2818,572,508,569,-254,-566],[3328,572,507,569,-257,-566],[0,1143,480,572,-254,-569],[482,1143,443,577,-249,-575],[927,1143,412,577,-234,-577],[1341,1143,402,582,-221,-584],[1745,1143,402,580,-210,-588],[2149,1143,410,585,-207,-594],[2561,1143,430,590,-209,-599],[2993,1143,475,595,-251,-604],[3470,1143,604,618,-381,-627],[0,1763,792,599,-579,-608],[794,1763,589,600,-390,-609],[1385,1763,545,599,-371,-608],[1932,1763,497,596,-352,-605],[2431,1763,491,591,-355,-600],[2924,1763,512,583,-289,-592],[3438,1763,543,579,-277,-570],[0,2365,608,538,-246,-532],[610,2365,650,537,-233,-527],[1262,2365,629,568,-205,-544],[1893,2365,639,571,-188,-561],[2534,2365,620,564,-167,-568],[3156,2365,602,609,-175,-613],[0,2976,590,676,-202,-679],[592,2976,590,700,-246,-702],[1184,2976,615,694,-264,-696],[1801,2976,607,689,-263,-690],[2410,2976,670,860,-277,-861],[0,3838,1038,644,-603,-646],[1040,3838,1088,534,-623,-536],[2130,3838,1053,487,-623,-489],[0,4484,1025,488,-619,-491],[1027,4484,984,489,-618,-491],[2013,4484,993,510,-616,-491],[3008,4484,1000,521,-617,-491],[0,5007,1005,516,-617,-490],[1007,5007,1006,512,-618,-490],[2015,5007,1001,509,-619,-490],[3018,5007,1006,500,-619,-490],[0,5525,1036,487,-619,-490],[1038,5525,1059,487,-619,-490],[2099,5525,1073,487,-619,-490],[0,6014,1081,487,-619,-490],[1083,6014,1068,487,-618,-490],[2153,6014,1043,488,-619,-490],[0,6504,1009,492,-619,-490]]},"lightning":{"size":[4050,3735],"scale":0.56,"frames":[[0,0,288,319,-254,-566],[290,0,295,324,-266,-576],[587,0,310,339,-297,-600],[899,0,315,348,-333,-630],[1216,0,337,357,-369,-656],[1555,0,379,364,-432,-675],[1936,0,427,362,-514,-687],[2365,0,462,366,-578,-691],[2829,0,467,379,-589,-684],[3298,0,417,519,-475,-889],[3717,0,333,598,-311,-999],[0,600,345,601,-326,-999],[347,600,414,389,-333,-613],[763,600,389,400,-363,-567],[1154,600,732,627,-685,-999],[1888,600,773,703,-704,-999],[2663,600,806,785,-760,-999],[0,1387,806,799,-760,-999],[808,1387,806,789,-760,-999],[1616,1387,806,781,-760,-974],[2424,1387,806,806,-760,-999],[3232,1387,806,806,-760,-999],[0,2195,806,802,-760,-991],[808,2195,806,796,-760,-980],[1616,2195,806,774,-760,-942],[2424,2195,806,743,-760,-885],[3232,2195,806,755,-760,-907],[0,2999,806,730,-760,-862],[808,2999,806,718,-760,-841],[1616,2999,806,734,-760,-869],[2424,2999,806,701,-760,-810]]},"smoke":{"size":[3860,2369],"scale":0.66,"frames":[[0,0,340,376,-254,-566],[342,0,339,376,-254,-566],[683,0,350,374,-271,-568],[1035,0,395,401,-339,-575],[1432,0,407,419,-320,-584],[1841,0,463,432,-352,-590],[2306,0,385,447,-186,-601],[2693,0,556,461,-403,-598],[3251,0,294,428,-287,-580],[3547,0,313,449,-265,-587],[0,463,817,566,-590,-737],[819,463,877,603,-655,-770],[1698,463,688,654,-716,-804],[2388,463,942,677,-754,-826],[0,1142,855,661,-621,-837],[857,1142,326,393,-248,-580],[1185,1142,827,567,-604,-845],[2014,1142,812,593,-576,-859],[2828,1142,809,595,-565,-857],[0,1805,714,562,-542,-827],[716,1805,688,440,-526,-645]]}};
 const patAtlas = {};
 PATRICIA_ATLAS_DATA.hurtm = {"size":[4096,1627],"scale":1.0,"frames":[[0,0,372,542,-220,-539],[374,0,381,538,-218,-535],[757,0,390,537,-213,-534],[1149,0,406,535,-208,-533],[1557,0,426,534,-206,-531],[1985,0,445,530,-206,-528],[2432,0,454,530,-206,-527],[2888,0,455,530,-204,-528],[3345,0,451,531,-204,-529],[0,544,442,532,-203,-530],[444,544,436,532,-203,-530],[882,544,427,532,-203,-530],[1311,544,419,532,-203,-530],[1732,544,410,532,-203,-530],[2144,544,403,533,-203,-530],[2549,544,394,534,-201,-531],[2945,544,388,534,-201,-532],[3335,544,382,535,-200,-533],[3719,544,377,537,-198,-534],[0,1083,374,539,-198,-537],[376,1083,370,542,-196,-539]]};   // V9.80: her new hurt-reaction clip (medium hit, also used for heavy)
+PATRICIA_ATLAS_DATA.hurtm2 = {"size":[4091,3896],"scale":0.8,"frames":[[0,0,331,560,-237,-696],[333,0,333,560,-237,-696],[668,0,339,561,-237,-697],[1009,0,346,562,-237,-698],[1357,0,341,563,-237,-700],[1700,0,325,565,-235,-701],[2027,0,325,563,-233,-700],[2354,0,326,563,-230,-700],[2682,0,326,558,-227,-700],[3010,0,323,557,-223,-698],[3335,0,317,558,-221,-696],[3654,0,310,557,-221,-694],[0,567,306,555,-227,-692],[308,567,309,555,-243,-692],[619,567,307,555,-253,-692],[928,567,309,557,-255,-694],[1239,567,307,558,-255,-696],[1548,567,307,558,-255,-696],[1857,567,323,560,-257,-698],[2182,567,344,560,-261,-698],[2528,567,370,558,-265,-696],[2900,567,378,557,-268,-694],[3280,567,381,553,-269,-688],[3663,567,379,553,-267,-688],[0,1129,373,553,-259,-688],[375,1129,366,554,-251,-690],[743,1129,354,556,-236,-692],[1099,1129,347,558,-225,-694],[1448,1129,336,558,-211,-694],[1786,1129,330,559,-203,-696],[2118,1129,322,559,-195,-696],[2442,1129,320,561,-193,-698],[2764,1129,318,561,-191,-698],[3084,1129,323,560,-195,-698],[3409,1129,336,561,-213,-699],[3747,1129,344,560,-223,-698],[0,1692,346,562,-226,-700],[348,1692,344,562,-227,-700],[694,1692,342,562,-231,-701],[1038,1692,350,563,-233,-702],[1390,1692,366,562,-235,-701],[1758,1692,386,562,-237,-700],[2146,1692,410,556,-245,-693],[2558,1692,418,550,-253,-685],[2978,1692,426,541,-263,-673],[3406,1692,428,537,-267,-668],[0,2257,427,538,-267,-670],[429,2257,424,540,-263,-672],[855,2257,416,542,-253,-674],[1273,2257,411,543,-247,-676],[1686,2257,407,543,-242,-676],[2095,2257,407,544,-242,-677],[2504,2257,407,544,-242,-677],[2913,2257,407,544,-242,-677],[3322,2257,407,544,-242,-677],[0,2803,407,544,-242,-677],[409,2803,406,544,-241,-677],[817,2803,407,544,-242,-677],[1226,2803,407,543,-242,-677],[1635,2803,407,543,-242,-677],[2044,2803,407,543,-242,-677],[2453,2803,407,543,-242,-677],[2862,2803,407,544,-242,-678],[3271,2803,407,544,-242,-678],[3680,2803,407,544,-242,-678],[0,3349,407,544,-242,-678],[409,3349,407,544,-242,-678],[818,3349,407,544,-242,-678],[1227,3349,407,544,-242,-678],[1636,3349,408,544,-243,-678],[2046,3349,408,544,-243,-678],[2456,3349,407,545,-242,-678],[2865,3349,407,545,-242,-678]]};   // V10.60: per Scarlett - a second, new hurt-reaction clip (she staggers back clutching her chest, hand coming up at the end), picked at random alongside the original 'hurtm' so repeated hits don't always look identical
 PATRICIA_ATLAS_DATA.jab = {"size":[4007,3392],"scale":1.0,"frames":[[0,0,322,573,-164,-570],[324,0,318,571,-160,-570],[644,0,318,568,-158,-570],[964,0,318,568,-158,-570],[1284,0,329,568,-158,-570],[1615,0,394,568,-158,-570],[2011,0,420,568,-157,-570],[2433,0,440,568,-157,-569],[2875,0,454,568,-157,-569],[3331,0,466,568,-157,-569],[0,575,469,568,-157,-569],[471,575,471,568,-157,-569],[944,575,472,567,-157,-569],[1418,575,473,567,-157,-569],[1893,575,469,567,-157,-569],[2364,575,458,566,-157,-568],[2824,575,437,566,-156,-568],[3263,575,369,566,-155,-568],[3634,575,373,566,-160,-568],[0,1145,383,566,-169,-569],[385,1145,398,566,-183,-569],[785,1145,428,566,-213,-569],[1215,1145,516,566,-301,-569],[1733,1145,595,566,-380,-569],[2330,1145,650,565,-435,-569],[2982,1145,696,561,-482,-565],[0,1713,710,560,-495,-563],[712,1713,716,558,-502,-561],[1430,1713,722,557,-507,-561],[2154,1713,728,556,-512,-560],[2884,1713,731,556,-514,-560],[0,2275,733,556,-515,-560],[735,2275,733,556,-515,-560],[1470,2275,732,556,-515,-560],[2204,2275,731,556,-515,-560],[2937,2275,729,556,-514,-560],[0,2833,727,557,-514,-561],[729,2833,723,557,-514,-561],[1454,2833,720,557,-514,-561]]};   // V9.80: the umbrella jab (pink attack): atlas idx 0-22 = wind-up, 23-38 = thrust (lands at idx 26)
 PATRICIA_ATLAS_DATA.stage2 = {"size":[4042,7726],"scale":1.0,"frames":[[0,0,576,716,-288,-714],[578,0,576,716,-288,-714],[1156,0,576,716,-288,-714],[1734,0,576,716,-288,-714],[2312,0,576,716,-288,-714],[2890,0,576,716,-288,-714],[3468,0,574,716,-286,-714],[0,718,570,716,-286,-714],[572,718,568,718,-282,-716],[1142,718,562,718,-278,-716],[1706,718,554,718,-272,-716],[2262,718,552,716,-264,-714],[2816,718,554,714,-260,-712],[3372,718,558,714,-258,-712],[0,1438,572,708,-260,-708],[574,1438,588,704,-262,-704],[1164,1438,604,702,-266,-702],[1770,1438,612,690,-268,-692],[2384,1438,628,682,-272,-684],[3014,1438,648,668,-276,-670],[0,2148,658,654,-278,-658],[660,2148,670,644,-282,-648],[1332,2148,682,628,-284,-632],[2016,2148,702,604,-288,-610],[2720,2148,712,550,-288,-558],[0,2804,716,534,-284,-542],[718,2804,720,534,-286,-542],[1440,2804,712,542,-278,-550],[2154,2804,706,544,-274,-552],[2862,2804,700,544,-270,-552],[0,3350,700,546,-270,-554],[702,3350,698,548,-270,-556],[1402,3350,698,550,-270,-558],[2102,3350,698,550,-270,-558],[2802,3350,698,550,-270,-558],[0,3902,698,550,-270,-558],[700,3902,698,548,-270,-556],[1400,3902,698,542,-270,-550],[2100,3902,700,538,-272,-546],[2802,3902,698,538,-272,-546],[0,4454,698,538,-272,-546],[700,4454,698,538,-272,-546],[1400,4454,698,538,-272,-546],[2100,4454,700,538,-272,-546],[2802,4454,700,538,-272,-546],[0,4994,702,538,-274,-546],[704,4994,702,538,-276,-546],[1408,4994,704,548,-282,-556],[2114,4994,702,564,-288,-572],[2818,4994,698,578,-292,-586],[0,5574,686,606,-296,-614],[688,5574,652,655,-290,-661],[1342,5574,622,680,-282,-682],[1966,5574,600,706,-274,-702],[2568,5574,576,718,-262,-714],[3146,5574,586,720,-278,-716],[0,6296,644,720,-330,-716],[646,6296,708,720,-394,-716],[1356,6296,770,706,-450,-702],[2128,6296,782,704,-456,-700],[2912,6296,782,706,-452,-702],[0,7018,780,706,-450,-702],[782,7018,778,706,-450,-702],[1562,7018,776,706,-450,-702],[2340,7018,776,706,-450,-702]]};   // V10.49: rebuilt again from Scarlett's newest reference clip (65 frames, every 3rd of 193 source) - re-keyed with a 2-stage chroma cleanup (dilated "core" zone) that catches a faint green-screen lighting-falloff band the old single-threshold cleanup missed
+PATRICIA_ATLAS_DATA.intro = {"size":[4064,4639],"scale":0.8,"frames":[[0,0,428,512,-209,-636],[430,0,429,512,-209,-636],[861,0,429,512,-209,-636],[1292,0,429,512,-209,-636],[1723,0,429,512,-209,-636],[2154,0,427,512,-209,-636],[2583,0,426,513,-209,-637],[3011,0,424,514,-209,-638],[3437,0,422,514,-208,-638],[0,516,421,514,-208,-638],[423,516,419,514,-207,-638],[844,516,418,514,-207,-638],[1264,516,417,514,-206,-638],[1683,516,417,514,-206,-638],[2102,516,418,514,-206,-638],[2522,516,418,514,-206,-638],[2942,516,419,514,-207,-638],[3363,516,419,514,-207,-638],[0,1032,425,514,-213,-638],[427,1032,432,513,-221,-637],[861,1032,442,513,-233,-637],[1305,1032,449,510,-242,-636],[1756,1032,460,507,-257,-636],[2218,1032,477,504,-279,-636],[2697,1032,510,502,-323,-636],[3209,1032,525,502,-345,-636],[0,1548,530,502,-355,-636],[532,1548,520,502,-347,-636],[1054,1548,482,509,-305,-636],[1538,1548,450,512,-269,-636],[1990,1548,432,513,-251,-637],[2424,1548,419,514,-239,-638],[2845,1548,430,514,-253,-638],[3277,1548,446,513,-273,-637],[0,2064,504,512,-341,-636],[506,2064,518,512,-355,-636],[1026,2064,498,510,-326,-636],[1526,2064,462,507,-277,-636],[1990,2064,446,502,-255,-636],[2438,2064,438,502,-245,-636],[2878,2064,446,503,-257,-635],[3326,2064,479,509,-300,-635],[0,2578,520,511,-355,-635],[522,2578,522,511,-359,-635],[1046,2578,486,511,-317,-635],[1534,2578,450,510,-274,-635],[1986,2578,430,507,-251,-636],[2418,2578,420,504,-239,-636],[2840,2578,433,502,-256,-636],[3275,2578,452,502,-279,-636],[0,3091,492,507,-329,-636],[494,3091,502,511,-342,-637],[998,3091,497,514,-336,-638],[1497,3091,474,514,-309,-638],[1973,3091,430,514,-253,-639],[2405,3091,418,514,-237,-638],[2825,3091,406,514,-217,-638],[3233,3091,409,514,-213,-638],[3644,3091,420,514,-219,-638],[0,3607,426,514,-221,-638],[428,3607,432,514,-223,-638],[862,3607,435,514,-225,-638],[1299,3607,437,514,-228,-638],[1738,3607,437,514,-229,-638],[2177,3607,433,514,-228,-638],[2612,3607,429,514,-226,-638],[3043,3607,422,514,-223,-638],[3467,3607,420,514,-222,-638],[0,4123,418,514,-221,-638],[420,4123,417,514,-222,-638],[839,4123,417,514,-221,-638],[1258,4123,418,514,-222,-638],[1678,4123,419,514,-222,-638]]};   // V10.60: per Scarlett - re-keyed from scratch from her raw Pat321.mp4 clip (replacing the old
+// pat-intro.webp, which had a real green/grey chroma-key fringe along her hair and shoulders that
+// despill alone never fully cleared - see BUGS.md). New extraction uses a proper linear-unmix key
+// against the measured background colour plus an alpha "choke" to kill the soft, ambiguous
+// compressed-video edge band that was reading as a pale halo, not just a despill pass over an
+// already-bad key. Used for the 3-2-1 countdown phase of her 'intro' state (zombieIntroActive true).
+PATRICIA_ATLAS_DATA.dialogue = {"size":[3832,4081],"scale":0.85,"frames":[[0,0,483,582,-287,-680],[485,0,480,581,-285,-679],[967,0,479,579,-283,-677],[1448,0,477,573,-282,-675],[1927,0,473,579,-279,-678],[2402,0,472,580,-279,-679],[2876,0,474,581,-285,-681],[3352,0,480,581,-292,-681],[0,584,482,581,-300,-681],[484,584,482,581,-305,-681],[968,584,484,581,-317,-681],[1454,584,483,581,-321,-680],[1939,584,478,581,-323,-680],[2419,584,473,581,-321,-680],[2894,584,468,581,-315,-680],[3364,584,464,581,-309,-680],[0,1167,463,581,-302,-680],[465,1167,462,581,-297,-680],[929,1167,466,581,-295,-680],[1397,1167,469,581,-295,-680],[1868,1167,473,581,-296,-680],[2343,1167,476,581,-299,-680],[2821,1167,476,581,-301,-680],[3299,1167,477,581,-303,-680],[0,1750,476,581,-305,-680],[478,1750,476,581,-307,-680],[956,1750,474,581,-307,-680],[1432,1750,474,581,-307,-680],[1908,1750,473,581,-305,-680],[2383,1750,473,581,-305,-680],[2858,1750,471,581,-303,-680],[3331,1750,471,580,-303,-679],[0,2333,471,580,-301,-679],[473,2333,471,580,-301,-679],[946,2333,471,580,-301,-679],[1419,2333,471,580,-301,-679],[1892,2333,471,580,-301,-679],[2365,2333,471,580,-301,-679],[2838,2333,472,580,-302,-679],[3312,2333,473,580,-303,-679],[0,2915,473,580,-303,-679],[475,2915,473,580,-303,-679],[950,2915,473,580,-303,-679],[1425,2915,473,580,-303,-679],[1900,2915,473,580,-303,-679],[2375,2915,473,581,-303,-680],[2850,2915,473,581,-303,-680],[3325,2915,473,581,-303,-680],[0,3498,473,581,-303,-680]]};   // V10.60: per Scarlett - "right now the same clip is used for her intro and her 3-2-1 fight, I
+// think we should change that." New pack, keyed the same clean way as the 'intro' rebuild above,
+// from her new pre-fight dialogue footage (Intro-backpack.mp4) - used only while she's talking
+// before the fight (patSpeech, zombieIntroActive false); 'intro' takes back over once the 3-2-1
+// countdown itself starts. See drawPatriciaCombat's 'intro' state branch.
 for (const [name, data] of Object.entries(PATRICIA_ATLAS_DATA))
     patAtlas[name] = { img: new Image(), frames: data.frames, scale: data.scale };
 // V9.93: per Scarlett, her hair tips show a green fringe across ALL packs (green-screen spill left
 // over from keying). Previously only jab+intro were despilled — now every pack gets the pass.
 // The loading pipeline already limits concurrency to 3 sheets at a time (see loadPatriciaAssets),
 // so the extra despill work is spread across the pipeline, not concentrated in one spike.
-const PAT_DESPILL = { jab: true, intro: true, walk: true, lunge: true, hurtm: true, lightning: true, smoke: true, stage2: true };
+// V10.60: 'intro' (re-keyed from scratch) and 'dialogue' (brand new clip, keyed the same clean way)
+// are NOT in this list any more - both already come out of their own build pipeline with a proper
+// linear-unmix chroma key (see tools/build_patricia_newclips.py), not just a despill pass over an
+// already-bad key, so there's no green spill left for this runtime pass to find or fix.
+const PAT_DESPILL = { jab: true, walk: true, lunge: true, hurtm: true, lightning: true, smoke: true, stage2: true };
 // V10.37: per Scarlett, a visible green/translucent outline still showed on some of her frames even
 // though despill runs on every pack. Root cause: drawChainAtlasFrame falls back to the RAW,
 // un-despilled img whenever the despilled bitmap (pack.bmp) isn't ready yet (`pack.bmp || pack.img`),
@@ -624,10 +640,10 @@ let patEssentialsPreloaded = false;
 function preloadPatriciaEssentials() {
     if (patEssentialsPreloaded || patAssetsRequested) return;
     patEssentialsPreloaded = true;
-    for (const name of ['intro', 'jab']) {
+    for (const name of ['dialogue', 'intro', 'jab']) {   // V10.60: 'dialogue' added - the fight now OPENS on it (her pre-fight speech), with 'intro' needed moments later for the 3-2-1 countdown
         if (!patAtlas[name]) continue;
         const img = patAtlas[name].img;
-        if (!img.src) img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10470`;
+        if (!img.src) img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10600`;
     }
 }
 function loadPatriciaAssets() {
@@ -649,7 +665,9 @@ function loadPatriciaAssets() {
     // V9.94: intro + jab must load first — the fight opens in the 'intro' state, whose
     // fallback (patStand) returns jab frame 0. With the old insertion-order loading
     // (walk/lunge/lightning first), neither was ready when the fight started → invisible Patricia.
-    const PRIORITY = ['intro', 'jab'];
+    // V10.60: 'dialogue' added at the front - the fight now actually opens on it (her pre-fight
+    // speech plays before the 3-2-1 countdown, which is when 'intro' itself first takes over).
+    const PRIORITY = ['dialogue', 'intro', 'jab'];
     const entries = [
         ...PRIORITY.filter(k => patAtlas[k]).map(k => [k, patAtlas[k]]),
         ...Object.entries(patAtlas).filter(([k]) => !PRIORITY.includes(k))
@@ -660,7 +678,7 @@ function loadPatriciaAssets() {
         if (next >= entries.length) return;
         const [name, a] = entries[next++];
         const img = a.img;
-        img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10470`;
+        img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=10600`;
         const afterDecode = () => {
             const src = (PAT_DESPILL[name] && window.CanvasRenderingContext2D) ? patDespillCanvas(img) : img;
             if (window.createImageBitmap) createImageBitmap(src).then(bmp => { a.bmp = bmp; startOne(); }).catch(() => startOne());
@@ -676,7 +694,13 @@ const PAT_STAND_OFF = 215, PAT_CHASE_SPEED = 280;   // V9.94: faster walk (was 2
 // V9.44: the 'Salvagable?' jump clip's bounding box balloons as her limbs/hair fly out mid-jump (measured up to ~44% taller
 // than her idle box by the box's final segment), which is why her hurt reactions looked "MASSIVE" compared to every other
 // move. .84 reins the worst of that in without shrinking the first (already-normal-sized) segment too much.
-const PAT_PACK_K = { walk: .885, intro: .886 };   // V9.54: combo 1.23 -> 1.11 (it was drawn ~11% bigger than her idle); salv also ramps up for its first frames (see patSalvK)   // V9.41: combo art is smaller in its picture; 1.23 makes her the same height as in every other move
+// V10.60: 'intro' re-measured against the re-keyed pack (different source video, different crop) -
+// her full standing height in it (anchor-to-head-top) works out to ~635 source px, vs ~438px on
+// screen for every other pose (PAT_SCALE*PAT_SIZE_K*.885 applied to walk's own ~636px height) - solved
+// for the K that lands 'intro' on that same ~438px so she doesn't change size switching in and out of
+// the 3-2-1 countdown. 'dialogue' (new pack, new clip, ~678px standing height) measured and solved the
+// same way.
+const PAT_PACK_K = { walk: .885, intro: .890, dialogue: .833 };   // V9.54: combo 1.23 -> 1.11 (it was drawn ~11% bigger than her idle); salv also ramps up for its first frames (see patSalvK)   // V9.41: combo art is smaller in its picture; 1.23 makes her the same height as in every other move
 // V9.91: per Scarlett, the umbrella/purple-smoke intro clip reads as too large. Confirmed directly from the atlas's
 // own anchor offsets - every intro frame's offY (feet-to-top distance, scale-independent) runs ~639 vs idle/lunge's
 // ~566, a consistent ~13% oversize across the whole clip, not just one pose. 566/639 = .886 - coincidentally almost
@@ -725,7 +749,8 @@ const PAT_OLLY_SCALE = 1.0;   // V9.84: back down - he now reads too big next to
 // V9.31: Patricia's clips are 24 fps video (41.7 ms per source frame). The V9.25 timings below assumed ~31 fps (some moves 2x), so every move played far too fast.
 // Every number here is now source-frames x 41.7 ms, so she moves exactly as in the clips.
 const PAT_WALK_FRAME_MS = 40, PAT_INTRO_FRAME_MS = 84;   // V9.80: quicker stride   // V9.80: new green-screen walk + intro clips   // V9.93: PAT_IDLE_FRAME_MS removed (old idle atlas deleted)   // V10.43: intro ping-pong loop slowed 20% per Scarlett (70 -> 84ms/frame)
-const PAT_INTRO_BASE_W = 524;   // V9.91: her resting frame width in the intro clip (arms at her side, between twirls) - see the smoke-gating note in drawPatriciaCombat
+const PAT_INTRO_BASE_W = 418;   // V10.60: re-measured against the re-keyed 'intro' pack's OWN frame table (its resting width is 417-420px, not the old pack's 524 - the two clips were never the same geometry, just coincidentally similar usage) - her resting frame width (arms at her side, between twirls); see the smoke-gating note in drawPatriciaCombat
+const PAT_INTRO_TIP_DX = -353, PAT_INTRO_TIP_DY = -184;   // V10.60: re-measured the same way as before (cropped the actual twirl-frame atlas tile, found the umbrella's tip pixel, offset from the frame's own offX/offY) against the re-keyed pack - the old numbers (-294,-16) were measured against the old, now-replaced pat-intro.webp and don't line up with this one's different crop/framing
 const PAT_LUNGE_WINDUP_FRAMES = 37, PAT_LUNGE_WINDUP_MS = 1500, PAT_LUNGE_STRIKE_FRAMES = 24, PAT_LUNGE_FRAME_MS = 48, PAT_LUNGE_HIT_AT_MS = 290;
 const PAT_LUNGE_DAMAGE = 18, PAT_LUNGE_RANGE = 480, PAT_LUNGE_PUSH = 36;   // V9.93: damage pass per Scarlett, so Patricia clearly hits hardest in the game - was 12
 // V10.59: was 360 - too short to ever register at the ~450px distance the blade-measurement in
@@ -775,6 +800,12 @@ const PAT_LIGHT_STUN_AT_MS = 3000, PAT_LIGHT_STUN_MS = 900, PAT_LIGHT_STUN_DAMAG
 // V9.80: hurt reactions. Light hit = a flinch on whatever she is doing (no animation: the crouch looked like a leap). Medium (several punches quickly) and Heavy use single poses of the 'Salvagable?' clip
 // as [atlas index, ms] steps that cross-fade into each other and HOLD the last pose (atlas index = source frame - 4). No hopping frames.
 const PAT_HURT_SEQ = Array.from({ length: 21 }, (_, i) => [i, i === 20 ? 160 : 34]);   // V9.80: ~0.8s, not ~1.6s - you can no longer just keep hitting her while she's frozen   // V9.80: her ONE hurt reaction ('hurtm' pack, 21 frames, ~1.3 s, then she holds the last pose). Used when she is interrupted, stunned, and at half health.
+// V10.60: per Scarlett's new hurt clip ('hurtm2', 73 frames - she staggers back clutching her chest,
+// hand coming up at the end). 21 indices spread evenly across all 73 of its frames (same timing as
+// PAT_HURT_SEQ - both sum to the same 840ms - only which pack/pose shows at each step differs), so a
+// hit now plays one of the two reactions at random (see patBeginHurt) instead of always the same one.
+const PAT_HURT_SEQ2_IDX = [0, 4, 7, 11, 14, 18, 22, 25, 29, 32, 36, 40, 43, 47, 50, 54, 58, 61, 65, 68, 72];
+const PAT_HURT_SEQ2 = PAT_HURT_SEQ2_IDX.map((f, i) => [f, i === 20 ? 160 : 34]);
 const PAT_HURT_SEQS = { medium: PAT_HURT_SEQ, heavy: PAT_HURT_SEQ };
 const PAT_STUN_MS = 3000;   // V9.99b: 3 seconds per Scarlett — enough to land a full combo (1-2-3 punch + heavy) if you're quick
 const PAT_STUN_HITS = 3, PAT_STUN_WINDOW_MS = 4500, PAT_STUN_COOLDOWN_MS = 120000;   // V9.99c: 3 clean hits in 4.5s; can only be stunned once every 2 min
@@ -4317,7 +4348,17 @@ export function createLevel1(ui, opts = {}) {
         // a hit on her mid-spray is now the ONLY thing meant to cut the attack short (see updatePatSpark,
         // which no longer ends it just because it touched Olly).
         const jabActive = st === 'jab' && !jabWind && patSpark && !patSpark.dead;
-        const canFlinch = jabWind || jabActive;   // V9.80: only the pink jab can be interrupted; everything else is just a flinch   // V9.80: a red attack (lunge, combo) can never be interrupted, hits still do damage
+        // V10.60: per Scarlett - "she only has a hurt reaction sometimes when you hit her...
+        // she needs to react every time that you hit her, otherwise it just confuses the
+        // player." Root cause: canFlinch (which gates the actual hurt-POSE reaction, not just
+        // the little camera-kick above) used to be true ONLY during the jab's windup/active
+        // phases - so the by-far-commonest case, hitting her while she's simply standing,
+        // chasing or recovering between attacks, played no hurt pose at all. Added those idle
+        // states here so she always strikes her hurt pose on a landed hit. A committed "red"
+        // attack (vstrike's actual swing) is deliberately left out, same as before - it still
+        // can't be interrupted, hits still do damage, she still gets the little kick wobble.
+        const idle = st === 'chase' || st === 'recover' || st === 'ready';
+        const canFlinch = jabWind || jabActive || idle;   // V9.80: a red attack (lunge, combo) can never be interrupted, hits still do damage
         // V9.99c: 3 clean hits in 4.5s stun her, but only once every 2 minutes
         if (st !== 'phurt' && st !== 'death' && !patInvuln() && nowMs - patLastStunAt >= PAT_STUN_COOLDOWN_MS) {
             if (nowMs - chainStunLastHit > PAT_STUN_WINDOW_MS) chainStunHits = 0;
@@ -4333,6 +4374,13 @@ export function createLevel1(ui, opts = {}) {
     }
     function patBeginHurt(nowMs) {
         patHurtLvl = 'medium';
+        // V10.60: per Scarlett's new hurt clip - alternate between the two reactions at random, but
+        // only pick the new one ('hurtm2') once it's actually downloaded; otherwise fall back to the
+        // original so a hit never risks freezing on a stale frame while it loads in the background.
+        const hurtm2Ready = patAtlas.hurtm2?.img?.complete && patAtlas.hurtm2.img.naturalWidth;
+        const useAlt = hurtm2Ready && Math.random() < .5;
+        patHurtPack = useAlt ? patAtlas.hurtm2 : patAtlas.hurtm;
+        patHurtSeqActive = useAlt ? PAT_HURT_SEQ2 : PAT_HURT_SEQ;
         if (nowMs >= patVoiceUntil) { patVoiceUntil = nowMs + 400; patVoiceIsGrunt = true; playSfx('patricia-' + PAT_HURT_GRUNTS[2], .95); }
         zombieCombatState = 'phurt';
         zombieCombatStateStart = nowMs;
@@ -4623,6 +4671,7 @@ export function createLevel1(ui, opts = {}) {
     let patSpark = null;
     let patJabChargeSoundAt = -1e9;   // V9.81: one-shot charge-up zap so you can HEAR the orb attack coming, not just see it
     let patLastDraw = null, patXfade = null, patStunning = false, patLastStunAt = 0, patHurtMs = 500, patHurtLvl = 'medium', patHurtSeg = 0, patHurtLast = -1, patReward = null, patVid = null;   // V9.99c: patLastStunAt tracks cooldown
+    let patHurtPack = null, patHurtSeqActive = PAT_HURT_SEQ;   // V10.60: which of her two hurt-reaction clips (and matching frame sequence) the current hurt pose is playing - picked in patBeginHurt
     // V9.54: no more freezing. While she stands still (waiting, recovering, between moves) she breathes and sways, and EVERY hit gives her a visible flinch (even during a strike's strike-frames, when no hurt clip plays).
     let patHitKickAt = -1e9, patLastWalkIdx = -1, patWalkMovedAt = -1e9;
     let patLightStandMs = 0, patLightDmgAccum = 0;   // V9.84: lightning floor-hazard DOT/stun tracking (fractional per-frame damage accrues in patLightDmgAccum and is applied in whole points, so the HP readout stays a clean integer)
@@ -4633,7 +4682,7 @@ export function createLevel1(ui, opts = {}) {
         for (let k = 0; k < q.length; k++) {
             if (t < q[k][1] || k === q.length - 1) {
                 const last = k === q.length - 1, u = last ? 0 : Math.max(0, (t / q[k][1] - .45) / .55);
-                return { pack: patAtlas.hurtm, index: q[k][0], next: last ? q[k][0] : q[k + 1][0], frac: u * u * (3 - 2 * u), flipArt: false, dySrc: 0 };
+                return { pack: patHurtPack || patAtlas.hurtm, index: q[k][0], next: last ? q[k][0] : q[k + 1][0], frac: u * u * (3 - 2 * u), flipArt: false, dySrc: 0 };
             }
             t -= q[k][1];
         }
@@ -4685,7 +4734,15 @@ export function createLevel1(ui, opts = {}) {
             return mk(patAtlas.walk, Math.max(0, zombieCombatWalkIndex) / PAT_WALK_FRAME_MS, patAtlas.walk.frames.length, true, 0, true);
         }
         if (st === 'intro') {   // V9.80: her new green-screen intro clip (she stands, hair/dress sway, raises a clawed hand)
-            if (patAtlas.intro?.img?.complete && patAtlas.intro.img.naturalWidth) return mkPingPong(patAtlas.intro, (nowMs - zombieCombatStateStart) / PAT_INTRO_FRAME_MS, patAtlas.intro.frames.length);
+            // V10.60: per Scarlett - "right now the same clip is used for her intro and her 3-2-1
+            // fight, I think we should change that." While she's talking before the fight
+            // (zombieIntroActive false - see beginBossPrefight/patSpeech) this now plays her new
+            // dialogue-only clip; once the 3-2-1 countdown itself starts (startPrefightCountdown
+            // sets zombieIntroActive true) she switches to the re-keyed 3-2-1 clip. Same hard-cut
+            // treatment as before (see the patXfade exclusion below) - these are two different
+            // clips, not frames of one continuous animation, so no cross-fade between them either.
+            const introPack = zombieIntroActive ? patAtlas.intro : (patAtlas.dialogue || patAtlas.intro);
+            if (introPack?.img?.complete && introPack.img.naturalWidth) return mkPingPong(introPack, (nowMs - zombieCombatStateStart) / PAT_INTRO_FRAME_MS, introPack.frames.length);
             // V9.90: it hadn't finished loading yet, so we're on the idle fallback above - keep pushing the clip's
             // own start time forward while that's true, so the instant it IS ready we begin at frame 0, not
             // wherever real elapsed time would have put us. Without this, a slow load (most likely right after
@@ -4752,7 +4809,7 @@ export function createLevel1(ui, opts = {}) {
             }
             return mk(patAtlas.stage2, Math.min(n - 1, fIdx), n, false);
         }
-        if (st === 'phurt' || st === 'stage2') return patSeqFrame(PAT_HURT_SEQ, elapsed);
+        if (st === 'phurt' || st === 'stage2') return patSeqFrame(patHurtSeqActive || PAT_HURT_SEQ, elapsed);
         if (st === 'death')
             return patStand();   // V9.41: no death animation — V9.93: uses jab frame 0 (old idle atlas deleted)
         return patStand();
@@ -5018,7 +5075,8 @@ export function createLevel1(ui, opts = {}) {
         c.save(); c.translate(shx, 0); c.translate(enemyX, CHAIN_FLOOR_Y); c.scale(sx, sy); c.translate(-enemyX, -CHAIN_FLOOR_Y); c.translate(0, dy);
         // V9.80: when her picture set changes (walk -> stand, stand -> attack, attack -> stand...) the old picture dissolves into the new one over ~200 ms instead of snapping (that was the "flash into a different pose").
         // V9.81: EXCEPT into/out of her 3-2-1 intro clip - that pose is so different from everything else that blending the two together just looked like two Patricias on screen at once. Cut cleanly there instead.
-        if (!frame.hide && patLastDraw && patLastDraw.pack !== frame.pack && nowMs - patLastDraw.t < 150 && frame.pack !== patAtlas.intro && patLastDraw.pack !== patAtlas.intro) patXfade = { ...patLastDraw, start: nowMs };
+        // V10.60: same exclusion for her new 'dialogue' pack (separate clip now, see beginBossPrefight) - also a hard cut, never blended.
+        if (!frame.hide && patLastDraw && patLastDraw.pack !== frame.pack && nowMs - patLastDraw.t < 150 && frame.pack !== patAtlas.intro && patLastDraw.pack !== patAtlas.intro && frame.pack !== patAtlas.dialogue && patLastDraw.pack !== patAtlas.dialogue) patXfade = { ...patLastDraw, start: nowMs };
         const xk = patXfade ? (nowMs - patXfade.start) / 200 : 1;
         if (patXfade && xk < 1 && !frame.hide) {
             c.save(); c.translate(0, patXfade.dy - dy);
@@ -5034,7 +5092,7 @@ export function createLevel1(ui, opts = {}) {
         // while rising" segment stretches 15 frames across ~2.9s to match the voice line, so without
         // the blend each frame held long enough to look like it froze between cuts. Blending it in
         // like every other clip fixes that without having to touch the segment's timing at all.
-        if (!frame.hide && frame.next != null && frame.next !== frame.index && frame.frac > .02 && (packName === 'jab' || packName === 'hurtm' || packName === 'lunge' || packName === 'lightning' || packName === 'intro' || packName === 'stage2')) {
+        if (!frame.hide && frame.next != null && frame.next !== frame.index && frame.frac > .02 && (packName === 'jab' || packName === 'hurtm' || packName === 'hurtm2' || packName === 'lunge' || packName === 'lightning' || packName === 'intro' || packName === 'stage2')) {
             const rs2 = PAT_SCALE * PAT_SIZE_K * (PAT_PACK_K[packName] || 1) * 1;
             // V9.99d's 30%-blend cap for the lunge windup is gone as of V10.7: it was a band-aid over the
             // real problem (the windup was stretched 1.64x past natural speed, see getPatriciaFrame above).
@@ -5053,11 +5111,13 @@ export function createLevel1(ui, opts = {}) {
         // widths already tell us this directly - she's noticeably wider (arms/umbrella swung outward) during
         // each twirl and back to her resting ~524px width between them - so "twirl intensity" is derived
         // straight from that instead of a guessed, hand-picked frame range.
-        if (st === 'intro') {
+        // V10.60: gated on zombieIntroActive now - she's only holding/twirling the umbrella during
+        // the 3-2-1 countdown (the re-keyed 'intro' pack); the new pre-fight 'dialogue' clip has her
+        // hands free, so there's no umbrella tip to swirl smoke around during that earlier phase.
+        if (st === 'intro' && zombieIntroActive) {
             const introIdx = Math.floor(Math.max(0, nowMs - zombieCombatStateStart) / PAT_INTRO_FRAME_MS) % patAtlas.intro.frames.length;
             const twirl = Math.max(0, Math.min(1, (patAtlas.intro.frames[introIdx][2] - PAT_INTRO_BASE_W) / 90));
             if (twirl > .02) {
-                const PAT_INTRO_TIP_DX = -294, PAT_INTRO_TIP_DY = -16;
                 const tipX = enemyX + (drawFace === 'left' ? 1 : -1) * PAT_INTRO_TIP_DX * rs;
                 const tipY = CHAIN_FLOOR_Y + PAT_INTRO_TIP_DY * rs;
                 patPuffs(c, tipX, tipY, .55 * twirl, nowMs, 10);
@@ -5401,8 +5461,10 @@ export function createLevel1(ui, opts = {}) {
         const shape = (ins) => {
             const l = bx + ins, r = bx + w - ins, t = by + ins, b = by + h - ins, kk = Math.max(2, k - ins);
             c.beginPath();
+            // V10.60: per Scarlett - dropped the tail/pointer that used to run from the bubble
+            // down to her (the "line" she disliked in screenshots). Plain rounded card now, no
+            // line connecting it to the speaker.
             c.moveTo(l + kk, t); c.lineTo(r - kk, t); c.lineTo(r, t + kk); c.lineTo(r, b - kk); c.lineTo(r - kk, b);
-            if (!ins) { c.lineTo(baseL + 27, b); c.quadraticCurveTo(baseL + 16, b + 6, x, tipY); c.quadraticCurveTo(baseL + 6, b + 3, baseL, b); }
             c.lineTo(l + kk, b); c.lineTo(l, b - kk); c.lineTo(l, t + kk); c.closePath();
         };
         c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 10; c.shadowOffsetY = 3;
@@ -6615,8 +6677,12 @@ export function createLevel1(ui, opts = {}) {
         }
         // V9.95: gate on BOTH intro AND jab loaded — the intro state's fallback (patStand)
         // returns jab frame 0, so if only intro is loaded but jab isn't, Patricia is STILL invisible.
+        // V10.60: also gate on 'dialogue' now that her pre-fight talking uses its own separate
+        // pack (see preloadPatriciaEssentials) - without this she could start talking before that
+        // clip finished loading and briefly fall back to a jab pose mid-dialogue.
         function patEssentialsReady() {
             return patAtlas.intro?.img?.complete && patAtlas.intro.img.naturalWidth
+                && patAtlas.dialogue?.img?.complete && patAtlas.dialogue.img.naturalWidth
                 && patAtlas.jab?.img?.complete && patAtlas.jab.img.naturalWidth;
         }
         if (patEssentialsReady()) {

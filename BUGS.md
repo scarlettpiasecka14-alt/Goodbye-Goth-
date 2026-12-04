@@ -382,6 +382,25 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   real frames before calling it done (not just by eye in a code diff) -
   per Scarlett, this exact category of bug has now come up enough times
   that it needs to stop being guessed at.
+  Update (Dec 4): per Scarlett - "the intro has an outline, which isn't
+  how I want it to look... there is no outline in her walk. That's how I
+  want it to look." She also pointed out the real underlying problem: her
+  intro and 3-2-1 countdown were sharing one single clip this whole time
+  (`pat-intro.webp`), which is why every outline/despill patch kept
+  landing on it and kept failing to fully fix it - it was never just a
+  key-quality issue, it was also carrying two different jobs it was never
+  shot for. 🛠 Re-keyed this pack entirely from scratch from her raw
+  Pat321.mp4 footage (not patched again) with a new pipeline
+  (`tools/build_patricia_newclips.py`): background colour measured from a
+  large sampled region rather than a corner pixel, a proper linear-unmix
+  key, then an alpha "choke" + small blur to collapse the soft
+  compression-blend edge band that was the real source of the pale
+  halo (confirmed via side-by-side zoomed pixel comparison - the old key's
+  math was already colour-correct, the edge band itself was just too
+  wide/soft against dark backgrounds). She also sent a fresh clip
+  (Intro-backpack.mp4) to use for the dialogue half specifically - see the
+  "intro/3-2-1 split" item below. **Needs your eyes on it** (not yet
+  confirmed live in-game this session - no browser available to test).
 - 🆕 Half-health transition: confirmed again (Dec 3) - she's still too big,
   same green/translucent outline as the intro, and the voice line has a
   sync gap: "going to pay for that" is in time with her mouth, but "you
@@ -389,6 +408,27 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   sounds like frames are missing for that part rather than a timing
   issue. Three separate things to fix on this one clip: size, outline,
   and the missing mouth frames.
+- 🛠 (Dec 4) Per Scarlett - "right now the same clip is used for her intro
+  and her 3-2-1 fight, I think we should change that." Confirmed: her
+  pre-fight talking (the dialogue lines before the countdown) and the
+  actual 3-2-1 countdown were playing off the exact same `pat-intro.webp`
+  clip the whole time, just at different points along it - which is also
+  part of why that pack kept being hard to fix (see the outline entry
+  above): two different beats sharing one asset. Split them into two real
+  packs: `pat-intro.webp` re-keyed from scratch from her Pat321.mp4 clip
+  (used during the literal 3-2-1 countdown, i.e. once
+  `zombieIntroActive` flips true), and a brand-new `pat-dialogue.webp`
+  built from the fresh Intro-backpack.mp4 clip she sent (used for the
+  talking that comes before it). Both chroma-keyed with the new pipeline
+  (see outline entry above), sized to match her usual ~440px on-screen
+  height, and excluded from the cross-fade-blend logic the same way the
+  old intro pack always was (so switching between them is a clean cut,
+  not a dissolve - they're different clips, not frames of one animation).
+  The umbrella-twirl smoke effect (previously tied to the shared intro
+  pack) is now gated to just the countdown half, since the new dialogue
+  footage has her hands free with no umbrella to swirl it around.
+  **Needs your eyes on both halves of the pre-fight sequence** (not yet
+  confirmed live in-game this session - no browser available to test).
 
 ### Patricia — fight entry
 - 🔍 On loading into the fight: the wrong sprite shows (her walking sprite),
@@ -414,6 +454,21 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   Fine to have different-sized reactions for different hits (that was
   discussed before), but every hit needs *some* reaction - right now most
   hits get none. Not investigated yet.
+  Update (Dec 4): root cause found - `canFlinch` (the flag that gates her
+  actual hurt-POSE reaction, not just the little camera-kick wobble that
+  always played) was only ever true during the jab attack's own
+  windup/active phases. The by-far-commonest case - hitting her while
+  she's just standing, chasing, or recovering between attacks - played no
+  hurt pose at all, which is exactly the "only every 5th hit" pattern
+  (only landing during a jab window looked like it). 🛠 Added those idle
+  states to `canFlinch` (V10.60) so she now strikes a hurt pose on every
+  landed hit, same as the kick wobble already did. A committed "red"
+  attack (the sword lunge's actual swing) still can't be interrupted, same
+  as before - it still does damage and still gets the wobble. She also
+  sent a second hurt-reaction clip, which now alternates at random with
+  the original one on each hit (see "intro/3-2-1 split" below) so repeat
+  hits don't all look identical either. **Needs your eyes on it** (not
+  yet confirmed live in-game this session - no browser available to test).
 - 🆕 (Dec 3) The heavy-attack/lightning stun sequence looks glitchy - she
   appears to spin, spin back, spin back again, then flop to the floor,
   and she looks too big during it. Wasn't doing this last time Scarlett
@@ -719,6 +774,21 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   where it's clearest) before trying another fix "blind" a fourth time
   - the pixel data genuinely doesn't show anything wrong, so I need to
   see exactly what you're seeing to find the real cause.
+  Update (Dec 4): you clarified it directly - "it's not a bleed... it's a
+  speech bubble... I don't like the line. I don't want the line here."
+  That whole chroma-key/atlas-bleed investigation above was chasing the
+  wrong thing - the "purple line" was never a pixel artifact at all, it
+  was the speech bubble's own tail/pointer (the little triangle that ran
+  from the bottom of the bubble down to her), which you just don't want
+  on the bubble regardless of colour. 🛠 Removed the tail entirely from
+  `drawSpeechBubble` (V10.60) - it's now a plain rounded card with no line
+  connecting it to her. **Needs your eyes on it** (not yet confirmed
+  in-game this session - no browser available to test live).
+
+  The separate 3-2-1-intro outline/halo report right below this one is a
+  real, different bug (confirmed via zoomed pixel inspection, see that
+  entry's V10.60 update) - don't conflate the two any more; this entry is
+  closed out to the tail removal above.
 
 ### Patricia — half-health cutscene
 - 🆕 If Patricia is cornered when the half-health trigger fires, the
