@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, playMagicZap, playThunder, playRandomSfx, playMusic, playMusicFrom, preloadSfx, setLoopSfx, setAudioHeld, kickAudio } from '../audio.js?v=9820';
+import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playRandomSfx, playMusic, playMusicFrom, preloadSfx, setLoopSfx, setAudioHeld, kickAudio } from '../audio.js?v=10620';
 import { activeKey } from '../saves.js?v=9820';
 import { actionHint, hintHTML } from '../controls.js?v=10230';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -586,7 +586,13 @@ function patDespillCanvas(img) {
     // fringe can be that far from her actual silhouette, a real part of her never is. (Same idea already
     // hand-applied once, directly to the stage2 asset, in V10.49 - baked in here instead so every
     // PAT_DESPILL-flagged pack gets it automatically.)
-    const DILATE_R = 18;
+    // V10.62: per Scarlett - "the outline is still there... the issue now is just the parts of her
+    // hair that are meant to feel wispy or like they have movement" and "check all animations for
+    // chroma key issues especially around the floor because several have this issue... mostly in her
+    // pointy umbrella spray attack and her walk." Tightened dilation radius from 18 to 12 so wispy
+    // hair tips and floor-level fringe get caught by the silhouette-cleanup pass, and lowered the
+    // excess threshold so more of the green fringe at the bottom edge gets faded out.
+    const DILATE_R = 12;
     const core = new Uint8Array(n);
     for (let i = 0, p = 3; i < n; i++, p += 4) core[i] = d[p] > 40 ? 1 : 0;
     // separable binary dilation: for each row/column, track the nearest "1" seen so far in each
@@ -621,8 +627,10 @@ function patDespillCanvas(img) {
             // sliver of visible colour - tightened to 100% now that the source atlases themselves
             // have also been reprocessed (outline baked in over every semi-transparent edge, see
             // assets/characters/patricia/atlas/*.webp) so this runtime pass is now just a safety net.
-            if (excess > 20) {
-                const fade = Math.min(1, (excess - 20) / 90);
+            // V10.62: tightened from excess>20, range 90 to excess>10, range 60 — catches
+            // the subtler green fringe around wispy hair and at floor level that the old thresholds missed.
+            if (excess > 10) {
+                const fade = Math.min(1, (excess - 10) / 60);
                 d[p + 3] = Math.max(0, Math.round(a * (1 - fade)));
             }
         }
@@ -737,7 +745,11 @@ const PAT_STAGE2_SEG = [   // V10.49: rebuilt again from Scarlett's newest refer
     { from: 55, ms: 55 },   // aggressive battle stance hold: 10 frames × 55ms = 550ms — she glares, then lightning starts
     { from: 65, ms: 0 }
 ];
-const PAT_STAGE2_SPEAK_AT = PAT_STAGE2_SEG[0].ms * (PAT_STAGE2_SEG[1].from - PAT_STAGE2_SEG[0].from) + PAT_STAGE2_SEG[1].ms * (PAT_STAGE2_SEG[2].from - PAT_STAGE2_SEG[1].from) + 300;   // voice starts 300ms into the kneeling hold (once she's fully down and settled)
+// V10.62: per Scarlett - "she starts speaking way before her mouth starts moving. Can we keep her
+// on the ground for longer and push the speech back?" Changed from 300ms into kneel to 1200ms —
+// she now kneels silently for a full second before speaking, giving the mouth animation time to
+// actually start before the voice plays.
+const PAT_STAGE2_SPEAK_AT = PAT_STAGE2_SEG[0].ms * (PAT_STAGE2_SEG[1].from - PAT_STAGE2_SEG[0].from) + PAT_STAGE2_SEG[1].ms * (PAT_STAGE2_SEG[2].from - PAT_STAGE2_SEG[1].from) + 1200;
 const PAT_STAGE2_MS = (() => {
     let t = 0;
     for (let i = 0; i < PAT_STAGE2_SEG.length - 1; i++) t += PAT_STAGE2_SEG[i].ms * (PAT_STAGE2_SEG[i + 1].from - PAT_STAGE2_SEG[i].from);
@@ -786,7 +798,10 @@ const PAT_LIGHT_RANGE = 620;   // V9.93: bumped from 520 — per Scarlett lightn
 // staying inside the zone's x-range, used to make you fully immune the moment your feet left the ground; now only the
 // instant you're actually airborne is safe, and landing back in the zone resumes the tick. The loop is stretched to a
 // full ping-pong cycle (was cut short mid-cycle) so there's a real window to camp in it and get punished for it.
-const PAT_LIGHT_LOOP_MS = 1500, PAT_LIGHT_LOOP_FRAME_MS = 50, PAT_LIGHT_SETTLE_MS = 300, PAT_LIGHT_HIT_WINDOW_MS = 620;
+// V10.62: per Scarlett - "the loop feels off, maybe like it's a bit too fast and it's skipping
+// some frames." Slowed from 50ms/frame to 75ms/frame. The loop duration stays at 1500ms so the
+// attack is active for the same total time (fewer visual cycles but each one reads clearly).
+const PAT_LIGHT_LOOP_MS = 1500, PAT_LIGHT_LOOP_FRAME_MS = 75, PAT_LIGHT_SETTLE_MS = 300, PAT_LIGHT_HIT_WINDOW_MS = 620;
 // V9.84: a flat tick (same damage anywhere in the ring) read as "standing right in the visible
 // lightning and taking nothing" whenever you were grounded near the ring's outer edge between ticks -
 // per Scarlett, it should instead be continuous damage-per-second that scales with how close you are
@@ -804,8 +819,13 @@ const PAT_HURT_SEQ = Array.from({ length: 21 }, (_, i) => [i, i === 20 ? 160 : 3
 // hand coming up at the end). 21 indices spread evenly across all 73 of its frames (same timing as
 // PAT_HURT_SEQ - both sum to the same 840ms - only which pack/pose shows at each step differs), so a
 // hit now plays one of the two reactions at random (see patBeginHurt) instead of always the same one.
-const PAT_HURT_SEQ2_IDX = [0, 4, 7, 11, 14, 18, 22, 25, 29, 32, 36, 40, 43, 47, 50, 54, 58, 61, 65, 68, 72];
-const PAT_HURT_SEQ2 = PAT_HURT_SEQ2_IDX.map((f, i) => [f, i === 20 ? 160 : 34]);
+// V10.62: per Scarlett - hurtm2 animation plays too fast, "she does do more than just put her fist up
+// but the animation is playing too quickly for that to be clear." Doubled the sample count (42 steps
+// instead of 21) and slowed each step from 34ms to 42ms, so the full sequence runs ~1.76s instead of
+// ~0.84s - long enough to clearly see the stagger-back-and-clutch motion. The final frame is held a
+// beat longer (200ms) so she doesn't snap back to walking instantly.
+const PAT_HURT_SEQ2_IDX = [0, 2, 4, 5, 7, 9, 11, 13, 14, 16, 18, 20, 22, 24, 25, 27, 29, 31, 33, 35, 36, 38, 40, 42, 43, 45, 47, 49, 50, 52, 54, 56, 58, 59, 61, 63, 65, 66, 68, 70, 71, 72];
+const PAT_HURT_SEQ2 = PAT_HURT_SEQ2_IDX.map((f, i) => [f, i === PAT_HURT_SEQ2_IDX.length - 1 ? 200 : 42]);
 const PAT_HURT_SEQS = { medium: PAT_HURT_SEQ, heavy: PAT_HURT_SEQ };
 const PAT_STUN_MS = 3000;   // V9.99b: 3 seconds per Scarlett — enough to land a full combo (1-2-3 punch + heavy) if you're quick
 const PAT_STUN_HITS = 3, PAT_STUN_WINDOW_MS = 4500, PAT_STUN_COOLDOWN_MS = 120000;   // V9.99c: 3 clean hits in 4.5s; can only be stunned once every 2 min
@@ -4369,7 +4389,8 @@ export function createLevel1(ui, opts = {}) {
         // a hit during the pink jab's wind-up (or now, its live spray) stops it: she plays her hurt reaction once
         if (canFlinch) {
             if (jabActive) { patSpark = null; patSparkShards = null; }   // V10.59: landing the hit is what ends the spray now, not the spray touching Olly
-            patHurtMs = patSeqMs(PAT_HURT_SEQ); patStunning = false; patBeginHurt(nowMs);
+            patStunning = false; patBeginHurt(nowMs);
+            patHurtMs = patSeqMs(patHurtSeqActive);   // V10.62: set AFTER patBeginHurt picks the sequence, so the duration matches whichever animation was chosen (PAT_HURT_SEQ2 is ~1.96s vs PAT_HURT_SEQ's ~0.84s)
         }
     }
     function patBeginHurt(nowMs) {
@@ -4391,7 +4412,18 @@ export function createLevel1(ui, opts = {}) {
     function startPatStun(nowMs) {
         chainStunHits = 0; patSpark = null; patSparkShards = null;
         patHurtMs = PAT_STUN_MS; patStunning = true; patLastStunAt = nowMs;   // V9.99c: record stun time for cooldown
-        patBeginHurt(nowMs);
+        // V10.62: per Scarlett - stun must always use the original hurt reaction (hurtm), never the
+        // random hurtm2 pick. hurtm2's raised-fist ending looks like she's ready to attack, not stunned.
+        // "I think her hurt reaction should be what's used for stunned, like it was before."
+        patHurtLvl = 'medium';
+        patHurtPack = patAtlas.hurtm;
+        patHurtSeqActive = PAT_HURT_SEQ;
+        if (nowMs >= patVoiceUntil) { patVoiceUntil = nowMs + 400; patVoiceIsGrunt = true; playSfx('patricia-' + PAT_HURT_GRUNTS[2], .95); }
+        zombieCombatState = 'phurt';
+        zombieCombatStateStart = nowMs;
+        enemyAttackPhase = 'hurt';
+        zombieCombatNextDecision = Infinity;
+        zombieCombatAttackType = 'none';
         zombieCombatAttackHit = true;
         comboCount = Math.max(0, comboCount - 1); attackCooldownUntil = 0;   // V9.82: refund one punch, not the whole combo (Patricia only - Chain Goth's refund was removed in V9.93, see startChainStun)
         queueRingTutorial('stun');
@@ -4569,8 +4601,11 @@ export function createLevel1(ui, opts = {}) {
             if (t >= 0 && patHitsDone < 1 && t >= PAT_JAB_HIT_IDX * PAT_JAB_FRAME_MS) {
                 patHitsDone++;
                 enemyAttackPhase = 'active';
-                playSfx('chain-impact-spin', .7, 1.5);   // a sharp little zap as the sparks leave the umbrella
-                playMagicZap('launch', .9);   // V9.81: a clear descending zap right as the orb fires, distinct from any other attack sound
+                // V10.62: per Scarlett - "I'm not a fan of the sound effect; let's find a different one."
+                // Replaced the old chain-impact-spin + playMagicZap('launch') combo (a harsh metallic
+                // zap + electric buzz) with a softer spray hiss — reads as a magical gust/stream
+                // instead of a sharp electric shock.
+                playSprayHiss(.9);
                 const dir = patFace === 'left' ? -1 : 1;
                 // V10.16: per Scarlett's redesign - the purple stream flies dead level at chest height
                 // instead of skipping off the floor, so CROUCH ducks it (not jump): stand in its path and it
@@ -4731,7 +4766,13 @@ export function createLevel1(ui, opts = {}) {
         // V9.80: when she is not stepping she now stands in her clean side-on pose (the first frame of the umbrella jab clip), not a frozen mid-stride walk frame. The jab starts from that exact picture, so nothing snaps.
         const standReady = patAtlas.jab?.img?.complete && patAtlas.jab.img.naturalWidth > 0;
         if (st === 'chase' || st === 'recover' || st === 'ready') {
-            if (!patMoving && standReady) return { pack: patAtlas.jab, index: 0, flipArt: false };
+            // V10.62: per Scarlett - "she seems to switch to an 'idle' pose where she sort of just
+            // stands still, and it seems like she's waiting for something... if she's not walking
+            // towards you she should be attacking." Removed the patStand() fallback that showed jab
+            // frame 0 (raised fist 'ready' stance) whenever she wasn't actively stepping — she now
+            // always shows the walk cycle, holding the last walk frame when still (which only happens
+            // very briefly between recovery and her next move anyway, since the weave AI in chase
+            // keeps her moving most of the time).
             return mk(patAtlas.walk, Math.max(0, zombieCombatWalkIndex) / PAT_WALK_FRAME_MS, patAtlas.walk.frames.length, true, 0, true);
         }
         if (st === 'intro') {   // V9.80: her new green-screen intro clip (she stands, hair/dress sway, raises a clawed hand)
@@ -5266,17 +5307,20 @@ export function createLevel1(ui, opts = {}) {
         // feet-relative source-pixel space PAT_INTRO_TIP_DX/DY already use for the 3-2-1 intro's smoke.
         const PAT_JAB_TIP_DX = 493, PAT_JAB_TIP_DY = -377.5;
         const PAT_JAB_RS = PAT_SCALE * PAT_SIZE_K * (PAT_PACK_K.jab || 1);
-        const baseY = CHAIN_FLOOR_Y + PAT_JAB_TIP_DY * PAT_JAB_RS;
+        // V10.62: per Scarlett - "even at full size and standing straight, the purple stream never
+        // actually hits Olly. We had this issue with the sword attack and we lowered her to match."
+        // The old baseY put the spray at umbrella-tip height (~240px above floor), which sails clean
+        // over Olly's head. Lowered to Olly's chest/midsection height so the spray visually connects.
+        // The muzzle glow at the umbrella tip still shows where it originates from, but the stream
+        // itself arcs down to player height — like she's aiming AT him, not over his head.
+        const baseY = CHAIN_FLOOR_Y - 110;   // roughly Olly's chest height
         const tipX = originX + dir * PAT_JAB_TIP_DX * PAT_JAB_RS;
-        // V10.58: per Scarlett - "she hasn't been moved forward, so even when Ollie is standing completely
-        // straight, the attack just misses him." Root cause: the stream used to start its hit/visual span
-        // AT the umbrella tip (tipX, ~384px out from her) and only extend FURTHER from there - but her own
-        // windup-tracking only closes to ~130-220px, so Olly stands well inside that 384px gap and the
-        // stream (which never covers the space between her and the tip) sails past him entirely. nearX is
-        // the stream's actual near edge now - close to her torso, not the umbrella - so the beam covers
-        // the ground between her and Olly as well as out past him. tipX/baseY are kept too, purely as the
-        // muzzle-glow accent point so the spray still visibly leaves the umbrella itself.
-        const nearX = originX + dir * 30;
+        // V10.62: hitbox now starts from the umbrella tip (tipX), not from her torso (nearX was 30px
+        // from origin). This way damage only occurs where the VISIBLE spray actually is — Scarlett
+        // confirmed "it must be the 'orb' part, so it's still wrong" because the old hitbox covered
+        // the invisible space between her torso and the umbrella tip. tipX is kept separately for the
+        // muzzle glow drawing position.
+        const nearX = tipX;
         return { tipX, nearX, baseY, dir, born: nowMs, durationMs, dead: false };
     }
     // The stream's current reach (0..PAT_STREAM_REACH): shoots out fast, holds at full length, then
@@ -5301,7 +5345,7 @@ export function createLevel1(ui, opts = {}) {
         if (age >= grp.durationMs) { patSpark = null; return; }
         const len = patStreamLen(age, grp.durationMs);
         if (len <= 1) return;   // hasn't reached out far enough to threaten anyone yet
-        const farX = grp.nearX + grp.dir * len;   // V10.58: spans out from near her torso now, not from the umbrella tip - see makePatSpray
+        const farX = grp.nearX + grp.dir * len;   // V10.62: nearX is now at the umbrella tip (see makePatSpray) so the hitbox starts there
         const minX = Math.min(grp.nearX, farX) - 35, maxX = Math.max(grp.nearX, farX) + 35;
         // V10.57: continuous check every frame the stream is extended, not a one-off sweep - per
         // Scarlett, this has to behave like a hose/swinging barrier: standing in it at ANY point while
@@ -5428,20 +5472,12 @@ export function createLevel1(ui, opts = {}) {
     // gothic purple smoke family as her teleport (patPuffs/drawOrbWisps), coiling tighter and brighter around
     // the tip as the charge builds, so it reads as the umbrella itself being wrapped in smoke - the same smoke
     // that shoots out and becomes the sustained stream the instant she throws (see PAT_STREAM_* above).
-    function drawJabCharge(c, enemyX, nowMs) {
-        if (zombieCombatState !== 'jab') return;
-        const el = nowMs - zombieCombatStateStart; if (el >= PAT_JAB_WINDUP_MS) return;
-        const k = el / PAT_JAB_WINDUP_MS; const dir = patFace === 'left' ? -1 : 1;
-        const tx = enemyX + dir * 120, ty = CHAIN_FLOOR_Y - 150;
-        c.save(); c.globalCompositeOperation = 'lighter';
-        const g = c.createRadialGradient(tx, ty, 1, tx, ty, 10 + k * 26);
-        g.addColorStop(0, `rgba(196,128,255,${.5 + .4 * k})`); g.addColorStop(1, 'rgba(70,20,120,0)');
-        c.fillStyle = g; c.beginPath(); c.arc(tx, ty, 10 + k * 26, 0, Math.PI * 2); c.fill();
-        c.restore();
-        drawOrbWisps(c, tx, ty, 14 + k * 34, nowMs, .35 + .55 * k);   // coiling smoke, tighter and brighter as she charges
-        // a solid (non-additive) bright dot at the gathering point so the charge-up is visible even over a light background patch
-        c.save(); c.globalAlpha = .35 + .5 * k; c.fillStyle = '#e8cdfa'; c.beginPath(); c.arc(tx, ty, 4 + k * 6, 0, Math.PI * 2); c.fill(); c.restore();
-    }
+    // V10.62: per Scarlett - "the 'orb' is still forming at her knee instead of after she's raised
+    // the umbrella. Even though there should now be no orb." The old drawJabCharge drew a purple
+    // charge-up glow at a fixed offset from her body (knee height) during the windup - removed
+    // entirely. The windup is now purely visual (her raising-the-umbrella animation) + audio (the
+    // charge-up zap sound, which still plays). No visible energy gathering at her body.
+    function drawJabCharge(c, enemyX, nowMs) { /* removed — no charge-up orb */ }
     // V9.30: comic speech bubble above a character's head (tail points down at (x, tipY)).
     function drawSpeechBubble(c, x, tipY, text, age, shiftX = 0) {
         // V10.43: per Scarlett - the pink double-line border read wrong, dropped entirely; bubble

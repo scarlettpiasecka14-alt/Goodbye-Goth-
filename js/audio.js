@@ -182,6 +182,41 @@ export function playMagicZap(kind = 'launch', gain = 1) {
         osc.connect(filt); filt.connect(g); g.connect(sfxGain); osc.start(t0); osc.stop(t0 + .33);
     }
 }
+// V10.62: per Scarlett - "I'm not a fan of the sound effect; let's find a different one" (the
+// umbrella spray's launch sound). Replaced the harsh sawtooth zap (playMagicZap 'launch') with a
+// softer filtered-noise hiss/whoosh that reads more like a magical spray than an electric shock.
+// A short burst of pink noise with a resonant bandpass sweep — sounds like pressurised air or a
+// magical gust, matching the visual of a purple stream shooting out.
+export function playSprayHiss(gain = 1) {
+    const c = getCtx();
+    if (!c || (c.state !== 'running' && !held)) return;
+    wake();
+    const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
+    if (v <= 0) return;
+    const t0 = c.currentTime, dur = .45;
+    // noise source for the hiss body
+    const buf = c.createBuffer(1, Math.round(c.sampleRate * dur), c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const noise = c.createBufferSource(); noise.buffer = buf;
+    // bandpass sweep: starts high (breathy attack), sweeps down (body of the spray)
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3;
+    bp.frequency.setValueAtTime(3200, t0); bp.frequency.exponentialRampToValueAtTime(800, t0 + dur);
+    // gentle volume envelope: quick attack, sustain, fade
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(v * .28, t0 + .04);
+    g.gain.setValueAtTime(v * .28, t0 + .12);
+    g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
+    noise.connect(bp); bp.connect(g); g.connect(sfxGain);
+    noise.start(t0); noise.stop(t0 + dur);
+    // a soft tonal shimmer underneath — a quiet sine that gives the hiss a "magical" quality
+    const osc = c.createOscillator(); osc.type = 'sine';
+    osc.frequency.setValueAtTime(660, t0); osc.frequency.exponentialRampToValueAtTime(330, t0 + dur * .7);
+    const og = c.createGain();
+    og.gain.setValueAtTime(v * .06, t0); og.gain.exponentialRampToValueAtTime(.001, t0 + dur * .8);
+    osc.connect(og); og.connect(sfxGain); osc.start(t0); osc.stop(t0 + dur);
+}
 // V9.81: Patricia's yellow lightning slam was reusing the Chain Goth's rattly "chain-impact-spin"
 // sound, which read as an odd/out-of-place noise with no chain anywhere on screen. This is a
 // synthesized crack-of-thunder instead: a short noise burst plus a low rumbling tail.
