@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playRandomSfx, playMusic, playMusicFrom, preloadSfx, setLoopSfx, setAudioHeld, kickAudio } from '../audio.js?v=10630';
+import { playSfx, playVoiceLine, stopVoiceLine, playMagicZap, playSprayHiss, playThunder, playRandomSfx, playMusic, playMusicFrom, preloadSfx, setLoopSfx, setAudioHeld, kickAudio } from '../audio.js?v=10640';
 import { activeKey } from '../saves.js?v=9820';
 import { actionHint, hintHTML } from '../controls.js?v=10230';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -649,14 +649,19 @@ function patDespillCanvas(img) {
         const r = d[p], g = d[p + 1], b = d[p + 2];
         const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
         const sat = mx > 0 ? (mx - mn) / mx : 0;
-        // Grey fringe: semi-transparent, low-saturation pixels outside the core silhouette are
-        // almost certainly chroma-key artefacts. Pixels inside core but very low saturation and
-        // below 200 alpha are also likely edge contamination (the grey pool at her feet).
-        if (sat < 0.2 && (!core[i] || a < 200)) {
-            const greyFade = 1 - sat / 0.2;              // 1.0 at sat=0, 0.0 at sat=0.2
-            const alphaFade = Math.min(1, (255 - a) / 120);  // stronger fade for more transparent pixels
-            const fade = Math.min(1, greyFade * alphaFade * 1.5);
+        // V10.64: tightened thresholds — was sat<0.2/a<200, now sat<0.28/a<230 to catch the
+        // subtler grey outline Scarlett still sees during half-health and walking.
+        // Also added a dark-edge pass: semi-transparent pixels that are very dark (brightness < 40)
+        // are almost always chroma-key edge contamination regardless of saturation.
+        if (sat < 0.28 && (!core[i] || a < 230)) {
+            const greyFade = 1 - sat / 0.28;              // 1.0 at sat=0, 0.0 at sat=0.28
+            const alphaFade = Math.min(1, (255 - a) / 80);  // was /120 — now more aggressive
+            const fade = Math.min(1, greyFade * alphaFade * 1.8);  // was *1.5
             d[p + 3] = Math.max(0, Math.round(a * (1 - fade)));
+        }
+        // Dark-edge cleanup: semi-transparent, very dark pixels are outline artefacts
+        else if (a < 200 && !core[i] && mx < 40) {
+            d[p + 3] = Math.max(0, Math.round(a * 0.3));
         }
     }
     ctx.putImageData(id, 0, 0);
@@ -761,20 +766,21 @@ const PAT_STAGE2_SEG = [   // V10.49: rebuilt again from Scarlett's newest refer
     // flat again once she's back up in her aggressive stance (55 on).
     { from: 0, ms: 55 },    // standing + initial shocked reaction, slowed for dramatic effect per Scarlett: 8 frames × 55ms = 440ms
     { from: 8, ms: 75 },    // dropping to knees, same dramatic slow-mo: 16 frames × 75ms = 1200ms
-    { from: 24, ms: 128 },  // kneeling hold/talking: 23 frames × 128ms = 2944ms — voice plays during this, stretched to fit
-                            // the voice line's REAL speech length (see PAT_VOICE_MS['pay-for-that']), not the raw mp3 file's
-                            // length - the file has ~0.2s of trailing silence after she actually stops talking, and stretching
-                            // to the full file length was what made the kneel hold run on in silence after the line finished.
+    { from: 24, ms: 150 },  // kneeling hold/talking: 23 frames × 150ms = 3450ms — V10.64: stretched from 128ms/frame (2944ms total)
+                            // so the voice line (2650ms) has time to finish before she rises. With 600ms delay before the
+                            // voice starts, it ends at 600+2650=3250ms into the 3450ms kneel — she stays down 200ms after
+                            // the line finishes, then rises.
     { from: 47, ms: 45 },   // rising back to feet: 8 frames × 45ms = 360ms — quick and punchy
     { from: 55, ms: 55 },   // aggressive battle stance hold: 10 frames × 55ms = 550ms — she glares, then lightning starts
     { from: 65, ms: 0 }
 ];
 // V10.62: per Scarlett - "she starts speaking way before her mouth starts moving. Can we keep her
 // on the ground for longer and push the speech back?" Changed from 300ms into kneel to 1200ms.
-// V10.63: per Scarlett - "the speech still ends too quickly, so let's slow her time on the floor
-// even more." Bumped from 1200ms to 2200ms — she now kneels silently for over two seconds before
-// speaking, giving a clear dramatic pause before the voice line starts.
-const PAT_STAGE2_SPEAK_AT = PAT_STAGE2_SEG[0].ms * (PAT_STAGE2_SEG[1].from - PAT_STAGE2_SEG[0].from) + PAT_STAGE2_SEG[1].ms * (PAT_STAGE2_SEG[2].from - PAT_STAGE2_SEG[1].from) + 2200;
+// V10.64: Scarlett reported "the voiceline hadn't even started when she was already getting back up."
+// Root cause: 2200ms delay + 2650ms voice = 4850ms, but the kneel hold was only 2944ms — she was
+// rising with 1900ms of speech still to go. Fix: cut delay to 600ms (still a dramatic beat) and
+// stretched the kneel hold to 3450ms (150ms/frame) so voice finishes 200ms before she rises.
+const PAT_STAGE2_SPEAK_AT = PAT_STAGE2_SEG[0].ms * (PAT_STAGE2_SEG[1].from - PAT_STAGE2_SEG[0].from) + PAT_STAGE2_SEG[1].ms * (PAT_STAGE2_SEG[2].from - PAT_STAGE2_SEG[1].from) + 600;
 const PAT_STAGE2_MS = (() => {
     let t = 0;
     for (let i = 0; i < PAT_STAGE2_SEG.length - 1; i++) t += PAT_STAGE2_SEG[i].ms * (PAT_STAGE2_SEG[i + 1].from - PAT_STAGE2_SEG[i].from);
@@ -795,7 +801,7 @@ const PAT_LUNGE_DAMAGE = 18, PAT_LUNGE_RANGE = 480, PAT_LUNGE_PUSH = 36;   // V9
 // so the "ideal" position would have whiffed the mechanical hit entirely. Bumped past that with a little
 // slack (480, just short of the blade's true full-tip reach of ~493px) rather than matching it exactly.
 const PAT_LUNGE_STRIKE_DY_NUDGE = 115;   // V10.46: raised from 72 — per Scarlett, still hitting too high at 72. Needs a playtest check, not a measured number (the blade's real position isn't tracked anywhere, so this is tuned by eye).
-    const PAT_JAB_DY_NUDGE = 155;   // V10.63: same treatment as the sword lunge — lower Patricia during the jab/spray attack so the spray visually connects with Olly. Slightly more than the lunge because the umbrella tip is higher up in the jab pose.
+    const PAT_JAB_DY_NUDGE = 78;   // V10.64: was 155, far too low per Scarlett ("she needs to be raised 50%"). 78 ≈ 155 * 0.5. The attack should just touch Olly's head so when he crouches it misses.
     const PAT_NUDGE_FADE_MS = 300;  // V10.63: smooth fade-out time when a nudged state ends, so she doesn't snap back to full height
 const PAT_JAB_WINDUP_MS = 1000, PAT_JAB_WINDUP_FRAMES = 23, PAT_JAB_STRIKE_FRAMES = 16, PAT_JAB_FRAME_MS = 45, PAT_JAB_HIT_IDX = 3;   // V9.80 umbrella jab
 const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: damage pass per Scarlett - was 9
@@ -828,7 +834,9 @@ const PAT_LIGHT_RANGE = 620;   // V9.93: bumped from 520 — per Scarlett lightn
 // V10.62: per Scarlett - "the loop feels off, maybe like it's a bit too fast and it's skipping
 // some frames." Slowed from 50ms/frame to 75ms/frame. The loop duration stays at 1500ms so the
 // attack is active for the same total time (fewer visual cycles but each one reads clearly).
-const PAT_LIGHT_LOOP_MS = 1500, PAT_LIGHT_LOOP_FRAME_MS = 75, PAT_LIGHT_SETTLE_MS = 300, PAT_LIGHT_HIT_WINDOW_MS = 620;
+const PAT_LIGHT_LOOP_MS = 1500, PAT_LIGHT_LOOP_FRAME_MS = 75, PAT_LIGHT_SETTLE_MS = 520, PAT_LIGHT_HIT_WINDOW_MS = 620;
+// V10.64: settle was 300ms — too fast, looked like she "flashed" back to the ground. 520ms gives
+// each of the 11 reverse frames ~47ms (vs ~27ms before), so the descent reads as a smooth landing.
 // V9.84: a flat tick (same damage anywhere in the ring) read as "standing right in the visible
 // lightning and taking nothing" whenever you were grounded near the ring's outer edge between ticks -
 // per Scarlett, it should instead be continuous damage-per-second that scales with how close you are
@@ -4869,8 +4877,13 @@ export function createLevel1(ui, opts = {}) {
                 const m2 = k % cyc;
                 return { pack: patAtlas.lightning, index: first + (m2 < n ? m2 : cyc - m2), flipArt: false };
             }
-            const u = Math.min(.999, (t - PAT_LIGHT_LOOP_MS) / PAT_LIGHT_SETTLE_MS);   // settle: the rising frames played backwards
-            return { pack: patAtlas.lightning, index: Math.max(0, 10 - Math.floor(u * 11)), flipArt: false };
+            // V10.64: settle redesigned — was 300ms playing frames 10→0 (too fast = "flash").
+            // Now 520ms: first 120ms holds frame 10 (matches loop's -999 offY, so no position jump),
+            // then frames 9→0 over the remaining 400ms (~44ms/frame, smooth descent).
+            const settleT = t - PAT_LIGHT_LOOP_MS;
+            if (settleT < 120) return { pack: patAtlas.lightning, index: 10, flipArt: false };
+            const u = Math.min(.999, (settleT - 120) / (PAT_LIGHT_SETTLE_MS - 120));
+            return { pack: patAtlas.lightning, index: Math.max(0, 9 - Math.floor(u * 10)), flipArt: false };
         }
         if (st === 'stage2' && patAtlas.stage2?.img?.complete && patAtlas.stage2.img.naturalWidth) {
             // V9.82: each real segment of the clip (impact, silent kneel, talking, standing) gets its own pace - see PAT_STAGE2_SEG.
@@ -5174,7 +5187,9 @@ export function createLevel1(ui, opts = {}) {
         // V10.63: per Scarlett - "can we add a very thin black outline to Pat, because even with this
         // new change I still feel she has an outline, and it's bothering me." A subtle shadow blur
         // around every draw call masks any remaining chroma-key edge artefacts.
-        c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 2; c.shadowOffsetX = 0; c.shadowOffsetY = 0;
+        // V10.64: bumped from 2 to 5 — per Scarlett the thin outline was still visible at 2.
+        // This dark shadow masks any remaining chroma-key edge artefacts around Patricia.
+        c.shadowColor = 'rgba(0,0,0,0.65)'; c.shadowBlur = 5; c.shadowOffsetX = 0; c.shadowOffsetY = 0;
         if (patXfade && xk < 1 && !frame.hide) {
             c.save(); c.translate(0, patXfade.dy - dy);
             drawChainAtlasFrame(c, patXfade.pack, patXfade.index, enemyX, CHAIN_FLOOR_Y, patXfade.face, patXfade.rs, alpha * (1 - xk), 0, 0);
@@ -7154,12 +7169,12 @@ export function createLevel1(ui, opts = {}) {
                 combatCheckpoint = { x, y };
                 startCombat(false);
             }
-            // V10.63: added explicit playMusic('boss') after skip — startCombat already calls it, but
-            // the skipIntro path runs AFTER startBoss(), and if the browser's autoplay policy silently
-            // blocked the first attempt (music volume was 0 at the time), the boss track never started.
-            // This retry inside the skip block ensures the boss music plays even when the first attempt
-            // was blocked, and also covers any race where the map music restarts during the skip.
-            if (kind === 'patricia' && skipIntro) { prefightToken++; prefight = null; prefightHold = false; zombieIntroActive = false; patSpeech = null; zombieCombatState = 'chase'; zombieCombatStateStart = gnow(); zombieCombatNextDecision = gnow() + 300; ui.combatStatus.textContent = ''; setBagGlow(false); playMusic('boss'); }
+            // V10.64: removed the second playMusic('boss') that was here in V10.63 — it created a race
+            // condition where two boss audio elements were started, one got orphaned, and both played.
+            // The orphan tracking in playMusic() now handles the autoplay-policy case too.
+            // V10.64: stopVoiceLine kills any voice line/SFX that leaked from beginBossPrefight;
+            // bumped initial delay from 300ms to 1200ms so she doesn't attack the instant the fight loads.
+            if (kind === 'patricia' && skipIntro) { prefightToken++; prefight = null; prefightHold = false; zombieIntroActive = false; patSpeech = null; zombieCombatState = 'chase'; zombieCombatStateStart = gnow(); zombieCombatNextDecision = gnow() + 1200; ui.combatStatus.textContent = ''; setBagGlow(false); stopVoiceLine(); }
             return true;
         },
         mode: () => mode,

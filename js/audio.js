@@ -265,6 +265,7 @@ const MUSIC = {
     disclaimer: ['Disclaimer.mp3']   // V9.84: vintage-jazz bed under the disclaimer screen (Scarlett's own reading plays over it as a voice line)
 };
 let musicEl = null, musicName = '', wantMusic = '', fadeTimer = null, musicToken = 0, musicBusy = false;
+const _allMusicEls = new Set();   // V10.64: tracks EVERY audio element playMusic ever created so we can kill orphans
 function musicTarget() { return Math.max(0, Math.min(1, vol.master * vol.music)); }
 // V9.44: every song has its OWN fade timer. There used to be one shared timer, so when a new song started fading in while the old one was still fading out,
 // the old one's fade was cancelled half-way: it was never stopped, kept playing quietly for ever, and the Music slider could not reach it (the "intro music in the fight" bug).
@@ -293,7 +294,8 @@ function startTrack(name, token, list, i) {
     el.loop = list.length === 1; el.volume = 0; el.preload = 'auto';
     el.addEventListener('ended', () => { if (token === musicToken && list.length > 1) { musicEl = null; startTrack(name, token, list, nextIdx(name, list, i)); } });
     el.addEventListener('error', () => { if (token === musicToken && list.length > 1) startTrack(name, token, list, nextIdx(name, list, i)); });
-    el.play().then(() => { musicBusy = false; if (token !== musicToken) { el.pause(); return; } musicEl = el; musicName = name; fadeTo(el, musicTarget(), 900); if (list.length > 1) preloadTrack(list[nextIdx(name, list, i)]); }).catch(() => { musicBusy = false; });
+    _allMusicEls.add(el);   // V10.64: track it so playMusic can kill orphans
+    el.play().then(() => { musicBusy = false; if (token !== musicToken) { el.pause(); _allMusicEls.delete(el); return; } musicEl = el; musicName = name; fadeTo(el, musicTarget(), 900); if (list.length > 1) preloadTrack(list[nextIdx(name, list, i)]); }).catch(() => { musicBusy = false; _allMusicEls.delete(el); });
 }
 /* playMusic('menu' | 'map' | 'fight' | '') - '' stops the music. Browsers only allow sound after a click/tap, so this retries on the next one. */
 export function playMusicFrom(name, seconds, fadeMs = 300) { startOffset = seconds; playMusic(name, fadeMs); }
@@ -309,10 +311,20 @@ export function playMusic(name, fadeMs = 500) {
         const first = name === 'boss' ? 0 : (list.length > 1 ? Math.floor(Math.random() * list.length) : 0);
         startTrack(name, token, list, first);
     };
+    // V10.64: nuclear kill — stop EVERY audio element we ever created, not just musicEl.
+    // This prevents orphaned tracks (the "map + boss music playing together" bug) which happened
+    // when two rapid playMusic('boss') calls caused the second to increment musicToken before the
+    // first's .play() resolved, leaving the first boss track as an untracked orphan while the map
+    // track's fade-out callback hadn't fired yet.
+    for (const el of _allMusicEls) {
+        if (el !== musicEl) { clearInterval(el._fade); try { el.pause(); } catch (e) {} }
+        _allMusicEls.delete(el);
+    }
     // V9.80: the new song starts RIGHT NOW (inside the click that asked for it) while the old one fades out beside it. Waiting for the fade-out first meant Safari had already forgotten the click and refused to play the new song until the next click (the boss music only started after Olly drank the potion).
     if (musicEl) {
         const old = musicEl; musicEl = null; musicName = '';
-        fadeTo(old, 0, fadeMs, () => { old.pause(); });
+        fadeTo(old, 0, fadeMs, () => { old.pause(); _allMusicEls.delete(old); });
+        _allMusicEls.add(old);   // track the fading element so a THIRD call can kill it too
     }
     begin();
 }
@@ -354,12 +366,15 @@ export function setVolume(kind, v) {
     vol[kind] = Math.max(0, Math.min(1, v));
     try { localStorage.setItem(VOL_KEY, JSON.stringify(vol)); } catch (e) {}
     if (musicEl) { clearInterval(musicEl._fade); musicEl.volume = musicTarget(); }
-    // V10.63: per Scarlett - "when I turn music on, it starts playing the map music."  If the boss
-    // track's .play() was silently blocked by autoplay policy (music volume was 0), musicEl stays null.
-    // When the user then turns music on via settings, the old code did nothing (musicEl is null).
-    // Now: if we WANT music but have no active element and aren't mid-crossfade, retry playMusic —
-    // this is the same retry the unlock() handler does, but triggered by the volume slider too.
-    else if (wantMusic && !musicBusy && musicTarget() > 0) playMusic(wantMusic);
+    // V10.64: when music is turned OFF, kill ALL music elements (not just musicEl) to stop orphans.
+    // This fixes "turned music off, map music stopped, but Patricia's fight music kept playing."
+    if (musicTarget() === 0) {
+        for (const el of _allMusicEls) { clearInterval(el._fade); try { el.pause(); } catch (e) {} }
+        _allMusicEls.clear();
+        if (musicEl) { clearInterval(musicEl._fade); try { musicEl.pause(); } catch (e) {} musicEl = null; musicName = ''; }
+    }
+    // V10.63: if we WANT music but have no active element and aren't mid-crossfade, retry playMusic.
+    else if (!musicEl && wantMusic && !musicBusy && musicTarget() > 0) playMusic(wantMusic);
     refreshLoops();
 }
 export function getVolumes() { return { ...vol }; }
