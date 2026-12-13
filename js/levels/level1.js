@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playRandomSfx, playMusic, playMusicFrom, preloadSfx, setLoopSfx, setAudioHeld, kickAudio } from '../audio.js?v=10620';
+import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playRandomSfx, playMusic, playMusicFrom, preloadSfx, setLoopSfx, setAudioHeld, kickAudio } from '../audio.js?v=10630';
 import { activeKey } from '../saves.js?v=9820';
 import { actionHint, hintHTML } from '../controls.js?v=10230';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -635,6 +635,29 @@ function patDespillCanvas(img) {
             }
         }
     }
+    // V10.63: per Scarlett - "her outline is completely grey, and she is kneeling on a grey pool."
+    // The green-excess pass above catches vivid green fringe, but after chroma-keying some edge pixels
+    // lose their colour entirely and become grey/neutral (low saturation) — these are the grey pool at
+    // her feet and the grey outline halo. This pass targets semi-transparent, low-saturation pixels that
+    // are OUTSIDE the core silhouette (i.e. not fully opaque) — those are almost certainly chroma-key
+    // artefacts, not real detail. Fully opaque pixels are kept even if grey (her actual clothing/hair
+    // has genuine grey tones). The pass fades these grey fringe pixels proportionally to how far they
+    // are from fully opaque and how low their saturation is.
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+        const a = d[p + 3];
+        if (a === 0 || a >= 240) continue;   // skip transparent and fully-opaque (real detail)
+        if (!core[i]) {   // outside the core silhouette — likely fringe
+            const r = d[p], g = d[p + 1], b = d[p + 2];
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            const sat = mx > 0 ? (mx - mn) / mx : 0;
+            if (sat < 0.25) {   // grey/neutral — fade it based on how grey and how transparent it is
+                const greyFade = 1 - sat / 0.25;             // 1.0 at sat=0, 0.0 at sat=0.25
+                const alphaFade = 1 - a / 240;               // 1.0 at a=0, 0.0 at a=240
+                const fade = greyFade * alphaFade;
+                d[p + 3] = Math.max(0, Math.round(a * (1 - fade)));
+            }
+        }
+    }
     ctx.putImageData(id, 0, 0);
     return cv;
 }
@@ -746,10 +769,11 @@ const PAT_STAGE2_SEG = [   // V10.49: rebuilt again from Scarlett's newest refer
     { from: 65, ms: 0 }
 ];
 // V10.62: per Scarlett - "she starts speaking way before her mouth starts moving. Can we keep her
-// on the ground for longer and push the speech back?" Changed from 300ms into kneel to 1200ms —
-// she now kneels silently for a full second before speaking, giving the mouth animation time to
-// actually start before the voice plays.
-const PAT_STAGE2_SPEAK_AT = PAT_STAGE2_SEG[0].ms * (PAT_STAGE2_SEG[1].from - PAT_STAGE2_SEG[0].from) + PAT_STAGE2_SEG[1].ms * (PAT_STAGE2_SEG[2].from - PAT_STAGE2_SEG[1].from) + 1200;
+// on the ground for longer and push the speech back?" Changed from 300ms into kneel to 1200ms.
+// V10.63: per Scarlett - "the speech still ends too quickly, so let's slow her time on the floor
+// even more." Bumped from 1200ms to 2200ms — she now kneels silently for over two seconds before
+// speaking, giving a clear dramatic pause before the voice line starts.
+const PAT_STAGE2_SPEAK_AT = PAT_STAGE2_SEG[0].ms * (PAT_STAGE2_SEG[1].from - PAT_STAGE2_SEG[0].from) + PAT_STAGE2_SEG[1].ms * (PAT_STAGE2_SEG[2].from - PAT_STAGE2_SEG[1].from) + 2200;
 const PAT_STAGE2_MS = (() => {
     let t = 0;
     for (let i = 0; i < PAT_STAGE2_SEG.length - 1; i++) t += PAT_STAGE2_SEG[i].ms * (PAT_STAGE2_SEG[i + 1].from - PAT_STAGE2_SEG[i].from);
@@ -770,6 +794,8 @@ const PAT_LUNGE_DAMAGE = 18, PAT_LUNGE_RANGE = 480, PAT_LUNGE_PUSH = 36;   // V9
 // so the "ideal" position would have whiffed the mechanical hit entirely. Bumped past that with a little
 // slack (480, just short of the blade's true full-tip reach of ~493px) rather than matching it exactly.
 const PAT_LUNGE_STRIKE_DY_NUDGE = 115;   // V10.46: raised from 72 — per Scarlett, still hitting too high at 72. Needs a playtest check, not a measured number (the blade's real position isn't tracked anywhere, so this is tuned by eye).
+    const PAT_JAB_DY_NUDGE = 155;   // V10.63: same treatment as the sword lunge — lower Patricia during the jab/spray attack so the spray visually connects with Olly. Slightly more than the lunge because the umbrella tip is higher up in the jab pose.
+    const PAT_NUDGE_FADE_MS = 300;  // V10.63: smooth fade-out time when a nudged state ends, so she doesn't snap back to full height
 const PAT_JAB_WINDUP_MS = 1000, PAT_JAB_WINDUP_FRAMES = 23, PAT_JAB_STRIKE_FRAMES = 16, PAT_JAB_FRAME_MS = 45, PAT_JAB_HIT_IDX = 3;   // V9.80 umbrella jab
 const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: damage pass per Scarlett - was 9
 // V10.32: the jab is a SPRAY of several small glass shards leaving the umbrella in a quick burst, not
@@ -4709,6 +4735,7 @@ export function createLevel1(ui, opts = {}) {
     let patHurtPack = null, patHurtSeqActive = PAT_HURT_SEQ;   // V10.60: which of her two hurt-reaction clips (and matching frame sequence) the current hurt pose is playing - picked in patBeginHurt
     // V9.54: no more freezing. While she stands still (waiting, recovering, between moves) she breathes and sways, and EVERY hit gives her a visible flinch (even during a strike's strike-frames, when no hurt clip plays).
     let patHitKickAt = -1e9, patLastWalkIdx = -1, patWalkMovedAt = -1e9;
+    let patNudgeDyLast = 0, patNudgeFadeStart = 0;   // V10.63: smooth fade-out when a nudged attack state (lunge/vstrike/jab) ends
     let patLightStandMs = 0, patLightDmgAccum = 0;   // V9.84: lightning floor-hazard DOT/stun tracking (fractional per-frame damage accrues in patLightDmgAccum and is applied in whole points, so the HP readout stays a clean integer)
     // her hurt clip starts ~15% smaller than the rest of it (the clip's camera pushes in), so its first frames are drawn bigger and ease down to the normal size
     // V9.36: every frame carries a "next" frame and how far we are towards it (frac), so the drawing can cross-fade: no more "bitty" steps.
@@ -4833,7 +4860,11 @@ export function createLevel1(ui, opts = {}) {
             const t = elapsed - PAT_LIGHT_WINDUP_MS;
             if (t < PAT_LIGHT_LOOP_MS) {   // the discharge frames loop (ping-pong 16..30)
                 if (t < 130) return mk(patAtlas.lightning, PAT_LIGHT_WINDUP_FRAMES + t / 65, 16, false);
-                const first = 16, n = 15, cyc = (n - 1) * 2, k = Math.floor(t / PAT_LIGHT_LOOP_FRAME_MS);
+                // V10.63: fixed frame 16 skip bug — the loop was using `t` (time since windup end) for
+                // frame indexing, but the loop phase starts at t=130 (after the 2-frame transition).
+                // At t=130, floor(130/75)=1, so m2=1 and index=17, skipping frame 16 entirely. Using
+                // (t-130) starts the loop properly at frame 16 and advances at the correct rate.
+                const first = 16, n = 15, cyc = (n - 1) * 2, k = Math.floor((t - 130) / PAT_LIGHT_LOOP_FRAME_MS);
                 const m2 = k % cyc;
                 return { pack: patAtlas.lightning, index: first + (m2 < n ? m2 : cyc - m2), flipArt: false };
             }
@@ -5101,9 +5132,28 @@ export function createLevel1(ui, opts = {}) {
         // patChooseAttack) and 'vstrike' (the vanish-combo's own sword strike) is the ONLY path this
         // swing ever plays through, the height nudge needs to apply there too, or it never actually
         // runs in real gameplay. 'lunge' kept here too in case it's ever re-enabled some other way.
-        if ((st === 'lunge' && nowMs - zombieCombatStateStart >= PAT_LUNGE_WINDUP_MS) ||
-            (st === 'vstrike' && nowMs - zombieCombatStateStart >= PAT_VSTRIKE_APPEAR_MS))
-            dy += PAT_LUNGE_STRIKE_DY_NUDGE * rs;
+        // V10.63: added jab/spray nudge (same idea — lower Patricia so the spray visually connects with
+        // Olly) and smooth fade-out when any nudged state ends, fixing the snap-to-full-height at the
+        // end of vstrike/lunge that Scarlett reported.
+        {
+            let nudgeDy = 0;
+            const elapsed = nowMs - zombieCombatStateStart;
+            if ((st === 'lunge' && elapsed >= PAT_LUNGE_WINDUP_MS) ||
+                (st === 'vstrike' && elapsed >= PAT_VSTRIKE_APPEAR_MS))
+                nudgeDy = PAT_LUNGE_STRIKE_DY_NUDGE * rs;
+            else if (st === 'jab' && elapsed >= PAT_JAB_WINDUP_MS)
+                nudgeDy = PAT_JAB_DY_NUDGE * rs;
+            if (nudgeDy > 0) {
+                dy += nudgeDy;
+                patNudgeDyLast = nudgeDy;
+                patNudgeFadeStart = 0;
+            } else if (patNudgeDyLast > 0) {
+                if (!patNudgeFadeStart) patNudgeFadeStart = nowMs;
+                const fadeT = Math.min(1, (nowMs - patNudgeFadeStart) / PAT_NUDGE_FADE_MS);
+                dy += patNudgeDyLast * (1 - fadeT);
+                if (fadeT >= 1) { patNudgeDyLast = 0; patNudgeFadeStart = 0; }
+            }
+        }
         // V9.54: breathing while she stands still + a flinch on every hit (scaled around her feet)
         if (zombieCombatWalkIndex !== patLastWalkIdx) { patLastWalkIdx = zombieCombatWalkIndex; patWalkMovedAt = nowMs; }
         let sx = 1, sy = 1, shx = 0;
@@ -5120,6 +5170,10 @@ export function createLevel1(ui, opts = {}) {
         // V10.60: same exclusion for her new 'dialogue' pack (separate clip now, see beginBossPrefight) - also a hard cut, never blended.
         if (!frame.hide && patLastDraw && patLastDraw.pack !== frame.pack && nowMs - patLastDraw.t < 150 && frame.pack !== patAtlas.intro && patLastDraw.pack !== patAtlas.intro && frame.pack !== patAtlas.dialogue && patLastDraw.pack !== patAtlas.dialogue) patXfade = { ...patLastDraw, start: nowMs };
         const xk = patXfade ? (nowMs - patXfade.start) / 200 : 1;
+        // V10.63: per Scarlett - "can we add a very thin black outline to Pat, because even with this
+        // new change I still feel she has an outline, and it's bothering me." A subtle shadow blur
+        // around every draw call masks any remaining chroma-key edge artefacts.
+        c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 2; c.shadowOffsetX = 0; c.shadowOffsetY = 0;
         if (patXfade && xk < 1 && !frame.hide) {
             c.save(); c.translate(0, patXfade.dy - dy);
             drawChainAtlasFrame(c, patXfade.pack, patXfade.index, enemyX, CHAIN_FLOOR_Y, patXfade.face, patXfade.rs, alpha * (1 - xk), 0, 0);
@@ -5307,13 +5361,14 @@ export function createLevel1(ui, opts = {}) {
         // feet-relative source-pixel space PAT_INTRO_TIP_DX/DY already use for the 3-2-1 intro's smoke.
         const PAT_JAB_TIP_DX = 493, PAT_JAB_TIP_DY = -377.5;
         const PAT_JAB_RS = PAT_SCALE * PAT_SIZE_K * (PAT_PACK_K.jab || 1);
-        // V10.62: per Scarlett - "even at full size and standing straight, the purple stream never
-        // actually hits Olly. We had this issue with the sword attack and we lowered her to match."
-        // The old baseY put the spray at umbrella-tip height (~240px above floor), which sails clean
-        // over Olly's head. Lowered to Olly's chest/midsection height so the spray visually connects.
-        // The muzzle glow at the umbrella tip still shows where it originates from, but the stream
-        // itself arcs down to player height — like she's aiming AT him, not over his head.
-        const baseY = CHAIN_FLOOR_Y - 110;   // roughly Olly's chest height
+        // V10.63: REVERTED the V10.62 baseY = CHAIN_FLOOR_Y - 110 change. Scarlett clarified: "I asked
+        // you to lower Patricia to the same treatment applied to the sword lunge" — not lower the spray
+        // itself. The spray position is now back at the umbrella tip's real location, but Patricia herself
+        // is lowered during the jab via PAT_JAB_DY_NUDGE (applied in the DY_NUDGE block above), which
+        // brings the spray down with her — exactly as the sword lunge's PAT_LUNGE_STRIKE_DY_NUDGE does.
+        // The baseY below accounts for Patricia's nudged position: the tip's source-pixel Y offset plus
+        // the nudge amount, both scaled to screen pixels.
+        const baseY = CHAIN_FLOOR_Y + (PAT_JAB_TIP_DY + PAT_JAB_DY_NUDGE) * PAT_JAB_RS;
         const tipX = originX + dir * PAT_JAB_TIP_DX * PAT_JAB_RS;
         // V10.62: hitbox now starts from the umbrella tip (tipX), not from her torso (nearX was 30px
         // from origin). This way damage only occurs where the VISIBLE spray actually is — Scarlett
@@ -7098,7 +7153,12 @@ export function createLevel1(ui, opts = {}) {
                 combatCheckpoint = { x, y };
                 startCombat(false);
             }
-            if (kind === 'patricia' && skipIntro) { prefightToken++; prefight = null; prefightHold = false; zombieIntroActive = false; patSpeech = null; zombieCombatState = 'chase'; zombieCombatStateStart = gnow(); zombieCombatNextDecision = gnow() + 300; ui.combatStatus.textContent = ''; setBagGlow(false); }
+            // V10.63: added explicit playMusic('boss') after skip — startCombat already calls it, but
+            // the skipIntro path runs AFTER startBoss(), and if the browser's autoplay policy silently
+            // blocked the first attempt (music volume was 0 at the time), the boss track never started.
+            // This retry inside the skip block ensures the boss music plays even when the first attempt
+            // was blocked, and also covers any race where the map music restarts during the skip.
+            if (kind === 'patricia' && skipIntro) { prefightToken++; prefight = null; prefightHold = false; zombieIntroActive = false; patSpeech = null; zombieCombatState = 'chase'; zombieCombatStateStart = gnow(); zombieCombatNextDecision = gnow() + 300; ui.combatStatus.textContent = ''; setBagGlow(false); playMusic('boss'); }
             return true;
         },
         mode: () => mode,

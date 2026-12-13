@@ -354,6 +354,12 @@ export function setVolume(kind, v) {
     vol[kind] = Math.max(0, Math.min(1, v));
     try { localStorage.setItem(VOL_KEY, JSON.stringify(vol)); } catch (e) {}
     if (musicEl) { clearInterval(musicEl._fade); musicEl.volume = musicTarget(); }
+    // V10.63: per Scarlett - "when I turn music on, it starts playing the map music."  If the boss
+    // track's .play() was silently blocked by autoplay policy (music volume was 0), musicEl stays null.
+    // When the user then turns music on via settings, the old code did nothing (musicEl is null).
+    // Now: if we WANT music but have no active element and aren't mid-crossfade, retry playMusic —
+    // this is the same retry the unlock() handler does, but triggered by the volume slider too.
+    else if (wantMusic && !musicBusy && musicTarget() > 0) playMusic(wantMusic);
     refreshLoops();
 }
 export function getVolumes() { return { ...vol }; }
