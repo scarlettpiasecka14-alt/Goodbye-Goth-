@@ -645,17 +645,18 @@ function patDespillCanvas(img) {
     // are from fully opaque and how low their saturation is.
     for (let i = 0, p = 0; i < n; i++, p += 4) {
         const a = d[p + 3];
-        if (a === 0 || a >= 240) continue;   // skip transparent and fully-opaque (real detail)
-        if (!core[i]) {   // outside the core silhouette — likely fringe
-            const r = d[p], g = d[p + 1], b = d[p + 2];
-            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-            const sat = mx > 0 ? (mx - mn) / mx : 0;
-            if (sat < 0.25) {   // grey/neutral — fade it based on how grey and how transparent it is
-                const greyFade = 1 - sat / 0.25;             // 1.0 at sat=0, 0.0 at sat=0.25
-                const alphaFade = 1 - a / 240;               // 1.0 at a=0, 0.0 at a=240
-                const fade = greyFade * alphaFade;
-                d[p + 3] = Math.max(0, Math.round(a * (1 - fade)));
-            }
+        if (a === 0 || a === 255) continue;   // skip fully transparent and fully opaque
+        const r = d[p], g = d[p + 1], b = d[p + 2];
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        const sat = mx > 0 ? (mx - mn) / mx : 0;
+        // Grey fringe: semi-transparent, low-saturation pixels outside the core silhouette are
+        // almost certainly chroma-key artefacts. Pixels inside core but very low saturation and
+        // below 200 alpha are also likely edge contamination (the grey pool at her feet).
+        if (sat < 0.2 && (!core[i] || a < 200)) {
+            const greyFade = 1 - sat / 0.2;              // 1.0 at sat=0, 0.0 at sat=0.2
+            const alphaFade = Math.min(1, (255 - a) / 120);  // stronger fade for more transparent pixels
+            const fade = Math.min(1, greyFade * alphaFade * 1.5);
+            d[p + 3] = Math.max(0, Math.round(a * (1 - fade)));
         }
     }
     ctx.putImageData(id, 0, 0);
