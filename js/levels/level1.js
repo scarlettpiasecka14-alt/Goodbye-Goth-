@@ -5,9 +5,9 @@ import { actionHint, hintHTML } from '../controls.js?v=10230';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10198';
+import { LEVEL2 } from './level2-config.js?v=10650';
 import { createLevel2 } from './level2.js?v=10400';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9982';   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10650';   // V9.96: Devil's Fingers + Sophia on this fight screen
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;
 const gnow = () => (pausedAt || performance.now()) - pausedTotal;
@@ -1968,6 +1968,7 @@ export function createLevel1(ui, opts = {}) {
         }
         if (moved) {
             revealAround(x, y);
+            checkJournalPlaces();   // V10.65
             walkPulse = 1;
             // Directional appearance is controlled by setMoveKey(), so short
             // taps remain visible as a sticky pose. Keep movement direction
@@ -2466,6 +2467,34 @@ export function createLevel1(ui, opts = {}) {
         const strong = document.createElement('strong'); strong.textContent = text.slice(0, colonIdx + 1);
         return [strong, document.createTextNode(text.slice(colonIdx + 1))];
     }
+    // V10.65: Tom's Journal discoveries. Recorded the moment they happen (saved with the game in
+    // journalSeen), whether or not Tom has handed the journal over yet - so nothing found early is
+    // lost. Only once he has does the journal get told, for its small NEW ENTRY / UPDATED pop-up.
+    // Keys: encounter kinds ('devilsFingers', 'sophia'...), 'place:<id>', 'item:<id>',
+    // 'atk:<who>:<attack>'. See js/journal-data.js for which entry each one unlocks.
+    function discover(key) {
+        if (!LV || !key || journalSeen[key]) return false;
+        journalSeen[key] = true;
+        if (metTom) ui.journalNotify?.(key);
+        return true;
+    }
+    // Things the journal can work out from Olly's state rather than an event (rewards carried over
+    // from Level 1, the potion, the pendant, the boss being beaten). Silent - no pop-up.
+    function syncJournalItems() {
+        if (!LV) return;
+        if (veilCharges > 0) journalSeen['item:veil'] = true;
+        if (heavyCdMul < 1) journalSeen['item:heavycd'] = true;
+        if (inventory?.potion) journalSeen['item:potion'] = true;
+        if (keyCollected) journalSeen['item:pendant'] = true;
+        if (patriciaDefeated) journalSeen['item:bow'] = true;   // in Level 2 this flag means Sophia
+    }
+    function checkJournalPlaces() {   // V10.65: Places unlock when Olly walks near them
+        if (!LV?.journalPlaces) return;
+        for (const p of LV.journalPlaces) {
+            const k = 'place:' + p.id;
+            if (!journalSeen[k] && Math.hypot(x - p.x, y - p.y) < (p.r || 170)) discover(k);
+        }
+    }
     function openInteractionEncounter(kind, enemy=null) {
         const data = (LV ? LV.encounters : ENCOUNTER_DATA)[kind];
         if (!data)
@@ -2475,7 +2504,7 @@ export function createLevel1(ui, opts = {}) {
             kind,
             enemy
         };
-        if (LV) journalSeen[kind] = true;   // V10.15: Tom's Journal unlocks an entry the moment you encounter that foe
+        discover(kind);   // V10.15: Tom's Journal unlocks an entry the moment you encounter that foe (V10.65: via discover(), for the pop-up)
         combatCheckpoint = {
             x,
             y
@@ -2788,6 +2817,7 @@ export function createLevel1(ui, opts = {}) {
             playSfx('pickup');   // assets/audio/sfx/pickup.mp3
             inventory.key = 1;
             refreshInventoryUI();
+            discover('item:pendant');   // V10.65: Tom's Journal - Items & Equipment
             if (LV) ui.dialogue.textContent = LV.dialogue.keyPickup.replace('{inv}', actionHint('inventory'));
             else ui.dialogue.textContent = '🔑 A little brass key drops onto the cobblestones. Finally, a sensible piece of game design. Take it to the gate: open your backpack (' + actionHint('inventory') + '), select the key and press USE.';
             stats();
@@ -3858,7 +3888,8 @@ export function createLevel1(ui, opts = {}) {
         status: t => { ui.combatStatus.textContent = t; },
         ring: (c, x, r, kind, prog, active, nowMs, windupMs) => drawAttackRing(c, x, COMBAT_GROUND_Y + RING_FLOOR_OFFSET, r, kind, prog, active, nowMs, windupMs),
         sfx: (n, v, r) => playSfx(n, v, r),
-        queueRingTutorial: k => queueRingTutorial(k)
+        queueRingTutorial: k => queueRingTutorial(k),
+        witness: (who, attack) => discover(`atk:${who}:${attack}`)   // V10.65: Tom's Journal - first sighting of an attack adds it to that profile
     };
     function triggerFoeDeath(nowMs) {
         if (!foe || zombieDeathStarted) return;
@@ -5738,6 +5769,7 @@ export function createLevel1(ui, opts = {}) {
                 // V9.94 (Level 2): sometimes she whips the chain straight back for a second swipe.
                 if (CHAIN_HARD && !chainFollowUp && Math.random() < CHAIN_HARD.followUp) {
                     chainFollowUp = true;
+                    discover('atk:chainGoth:encore');   // V10.65: Tom's Journal
                     zombieCombatAttackType = 'swipe';
                     zombieCombatAttackHit = false;
                     zombieCombatState = 'windup';
@@ -6470,6 +6502,7 @@ export function createLevel1(ui, opts = {}) {
                 foe = null;
                 hp = maxHp;
                 patriciaDefeated = true;   // the saved "boss beaten" flag (for Level 2 it means Sophia)
+                discover('item:bow');   // V10.65: Tom's Journal - she leaves her bow behind
                 stats();
                 ui.win.classList.remove('hidden');
                 return;
@@ -6705,7 +6738,7 @@ export function createLevel1(ui, opts = {}) {
     function showBossIntro() {
         bossIntroPending = true;
         mode = 'bossintro';
-        if (LV) journalSeen.sophia = true;   // V10.15: Tom's Journal unlocks Sophia's entry once she's encountered
+        discover('sophia');   // V10.15: Tom's Journal unlocks Sophia's entry once she's encountered
         playMusic('map');
         if (!LV) loadPatriciaAssets();   // V9.44: safety net in case the early (level-open) preload hasn't fired yet - gives her one more head start before the player hits "fight"
         ui.bossIntro.classList.remove('hidden');
@@ -7258,8 +7291,9 @@ export function createLevel1(ui, opts = {}) {
         saveGame,
         loadGame,
         // V10.15: Tom's Journal - what's been uncovered so far, for the journal screen to render against
-        journalStatus: () => ({
+        journalStatus: () => (syncJournalItems(), {
             metTom,
+            heavyCdMul,
             seen: { ...journalSeen },
             enemyDead: Object.fromEntries(enemies.map(e => [e.type, !!e.dead])),
             bossDefeated: !!patriciaDefeated

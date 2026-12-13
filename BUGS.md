@@ -115,10 +115,16 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   interaction ends once all the dialogue's been clicked through. Not
   rebuilt yet - current playTomCutscene() needs replacing with this
   movable-scene + bottom-bar pattern instead of its full-screen overlay.
-- 🆕 (Dec 3) Full written design spec received for the journal's actual
-  discovery/unlock/notification system (tabs, locked-entry presentation,
-  Level-1-before-journal handling, persistence, visual style) — saved in
-  full under "Design specs to implement later" below. Not started.
+- 🛠 (Dec 13, V10.65) Journal rebuilt to that full design spec: two tabs
+  (The Inhabitants / The Goth Abyss with Places, Items & Equipment,
+  Curiosities), burgundy-leather-and-parchment book, locked entries shown
+  as "? ? ?" / "Not yet discovered", attacks unlock inside each profile
+  the first time Olly sees them, Places unlock by walking near them,
+  Items from what Olly's carrying, small NEW JOURNAL ENTRY / ENTRY UPDATED
+  pop-ups (held back until a fight ends). Words in js/journal-data.js,
+  book in js/journal.js + css/journal.css. Saved in journalSeen as before.
+  Still to build: the glowing-particle INSPECT curiosities (the
+  Curiosities section is ready and empty). **Needs you to check it in-game.**
 
 ### Olly's bow (Level 2 feature, not built yet)
 - 🆕 Confirmed: unlocks at the end of Level 2 - Sofia (Chaos Fairy) fights

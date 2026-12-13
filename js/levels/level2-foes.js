@@ -80,6 +80,7 @@ function createDevilsFingers(api) {
         acidtrip: { clip: 'df_acidtrip', dmg: 10, hitMs: 2433, label: 'ACID BOMBS: THE TRIP' }
     };
     const POOL = ['disappear', 'creepycrawl', 'flick', 'acidtrip', 'grab'];
+    const DF_JOURNAL = { disappear: 'burrow', creepycrawl: 'crawl', dfcrawl: 'crawl', flick: 'flick', acidtrip: 'acid', grab: 'grab' };   // V10.65: attack -> Tom's Journal ability id
     const GRAB_CATCH_MS = 3544, GRAB_QTE_MS = 2500, MASH_NEEDED = 8, ESCAPE_DMG = 8, FAIL_DMG = 30;
     const ACID_MS = 5000;
     const WARN_MS = 1000;        // the red ring flashes during the last second before each hit
@@ -104,6 +105,7 @@ function createDevilsFingers(api) {
     }
     function begin(id, now) {
         if (!tutorialAsked) { tutorialAsked = true; api.queueRingTutorial('red'); }
+        api.witness?.('devilsFingers', DF_JOURNAL[id] || id);   // V10.65: Tom's Journal notes each attack the first time Olly sees it
         if (id === 'grab') { set('grab_approach', now); mash = 0; api.status("Her fingers reach for you. DODGE!"); return; }
         set(id, now);
         api.status(id === 'creepycrawl' ? 'She starts to crawl towards you...' : id === 'disappear' ? 'She sinks into the ground... where will she come up?'
@@ -276,6 +278,7 @@ function createChaosFairy(api) {
     }
     function begin(id, now) {
         set(id, now); last = id;
+        api.witness?.('sophia', id === 'blink' ? 'twirl' : id);   // V10.65: Tom's Journal notes each attack the first time Olly sees it
         if (!tutorialAsked && id !== 'blink') { tutorialAsked = true; api.queueRingTutorial('red'); }
         if (id === 'blink') { moved = false; blinkFrom = api.getX(); api.status('She twirls into the dust - hit her before she goes!'); }
         else if (id === 'shot') api.status('She draws her bow... DODGE the arrow!');
@@ -352,6 +355,7 @@ function createChaosFairy(api) {
                 if (!moved && elapsed >= MOVE_AT) {
                     moved = true;
                     storm = { x: blinkFrom, until: now + STORM_MS, nextTick: now + 400 };
+                    api.witness?.('sophia', 'storm');   // V10.65
                     burst(blinkFrom, 26, now);
                     const side = Math.random() < .5 ? -1 : 1;
                     const cand = [side, -side].map(sd => px + sd * (330 + Math.random() * 170)).map(v => Math.max(160, Math.min(api.W - 160, v)));
