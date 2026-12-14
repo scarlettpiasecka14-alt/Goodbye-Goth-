@@ -191,20 +191,25 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
     // mid-fight) and shown once the fight's over, so they never get in the way of dodging.
     const queue = [];
     let toastEl = null, showing = false;
+    // V10.83: per Scarlett, a small scrap of Tom's paper in the corner with a quippy line, rather
+    // than a big banner at the top. An entry can carry its own `quip`; otherwise one from these.
+    const QUIPS_NEW = ["Noted. Reluctantly.", "Into the book it goes.", "Written down before I forget.", "Filed under 'alarming'.", "I've added a page. You're welcome.", "Another one for the book."];
+    const QUIPS_UPD = ["Of course she can do that too.", "I'll add it to the list of things I didn't need to know.", "Underlined twice.", "Amending my notes. Again."];
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
     function describe(key) {
         for (const S of SECTIONS) for (const e of S.list()) {
-            if (e.key === key) return { title: 'NEW JOURNAL ENTRY', name: e.name, line: `Added to ${S.where}.` };
+            if (e.key === key) return { name: e.name, where: S.label, quip: e.quip || pick(QUIPS_NEW) };
             for (const a of e.abilities || []) if (`atk:${e.id}:${a.id}` === key)
-                return { title: 'JOURNAL ENTRY UPDATED', name: e.name, line: `New ability noted: ${a.name}.`, update: true };
+                return { name: e.name, where: 'new: ' + a.name, quip: pick(QUIPS_UPD), update: true, abilities: [a.name] };
         }
         return null;
     }
     function notify(key) {
         const d = describe(key);
         if (!d) return;
-        // several abilities seen in one fight become one "updated" pop-up per profile
+        // several abilities seen in one fight become one note per profile
         const same = d.update && queue.find(q => q.update && q.name === d.name);
-        if (same) { same.line = same.line.replace(/^New ability noted: /, 'New abilities noted: ').replace(/\.$/, '') + ', ' + d.line.replace(/^New ability noted: /, ''); return; }
+        if (same) { same.abilities.push(...d.abilities); same.where = 'new: ' + same.abilities.join(', '); return; }
         queue.push(d);
         pump();
     }
@@ -218,7 +223,8 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
             toastEl.setAttribute('role', 'status');
             document.body.appendChild(toastEl);
         }
-        toastEl.innerHTML = `<div class="tj-toast-title">${MOON}${esc(d.title)}</div><div class="tj-toast-name">${esc(titleCase(d.name))}</div><div class="tj-toast-line">${esc(d.line)}</div>`;
+        toastEl.innerHTML = `<div class="tj-toast-name">${esc(titleCase(d.name))}</div><div class="tj-toast-where">${esc(d.where)}</div><div class="tj-toast-quip">${esc(d.quip)}</div><div class="tj-toast-by">~ Tom's Journal</div>`;
+        toastEl.style.setProperty('--tilt', (Math.random() * 4 - 2).toFixed(1) + 'deg');
         showing = true;
         toastEl.classList.remove('tj-toast-out');
         void toastEl.offsetWidth;
@@ -226,7 +232,7 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
         setTimeout(() => {
             toastEl.classList.replace('tj-toast-in', 'tj-toast-out');
             setTimeout(() => { showing = false; pump(); }, 450);
-        }, 3600);
+        }, 3800);
     }
 
     return { toggle, turn, cycleSection, notify, render, isOpen: () => !root.classList.contains('hidden') };
