@@ -87,7 +87,8 @@ function checkSophiaSfx() {   // which of her sound files exist yet (checked onc
     sophiaSfxChecked = true;
     for (const n of SOPHIA_SFX) fetch(`assets/audio/sfx/${n}.mp3`, { method: 'HEAD' }).then(r => { sophiaSfxHave[n] = r.ok; }).catch(() => {});
 }
-// V10.91: Scarlett's recorded lines (assets/audio/sfx/). text = what her speech bubble shows.
+// V10.91: Scarlett's recorded lines (assets/audio/sfx/). V10.92: in-fight reactions only, no speech bubbles
+// (same as Patricia's fight lines). text is just a note of what she says.
 const SOPHIA_LINES = {
     intro: { file: 'sophia-this-is-going-to-be-fun', text: 'This is going to be fun!' },
     behind: { file: 'sophia-behind-you', text: 'Behind you!' },
@@ -122,14 +123,13 @@ function createChaosFairy(api) {
     let prevFrame = null, prevAt = -1e9;          // short cross-fade when she changes clip, so clips don't pop
     const seen = {};                              // ring tutorials, once each
     let speech = null, lastLineAt = -1e9, saidPay = false, dodgeLine = 0, stormHurt = false;
-    // V10.91: say one of her lines (with a speech bubble). Lines don't pile up: at most one every
+    // V10.91: say one of her lines. Lines don't pile up: at most one every
     // 4 s unless `force`, and a new one cuts off the last.
     function say(key, now, force = false) {
         const l = SOPHIA_LINES[key];
         if (!l || (!force && now - lastLineAt < 4000)) return;
         lastLineAt = now;
         api.voice?.(l.file, 1);
-        speech = { text: l.text, until: now + 2200 };
     }
     function sfx(name, v = .8, r = 1, fallback = null) {
         if (sophiaSfxHave[name]) api.sfx(name, v, r);
@@ -297,13 +297,12 @@ function createChaosFairy(api) {
             // hpFrac is read before this hit's damage is fully shown, so check a touch under half
             if (!saidPay && (api.hpFrac?.() ?? 1) <= .52) { saidPay = true; say('pay', now, true); }
             else if (heavy) say(Math.random() < .5 ? 'pay' : 'ouch', now);
-            else if (Math.random() < .3) say('ouch', now);
+            else if (Math.random() < .6) say('ouch', now);
         },
         start(now) {
             set('idle', 0); start = now; nextAt = now + 1800; blinkReadyAt = now + 5000; stormReadyAt = now + 7000;
             arrows = []; storm = null; sparks = []; hitStars = []; prevFrame = null;
             api.setX(api.W - 320);
-            introLine = { text: SOPHIA_LINES.intro.text, until: Infinity };
             api.voice?.(SOPHIA_LINES.intro.file, 1); lastLineAt = now;
         },
         ready(now) { set('idle', now); nextAt = now + 1200; blinkReadyAt = now + 5000; stormReadyAt = now + 7000; introLine = { text: introLine?.text || '', until: now + 900 }; },   // the 3-2-1 has ended
@@ -450,8 +449,6 @@ function createChaosFairy(api) {
                 star(c, h.x, h.y, (h.big ? 26 : 16) * (1 - t * .5), '255,255,255', 1 - t);
             }
             for (const ar of arrows) drawArrowShape(c, ar.x, floorY - arrowY(ar), Math.sign(ar.vx), ar.id, now, 1, 1.5);
-            if (introLine && now < introLine.until && introLine.text) drawBubble(c, x, floorY - 420, introLine.text);
-            else if (speech && now < speech.until && alphaNow(now) > .3) drawBubble(c, x, floorY - 420, speech.text);
         },
         drawOver(c, now) {   // lightning wind-up: the arena dims and flickers; the bolt flashes white
             let dim = 0;
