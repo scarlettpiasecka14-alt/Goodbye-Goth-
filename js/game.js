@@ -1,10 +1,10 @@
 import { StoryController } from './story.js?v=9820';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10761';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10770';
 import { LEVEL2 } from './levels/level2-config.js?v=10198';   // V9.94: Level 2 runs on the Level 1 engine
 import { createLevel3 } from './levels/level3.js?v=9850';
 import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=9820';
 import { initSettings, openSettings } from './settings.js?v=10750';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=10700';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=10770';
 import { initCheats, registerCheats } from './cheats.js?v=10680';
 import { initGamepad } from './gamepad.js?v=10750';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
@@ -263,13 +263,15 @@ function controlsRowsHTML(mode){
         ['LEFT STICK', 'Move'],
         [padLabel(pad.jump), 'Interact / select'],
         [padLabel(pad.inventory), 'Open inventory (backpack)'],
-        ['START', 'Settings']
+        ['START', 'Settings'],
+        ['IN SETTINGS', 'Save / quit']
       ]
     : [
         ['WASD / ARROWS', 'Move'],
         ['LEFT CLICK / ENTER', 'Pick up / interact'],
         [keyLabel(kb.inventory), 'Open inventory (backpack)'],
-        ['O', 'Settings (or the ⚙ button)']
+        ['O / ⚙ BUTTON', 'Settings'],
+        ['IN SETTINGS', 'Save / quit']
       ];
   return rows.map(([key, label]) => `<div class="control-item"><span class="control-key">${key}</span><span class="control-action">${label}</span></div>`).join('');
 }
@@ -285,7 +287,6 @@ function showControls(){
           <button id="controls-tab-pad" class="controls-tab" type="button">🎮 CONTROLLER</button>
         </div>
         <div class="controls-list" id="controls-list"></div>
-        <p class="controls-note">Fight controls come later, once there's someone to hit. Keys and controller buttons can be changed in Settings, under Controls. Saving your game is in Settings too.</p>
         <button id="controls-next" class="controls-next" type="button">CLICK TO CONTINUE →</button>
       </div>
     </section>`;

@@ -4,9 +4,8 @@
 // until Olly has dealt with it twice, then her bite (red ring) joins in.
 // A banner at the top of the screen shows each lesson with the player's own key or button.
 // Remembered with the ring pop-ups, so a new game teaches it again.
-import { gnow, TUTORIAL_KEY, setSlowMo } from './shared.js?v=10750';
-import { CHAIN_STUN_HITS } from '../bosses/chain-goth.js?v=10750';
-import { hintHTML, isUsingPad, isUnlocked } from '../controls.js?v=10700';
+import { gnow, TUTORIAL_KEY, setSlowMo } from './shared.js?v=10770';
+import { hintHTML, isUsingPad } from '../controls.js?v=10770';
 import { playSfx } from '../audio.js?v=10640';
 
 function seen(k) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[k]; } catch (e) { return false; } }
@@ -15,24 +14,29 @@ function markSeen(k) { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_
 const MOVE_NEEDED_MS = 700;      // how long Left/Right must be held to pass the "move" lesson
 const CROUCH_NEEDED_MS = 500;    // how long Crouch must be held
 const PUNCHES_NEEDED = 3;        // punches that must land on her
-const CLAWS_TO_HANDLE = 2;       // claws dodged or interrupted before the bite is allowed
-const CLAWS_BEFORE_GIVING_UP = 5;   // after this many claws, the bite comes anyway (so nobody gets stuck)
+const DODGES_NEEDED = 2;         // V10.88: claws dodged in the "Dodge it!" step
+const INTERRUPTS_NEEDED = 1;     // claws stopped with a punch in the "brave bit" step
+const CLAWS_BEFORE_GIVING_UP = 4;   // per step: after this many claws, move on anyway (so nobody gets stuck)
+const BITES_BEFORE_GIVING_UP = 3;
 
 // The warm-up lessons. `act` is the control shown on the banner (keyboard key or controller button).
 const WARMUP = [
-    { id: 'move', acts: ['move'], text: a => `First, the basics. Walk left and right with ${a.move}.` },
-    { id: 'jump', acts: ['jump'], text: a => `Press ${a.jump} to jump. Handy when something comes for your ankles.` },
-    { id: 'dodge', acts: ['dodge'], text: a => `Press ${a.dodge} to dodge. Hold a direction to choose which way. Nothing can touch you mid-dodge.` },
-    { id: 'punch', acts: ['attack'], text: a => `Walk up to her and press ${a.attack} to punch. Land three.` }
+    // V10.88: wording approved by Scarlett. `praise` shows once the step is done.
+    { id: 'move', acts: ['move'], text: a => `First, the basics. Walk left and right with ${a.move}.`, praise: 'Nicely done.' },
+    { id: 'jump', acts: ['jump'], text: a => `Press ${a.jump} to jump. Handy when something comes for your ankles.`, praise: 'Look at you go.' },
+    { id: 'dodge', acts: ['dodge'], text: a => `Press ${a.dodge} to dodge. For one glorious moment, you're untouchable. Hold a direction to choose which way.`, praise: 'Wow, you\'re a master of evasion.' },
+    { id: 'punch', acts: ['attack'], text: a => `Time to do some damage. Approach the Zombie Goth and press ${a.attack} to land 3 clean hits.` }
 ];
 
 export function createCombatTutorial(S) {
     let active = false, phase = 'off';   // phases: warmup, claw, bite, outro, off
     let step = 0, stepStart = 0;
     let moveMs = 0, crouchMs = 0, punches = 0, lastEnemyHp = 0;
-    let clawsSeen = 0, clawsHandled = 0, bitesSeen = 0;
+    let clawsSeen = 0, clawsHandled = 0, bitesSeen = 0, bitHint = false;
+    let clawStep = 'dodge';   // V10.88: 'dodge' (dodge it twice), then 'interrupt' (punch her mid-swipe once)
+    let bigWord = null;       // the big centred WARM-UP / FIGHT! title
     let lastState = '', attackOllyHp = 0, cheatBlocked = false, outroUntil = 0, lastNow = 0;
-    let banner = null, lastHtml = '';
+    let banner = null, lastHtml = '', outroText = '';
     let msgs = [], msgUntil = 0;   // V10.73: messages shown one after another, each long enough to read
     // Reading time: about a third of a second per word, never under 2 seconds.
     const readMs = text => Math.max(2000, text.split(/\s+/).length * 330 + 600);
@@ -90,17 +94,18 @@ export function createCombatTutorial(S) {
         step = i; stepStart = nowMs; moveMs = 0; crouchMs = 0; punches = 0; lastEnemyHp = S.combatHp;
     }
     function startClawLessons(nowMs) {
-        phase = 'claw'; clawsSeen = 0; clawsHandled = 0;
+        phase = 'claw'; clawsSeen = 0; clawsHandled = 0; clawStep = 'dodge';
         markSeen('zgWarmup');
         S.zombieCombatNextDecision = nowMs + 900;   // a moment to read the banner before her first swipe
     }
-    function finish(nowMs) {
+    function finish(nowMs, avoided) {
         phase = 'outro'; outroUntil = nowMs + 5000;
+        outroText = avoided ? 'That\'s the lot. Now finish her off.' : 'Ouch. You\'ll get the hang of it. Now finish her off.';
         markSeen('zgWarmup'); markSeen('zgTutorial');
         playSfx('pickup', .6);
     }
     function skipAll() {
-        if (coach) { markSeen('coachCrouch'); markSeen('coachStun'); coach = null; setSlowMo(1); hide(); }
+        if (coach) { markSeen('coachCrouch'); coach = null; setSlowMo(1); hide(); }
         if (!active) return;
         markSeen('zgWarmup'); markSeen('zgTutorial');
         active = false; phase = 'off'; hide();
@@ -113,14 +118,27 @@ export function createCombatTutorial(S) {
         active = S.target?.type === 'shambler' && !S.isBoss && !seen('zgTutorial');
         if (!active) { phase = 'off'; return; }
         phase = seen('zgWarmup') ? 'claw-pending' : 'warmup-pending';   // begins when the 3-2-1 ends
-        lastState = ''; bitesSeen = 0;
+        lastState = ''; bitesSeen = 0; bitHint = false;
     }
-    function stop() { active = false; phase = 'off'; hide(); setSlowMo(1); coach = null; }
+    // V10.88: during the warm-up the 3-2-1 countdown ends on WARM-UP instead of FIGHT (level1.js asks this).
+    const countdownWord = () => (active && phase === 'warmup-pending') ? 'WARM-UP' : '';
+    // The real FIGHT! once she wakes up: the same picture the countdown uses, big in the middle.
+    function showFightTitle() {
+        bigWord?.remove();
+        const el = document.createElement('div');
+        el.style.cssText = 'position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.85);z-index:6000;pointer-events:none;opacity:0;transition:opacity .2s,transform .35s;filter:drop-shadow(0 0 22px rgba(239,135,170,.65));';
+        const img = new Image(); img.src = 'assets/characters/combat/zombie-countdown-fight.webp?v=9820';
+        img.style.cssText = 'display:block;max-width:min(560px,60vw);max-height:220px;';
+        el.appendChild(img); S.ui.combat.appendChild(el); bigWord = el;
+        requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translate(-50%,-50%) scale(1)'; });
+        playSfx('fight-shout', .9);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { el.remove(); if (bigWord === el) bigWord = null; }, 300); }, 1100);
+    }
+    function stop() { active = false; phase = 'off'; hide(); setSlowMo(1); coach = null; bigWord?.remove(); bigWord = null; }
 
     // ---- V10.75: later lessons (Scarlett's option A): the picture pop-up explains a new thing first,
     // then a practice moment makes you actually do it. Each runs once per new game.
     //  - Crouch (Patricia's umbrella spray): the fight slows to quarter speed until you crouch.
-    //  - Stun (first Chain Goth fight): the banner counts your quick hits until she's dazed.
     let coach = null, coachJabs = 0, coachWasJab = false;
     const popupOpen = () => !!window.__ggTutorialOpen;
     function runCoaches(nowMs) {
@@ -145,18 +163,7 @@ export function createCombatTutorial(S) {
                 if (coachJabs >= 3) markSeen('coachCrouch');   // three goes is plenty; don't nag
             }
         }
-        // Stun practice. V10.76: only if you've never stunned anyone. Any stun (any enemy) counts as learnt,
-        // and once Heavy Attack is unlocked (after both Level 1 Goths, and always in Level 2) it's long past.
-        if (st === 'stun' || S.patStunning) markSeen('coachStun');
-        if ((isUnlocked('heavy') || S.heavyUnlocked || S.inLevel2) && !seen('coachStun') && !(coach && coach.label === 'PRACTICE · STUN')) markSeen('coachStun');
-        if (S.target?.type === 'chain' && !S.isBoss && !seen('coachStun') && st !== 'intro' && !S.zombieIntroActive && S.mode === 'combat') {
-            if (st === 'stun') {
-                markSeen('coachStun');
-                coach = { label: 'PRACTICE · STUN', text: 'She\'s seeing stars. Hit her now, while she can\'t fight back.', until: nowMs + 4500 };
-            } else {
-                coach = { label: 'PRACTICE · STUN', text: `Some enemies can be dazed. Land ${CHAIN_STUN_HITS} hits in quick succession.`, until: Infinity, progress: pips(Math.min(CHAIN_STUN_HITS, S.chainStunHits || 0), CHAIN_STUN_HITS) };
-            }
-        }
+        // V10.88: no stun practice banner any more (Scarlett: the Dazed pop-up explains it well enough).
         if (coach && nowMs < coach.until && S.mode === 'combat' && !S.playerDeathTriggered) { show(coach.label, coach.text, coach.progress || ''); return true; }
         if (coach) { coach = null; hide(); }
         return false;
@@ -176,7 +183,7 @@ export function createCombatTutorial(S) {
 
         if (phase === 'warmup-pending') {
             phase = 'warmup'; startStep(0, nowMs);
-            S.ui.combatStatus.textContent = 'Zombie Goths are not morning people.';
+            S.ui.combatStatus.textContent = 'Seems she\'s not a morning person\u2026 or an evening person\u2026 or a person at all.';
         }
         if (phase === 'claw-pending') startClawLessons(nowMs);
 
@@ -214,18 +221,18 @@ export function createCombatTutorial(S) {
             if (done) {
                 playSfx('pickup', .45);
                 if (step + 1 < WARMUP.length) {
-                    const label = `WARM-UP ${step + 1} OF ${WARMUP.length}`, next = step + 1;
-                    say(label, 'Nicely done.', t => startStep(next, t));
+                    const label = `STEP ${step + 1}`, next = step + 1;
+                    say(label, lesson.praise, t => startStep(next, t));
                     step = -1;   // nothing to check while the praise is up
                 } else {
-                    say('WARM-UP COMPLETE', 'Three punches make a combo. After that, you need a moment to catch your breath.');
-                    say('WARM-UP COMPLETE', 'She\'s awake now. And she\'s cross about it. Watch the floor around her feet.', t => startClawLessons(t));
+                    say('WARM-UP COMPLETE', '3 clean hits make a combo. It\'d be lovely if you were invincible, but sadly your stamina isn\'t endless, so you\'ll need a moment to rest.');
+                    say('WARM-UP COMPLETE', 'Hopefully you\'re ready, because she seems to be waking up\u2026 oh dear.', t => { showFightTitle(); startClawLessons(t); });
                     step = -1;
                     phase = 'warmup-done';
                 }
                 return;
             }
-            show(`WARM-UP ${step + 1} OF ${WARMUP.length}`, lesson.text(hints(lesson.acts)), progress);
+            show(`STEP ${step + 1}`, lesson.text(hints(lesson.acts)), progress);
             return;
         }
 
@@ -243,17 +250,31 @@ export function createCombatTutorial(S) {
         if (st !== lastState) {
             if (st === 'windup') { attackOllyHp = S.hp; cheatBlocked = false; }
             if (phase === 'claw') {
-                if (lastState === 'windup' && st === 'hit' && S.zombieCombatAttackType === 'claw') { clawsSeen++; clawsHandled++; }
-                if (lastState === 'claw' && st !== 'claw') { clawsSeen++; if (dodged()) clawsHandled++; }
-                if (clawsHandled >= CLAWS_TO_HANDLE || clawsSeen >= CLAWS_BEFORE_GIVING_UP) {
-                    phase = 'bite';
-                    say('LESSON 1 OF 2 · PINK RING', clawsHandled >= CLAWS_TO_HANDLE ? 'Very good. She\'s running out of patience. Keep an eye on that ring\'s colour.' : 'Close enough. She\'s running out of patience. Keep an eye on that ring\'s colour.');
-                    S.zombieAttackCycle = 2;   // her next attack is the bite
+                // Only claws after her pink ring pop-up count (the pop-up comes with the first one).
+                const counting = seen('pink');
+                const interrupted = lastState === 'windup' && st === 'hit' && S.zombieCombatAttackType === 'claw';
+                const ended = lastState === 'claw' && st !== 'claw';
+                if (counting && (interrupted || ended)) {
+                    clawsSeen++;
+                    if (clawStep === 'dodge' && ended && dodged()) clawsHandled++;
+                    if (clawStep === 'interrupt' && interrupted) clawsHandled++;
+                    const need = clawStep === 'dodge' ? DODGES_NEEDED : INTERRUPTS_NEEDED;
+                    if (clawsHandled >= need || clawsSeen >= CLAWS_BEFORE_GIVING_UP) {
+                        if (clawsHandled < need) say('PINK RING', 'Don\'t worry, it takes practice. And who needs fingers anyway?');
+                        if (clawStep === 'dodge') { clawStep = 'interrupt'; clawsSeen = 0; clawsHandled = 0; }
+                        else {
+                            phase = 'bite';
+                            if (clawsHandled >= need) say('PINK RING', 'Very good. She\'s running out of patience. Keep an eye on the rings.');
+                            S.zombieAttackCycle = 2;   // her next attack is the bite
+                        }
+                    }
                 }
             } else if (phase === 'bite') {
                 if (lastState === 'heavyKick' && st !== 'heavyKick') {
                     bitesSeen++;
-                    if (dodged() || bitesSeen >= 3) finish(nowMs);
+                    if (dodged()) finish(nowMs, true);
+                    else if (bitesSeen >= BITES_BEFORE_GIVING_UP) finish(nowMs, false);
+                    else if (!bitHint) { bitHint = true; say('RED RING', 'She\'s quick, but you\'re quicker. Sometimes you just have to run away, then when she closes in, now\'s your chance. JUMP!'); }
                 }
             }
             lastState = st;
@@ -265,16 +286,17 @@ export function createCombatTutorial(S) {
     function showFightBanner(nowMs) {
         const a = hints(['dodge', 'attack', 'jump']);
         if (phase === 'claw') {
-            if (!seen('pink')) show('LESSON 1 OF 2', 'Watch the floor around her feet.', '');
-            else show('LESSON 1 OF 2 · PINK RING', `A standard attack. Dodge it with ${a.dodge}, or punch first with ${a.attack} to interrupt it.`, pips(clawsHandled, CLAWS_TO_HANDLE));
+            if (!seen('pink')) show('PINK RING', 'Watch the floor around her feet.', '');
+            else if (clawStep === 'dodge') show('PINK RING', `Dodge it! Press ${a.dodge}.`, pips(clawsHandled, DODGES_NEEDED));
+            else show('PINK RING', `Now the brave bit. Punch her with ${a.attack} before the claw lands to stop her mid-swipe.`, pips(clawsHandled, INTERRUPTS_NEEDED));
         } else if (phase === 'bite') {
-            if (!seen('red')) show('LESSON 2 OF 2', 'Watch the floor around her feet.', '');
-            else show('LESSON 2 OF 2 · RED RING', `Punching won't interrupt this one. Jump with ${a.jump} or dodge with ${a.dodge} to get out of the way.`, '');
+            if (!seen('red')) show('RED RING', 'Watch the floor around her feet.', '');
+            else show('RED RING', `Get out of the way! Jump with ${a.jump} or dodge with ${a.dodge}.`, '');
         } else if (phase === 'outro') {
-            show('TUTORIAL COMPLETE', 'That\'s the lot. Now finish her off.', '');
+            show('TUTORIAL COMPLETE', outroText, '');
             if (nowMs >= outroUntil) { active = false; phase = 'off'; hide(); }
         }
     }
 
-    return { start, stop, update, holdAttacks, allowBite, skipAll };
+    return { start, stop, update, holdAttacks, allowBite, skipAll, countdownWord };
 }

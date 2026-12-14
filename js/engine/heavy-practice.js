@@ -1,7 +1,7 @@
 // Goodbye Goth - V10.75: Heavy Attack practice on its unlock screen (Scarlett's option A: the screen
 // explains it, then you try it). A gravestone drawn in code; press Heavy (or click it) and it
 // cracks, shakes and crumbles into dust. Nothing to do with the real 60 s cooldown: that starts fresh.
-import { actionForKey, hintHTML } from '../controls.js?v=10700';
+import { actionForKey, hintHTML } from '../controls.js?v=10770';
 import { playSfx } from '../audio.js?v=10640';
 
 export function mountHeavyPractice(box, beforeEl, onDone) {

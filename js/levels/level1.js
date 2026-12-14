@@ -1,17 +1,17 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
 import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10640';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10700';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10770';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=10198';
 import { createLevel2 } from './level2.js?v=10400';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9982';   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10750';
+import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10770';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10750';
 import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10750';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10761';   // V10.68: the Zombie Goth fight teaches the controls
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10770';   // V10.68: the Zombie Goth fight teaches the controls
 import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10750';
 import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10750';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
@@ -2747,12 +2747,25 @@ export function createLevel1(ui, opts = {}) {
         if (!zombieIntroActive) { lastCountPhase = -1; return; }
         const elapsed = Math.max(0, nowMs - zombieIntroStart);
         const phase = Math.min(3, Math.floor(elapsed / ZOMBIE_COUNTDOWN_PHASE_MS));
-        if (phase !== lastCountPhase) { lastCountPhase = phase; playSfx(phase === 3 ? 'fight-shout' : 'countdown-tick', .9); }   // one tick per number, a shout on FIGHT
+        const word = phase === 3 ? S.combatTutorial?.countdownWord?.() : '';   // V10.88: the warm-up ends the count on WARM-UP, not FIGHT
+        if (phase !== lastCountPhase) { lastCountPhase = phase; playSfx(phase === 3 ? (word ? 'pickup' : 'fight-shout') : 'countdown-tick', .9); }   // one tick per number, a shout on FIGHT
         const phaseT = (elapsed % ZOMBIE_COUNTDOWN_PHASE_MS) / ZOMBIE_COUNTDOWN_PHASE_MS;
         const img = phase === 0 ? zombieCountdownFrames[3]
             : phase === 1 ? zombieCountdownFrames[2]
             : phase === 2 ? zombieCountdownFrames[1]
             : zombieCountdownFrames.fight;
+        if (word) {   // big glowing title in the same spot, the same pink glow as the countdown pictures
+            const pulse = 1 + Math.sin(phaseT * Math.PI) * .07;
+            c.save();
+            c.translate(COMBAT_W / 2, COMBAT_H / 2 - 50); c.scale(pulse, pulse);
+            c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.font = 'italic 700 118px "Cormorant Garamond", Georgia, serif';
+            c.shadowColor = 'rgba(239,135,170,.8)'; c.shadowBlur = 26;
+            c.lineWidth = 10; c.strokeStyle = '#2a1224'; c.strokeText(word, 0, 0);
+            c.fillStyle = '#ffd9e8'; c.fillText(word, 0, 0);
+            c.restore();
+            return;
+        }
         if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight) return;
         const isFight = phase === 3;
         const pulse = isFight ? 1 + Math.sin(phaseT * Math.PI) * .07 : .96 + Math.sin(phaseT * Math.PI) * .04;
@@ -2822,6 +2835,10 @@ export function createLevel1(ui, opts = {}) {
             drawZombieCombat(cctx, enemyX, enemyY, nowMs);
         }
 
+        // V10.88: while the veil is on, Olly himself glows (a soft lavender outline that breathes),
+        // so it's obvious at a glance that he can't be hurt.
+        const veilOn = nowMs < veilUntil;
+        if (veilOn) { cctx.save(); cctx.shadowColor = 'rgba(205,175,255,.95)'; cctx.shadowBlur = 22 + 10 * Math.sin(nowMs / 160); }
         if (drinkAnim) drawOllyDrink(cctx, player.x, player.y, nowMs);
         else if (isBoss) {   // V9.30: Olly is smaller next to Patricia (scaled around his feet)
             const fy = player.y + OLLY_DRAW_FOOT_OFFSET + 20, k = PAT_OLLY_SCALE;
@@ -2830,26 +2847,19 @@ export function createLevel1(ui, opts = {}) {
             cctx.restore();
         }
         else if (!foe?.hidesOlly()) drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);   // V9.96: hidden while Devil's Fingers' grab clip (which has him in it) plays
-        if (nowMs < veilUntil) {   // V9.85: cosmetic shimmer while a Moth-Eaten Veil charge is active - a drifting translucent veil, no real combat read needed
-            const left = Math.max(0, veilUntil - nowMs), fy = player.y + OLLY_DRAW_FOOT_OFFSET - 150 + jumpOffset;
-            cctx.save();
-            cctx.globalAlpha = .45 + .15 * Math.sin(nowMs / 90);
-            const g = cctx.createRadialGradient(player.x, fy, 10, player.x, fy, 150);
-            g.addColorStop(0, 'rgba(210,190,255,.55)'); g.addColorStop(.6, 'rgba(160,120,220,.28)'); g.addColorStop(1, 'rgba(120,80,180,0)');
-            cctx.fillStyle = g; cctx.beginPath(); cctx.arc(player.x, fy, 150, 0, Math.PI * 2); cctx.fill();
+        if (veilOn) cctx.restore();
+        // V10.88: the countdowns over Olly's head stack one above the other, same size and style, so the
+        // veil timer and the "Out of breath" timer never sit on top of each other.
+        const timers = [];
+        if (veilOn) timers.push({ text: `Veil ${(Math.max(0, veilUntil - nowMs) / 1000).toFixed(1)}s`, color: '#e4d4ff' });
+        if (nowMs < attackCooldownUntil && !playerDeathTriggered) timers.push({ text: `Out of breath ${((attackCooldownUntil - nowMs) / 1000).toFixed(1)}s`, color: '#ffd9e6' });   // V9.19: make the punch rest impossible to miss
+        timers.forEach((tm, i) => {
+            cctx.save(); cctx.textAlign = 'center'; cctx.font = '700 24px system-ui, sans-serif';
+            cctx.lineWidth = 5; cctx.strokeStyle = 'rgba(10,6,14,.85)'; cctx.fillStyle = tm.color;
+            const tx = player.x, ty = player.y - 320 + jumpOffset - i * 32;
+            cctx.strokeText(tm.text, tx, ty); cctx.fillText(tm.text, tx, ty);
             cctx.restore();
-            cctx.save(); cctx.textAlign = 'center'; cctx.font = '700 15px system-ui, sans-serif'; cctx.fillStyle = '#e4d4ff';
-            cctx.fillText('VEIL ' + (left / 1000).toFixed(1) + 's', player.x, fy - 160);
-            cctx.restore();
-        }
-        if (nowMs < attackCooldownUntil && !playerDeathTriggered) {   // V9.19: make the punch rest impossible to miss
-            const left = ((attackCooldownUntil - nowMs) / 1000).toFixed(1);
-            cctx.save(); cctx.textAlign = 'center'; cctx.font = '700 26px system-ui, sans-serif';
-            cctx.lineWidth = 5; cctx.strokeStyle = 'rgba(10,6,14,.85)'; cctx.fillStyle = '#ffd9e6';
-            const tx = player.x, ty = player.y - 330 + jumpOffset;
-            cctx.strokeText(`Out of breath ${left}s`, tx, ty); cctx.fillText(`Out of breath ${left}s`, tx, ty);
-            cctx.restore();
-        }
+        });
         if (!isBoss && target?.type === 'shambler' && !zombieIntroActive) {
             const heavyRing = zombieCombatAttackType === 'heavyKick';
             const ringKind = heavyRing ? 'red' : 'pink', ringR = heavyRing ? 235 : 165, ringY = COMBAT_GROUND_Y + RING_FLOOR_OFFSET;
@@ -2909,10 +2919,12 @@ export function createLevel1(ui, opts = {}) {
             c.translate(drawX, visualY);
         }
         // Keep the shadow on the actual combat floor, separate from the animation pose.
+        const glowBlur = c.shadowBlur; c.shadowBlur = 0;   // V10.88: the veil glow is for Olly, not his floor shadow
         c.fillStyle = SH(.28);
         c.beginPath();
         c.ellipse(0, 20 - offsetY, 46, 10, 0, 0, Math.PI * 2);
         c.fill();
+        c.shadowBlur = glowBlur;
         const img = anim?.img;
         if (img && img.complete && img.naturalWidth) {
             const dir = anim.drawDir || combatFacing;
@@ -2995,7 +3007,7 @@ export function createLevel1(ui, opts = {}) {
         ui.combatStatus.textContent =
             (target?.type === 'chain' && !LV)
                 ? 'The Chain Goth is quick. Defeat both Level 1 Goths to unlock Heavy Attack. Make it count.'
-                : (bossFight ? (resume ? 'Patricia is on her second wind. GET READY...' : 'Patricia is waiting. Your Heavy Attack is ready.') : 'GET READY...');
+                : (bossFight ? (resume ? 'Patricia is on her second wind. GET READY...' : 'Patricia is waiting.') : 'GET READY...');
         ui.combat.classList.remove('hidden');
         clearInterval(enemyTimer);
         enemyTimer = null;
@@ -3773,7 +3785,7 @@ export function createLevel1(ui, opts = {}) {
         if (isBoss && zombieIntroActive && !prefightHold && t >= zombieIntroEndAt) {
             zombieIntroActive = false;
             prefight = null;
-            ui.combatStatus.textContent = 'Patricia is waiting. Your Heavy Attack is ready: press ' + actionHint('heavy') + '.';   // V10.70: names the button
+            ui.combatStatus.textContent = 'FIGHT!';   // V10.88: the "Heavy Attack is ready" reminder is gone (Scarlett: not needed)
         }
     }
     function drawOllyDrink(c, px, py, t) {
