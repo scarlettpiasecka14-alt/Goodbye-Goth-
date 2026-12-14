@@ -116,7 +116,7 @@ function createChaosFairy(api) {
     }
     function tut(kind) { if (!seen[kind]) { seen[kind] = true; api.queueRingTutorial(kind); } }
     function set(s, now) { if (now > 0) { prevFrame = frame(now); prevAt = now; } state = s; start = now; fired = false; interrupted = false; }
-    function glitter(x, y, n, now, spread = 60, col = null) {
+    function glitter(x, y, n, now, spread = 60, col = null) {   // sparkle sizes below are in fight-canvas pixels (1440 wide)
         for (let i = 0; i < n; i++) {
             const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 200;
             sparks.push({ x: x + (Math.random() - .5) * spread, y: y + (Math.random() - .5) * spread * 1.6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .7 - 40,
@@ -221,14 +221,22 @@ function createChaosFairy(api) {
     }
     function drawStorm(c, sx, floorY, now, strength) {   // a whirlwind of glitter, wider at the top
         c.save();
-        c.globalAlpha = .35 * strength; c.strokeStyle = 'rgba(255,220,150,.9)'; c.lineWidth = 2;
-        c.beginPath(); c.ellipse(sx, floorY, STORM_R, 16, 0, 0, Math.PI * 2); c.stroke();
-        for (let i = 0; i < 70; i++) {
-            const h = (i * 37 % 100) / 100, rise = (h + now / 2400) % 1;
-            const rad = (30 + rise * (STORM_R + 10)) * strength, ang = now / (180 + (i % 5) * 30) + i * 2.4;
-            const px = sx + Math.cos(ang) * rad, py = floorY - 10 - rise * 300 + Math.sin(ang) * rad * .18;
+        c.globalAlpha = .55 * strength; c.strokeStyle = 'rgba(255,220,150,.9)'; c.lineWidth = 3;
+        c.beginPath(); c.ellipse(sx, floorY, STORM_R, 18, 0, 0, Math.PI * 2); c.stroke();
+        // translucent swirling bands, so it reads as a solid whirlwind and not loose dots
+        for (let b = 0; b < 7; b++) {
+            const hb = b / 6, rad = (40 + hb * (STORM_R + 30)) * strength, yb = floorY - 20 - hb * 320;
+            const a0 = now / (160 + b * 25) + b * 1.7;
+            c.globalAlpha = (.35 + .25 * (1 - hb)) * strength;
+            c.strokeStyle = b % 2 ? 'rgba(255,205,235,1)' : 'rgba(255,232,170,1)'; c.lineWidth = 6 - hb * 3;
+            c.beginPath(); c.ellipse(sx, yb, rad, rad * .22, 0, a0, a0 + Math.PI * 1.25); c.stroke();
+        }
+        for (let i = 0; i < 110; i++) {
+            const h = (i * 37 % 100) / 100, rise = (h + now / 2000) % 1;
+            const rad = (30 + rise * (STORM_R + 30)) * strength, ang = now / (150 + (i % 5) * 30) + i * 2.4;
+            const px = sx + Math.cos(ang) * rad, py = floorY - 10 - rise * 330 + Math.sin(ang) * rad * .2;
             const front = Math.sin(ang) > 0;
-            star(c, px, py, (front ? 4.5 : 3) * (.6 + .4 * strength), i % 3 === 0 ? '255,236,170' : i % 3 === 1 ? '255,200,236' : '255,255,255', (front ? .95 : .5) * strength * (1 - rise * .5));
+            star(c, px, py, (front ? 10 : 6) * (.6 + .4 * strength), i % 3 === 0 ? '255,236,170' : i % 3 === 1 ? '255,200,236' : '255,255,255', (front ? 1 : .55) * strength * (1 - rise * .4));
         }
         c.restore();
     }
@@ -365,7 +373,7 @@ function createChaosFairy(api) {
                 api.ring(c, stormMark, STORM_R, 'yellow', p, false, now, STORM_WARN);
                 for (let i = 0; i < 10; i++) {   // glitter already gathering over the marked spot
                     const ang = now / 300 + i * .63, r = STORM_R * .7 * (1 - p * .4);
-                    star(c, stormMark + Math.cos(ang) * r, floorY - 20 - i * 18 * p, 3 + 2 * p, '255,236,170', .3 + .6 * p);
+                    star(c, stormMark + Math.cos(ang) * r, floorY - 20 - i * 22 * p, 6 + 4 * p, '255,236,170', .4 + .6 * p);
                 }
             }
             if (state === 'gone' || (state === 'vanish' && elapsed > VANISH_MS - 300)) {   // where she'll reappear
@@ -403,7 +411,7 @@ function createChaosFairy(api) {
                 }
                 c.restore();
             }
-            for (const p of sparks) { const t = (now - p.born) / p.life; star(c, p.x, p.y, 2 + 4 * (1 - t), p.col, 1 - t); }
+            for (const p of sparks) { const t = (now - p.born) / p.life; star(c, p.x, p.y, 4 + 7 * (1 - t), p.col, 1 - t); }
             for (const h of hitStars) {   // a quick white burst where the punch landed
                 const t = (now - h.born) / 260, r = (h.big ? 46 : 30) * (.4 + t);
                 c.save(); c.globalAlpha = 1 - t; c.strokeStyle = '#fff'; c.lineWidth = h.big ? 5 : 3;
