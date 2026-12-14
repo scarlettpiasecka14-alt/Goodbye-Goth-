@@ -78,7 +78,7 @@ export function createFoe(type, api) {
 // - Sounds: her own files are used as soon as they're in assets/audio/sfx/ (names in SOPHIA_SFX);
 //   until then she stays quiet instead of borrowing Zombie Goth's groans.
 const cfgIdleStill = new Image();
-const SOPHIA_SFX = ['sophia-intro', 'sophia-bow-draw', 'sophia-arrow-release', 'sophia-arrow-heavy', 'sophia-lightning-charge', 'sophia-lightning-release',
+const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-arrow-heavy', 'sophia-lightning-charge', 'sophia-lightning-release',
     'sophia-vanish', 'sophia-appear', 'sophia-storm', 'sophia-hurt-1', 'sophia-hurt-2', 'sophia-hurt-3', 'sophia-hurt-heavy', 'sophia-giggle-1', 'sophia-giggle-2', 'sophia-death'];
 const sophiaSfxHave = {};
 let sophiaSfxChecked = false;
@@ -87,10 +87,21 @@ function checkSophiaSfx() {   // which of her sound files exist yet (checked onc
     sophiaSfxChecked = true;
     for (const n of SOPHIA_SFX) fetch(`assets/audio/sfx/${n}.mp3`, { method: 'HEAD' }).then(r => { sophiaSfxHave[n] = r.ok; }).catch(() => {});
 }
+// V10.91: Scarlett's recorded lines (assets/audio/sfx/). text = what her speech bubble shows.
+const SOPHIA_LINES = {
+    intro: { file: 'sophia-this-is-going-to-be-fun', text: 'This is going to be fun!' },
+    behind: { file: 'sophia-behind-you', text: 'Behind you!' },
+    ouch: { file: 'sophia-ouch-that-hurt', text: 'Ouch, that hurt!' },
+    unfair: { file: 'sophia-hey-thats-no-fair', text: "Hey! That's no fair!" },
+    pay: { file: 'sophia-youll-pay-for-that', text: "You'll pay for that!" },
+    badBoy: { file: 'sophia-oh-youre-a-bad-boy', text: "Oh, you're a bad boy!" },
+    whatever: { file: 'sophia-ugh-whatever', text: 'Ugh, whatever.' }
+};
 function createChaosFairy(api) {
     cfgArena.src || (cfgArena.src = 'assets/arenas/cfg-arena.webp');
     cfgIdleStill.src || (cfgIdleStill.src = 'assets/characters/chaosfairy/chaosfairy-idle.webp');
     checkSophiaSfx();
+    api.preload?.(Object.values(SOPHIA_LINES).map(l => l.file));
     const MS = 1000 / 12;
     const RS = .6;                        // her size next to Olly (PROVISIONAL)
     const BOW_Y = 165;                    // where the arrow leaves the bow (above the floor)
@@ -110,6 +121,16 @@ function createChaosFairy(api) {
     let flinchUntil = 0, flinchHeavy = false, flinchDir = 1, flashUntil = 0, hitStars = [];
     let prevFrame = null, prevAt = -1e9;          // short cross-fade when she changes clip, so clips don't pop
     const seen = {};                              // ring tutorials, once each
+    let speech = null, lastLineAt = -1e9, saidPay = false, dodgeLine = 0, stormHurt = false;
+    // V10.91: say one of her lines (with a speech bubble). Lines don't pile up: at most one every
+    // 4 s unless `force`, and a new one cuts off the last.
+    function say(key, now, force = false) {
+        const l = SOPHIA_LINES[key];
+        if (!l || (!force && now - lastLineAt < 4000)) return;
+        lastLineAt = now;
+        api.voice?.(l.file, 1);
+        speech = { text: l.text, until: now + 2200 };
+    }
     function sfx(name, v = .8, r = 1, fallback = null) {
         if (sophiaSfxHave[name]) api.sfx(name, v, r);
         else if (fallback) api.sfx(fallback[0], fallback[1], fallback[2]);
@@ -271,15 +292,19 @@ function createChaosFairy(api) {
             glitter(x - away * 30, api.floorY - 190, heavy ? 22 : 12, now, 40);
             hitStars.push({ x: x - away * 40, y: api.floorY - 200, born: now, big: !!heavy });
             // pink-ring arrows (the plain shot) can be knocked out of her hands before she lets go
-            if (state === 'shot' && !fired) { interrupted = true; set('idle', now); nextAt = now + 900; api.status('You knocked her off her aim!'); }
+            if (state === 'shot' && !fired) { interrupted = true; set('idle', now); nextAt = now + 900; api.status('You knocked her off her aim!'); say('unfair', now, true); }
             else if (heavy && (state === 'idle')) nextAt = Math.max(nextAt, now + 600);
+            // hpFrac is read before this hit's damage is fully shown, so check a touch under half
+            if (!saidPay && (api.hpFrac?.() ?? 1) <= .52) { saidPay = true; say('pay', now, true); }
+            else if (heavy) say(Math.random() < .5 ? 'pay' : 'ouch', now);
+            else if (Math.random() < .3) say('ouch', now);
         },
         start(now) {
             set('idle', 0); start = now; nextAt = now + 1800; blinkReadyAt = now + 5000; stormReadyAt = now + 7000;
             arrows = []; storm = null; sparks = []; hitStars = []; prevFrame = null;
             api.setX(api.W - 320);
-            introLine = { text: 'Ooh, a new toy! Shall we play?', until: Infinity };
-            sfx('sophia-intro', .9);
+            introLine = { text: SOPHIA_LINES.intro.text, until: Infinity };
+            api.voice?.(SOPHIA_LINES.intro.file, 1); lastLineAt = now;
         },
         ready(now) { set('idle', now); nextAt = now + 1200; blinkReadyAt = now + 5000; stormReadyAt = now + 7000; introLine = { text: introLine?.text || '', until: now + 900 }; },   // the 3-2-1 has ended
         die(now) {
@@ -300,18 +325,20 @@ function createChaosFairy(api) {
                 ar.x += ar.vx * dt;
                 if (!ar.done && Math.abs(ar.x - px) < 40) {
                     ar.done = true;
-                    if (ar.lane === 'high' && api.isCrouching?.()) { api.status(`↪ Ducked the ${ar.label.toLowerCase()}!`); continue; }
-                    ar.hit = api.hurt(ar.dmg, 1e5, ar.label, { ignoreAir: ar.lane === 'high', push: ar.id === 'heavy' ? 50 : 30 });
+                    const dodged = (ar.lane === 'high' && api.isCrouching?.()) || (ar.lane === 'low' && api.isAirborne?.()) || api.isDodging?.(now);
+                    if (ar.lane === 'high' && api.isCrouching?.()) api.status(`↪ Ducked the ${ar.label.toLowerCase()}!`);
+                    else ar.hit = api.hurt(ar.dmg, 1e5, ar.label, { ignoreAir: ar.lane === 'high', push: ar.id === 'heavy' ? 50 : 30 });
+                    if (dodged && Math.random() < .4) say((dodgeLine++ % 2) ? 'whatever' : 'badBoy', now);
                 }
             }
             arrows = arrows.filter(ar => !ar.hit && ar.x > -200 && ar.x < api.W + 200);
             if (storm) {   // the whirlwind creeps after Olly, stinging while he's inside it
-                if (now >= storm.until) storm = null;
+                if (now >= storm.until) { if (!stormHurt) say('whatever', now); storm = null; }
                 else {
                     storm.x += Math.sign(px - storm.x) * Math.min(Math.abs(px - storm.x), STORM_CHASE * dt);
                     if (now >= storm.nextTick && now - storm.born > 300 && Math.abs(px - storm.x) < STORM_R * .85) {
                         storm.nextTick = now + STORM_TICK;
-                        api.hurt(STORM_DMG, 1e5, 'GLITTER STORM', { ignoreAir: true, push: 0 });
+                        if (api.hurt(STORM_DMG, 1e5, 'GLITTER STORM', { ignoreAir: true, push: 0 })) stormHurt = true;
                     }
                 }
             }
@@ -325,7 +352,11 @@ function createChaosFairy(api) {
                 return;
             }
             if (state === 'gone') {
-                if (elapsed >= GONE_MS) { api.setX(blinkTo); set('appear', now); glitter(blinkTo, api.floorY - 170, 24, now, 70); sfx('sophia-appear', .8); }
+                if (elapsed >= GONE_MS) {
+                    const crossed = Math.sign(x - px) !== Math.sign(blinkTo - px);   // she came back on Olly's other side
+                    api.setX(blinkTo); set('appear', now); glitter(blinkTo, api.floorY - 170, 24, now, 70); sfx('sophia-appear', .8);
+                    if (crossed) say('behind', now, true);
+                }
                 return;
             }
             if (state === 'appear') {
@@ -335,7 +366,7 @@ function createChaosFairy(api) {
             if (state === 'storm') {
                 if (!fired && elapsed >= STORM_WARN) {
                     fired = true;
-                    storm = { x: stormMark, born: now, until: now + STORM_LIFE, nextTick: now + 300 };
+                    storm = { x: stormMark, born: now, until: now + STORM_LIFE, nextTick: now + 300 }; stormHurt = false;
                     api.witness?.('sophia', 'storm');
                     sfx('sophia-storm', .85);
                 }
@@ -420,6 +451,7 @@ function createChaosFairy(api) {
             }
             for (const ar of arrows) drawArrowShape(c, ar.x, floorY - arrowY(ar), Math.sign(ar.vx), ar.id, now, 1, 1.5);
             if (introLine && now < introLine.until && introLine.text) drawBubble(c, x, floorY - 420, introLine.text);
+            else if (speech && now < speech.until && alphaNow(now) > .3) drawBubble(c, x, floorY - 420, speech.text);
         },
         drawOver(c, now) {   // lightning wind-up: the arena dims and flickers; the bolt flashes white
             let dim = 0;

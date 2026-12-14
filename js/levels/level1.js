@@ -1,13 +1,13 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10900';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10910';
 import { activeKey } from '../saves.js?v=9820';
 import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10900';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10900';
+import { LEVEL2 } from './level2-config.js?v=10910';
 import { createLevel2 } from './level2.js?v=10900';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10900';   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10910';   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10900';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10900';
 import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10900';   // V10.75
@@ -2729,6 +2729,9 @@ export function createLevel1(ui, opts = {}) {
         status: t => { ui.combatStatus.textContent = t; },
         ring: (c, x, r, kind, prog, active, nowMs, windupMs) => drawAttackRing(c, x, COMBAT_GROUND_Y + RING_FLOOR_OFFSET, r, kind, prog, active, nowMs, windupMs),
         sfx: (n, v, r) => playSfx(n, v, r),
+        voice: (n, v) => playVoiceLine(n, v),   // V10.91: spoken lines (one at a time - a new line cuts off the last)
+        preload: names => preloadSfx(names),
+        hpFrac: () => combatMax ? combatHp / combatMax : 1,
         queueRingTutorial: k => queueRingTutorial(k),
         // V10.71: Devil's Fingers' grab moves the (hidden) Olly to where the grab clip draws him
         placePlayer: px => { player.x = px; player.y = COMBAT_GROUND_Y; combatFacing = zombieCombatX >= px ? 'right' : 'left'; },
@@ -2748,7 +2751,14 @@ export function createLevel1(ui, opts = {}) {
             if (nowMs >= zombieIntroEndAt) { zombieIntroActive = false; enemyAttackPhase = null; foe.ready?.(nowMs); ui.combatStatus.textContent = 'FIGHT!'; }
             return;
         }
-        if (zombieDeathStarted) { if (nowMs >= zombieDeathEndAt) endCombat(true); return; }
+        if (zombieDeathStarted) {
+            if (nowMs >= zombieDeathEndAt) {
+                // V10.91: a boss with a death cutscene (Sophia) plays it first, then the win screen
+                if (target?.deathCutscene) { zombieDeathEndAt = Infinity; playTakenCutscene(() => endCombat(true), [target.deathCutscene]); }
+                else endCombat(true);
+            }
+            return;
+        }
         if (playerDeathTriggered) return;
         foe.update(dt, nowMs);
     }
@@ -3047,7 +3057,7 @@ export function createLevel1(ui, opts = {}) {
 
     function startCombat(bossFight, resume = false) {
         loadCombatAssets();
-        playMusic(bossFight || target?.boss ? 'boss' : 'fight');   // V9.30: Patricia gets her own track (PatriciaBoss.mp3); falls back to the fight music until it exists
+        playMusic(target?.music || (bossFight || target?.boss ? 'boss' : 'fight'));   // V10.91: a boss with her own song (Sophia) uses it   // V9.30: Patricia gets her own track (PatriciaBoss.mp3); falls back to the fight music until it exists
         preloadSfx(['punch-1', 'punch-2', 'punch-3', 'goth-pain', ...GOTH_HURT_SFX, 'olly-hurt', 'olly-hurt-heavy', 'olly-ko', 'olly-thud', 'olly-attack', 'olly-heavy-attack', 'olly-jump', 'olly-land', 'olly-dodge-grunt', 'chain-clatter', 'chain-drop', 'chain-rattle', 'chain-spin', 'chain-impact', 'chain-impact-spin', 'breath-recovery', 'countdown-tick', 'fight-shout', 'zombie-death', 'pickup', 'interact', 'tutorial', 'olly-ko']);
         isBoss = bossFight;
         mode = 'combat';
@@ -3935,7 +3945,7 @@ export function createLevel1(ui, opts = {}) {
         combatCheckpoint = combatCheckpoint || { x, y };
         startCombat(false);
     }
-    const level2Boss = LV ? { type: LV.boss.fight, foe: LV.boss.fight, boss: true, name: LV.boss.combatName, hp: LV.boss.maxHp, maxHp: LV.boss.maxHp, dead: false } : null;
+    const level2Boss = LV ? { type: LV.boss.fight, foe: LV.boss.fight, boss: true, music: LV.boss.music, deathCutscene: LV.boss.deathCutscene, name: LV.boss.combatName, hp: LV.boss.maxHp, maxHp: LV.boss.maxHp, dead: false } : null;
     function startLevel2Boss() {
         bossIntroPending = false;
         ui.bossIntro.classList.add('hidden');

@@ -209,6 +209,8 @@ export const LEVEL2 = {
         image: 'assets/story/sophia-encounter.png',   // V10.14: Scarlett's real encounter-screen art
         text: "Sophia seems... sweet? Somehow, that's far more terrifying. She clearly enjoys games, and she's brought her favourite toy. How lovely.",   // V10.85: one short paragraph (Scarlett: too many line breaks, had to scroll)
         fight: 'cfg',
+        music: 'sophia',   // V10.91: her own fight song (assets/audio/music/SophiaFight1.mp3)
+        deathCutscene: 'assets/video/sophia/sophia-death.mp4?v=10910',   // V10.91: plays when you beat her, before the Level 2 complete screen
         combatName: 'SOPHIA • THE CHAOS FAIRY GOTH',
         maxHp: 320   // PROVISIONAL - Patricia (Level 1's boss) is 300, Sophia needs to beat that
     },

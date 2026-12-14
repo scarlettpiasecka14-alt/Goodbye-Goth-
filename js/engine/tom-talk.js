@@ -9,7 +9,7 @@
           'text'               - narration, no name, no beeps
           { item, title, text, image } - an item pickup card (shown last) */
 import { actionForKey } from '../controls.js?v=10900';
-import { getVolumes } from '../audio.js?v=10900';
+import { getVolumes } from '../audio.js?v=10910';
 
 const CSS = `
 .tt-wrap{position:fixed;left:50%;bottom:max(64px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;width:min(980px,calc(100vw - 24px));display:flex;align-items:flex-end;gap:0;pointer-events:none;font-family:var(--gg-font,'Cormorant Garamond',Georgia,serif)}

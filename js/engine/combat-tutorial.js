@@ -6,7 +6,7 @@
 // Remembered with the ring pop-ups, so a new game teaches it again.
 import { gnow, TUTORIAL_KEY, setSlowMo } from './shared.js?v=10900';
 import { hintHTML, isUsingPad } from '../controls.js?v=10900';
-import { playSfx } from '../audio.js?v=10900';
+import { playSfx } from '../audio.js?v=10910';
 
 function seen(k) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[k]; } catch (e) { return false; } }
 function markSeen(k) { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'); o[k] = 1; localStorage.setItem(TUTORIAL_KEY, JSON.stringify(o)); } catch (e) {} }

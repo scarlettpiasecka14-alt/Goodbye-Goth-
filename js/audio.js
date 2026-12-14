@@ -268,6 +268,7 @@ const MUSIC = {
     map: ['BackgroundMusicTrack1.mp3', 'BackgroundTrack2.mp3', 'BackgroundTrack3.mp3', 'BackgroundTrack4.mp3'],
     fight: ['FightMusic1.mp3', 'FightMusic2.mp3'],
     boss: ['BossFight1.mp3', 'FightMusic1.mp3', 'FightMusic2.mp3'],   // V9.34: Patricia's fight starts with BossFight1, then alternates the two fight tracks
+    sophia: ['SophiaFight1.mp3'],   // V10.91: each boss gets her own song(s). Add 'SophiaFight2.mp3' here when it exists and they'll take turns.
     disclaimer: ['Disclaimer.mp3']   // V9.84: vintage-jazz bed under the disclaimer screen (Scarlett's own reading plays over it as a voice line)
 };
 let musicEl = null, musicName = '', wantMusic = '', fadeTimer = null, musicToken = 0, musicBusy = false;
