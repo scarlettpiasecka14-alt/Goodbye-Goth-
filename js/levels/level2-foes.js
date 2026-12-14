@@ -240,7 +240,7 @@ function createChaosFairy(api) {
             }
             for (const p of dust) {
                 const t = (now - p.born) / p.life;
-                c.fillStyle = `rgba(255,190,240,${.7 * (1 - t)})`; c.beginPath(); c.arc(p.x, p.y, 3 + 4 * (1 - t), 0, Math.PI * 2); c.fill();
+                c.fillStyle = `rgba(255,190,240,${.7 * (1 - t)})`; c.beginPath(); c.arc(p.x, p.y, Math.max(0, 3 + 4 * (1 - t)), 0, Math.PI * 2); c.fill();
             }
             for (const ar of arrows) {
                 const big = ar.id === 'heavy', bolt = ar.id === 'electric', L = big ? 120 : bolt ? 180 : 80, y = floorY - ARROW_Y, dir = Math.sign(ar.vx);
