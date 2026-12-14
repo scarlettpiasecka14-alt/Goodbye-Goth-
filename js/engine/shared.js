@@ -3,7 +3,7 @@
 // pop-ups, screen shake, the shadows setting and a few drawing helpers.
 // V10.67: moved here unchanged from js/levels/level1.js.
 import { setAudioHeld } from '../audio.js?v=10640';
-import { actionHint, unlockControl } from '../controls.js?v=10730';
+import { actionHint, unlockControl } from '../controls.js?v=10750';
 
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;

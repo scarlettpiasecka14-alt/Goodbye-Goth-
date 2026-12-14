@@ -1,18 +1,18 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
 import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10640';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10730';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10750';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10730';
-import { createLevel2 } from './level2.js?v=10730';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10730';   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10730';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10730';
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10730';   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10730';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10730';
+import { LEVEL2 } from './level2-config.js?v=10750';
+import { createLevel2 } from './level2.js?v=10750';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10750';   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10750';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10750';
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10750';   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10750';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10750';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -142,14 +142,14 @@ function makeWalkCycle(folder, prefix, count, v, fps = OLLY_WALK_CYCLE_FPS) {
         return frames[idx];
     };
 }
-const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 9980, OLLY_SIDE_WALK_CYCLE_FPS);
-const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 9990);   // V9.99
-const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 10000);   // V10.0
+const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 10750, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 10750);   // V9.99
+const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 10750);   // V10.0
 // V10.21: Scarlett's crouch-walk Vidu clip, keyed and cropped the same way as the other cycles.
 // Only shot facing one way (image-right), same as the side walk cycle, so it's reused/flipped
 // for both left and right and for up/down too (there's no separate crouch-facing-camera or
 // crouch-facing-away footage yet) - a crouched duck-and-approach reads fine from any angle.
-const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 10210, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 10750, OLLY_SIDE_WALK_CYCLE_FPS);
 // V10.1 (corrected): a combat WALK used only while Olly is actually repositioning in the
 // fight ring. Standing still in combat keeps the original static idle art - this does not
 // replace it. V10.3: Scarlett felt the original braced/fists-up clip read a bit crouched for
@@ -298,7 +298,7 @@ function loadCombatAssets() {
     ollyReactionSprites.hurt.forEach((img, i) => img.src = `assets/characters/combat/olly-hurt-${i + 1}.webp?v=8110`);
     ollyReactionSprites.ko.forEach((img, i) => img.src = `assets/characters/combat/olly-ko-${i + 1}.webp?v=8110`);
     zombieCombatFrames.idle[0].src = 'assets/characters/combat/zombie-ready-crouch.webp?v=9820';
-    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk-${i + 1}.webp?v=9820`);
+    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk2-${String(i + 1).padStart(2, '0')}.webp?v=10750`);   // V10.75: new walk
     zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw-${i + 1}.webp?v=9820`);
     zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=9820`);
     zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
@@ -316,7 +316,7 @@ function loadCombatAssets() {
         // V10.45: only the intro's own cache-buster bumps here (re-keyed to stop her hair being
         // keyed out) - the other ~13MB of chain-goth sheets are unchanged, so there's no reason
         // to make every browser re-download all of them just because one file changed.
-        img.src = `assets/characters/combat/chain-goth/chain-${name}.webp?v=${name === 'intro' ? '10450' : '9820'}`;
+        img.src = `assets/characters/combat/chain-goth/chain-${name}.webp?v=${name === 'intro' ? '10750' : '9820'}`;
         // Decode the big sheets in the background so the first time she uses a move there is no hitch (Safari decodes lazily).
         img.decode?.().then(() => {
             try { const t = document.createElement('canvas'); t.width = t.height = 1; t.getContext('2d').drawImage(img, 0, 0, 1, 1); } catch (e) {}
@@ -3488,8 +3488,14 @@ export function createLevel1(ui, opts = {}) {
         }
         stats();
     }
+    let retryPending = false;
     function retryCombat() {
-        ui.death.classList.add('hidden');
+        if (retryPending) return;   // V10.75: the screen stays up 0.1s longer now - don't let a double-click start two fights
+        // V10.75: the KNOCKED OUT screen now stays up until the fight screen is back. Hiding it first
+        // uncovered the map (the fight screen was already closed) for the 100ms before the restart -
+        // that was the "map flashes" Scarlett still saw after the V10.46 fix.
+        const restarting = !!(target || isBoss);
+        if (!restarting) ui.death.classList.add('hidden');
         kickAudio();   // V9.80: SFX were vanishing on a retry
         hp = Math.max(1, Math.ceil(maxHp * 0.5));
         stats();
@@ -3503,8 +3509,8 @@ export function createLevel1(ui, opts = {}) {
         // Try Again case), the map screen would render for that 100ms gap first, reading as a crash/
         // flash. Only go to 'map' when we're actually not restarting combat; otherwise leave mode as
         // it is ('dead') until startCombat flips it straight to 'combat'.
-        if (target || isBoss)
-            setTimeout(() => startCombat(isBoss, isBoss && patCheckpoint), 100);
+        if (restarting)
+            { retryPending = true; setTimeout(() => { retryPending = false; startCombat(isBoss, isBoss && patCheckpoint); ui.death.classList.add('hidden'); }, 100); }
         else
             mode = 'map';
     }
