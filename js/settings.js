@@ -1,9 +1,9 @@
 /* Goodbye Goth - settings screen (sound, brightness, fullscreen, controls list).
    Everything is built here and lives on <body>, so it survives the game swapping screens.
    Opened from the title menu (SETTINGS) or by pressing O anywhere outside a fight; closes with O, Esc or CLOSE. */
-import { getVolumes, setVolume } from './audio.js?v=10790';
-import { isUnlocked, ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=10790';
-import { listenForPadButton, padConnected } from './gamepad.js?v=10790';
+import { getVolumes, setVolume } from './audio.js?v=10810';
+import { isUnlocked, ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=10810';
+import { listenForPadButton, padConnected } from './gamepad.js?v=10810';
 
 // V9.30: display / accessibility preferences. Saved in the browser; the game reads window.ggPrefs.
 const PREFS_KEY = 'goodbyeGothPrefs_v1';
@@ -61,8 +61,8 @@ const CSS = `
 .gg-slot.over{border-color:#ffe27a;background:#2c1d33}
 .gg-slot.listening{border-color:#ffe27a;box-shadow:0 0 0 2px rgba(255,226,122,.35)}
 .gg-keycap{min-width:46px;text-align:center;padding:5px 8px;border-radius:7px;border:1px solid #efb7c9;background:#2a1a30;color:#fff;font:700 12px system-ui,sans-serif;cursor:pointer}
-.gg-chip{flex:1;padding:6px 8px;border-radius:8px;background:#7a2f55;font:700 12px system-ui,sans-serif;cursor:grab;user-select:none}
-.gg-chip:active{cursor:grabbing}
+.gg-chip{flex:1;padding:6px 8px;border-radius:8px;background:#7a2f55;font:700 12px system-ui,sans-serif;cursor:pointer;user-select:none}
+.gg-chip:active{cursor:pointer}
 .gg-note{font-size:12px;opacity:.7;margin:6px 0 0;font-family:system-ui,sans-serif}
 `;
 
@@ -240,7 +240,7 @@ export function initSettings() {
     overlay.addEventListener('click', ev => { if (ev.target === overlay && !dragMoved) closeSettings(); dragMoved = false; ev.stopPropagation(); });
     // V9.26: drag the title bar to move the Settings window (handy for screenshots); the eye button makes the dark backdrop clear.
     const card = overlay.querySelector('.gg-card'), title = overlay.querySelector('.gg-card h1');
-    title.style.cursor = 'move'; title.title = 'Drag to move'; title.style.userSelect = 'none'; title.style.touchAction = 'none';
+    title.style.cursor = 'pointer'; title.title = 'Drag to move'; title.style.userSelect = 'none'; title.style.touchAction = 'none';
     let dragMoved = false, offX = 0, offY = 0, drag = null;
     const place = () => { card.style.transform = `translate(${offX}px,${offY}px)`; };
     title.addEventListener('pointerdown', ev => { drag = { x: ev.clientX - offX, y: ev.clientY - offY }; dragMoved = false; try { title.setPointerCapture(ev.pointerId); } catch (e) {} });

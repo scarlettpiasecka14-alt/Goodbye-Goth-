@@ -1,19 +1,19 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10790';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10810';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10790';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10810';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10790';
-import { createLevel2 } from './level2.js?v=10790';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10790';   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10790';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10790';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10790';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10790';   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10790';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10790';
+import { LEVEL2 } from './level2-config.js?v=10810';
+import { createLevel2 } from './level2.js?v=10810';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10810';   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10810';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10810';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10810';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10810';   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10810';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10810';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -1531,6 +1531,7 @@ export function createLevel1(ui, opts = {}) {
         ctx.restore();
     }
     function drawWorld(t, dt = 1 / 60) {
+        updateMapCursor();
         const vw = ui.canvas.clientWidth || 1000,
             vh = ui.canvas.clientHeight || 600;
         {   // V9.30: draw the map at the real screen resolution
@@ -2041,6 +2042,28 @@ export function createLevel1(ui, opts = {}) {
 
 
     ui.combatCanvas.addEventListener('pointerdown', () => { if (patReward) patChestInteract(); });   // V9.42: click the chest
+    // V10.81 (Scarlett): one consistent cursor - the arrow everywhere, the hand only over something that a
+    // click would actually do something with. On the map that means an icon Olly is close enough to use,
+    // using the same rules as the click below (re-checked every frame, so it changes as he walks up).
+    let mapPointer = null;
+    ui.canvas.addEventListener('pointermove', e => { mapPointer = { clientX: e.clientX, clientY: e.clientY }; });
+    ui.canvas.addEventListener('pointerleave', () => { mapPointer = null; ui.canvas.style.cursor = ''; });
+    function mapClickable(e) {
+        const pt = canvasPointToWorld(e);
+        const near = (px, py, r, pad = 60) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
+        return enemies.some(z => !z.dead && near(z.x, z.y, 70))
+            || (LV && !metTom && near(LV.tomJournal.x, LV.tomJournal.y, 58))
+            || (!relationshipDone && near(relationshipChallenge.x, relationshipChallenge.y, 58))
+            || (!puzzleSolved && near(princessQuestion.x, princessQuestion.y, 58))
+            || (objectivesComplete() && !keyCollected && near(key.x, key.y, 55))
+            || near(boss.x, boss.y - 58, 66, 150);
+    }
+    function updateMapCursor() {
+        const want = mode === 'map' && mapPointer && mapClickable(mapPointer) ? 'pointer' : '';
+        if (ui.canvas.style.cursor !== want) ui.canvas.style.cursor = want;
+        const chest = !!(patReward && patReward.phase === 'chest') ? 'pointer' : '';   // the chest after Patricia: click anywhere opens it
+        if (ui.combatCanvas.style.cursor !== chest) ui.combatCanvas.style.cursor = chest;
+    }
     ui.canvas.addEventListener('pointerdown', e => {
         if (mode !== 'map')
             return;
