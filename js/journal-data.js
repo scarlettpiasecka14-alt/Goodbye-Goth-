@@ -64,7 +64,7 @@ export const JOURNAL = {
             id: 'tom', name: 'TOM THE PUFFLE', type: 'Pufflus domesticus (allegedly)',
             image: 'assets/characters/tom/tom-front.webp', imageFit: 'contain', unlock: always,
             status: () => 'AUTHOR',
-            about: "A Puffle. Round, black, extremely fluffy, and the author of this journal. Lived quietly in a hollow in the Mystical Forest, writing things down, until a large boy picked up his book without asking. Knows the Goth Abyss better than most. Not all of it. Most.",
+            about: "A Puffle. Round, black, extremely fluffy, and the author of this journal. Lived quietly in a hollow in the Enchanted Forest, writing things down, until a large boy picked up his book without asking. Knows the Goth Abyss better than most. Not all of it. Most.",
             abilities: [
                 { id: 'notes', name: 'Taking Notes', unlock: always,
                     text: "Very small, very neat handwriting. You're reading it." },
@@ -194,7 +194,7 @@ export const JOURNAL = {
                 tom: "A heart on a gate in a cemetery. Somebody here has a sense of humour, and I'm not convinced it's a nice one."
             },
             {
-                id: 'mystical-forest', name: 'THE MYSTICAL FOREST', where: 'Level 2',
+                id: 'mystical-forest', name: 'THE ENCHANTED FOREST', where: 'Level 2',
                 image: 'assets/journal/places/mystical-forest.webp', unlock: always,
                 about: "Wisteria, glowing mushrooms, little lantern-lit houses and a lot of things watching you from the trees. Chaos Fairy Goth country. It hums to itself at night. It's always night.",
                 tom: "Home. It used to be quieter. I'd like it on record that the forest was perfectly respectable before the glitter arrived."
