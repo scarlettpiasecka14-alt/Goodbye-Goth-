@@ -15,7 +15,7 @@ export function preloadDevilsFingers() {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${DIR}/atlas/${name}.webp`;
+            img.src = `${DIR}/atlas/${name}.webp?v=10930`;   // V10.86: grab clips' cut edges feathered
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -220,7 +220,7 @@ export function createDevilsFingers(api) {
                 }
             }
             if (state === 'dfcrawl') {   // she charges at him along the floor
-                api.setX(Math.max(170, Math.min(api.W - 170, x + (px - x) * Math.min(1, dt * 1.1))));
+                api.setX(Math.max(170, Math.min(api.W - 170, x + Math.sign(px - x) * Math.min(Math.max(0, Math.abs(px - x) - 90), 620 * dt))));   // V10.86: a proper charge at 620px/s (was an easing slide that crawled to a stop)
             }
             const a = ATTACKS[state];
             if (a) {
