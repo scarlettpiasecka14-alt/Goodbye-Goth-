@@ -147,8 +147,8 @@ export const LEVEL2 = {
         { speaker: 'Olly', text: 'I’m not going to ask.' },
         { speaker: 'Olly', text: 'Right. So where are we? What’s going on?' },
         { speaker: 'Tom', text: 'I really don’t have time to explain that to you. We have to get out of this forest.' },
-        { speaker: 'Olly', text: '“We”? Why would I go anywhere with you?' },   // V10.82: new - why they travel together (draft, awaiting Scarlett's OK)
-        { speaker: 'Tom', text: 'Because you’re looking for your princess, and I know every path through this forest. And the Goths took something of mine too.' },
+        { speaker: 'Olly', text: '“We”? Why would I go anywhere with you?' },   // V10.82: why they travel together (approved with Scarlett's wording below, 14 Dec)
+        { speaker: 'Tom', text: 'Well, I’ve been through almost every inch of the Abyss. I know you’re searching for your princess, and… the Goths took something of mine too.' },   // Scarlett's wording, 14 Dec
         { speaker: 'Olly', text: '...Fine. You can explain along the way.' },
         { speaker: 'Tom', text: 'Fine, I guess you can carry my book. It was getting rather heavy anyway.' },
         { item: true, image: 'assets/icons/tom-journal.webp', title: "NEW ITEM: TOM'S JOURNAL", text: "Tom's notes have been added to your inventory. Read Tom's Journal to learn more about the Goths, enemies and the goth abyss." }
