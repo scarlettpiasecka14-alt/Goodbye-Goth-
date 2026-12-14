@@ -82,6 +82,8 @@ const TUTORIAL_KEY = 'goodbyeGothRingTutorial_v1';
 function ringTutorialSeen(kind) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[kind]; } catch (e) { return false; } }
 function markRingTutorialSeen(kind) { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'); o[kind] = 1; localStorage.setItem(TUTORIAL_KEY, JSON.stringify(o)); } catch (e) {} }
 let tutorialHold = false, tutorialHoldStart = 0;   // true while the fight is frozen waiting to show a ring pop-up
+function holdForTutorial() { pausedAt = performance.now(); tutorialHold = true; tutorialHoldStart = pausedAt; }
+function releaseTutorialHold() { pausedTotal += performance.now() - pausedAt; pausedAt = 0; tutorialHold = false; }
 export function resetRingTutorials() { try { localStorage.removeItem(TUTORIAL_KEY); } catch (e) {} }
 function showRingTutorial(kind, onClose) {
     const info = RING_TUTORIAL[kind];
@@ -464,6 +466,8 @@ const zombieCombatFrames = {
     intro2: Array.from({ length: 121 }, () => new Image())   // V9.40: second 3-2-1 clip (121 frames, 24 fps)
 };
 let zombieIntroMode = 'new', zombieIntroNew = true;   // V9.41: the new 3-2-1 replaces the old claw one (cheat 'intro old' still brings the old one back for comparing)
+function setZombieIntroMode(m) { zombieIntroMode = m; }
+function setZombieIntroNew(v) { zombieIntroNew = v; }
    // V9.40: which 3-2-1 she uses this fight (cheat: intro new / old / random)
 const ZOMBIE_INTRO2_FRAME_MS = 41.67;
 const zombieCountdownFrames = {
@@ -964,6 +968,7 @@ const CHAIN_STUN_FRAME_MS = 41,   // V9.31: stun lasts ~25% longer (2.5 s, was 2
 const CHAIN_HURT_NORMAL_FRAMES = 46, CHAIN_HURT_NORMAL_MS = 1150, CHAIN_HURT_HEAVY_FRAMES = 61, CHAIN_HURT_HEAVY_MS = 1900;
 const CHAIN_PATTERN = ['swipe', 'swipe', 'slam'];
 let CHAIN_HARD = null;   // V9.94: Level 2's harder Chain Goth (see level2-config.js chainHard); null = Level 1 as tuned
+function setChainHard(v) { CHAIN_HARD = v; }
 // Frames where the mace touches the floor: [x, y] of the contact point, in animator pixels relative to her feet (negative x = toward Olly; measured from where the chain lies on the floor in your frames).
 // A little cream spark burst is drawn on those frames so the chain feels like it really hits the ground.
 const CHAIN_CONTACTS = {
@@ -992,6 +997,7 @@ const CHAIN_DEATH_SEQ = (() => {
 const CHAIN_DEATH_FALL_MS = CHAIN_DEATH_SEQ.total, CHAIN_DEATH_HOLD_MS = 1300;
 
 let chainLastGood = null;
+function clearChainLastGood() { chainLastGood = null; }
 function drawChainAtlasFrame(c, pack, index, x, floorY, face, renderScale = CHAIN_RENDER_SCALE, alpha = 1, rotation = 0, offsetX = 0) {
     // Never let her vanish: a bad index is clamped, and if an atlas is not ready we show the last frame that did draw.
     let usePack = pack, useIndex = index;
@@ -1240,7 +1246,7 @@ export function createLevel1(ui, opts = {}) {
     ACTIVE_WALK = LV ? decodeWalkRle(LV.walkRle) : WALK;
     ACTIVE_START = LV ? { ...LV.start } : { x: 240, y: 372 };
     walkDebugCanvas = null;
-    CHAIN_HARD = LV ? LV.chainHard : null;
+    setChainHard(LV ? LV.chainHard : null);
     const mapBg = LV ? Object.assign(new Image(), { src: LV.mapBg }) : mapBackground;
     const keySprite = LV ? Object.assign(new Image(), { src: LV.keyItem.img }) : goldenKeySprite;
     if (LV) ITEM_INFO.key = { ...ITEM_INFO.key, ...LV.keyItem };
@@ -4262,7 +4268,7 @@ export function createLevel1(ui, opts = {}) {
         patReward = null;
         patSpark = null; patSparkShards = null;
         patLightStandMs = 0; patLightDmgAccum = 0; playerStunUntil = 0;
-        chainLastGood = null;   // V9.39: never show the Chain Goth's last frame (the dead chain on the floor) before Patricia's art has loaded
+        clearChainLastGood();   // V9.39: never show the Chain Goth's last frame (the dead chain on the floor) before Patricia's art has loaded
         patStage = resume ? 2 : 1;
         patStep = 0; patHitsDone = 0; patDoneOnce = false;
         zombieCombatX = COMBAT_W - 320;
@@ -6035,7 +6041,7 @@ export function createLevel1(ui, opts = {}) {
         if (bossFight) initPatricia(resume);
         if (!bossFight && (target?.type === 'shambler' || target?.type === 'chain' || foe)) {
             const introStart = gnow();
-            zombieIntroNew = target?.type === 'shambler' && (zombieIntroMode === 'new' || (zombieIntroMode === 'random' && Math.random() < .5));   // V9.40
+            setZombieIntroNew(target?.type === 'shambler' && (zombieIntroMode === 'new' || (zombieIntroMode === 'random' && Math.random() < .5)));   // V9.40
             zombieCombatX = COMBAT_W - 320;
             zombieIntroActive = true;
             zombieIntroStart = introStart;
@@ -6085,7 +6091,7 @@ export function createLevel1(ui, opts = {}) {
             if (pendingTutorial && performance.now() >= pendingTutorial.at) {
                 const kind = pendingTutorial.kind; pendingTutorial = null;
                 if (!playerDeathTriggered && !zombieDeathStarted) showRingTutorial(kind, () => { held.up = held.down = held.left = held.right = false; });
-                else { window.__ggTutorialOpen = false; pausedTotal += performance.now() - pausedAt; pausedAt = 0; tutorialHold = false; }
+                else { window.__ggTutorialOpen = false; releaseTutorialHold(); }
             }
             const dt = Math.min(.033, (t - combatLastFrame) / 1000 || 0);
             combatLastFrame = t;
@@ -6114,7 +6120,7 @@ export function createLevel1(ui, opts = {}) {
     function queueRingTutorial(kind) {   // the ring is drawn first, then the pop-up appears a moment later
         if (pendingTutorial || pausedAt || ringTutorialSeen(kind) || playerDeathTriggered || zombieDeathStarted) return;
         // Step 1: the ring appears and the fight freezes with it on screen for 1s. Step 2: 1s held still. Step 3: the pop-up.
-        pausedAt = performance.now(); tutorialHold = true; tutorialHoldStart = pausedAt; window.__ggTutorialOpen = true;
+        holdForTutorial(); window.__ggTutorialOpen = true;
         pendingTutorial = { kind, at: pausedAt + (kind === 'stun' ? 650 : 2000) };
         playSfx('tutorial', .8);   // so the freeze reads as intentional, not a crash
     }
@@ -7124,7 +7130,7 @@ export function createLevel1(ui, opts = {}) {
     }
 
     const cheat = {
-        setIntro: m => { zombieIntroMode = m; },
+        setIntro: m => { setZombieIntroMode(m); },
         isGod: () => cheatGod,
         setGod: v => { cheatGod = !!v; },
         refillHp: () => { hp = maxHp; stats(); },
