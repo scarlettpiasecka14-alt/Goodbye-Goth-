@@ -1,18 +1,18 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
 import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10640';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML } from '../controls.js?v=10680';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10700';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=10198';
 import { createLevel2 } from './level2.js?v=10400';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9982';   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10670';
+import { pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10700';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10680';
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10680';   // V10.68: the Zombie Goth fight teaches the controls
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10700';   // V10.68: the Zombie Goth fight teaches the controls
 import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10670';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10670';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10700';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -2977,6 +2977,7 @@ export function createLevel1(ui, opts = {}) {
         }
         if (foe) foe.start(gnow());
         S.combatTutorial.start();   // V10.68: only does anything in the first Zombie Goth fight
+        unlockControl('attack', 'dodge');   // V10.70: the first fight introduces punch and dodge (Settings > Controls lists them from now on)
         ui.combatName.textContent = bossFight ? 'PATRICIA • THE CLASSIC GOTH' : target?.name || 'ZOMBIE GOTH';
         try {   // V9.34: a marker at 50% on Patricia's bar so the half-health point is visible
             const bar = ui.enemyHp.parentElement; bar.style.position = 'relative'; bar.classList.remove('pat-enraged'); ui.enemyHp.style.background = '';
@@ -3300,6 +3301,7 @@ export function createLevel1(ui, opts = {}) {
     }
     function showHeavyAttackReward() {
         heavyUnlocked = true;
+        unlockControl('heavy');   // V10.70
         mode = 'reward';
 
         const overlay = document.createElement('div');
@@ -3700,6 +3702,7 @@ export function createLevel1(ui, opts = {}) {
             later(PAT_SPEECH_DELAY + L1 + GAP + L2 + 500, () => {
                 patSpeech = null;
                 if (prefight) prefight.ready = true;
+                unlockControl('potion');   // V10.70: the potion is introduced here
                 ui.combatStatus.textContent = 'Press ' + actionHint('inventory') + ' to open your backpack.';
                 setBagGlow(true);
             });
@@ -3737,7 +3740,7 @@ export function createLevel1(ui, opts = {}) {
             closeBag(); setBagGlow(false);
             prefight.ready = false;
             if (drink) { drinkAnim = { start: gnow(), healed: false }; inventory.potion = 0; refreshInventoryUI(); playSfx('Drinking_potion'); }
-            else startPrefightCountdown();
+            else { startPrefightCountdown(); ui.combatStatus.textContent = 'Saved for later. Press ' + actionHint('potion') + ' mid-fight to drink it in a hurry.'; }   // V10.70
             return;
         }
         if (mode === 'map' && drink) {   // outside the boss fight: just heal
@@ -3763,7 +3766,7 @@ export function createLevel1(ui, opts = {}) {
         if (isBoss && zombieIntroActive && !prefightHold && t >= zombieIntroEndAt) {
             zombieIntroActive = false;
             prefight = null;
-            ui.combatStatus.textContent = 'Patricia is waiting. Your Heavy Attack is ready.';
+            ui.combatStatus.textContent = 'Patricia is waiting. Your Heavy Attack is ready: press ' + actionHint('heavy') + '.';   // V10.70: names the button
         }
     }
     function drawOllyDrink(c, px, py, t) {
@@ -3984,6 +3987,11 @@ export function createLevel1(ui, opts = {}) {
                 heavyUnlocked = true;
             if (LV) { heavyUnlocked = true; metTom = !!state.metTom; tomX = x; tomY = y; }   // V9.94
             patriciaDefeated = state.version >= 7 && !!state.patriciaDefeated;   // V9.90: old saves predate this - nothing to restore, false is correct for them
+            // V10.70: a loaded game shows every control that save has already been taught.
+            if (enemies.some(e => e.dead) || LV) unlockControl('attack', 'dodge');
+            if (heavyUnlocked) unlockControl('heavy');
+            if (patriciaDefeated || LV) unlockControl('crouch', 'potion');
+            if (veilCharges > 0 || ((patriciaDefeated || LV) && state.veilCharges !== undefined)) unlockControl('veil');
             mode = 'map';
             target = null;
             bossRoomEntered = false;

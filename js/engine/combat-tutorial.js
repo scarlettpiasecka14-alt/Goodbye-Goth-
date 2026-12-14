@@ -1,11 +1,11 @@
 // Goodbye Goth - the combat tutorial that runs during the first Zombie Goth fight.
 // V10.68: Part 1 is a warm-up while she is still waking up (she doesn't attack): move, jump,
-// dodge, crouch, punch. Part 2 is the real fight, but she only uses her claw (pink ring)
+// dodge, punch. (V10.70: crouch is taught at Patricia's "Get Down" instead, when it's first needed.) Part 2 is the real fight, but she only uses her claw (pink ring)
 // until Olly has dealt with it twice, then her bite (red ring) joins in.
 // A banner at the top of the screen shows each lesson with the player's own key or button.
 // Remembered with the ring pop-ups, so a new game teaches it again.
-import { gnow, TUTORIAL_KEY } from './shared.js?v=10670';
-import { hintHTML, isUsingPad } from '../controls.js?v=10680';
+import { gnow, TUTORIAL_KEY } from './shared.js?v=10700';
+import { hintHTML, isUsingPad } from '../controls.js?v=10700';
 import { playSfx } from '../audio.js?v=10640';
 
 function seen(k) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[k]; } catch (e) { return false; } }
@@ -23,7 +23,6 @@ const WARMUP = [
     { id: 'move', acts: ['move'], text: a => `First, the basics. Walk left and right with ${a.move}.` },
     { id: 'jump', acts: ['jump'], text: a => `Press ${a.jump} to jump. Handy for things that come at your ankles.` },
     { id: 'dodge', acts: ['dodge'], text: a => `Press ${a.dodge} to dodge. Hold a direction to choose which way. Nothing can touch you mid-dodge.` },
-    { id: 'crouch', acts: ['crouch'], text: a => `Hold ${a.crouch} to crouch. Useless against her, frankly, but some Goths aim for the head.` },
     { id: 'punch', acts: ['attack'], text: a => `Now walk up to her and press ${a.attack} to punch. Land three.` }
 ];
 
