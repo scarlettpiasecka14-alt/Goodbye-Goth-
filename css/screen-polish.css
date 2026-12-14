@@ -719,7 +719,7 @@ html, body, #app { width: 100% !important; height: 100% !important; margin: 0 !i
 #inventory.overlay { position: fixed !important; inset: 0 !important; z-index: 6000 !important; }
 
 /* V9.27: note under the Controls list */
-.controls-note { margin: 14px auto 0; max-width: 560px; color: #d9c1cd; font: italic .95rem/1.4 Georgia, serif; text-align: center; }
+.controls-note { margin: 14px auto 26px;   /* V10.73: clear gap before CLICK TO CONTINUE */ max-width: 560px; color: #d9c1cd; font: italic .95rem/1.4 Georgia, serif; text-align: center; }
 /* ===== V9.30: Settings -> display / accessibility options ===== */
 .player-hud, #combat .combat-topline { zoom: var(--gg-hud, 1); }
 #dialogue, #combat .combat-note, .encounter-copy, .story-copy, .ironic-copy, .quiz-feedback { zoom: var(--gg-text, 1); }
