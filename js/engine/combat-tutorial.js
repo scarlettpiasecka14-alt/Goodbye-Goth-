@@ -6,7 +6,7 @@
 // Remembered with the ring pop-ups, so a new game teaches it again.
 import { gnow, TUTORIAL_KEY, setSlowMo } from './shared.js?v=10750';
 import { CHAIN_STUN_HITS } from '../bosses/chain-goth.js?v=10750';
-import { hintHTML, isUsingPad } from '../controls.js?v=10700';
+import { hintHTML, isUsingPad, isUnlocked } from '../controls.js?v=10700';
 import { playSfx } from '../audio.js?v=10640';
 
 function seen(k) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[k]; } catch (e) { return false; } }
@@ -145,7 +145,10 @@ export function createCombatTutorial(S) {
                 if (coachJabs >= 3) markSeen('coachCrouch');   // three goes is plenty; don't nag
             }
         }
-        // Stun practice
+        // Stun practice. V10.76: only if you've never stunned anyone. Any stun (any enemy) counts as learnt,
+        // and once Heavy Attack is unlocked (after both Level 1 Goths, and always in Level 2) it's long past.
+        if (st === 'stun' || S.patStunning) markSeen('coachStun');
+        if (isUnlocked('heavy') && !seen('coachStun') && !(coach && coach.label === 'PRACTICE · STUN')) markSeen('coachStun');
         if (S.target?.type === 'chain' && !S.isBoss && !seen('coachStun') && st !== 'intro' && !S.zombieIntroActive && S.mode === 'combat') {
             if (st === 'stun') {
                 markSeen('coachStun');
