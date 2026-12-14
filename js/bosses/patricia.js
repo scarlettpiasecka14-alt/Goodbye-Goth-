@@ -893,8 +893,6 @@ export function createPatriciaFight(S) {
     // V9.54: no more freezing. While she stands still (waiting, recovering, between moves) she breathes and sways, and EVERY hit gives her a visible flinch (even during a strike's strike-frames, when no hurt clip plays).
     let patHitKickAt = -1e9, patLastWalkIdx = -1, patWalkMovedAt = -1e9;
     let patNudgeDyLast = 0, patNudgeFadeStart = 0;   // V10.63: smooth fade-out when a nudged attack state (lunge/vstrike/jab) ends
-    let patTransSmokeAt = -1e9;   // V10.66: when the last purple 'transition' smoke puff started (she drops into / rises out of a sword or umbrella strike)
-    const PAT_TRANS_SMOKE_MS = 750;   // V10.66: how long each transition puff lasts, start to fully faded
     let patLightStandMs = 0, patLightDmgAccum = 0;   // V9.84: lightning floor-hazard DOT/stun tracking (fractional per-frame damage accrues in patLightDmgAccum and is applied in whole points, so the HP readout stays a clean integer)
     // her hurt clip starts ~15% smaller than the rest of it (the clip's camera pushes in), so its first frames are drawn bigger and ease down to the normal size
     // V9.36: every frame carries a "next" frame and how far we are towards it (frac), so the drawing can cross-fade: no more "bitty" steps.
@@ -1309,12 +1307,11 @@ export function createPatriciaFight(S) {
             else if (st === 'jab' && elapsed >= PAT_JAB_WINDUP_MS)
                 nudgeDy = PAT_JAB_DY_NUDGE * rs;
             if (nudgeDy > 0) {
-                if (patNudgeDyLast === 0) patTransSmokeAt = nowMs;   // V10.66: she's just dropped down into a strike - puff of smoke
                 dy += nudgeDy;
                 patNudgeDyLast = nudgeDy;
                 patNudgeFadeStart = 0;
             } else if (patNudgeDyLast > 0) {
-                if (!patNudgeFadeStart) { patNudgeFadeStart = nowMs; patTransSmokeAt = nowMs; }   // V10.66: she's rising back up out of a strike - puff of smoke
+                if (!patNudgeFadeStart) patNudgeFadeStart = nowMs;
                 const fadeT = Math.min(1, (nowMs - patNudgeFadeStart) / PAT_NUDGE_FADE_MS);
                 dy += patNudgeDyLast * (1 - fadeT);
                 if (fadeT >= 1) { patNudgeDyLast = 0; patNudgeFadeStart = 0; }
@@ -1365,15 +1362,6 @@ export function createPatriciaFight(S) {
             drawChainAtlasFrame(c, frame.pack, frame.next, enemyX, CHAIN_FLOOR_Y, drawFace, rs2, alpha * frame.frac, 0, 0);
         }
         c.restore();
-        // V10.66: per Scarlett - purple smoke when she drops into / rises out of the umbrella jab, and when the
-        // sword strike ends and she goes back to walking. Drawn on top of her so it softens the height change.
-        {
-            const ts = nowMs - patTransSmokeAt;
-            if (ts >= 0 && ts < PAT_TRANS_SMOKE_MS && st !== 'death' && st !== 'stage2') {
-                const p = Math.min(1, ts / 120) * (1 - Math.max(0, (ts - 250) / (PAT_TRANS_SMOKE_MS - 250)));
-                patPuffs(c, enemyX, CHAIN_FLOOR_Y, .85 * p, nowMs, 14);
-            }
-        }
         // V9.89: her new umbrella 3-2-1 clip - per Scarlett, purple smoke should swirl around the
         // umbrella tip as she sways (the clip is a held pose with no single "tap" frame, so this is
         // ambient rather than a one-shot triggered on contact). Reuses patPuffs' own gradient/motion,
