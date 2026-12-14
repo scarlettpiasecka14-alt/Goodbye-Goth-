@@ -4230,6 +4230,8 @@ export function createLevel1(ui, opts = {}) {
         get mode() { return mode; }, set mode(v) { mode = v; },
         get crouching() { return crouching; }, set crouching(v) { crouching = v; },
         get hp() { return hp; },
+        get heavyUnlocked() { return heavyUnlocked; },   // V10.76: read by the combat tutorial
+        get inLevel2() { return !!LV; },
         get heavyCdMul() { return heavyCdMul; }, set heavyCdMul(v) { heavyCdMul = v; },
         get veilCharges() { return veilCharges; }, set veilCharges(v) { veilCharges = v; },
         get target() { return target; }, set target(v) { target = v; },
