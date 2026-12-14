@@ -88,7 +88,8 @@ function fallbackPlay(name, v) {
         return { el: a, promise: p && p.then ? p : Promise.resolve() };
     } catch (e) { return { el: null, promise: Promise.reject(e) }; }
 }
-export function playSfx(name, gain = 1, rate = 1) {
+// V10.76: maxMs (optional) cuts the sound off that many milliseconds in, with a quick fade so it doesn't click.
+export function playSfx(name, gain = 1, rate = 1, maxMs = 0) {
     const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
     if (v <= 0) return;
     const c = getCtx();
@@ -98,7 +99,12 @@ export function playSfx(name, gain = 1, rate = 1) {
         const src = c.createBufferSource(), g = c.createGain();
         src.buffer = buffers[name]; src.playbackRate.value = rate; g.gain.value = v;
         src.connect(g); g.connect(sfxGain); src.start(0);
-    } else { if (c && c.state !== 'running') wake(); loadBuffer(name); fallbackPlay(name, v); }
+        if (maxMs > 0) { const end = c.currentTime + maxMs / 1000; g.gain.setValueAtTime(v, end - .25); g.gain.linearRampToValueAtTime(0, end); src.stop(end); }
+    } else {
+        if (c && c.state !== 'running') wake(); loadBuffer(name);
+        const fb = fallbackPlay(name, v);
+        if (maxMs > 0 && fb.el) setTimeout(() => { try { fb.el.pause(); } catch (e) {} }, maxMs);
+    }
 }
 // V9.81: Patricia's spoken lines share one exclusive "voice channel" - starting a new
 // line always stops whatever she was still saying, so a duration guess that runs long

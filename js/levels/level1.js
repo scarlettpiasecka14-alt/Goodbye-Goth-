@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10640';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10760';
 import { activeKey } from '../saves.js?v=9820';
 import { actionHint, hintHTML } from '../controls.js?v=10230';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -11,7 +11,7 @@ import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9982';   // V9.
 import { pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10670';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10670';
 import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10670';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10670';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10760';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -80,6 +80,9 @@ const ITEM_INFO = {
 // so the k was still ~6% short of the 300px every other combat pose uses (OLLY_IDLE_HEIGHT) no matter what
 // PAT_OLLY_SCALE was set to. Measured the art directly instead: it's drawn at the same full-bleed proportions
 // as the idle pose, so there's no padding correction needed, just matching the same 300px target height.
+// V10.76: per Scarlett - the potion sound ends in a gasp that lands after the fight has started.
+// The gasp starts at about 12.2s (checked on a spectrogram); stop at 11.8s so it never plays.
+const POTION_SFX_MAX_MS = 11800;
 const DRINK_FRAMES = 50, DRINK_FRAME_MS = 50, DRINK_HEAL_FRAME = 28;
 const DRINK_ART = { w: 369, h: 527, feetY: 524, centerX: 191 };
 const DRINK_DRAW_K = 300 / DRINK_ART.h;   // V10.46: 300 = OLLY_IDLE_HEIGHT's value (hardcoded - that const isn't declared yet at this point in the file)
@@ -2354,7 +2357,7 @@ export function createLevel1(ui, opts = {}) {
                 state: 'crouch',
                 progress: 0,
                 drawDir: combatFacing,
-                height: OLLY_IDLE_HEIGHT * 0.88,   // V10.46: was .78, an unmeasured guess Scarlett felt was "smaller than the others" - the crouch footage itself isn't that much shorter than idle (checked both images' actual visible pixel height, only ~3-5% apart), so .78's extra shrink wasn't coming from the art. Bumped to .88; still a judgment call to eyeball in-game, not a measured fix like the drink one below.
+                height: OLLY_IDLE_HEIGHT * 0.76,   // V10.76: per Scarlett, lowered from .88 so his head clears the umbrella spray when he ducks. V10.46: was .78, an unmeasured guess Scarlett felt was "smaller than the others" - the crouch footage itself isn't that much shorter than idle (checked both images' actual visible pixel height, only ~3-5% apart), so .78's extra shrink wasn't coming from the art. Bumped to .88; still a judgment call to eyeball in-game, not a measured fix like the drink one below.
                 feetNudge: 0
             };
         } else {
@@ -3266,7 +3269,7 @@ export function createLevel1(ui, opts = {}) {
         hp = maxHp;
         refreshInventoryUI();
         stats();
-        playSfx('Drinking_potion');
+        playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS);
         ui.combatStatus.textContent = '🧪 Potion! Full HP again.';
     }
     function combatVeil() {
@@ -3732,12 +3735,12 @@ export function createLevel1(ui, opts = {}) {
             if (!prefight.ready) { if (note) note.textContent = 'Let her finish...'; return; }
             closeBag(); setBagGlow(false);
             prefight.ready = false;
-            if (drink) { drinkAnim = { start: gnow(), healed: false }; inventory.potion = 0; refreshInventoryUI(); playSfx('Drinking_potion'); }
+            if (drink) { drinkAnim = { start: gnow(), healed: false }; inventory.potion = 0; refreshInventoryUI(); playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS); }
             else startPrefightCountdown();
             return;
         }
         if (mode === 'map' && drink) {   // outside the boss fight: just heal
-            hp = maxHp; inventory.potion = 0; closeBag(); stats(); playSfx('Drinking_potion');
+            hp = maxHp; inventory.potion = 0; closeBag(); stats(); playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS);
             ui.dialogue.textContent = 'You drink the potion. Full HP again.';
             return;
         }
