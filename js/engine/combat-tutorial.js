@@ -4,8 +4,8 @@
 // until Olly has dealt with it twice, then her bite (red ring) joins in.
 // A banner at the top of the screen shows each lesson with the player's own key or button.
 // Remembered with the ring pop-ups, so a new game teaches it again.
-import { gnow, TUTORIAL_KEY } from './shared.js?v=10730';
-import { hintHTML, isUsingPad } from '../controls.js?v=10730';
+import { gnow, TUTORIAL_KEY } from './shared.js?v=10750';
+import { hintHTML, isUsingPad } from '../controls.js?v=10750';
 import { playSfx } from '../audio.js?v=10640';
 
 function seen(k) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[k]; } catch (e) { return false; } }
