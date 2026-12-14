@@ -366,6 +366,7 @@ html,body,#app{height:100%;overflow:hidden}
 .control-key{color:#ff91bf;font-weight:900;letter-spacing:.5px}
 .control-action{color:#f6e6ee;font-size:clamp(14px,2vw,18px)}
 .controls-next{
+  margin-top:26px;   /* V10.75: clear gap from the note text above (Scarlett) */
   min-width:220px;
   padding:13px 22px;
   border-color:#ff72b4;

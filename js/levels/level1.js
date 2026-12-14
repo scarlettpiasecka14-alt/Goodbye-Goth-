@@ -142,14 +142,14 @@ function makeWalkCycle(folder, prefix, count, v, fps = OLLY_WALK_CYCLE_FPS) {
         return frames[idx];
     };
 }
-const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 9980, OLLY_SIDE_WALK_CYCLE_FPS);
-const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 9990);   // V9.99
-const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 10000);   // V10.0
+const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 10750, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 10750);   // V9.99
+const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 10750);   // V10.0
 // V10.21: Scarlett's crouch-walk Vidu clip, keyed and cropped the same way as the other cycles.
 // Only shot facing one way (image-right), same as the side walk cycle, so it's reused/flipped
 // for both left and right and for up/down too (there's no separate crouch-facing-camera or
 // crouch-facing-away footage yet) - a crouched duck-and-approach reads fine from any angle.
-const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 10210, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 10750, OLLY_SIDE_WALK_CYCLE_FPS);
 // V10.1 (corrected): a combat WALK used only while Olly is actually repositioning in the
 // fight ring. Standing still in combat keeps the original static idle art - this does not
 // replace it. V10.3: Scarlett felt the original braced/fists-up clip read a bit crouched for
@@ -298,7 +298,7 @@ function loadCombatAssets() {
     ollyReactionSprites.hurt.forEach((img, i) => img.src = `assets/characters/combat/olly-hurt-${i + 1}.webp?v=8110`);
     ollyReactionSprites.ko.forEach((img, i) => img.src = `assets/characters/combat/olly-ko-${i + 1}.webp?v=8110`);
     zombieCombatFrames.idle[0].src = 'assets/characters/combat/zombie-ready-crouch.webp?v=9820';
-    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk-${i + 1}.webp?v=9820`);
+    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk2-${String(i + 1).padStart(2, '0')}.webp?v=10750`);   // V10.75: new walk
     zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw-${i + 1}.webp?v=9820`);
     zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=9820`);
     zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
@@ -316,7 +316,7 @@ function loadCombatAssets() {
         // V10.45: only the intro's own cache-buster bumps here (re-keyed to stop her hair being
         // keyed out) - the other ~13MB of chain-goth sheets are unchanged, so there's no reason
         // to make every browser re-download all of them just because one file changed.
-        img.src = `assets/characters/combat/chain-goth/chain-${name}.webp?v=${name === 'intro' ? '10450' : '9820'}`;
+        img.src = `assets/characters/combat/chain-goth/chain-${name}.webp?v=${name === 'intro' ? '10750' : '9820'}`;
         // Decode the big sheets in the background so the first time she uses a move there is no hitch (Safari decodes lazily).
         img.decode?.().then(() => {
             try { const t = document.createElement('canvas'); t.width = t.height = 1; t.getContext('2d').drawImage(img, 0, 0, 1, 1); } catch (e) {}
@@ -3488,8 +3488,14 @@ export function createLevel1(ui, opts = {}) {
         }
         stats();
     }
+    let retryPending = false;
     function retryCombat() {
-        ui.death.classList.add('hidden');
+        if (retryPending) return;   // V10.75: the screen stays up 0.1s longer now - don't let a double-click start two fights
+        // V10.75: the KNOCKED OUT screen now stays up until the fight screen is back. Hiding it first
+        // uncovered the map (the fight screen was already closed) for the 100ms before the restart -
+        // that was the "map flashes" Scarlett still saw after the V10.46 fix.
+        const restarting = !!(target || isBoss);
+        if (!restarting) ui.death.classList.add('hidden');
         kickAudio();   // V9.80: SFX were vanishing on a retry
         hp = Math.max(1, Math.ceil(maxHp * 0.5));
         stats();
@@ -3503,8 +3509,8 @@ export function createLevel1(ui, opts = {}) {
         // Try Again case), the map screen would render for that 100ms gap first, reading as a crash/
         // flash. Only go to 'map' when we're actually not restarting combat; otherwise leave mode as
         // it is ('dead') until startCombat flips it straight to 'combat'.
-        if (target || isBoss)
-            setTimeout(() => startCombat(isBoss, isBoss && patCheckpoint), 100);
+        if (restarting)
+            { retryPending = true; setTimeout(() => { retryPending = false; startCombat(isBoss, isBoss && patCheckpoint); ui.death.classList.add('hidden'); }, 100); }
         else
             mode = 'map';
     }

@@ -10,7 +10,7 @@ const zombieCombatFrames = {
     // v8.11: the approved crouched ready pose is the first frame of the supplied
     // heavy-attack sequence. It is used as the post-countdown ready/recovery pose.
     idle: [new Image()],
-    walk: Array.from({ length: 12 }, () => new Image()),   // V9.30: back to the original 12-frame walk (her legs visibly cross)
+    walk: Array.from({ length: 35 }, () => new Image()),   // V10.75: Scarlett's new walk clip (zgwalk2): one full 35-frame stride, keyed, camera zoom taken out so it loops
     // Regular claw swipe.
     claw: [1, 2, 3, 4, 5].map(() => new Image()),
     // Eight Ankle Biter frames used by the existing HEAVY ATTACK state.
@@ -36,7 +36,7 @@ const zombieCountdownFrames = {
 // v7.6: use the complete 12-frame side-profile cycle at a readable pace.
 // Slightly slower timing preserves the weight transfer instead of making the feet blur together.
 // V9.28: the 33-frame walk clip is not a loop (starts upright, ends crouched), which made her flash every cycle. Play it forwards then backwards.
-const ZOMBIE_WALK_SEQUENCE = Array.from({ length: 12 }, (_, i) => i);   // V9.30: original walk restored
+const ZOMBIE_WALK_SEQUENCE = Array.from({ length: 35 }, (_, i) => i);   // V10.75: new walk, every frame in order
 // v8.7: speed up the animation cycle itself by ~15% without changing Zombie's movement speed.
 // V9.83: frames 1, 2, 7 and 12 of the supplied walk clip show her arm raised with the claws fully
 // extended - a natural "shambling with claws out" gait, but one that shares its silhouette with her
@@ -45,7 +45,9 @@ const ZOMBIE_WALK_SEQUENCE = Array.from({ length: 12 }, (_, i) => i);   // V9.30
 // since no ring/attack ever follows. Cut those frames' exposure way down (and frame 7's a bit) and
 // hand the saved time to the clearly arm-down frames, so the claw-raise flickers past as part of the
 // walk instead of holding long enough to look like an aborted swipe.
-const ZOMBIE_WALK_FRAME_MS = [50, 50, 100, 120, 120, 100, 60, 120, 120, 100, 110, 50];
+// V10.75: the new walk is an even 24fps clip played ~15% fast (36ms a frame, one stride in about 1.3s).
+// The old per-frame timings above were for the old 12-frame walk and are gone with it.
+const ZOMBIE_WALK_FRAME_MS = Array(35).fill(36);
 const ZOMBIE_WALK_CYCLE_MS = ZOMBIE_WALK_FRAME_MS.reduce((a, b) => a + b, 0);
 // Use the dedicated crouched ready pose. The attack frames belong
 // exclusively to the heavy attack and must not appear as the neutral/telegraph pose.
