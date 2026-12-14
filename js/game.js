@@ -5,7 +5,7 @@ import { createLevel3 } from './levels/level3.js?v=9850';
 import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=9820';
 import { initSettings, openSettings } from './settings.js?v=10680';
 import { actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=10680';
-import { initCheats, registerCheats } from './cheats.js?v=10680';
+import { initCheats, registerCheats } from './cheats.js?v=10700';
 import { initGamepad } from './gamepad.js?v=10680';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
 
@@ -693,6 +693,9 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   };
   window.addEventListener('blur', clearAllMoveKeys);
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllMoveKeys(); });
+  // V10.70: lets the "sophia" cheat work from Level 1 - drops you straight onto the Level 2 map
+  // (no title card), carrying Olly's stats over, the same way finishing Level 1 would.
+  if(!L2) level.cheat.goToLevel2 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 2, c); return true; };
   registerCheats(level.cheat);
   level.start();
   if(loadSaved){
