@@ -54,6 +54,16 @@ document.addEventListener('visibilitychange', () => {
         }
     }
 });
+// V10.75: slow motion for tutorial practice moments. While slowFactor is below 1, each fight frame
+// tells the game clock to run at that fraction of real time (0.25 = quarter speed), so enemies,
+// rings and Olly's own movement all slow down together. setSlowMo(1) returns to normal.
+let slowFactor = 1, slowLastReal = 0;
+function setSlowMo(f) { slowFactor = Math.max(.05, Math.min(1, f || 1)); }
+function tickSlowMo() {
+    const now = performance.now();
+    if (slowFactor < 1 && !pausedAt && slowLastReal) pausedTotal += Math.min(100, now - slowLastReal) * (1 - slowFactor);
+    slowLastReal = now;
+}
 const BITE_WINDUP_MS = 1150;   // red bite warning: long enough to see the ring and dodge
 const ATTACK_RING_RGB = { pink: '236,110,170', yellow: '255,208,64', red: '255,66,86', purple: '176,84,255', duck: '236,110,170' };   // V10.16: 'duck' is the same pink as 'pink' visually - it's a separate tutorial kind only because its dodge is different (crouch, not jump)
 // ---- Ring tutorial pop-ups: shown the first time each ring colour appears, then remembered. Images: assets/tutorial/ring-<colour>.webp
@@ -204,4 +214,4 @@ function drawZombieSprite(ctx, x, y, type, s=.68, t=0, attack=false, face='left'
     ctx.restore();
 }
 
-export { BITE_WINDUP_MS, OLLY_DRAW_FOOT_OFFSET, RING_TUTORIAL_ASPECT, SH, TUTORIAL_KEY, drawAttackRing, drawPulseRing, drawZombieSprite, gnow, holdForTutorial, kickShake, pausedAt, prefOn, releaseTutorialHold, ringFlashAlpha, shakeMag, shakeStart, shakeUntil, showRingTutorial, zombieSprites };
+export { setSlowMo, tickSlowMo, BITE_WINDUP_MS, OLLY_DRAW_FOOT_OFFSET, RING_TUTORIAL_ASPECT, SH, TUTORIAL_KEY, drawAttackRing, drawPulseRing, drawZombieSprite, gnow, holdForTutorial, kickShake, pausedAt, prefOn, releaseTutorialHold, ringFlashAlpha, shakeMag, shakeStart, shakeUntil, showRingTutorial, zombieSprites };

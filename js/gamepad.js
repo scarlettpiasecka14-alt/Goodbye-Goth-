@@ -174,6 +174,8 @@ function frame(now) {
         if (!focusEl || !list.includes(focusEl)) setFocus(pickStart(list));
         if (edge('A') && focusEl) focusEl.click();
         if (edge('B')) goBack();
+        // V10.75: the Heavy Attack practice gravestone answers the real Heavy button too, not just A.
+        if (edgeBtn(pb.heavy)) { const g = document.querySelector('[data-pad-heavy]'); if (g && visible(g)) g.click(); }
         // V10.50: Tom's Journal is a book now - LB/RB turn the page while it's open. Fixed,
         // like Start and the D-pad, not something the player can rebind onto something else.
         if (document.querySelector('#journal:not(.hidden)')) {
