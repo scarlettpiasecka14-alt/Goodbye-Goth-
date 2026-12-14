@@ -18,7 +18,7 @@ const ENC = 'assets/encounters/level2/';
 export const LEVEL2 = {
     number: 2,
     name: 'THE ENCHANTED FOREST',
-    mapBg: 'assets/environment/level2-map-bg-3x.webp?v=10820',   // V10.82: Scarlett's 5x Upscayl pass scaled down to 3x. The 5x (7680x5120, ~157MB once decoded) was why the map took so long to appear; 3x is still sharper than the screen can show. The 5x file stays in the repo for a future 4K build.
+    mapBg: 'assets/environment/level2-map-bg-3x.webp?v=10830',   // V10.82: Scarlett's 5x Upscayl pass scaled down to 3x. The 5x (7680x5120, ~157MB once decoded) was why the map took so long to appear; 3x is still sharper than the screen can show. The 5x file stays in the repo for a future 4K build.
     walkRle: LEVEL2_WALK_RLE,
     mapZoom: 1.9,              // Scarlett asked for the closer framing on this map
     // V10.82: .92 was Level 1's number, but this map is drawn zoomed in more (1.9 vs Level 1's 1.5), so he came
