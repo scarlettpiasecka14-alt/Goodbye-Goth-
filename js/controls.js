@@ -24,7 +24,7 @@ export const ACTIONS = [
 ];
 // V10.69: Scarlett's agreed scheme (14 Dec): Potion and Veil get a key each (1 and 2) instead of sharing K.
 // In a fight, S (Move down) also crouches, as well as C - see js/game.js.
-export const DEFAULTS = { up: 'w', down: 's', left: 'a', right: 'd', jump: ' ', dodge: 'r', crouch: 'c', attack: 'x', heavy: 'z', potion: '1', veil: '2', inventory: 'y' };
+export const DEFAULTS = { up: 'w', down: 's', left: 'a', right: 'd', jump: ' ', dodge: 'r', crouch: 'c', attack: 'x', heavy: 'z', potion: 'p', veil: '2', inventory: 'y' };
 const ARROWS = { arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right' };
 const RESERVED = new Set(['o', 'escape', 'tab', 'enter', '`', 'f5', 'f11', 'f12', 'meta', 'control', 'alt', 'shift', 'capslock']);
 
@@ -34,6 +34,7 @@ try {
     if (saved && typeof saved === 'object') {
         const merged = { ...DEFAULTS };
         for (const a of ACTIONS) if (typeof saved[a.id] === 'string' && saved[a.id]) merged[a.id] = saved[a.id];
+        if (merged.potion === '1') merged.potion = DEFAULTS.potion;   // V10.88: the potion moved from 1 to P (Scarlett); saved copies of the old default follow it
         // keep only if no key is used twice
         if (new Set(Object.values(merged)).size === ACTIONS.length) map = merged;
     }
