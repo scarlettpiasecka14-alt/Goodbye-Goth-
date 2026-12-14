@@ -2,11 +2,11 @@
 // drawing, death cutscene and reward chest.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=10640';
-import { actionHint, unlockControl } from '../controls.js?v=10760';
-import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=10760';
-import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=10760';
-import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=10760';
+import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=10780';
+import { actionHint, unlockControl } from '../controls.js?v=10780';
+import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=10780';
+import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=10780';
+import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=10780';
 
 /* V9.1: Chain Goth combat animation packs.
    Each pack is ONE small image holding the chosen frames of an animation (built from the
