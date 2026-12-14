@@ -5,7 +5,6 @@ import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10860';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-        isCrouching: () => crouching,   // V10.85: Sophia's high arrows sail over a crouching Olly
 import { LEVEL2 } from './level2-config.js?v=10860';
 import { createLevel2 } from './level2.js?v=10860';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10860';   // V9.96: Devil's Fingers + Sophia on this fight screen
