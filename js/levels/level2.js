@@ -102,21 +102,23 @@ const fpFoundImg = new Image(); fpFoundImg.src = FP_DIR + 'princess-found-peek.w
 // V10.70: switching is now its own move (a "hop": everything stops, she pops out of her
 // mushroom, jumps across in an arc and ducks under another) instead of being hidden inside a
 // swap. `switches` = how many hops a round has. Speeds/swap counts eased off so it's winnable.
+// V10.85: Scarlett found V10.70 too easy (12/12), so this sits between the old version and
+// V10.70: more swaps, a bit quicker, 1-3 hops a round, and the hop itself is a little faster.
 const SHELL_ROUNDS = [
-    { count: 3, types: ['small', 'small', 'small'], swaps: 4, swapTime: .66, switches: 0 },
-    { count: 3, types: ['small', 'small', 'small'], swaps: 5, swapTime: .63, switches: 1 },
-    { count: 3, types: ['small', 'small', 'small'], swaps: 6, swapTime: .60, switches: 1 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 6, swapTime: .58, switches: 1 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 7, swapTime: .55, switches: 1 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 8, swapTime: .52, switches: 1 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 8, swapTime: .50, switches: 1 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 9, swapTime: .48, switches: 1 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 10, swapTime: .46, switches: 2 },
-    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 8, swapTime: .48, switches: 1 },
-    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 9, swapTime: .45, switches: 2 },
-    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 10, swapTime: .42, switches: 2 }
+    { count: 3, types: ['small', 'small', 'small'], swaps: 5, swapTime: .62, switches: 1 },
+    { count: 3, types: ['small', 'small', 'small'], swaps: 6, swapTime: .58, switches: 1 },
+    { count: 3, types: ['small', 'small', 'small'], swaps: 7, swapTime: .55, switches: 2 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 7, swapTime: .52, switches: 1 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 8, swapTime: .49, switches: 2 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 9, swapTime: .46, switches: 2 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 9, swapTime: .45, switches: 2 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 10, swapTime: .43, switches: 2 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 11, swapTime: .41, switches: 3 },
+    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 10, swapTime: .42, switches: 2 },
+    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 11, swapTime: .39, switches: 2 },
+    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 12, swapTime: .36, switches: 3 }
 ];
-const HOP_SECONDS = 1.15;   // V10.70: a hop always takes this long, however fast the round's swaps are
+const HOP_SECONDS = .95;   // V10.70: a hop always takes this long, however fast the round's swaps are (V10.85: was 1.15)
 const FP_PASS_FRACTION = .6;   // Scarlett: "you have to get 60% to pass for now" -> 4 of 6
 const FP_PASS_SCORE = Math.ceil(SHELL_ROUNDS.length * FP_PASS_FRACTION);
 const REVEAL_SECONDS = 1.8;   // she's shown, then ducks under her mushroom, then the shuffle starts
@@ -988,6 +990,9 @@ export function createLevel2(ui, hostOpts = null) {
             fsPhase = 'gameEnd';
             fsPhaseT = 0;
             playSfx(fsScore >= FP_PASS_SCORE ? 'minigame-win' : 'wrong-buzz');
+            // V10.85: inside the real game, skip this file's own end card and go straight to the
+            // same result screen every other challenge uses (level1.js startFindPrincess).
+            if (hostFp) exitMushroomGame(true);
             return;
         }
         startShellRound();

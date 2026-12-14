@@ -172,6 +172,11 @@ export const LEVEL2 = {
         completedCopy: "Correct. Black roses and a vial of your own blood: the only acceptable offering. The crisps are for aftercare, and the Frankenstein is a date, not a gift. Do keep up."
     },
 
+    findPrincessFailed: {   // V10.85: the fail version of the result screen ({score}/{total} filled in)
+        image: 'assets/journal/places/fairy-ring.webp',
+        title: 'NOT THIS TIME',
+        copy: "You found her {score} out of {total} times. She's still under a mushroom somewhere, looking very pleased with herself. You need 8 to pass."
+    },
     findPrincessCompleted: {
         image: 'assets/minigames/find-the-princess/princess-found-peek.webp?v=2',   // V10.32: Scarlett's real "Challenge Complete!" art
         title: 'CHALLENGE COMPLETE!',
@@ -202,7 +207,7 @@ export const LEVEL2 = {
     boss: {
         name: 'Sophia, The Chaos Fairy Goth', species: 'Gothica Chaotica',
         image: 'assets/story/sophia-encounter.png',   // V10.14: Scarlett's real encounter-screen art
-        text: "Sophia seems... sweet?\n\nAnd somehow, that's all the more terrifying.\n\nYou get the sense she rather enjoys games.\n\nShe also seems to have brought her favourite toy.\n\nHow lovely.",
+        text: "Sophia seems... sweet? Somehow, that's far more terrifying. She clearly enjoys games, and she's brought her favourite toy. How lovely.",   // V10.85: one short paragraph (Scarlett: too many line breaks, had to scroll)
         fight: 'cfg',
         combatName: 'SOPHIA • THE CHAOS FAIRY GOTH',
         maxHp: 320   // PROVISIONAL - Patricia (Level 1's boss) is 300, Sophia needs to beat that
