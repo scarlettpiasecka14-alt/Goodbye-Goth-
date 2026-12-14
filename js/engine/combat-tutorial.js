@@ -5,7 +5,7 @@
 // A banner at the top of the screen shows each lesson with the player's own key or button.
 // Remembered with the ring pop-ups, so a new game teaches it again.
 import { gnow, TUTORIAL_KEY } from './shared.js?v=10670';
-import { hintHTML } from '../controls.js?v=10230';
+import { hintHTML, isUsingPad } from '../controls.js?v=10680';
 import { playSfx } from '../audio.js?v=10640';
 
 function seen(k) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[k]; } catch (e) { return false; } }
@@ -47,7 +47,7 @@ export function createCombatTutorial(S) {
             const label = document.createElement('span');
             label.style.cssText = 'font:700 11px Georgia,serif;letter-spacing:.16em;color:#ef87aa;';
             const skip = document.createElement('button');
-            skip.type = 'button'; skip.textContent = 'SKIP TUTORIAL';
+            skip.type = 'button'; skip.className = 'gg-tutorial-skip'; skip.textContent = 'SKIP TUTORIAL';   // 'skip' in the class name: the controller's Start button presses it, and the stick doesn't treat the banner as a menu
             skip.style.cssText = 'padding:2px 8px;border-radius:6px;border:1px solid rgba(239,135,170,.35);background:transparent;color:#ef87aa;font:700 10px Georgia,serif;letter-spacing:.12em;cursor:pointer;opacity:.75;';
             skip.addEventListener('click', e => { e.stopPropagation(); skipAll(); });
             head.append(label, skip);
@@ -58,6 +58,8 @@ export function createCombatTutorial(S) {
             S.ui.combat.appendChild(banner);
         }
         banner.querySelector('span').textContent = label;
+        const skipText = isUsingPad() ? 'SKIP TUTORIAL (START)' : 'SKIP TUTORIAL';
+        if (banner.querySelector('button').textContent !== skipText) banner.querySelector('button').textContent = skipText;
         const body = `<div style="font:500 italic 18px/1.45 Georgia,serif">${html}</div>`
             + (progress ? `<div style="margin-top:6px;font:700 12px Georgia,serif;letter-spacing:.12em;color:#ffd9e8">${progress}</div>` : '');
         if (body !== lastHtml) { banner.children[1].innerHTML = body; lastHtml = body; }
