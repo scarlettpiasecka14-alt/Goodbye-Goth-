@@ -1,19 +1,20 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10810';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10820';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10810';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10820';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10810';
-import { createLevel2 } from './level2.js?v=10810';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10810';   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10810';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10810';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10810';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10810';   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10810';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10810';
+import { LEVEL2 } from './level2-config.js?v=10820';
+import { createLevel2 } from './level2.js?v=10820';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10820';   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10820';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10820';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10820';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10820';
+import { playTomTalk } from '../engine/tom-talk.js?v=10820';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10820';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10820';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -514,6 +515,7 @@ export function createLevel1(ui, opts = {}) {
     const tomSprite = LV ? Object.assign(new Image(), { src: 'assets/characters/tom/tom-front.webp' }) : null;
     const tomJournalIcon = LV ? Object.assign(new Image(), { src: 'assets/icons/tom-journal.webp' }) : null;
     let metTom = false, tomX = 0, tomY = 0;
+    let tomTalking = false;   // V10.82: the Stardew-style chat with Tom is on screen (see playTomCutscene)
     setTimeout(loadCombatAssets, 2500);   // start fetching fight art in the background once the level opens
     // V9.80: Patricia's art (about 490 MB once decoded, x2 as bitmaps) is no longer loaded when the level opens: it loads when you reach her (boss screen / fight). On an 8 GB Mac it was starving the game of memory.
     // V9.95: but the two essential sheets (intro + jab, ~5 MB total) are preloaded as soon as the level
@@ -1580,7 +1582,7 @@ export function createLevel1(ui, opts = {}) {
             else drawZombieSprite(ctx, e.x, e.y, e.type, e.type === 'shambler' ? .84 : .9594, t / 1000, false);
             ctx.restore();
         });
-        if (LV && !metTom && tomJournalIcon) drawMarker(ctx, tomJournalIcon, LV.tomJournal.x, LV.tomJournal.y, 53, 53, '', t / 1000);   // V10.4 made it 50% smaller (was dwarfing Olly); V10.27: Scarlett asked for 50% bigger than that
+        if (LV && !metTom && !tomTalking && tomJournalIcon) drawMarker(ctx, tomJournalIcon, LV.tomJournal.x, LV.tomJournal.y, 53, 53, '', t / 1000);   // V10.4 made it 50% smaller (was dwarfing Olly); V10.27: Scarlett asked for 50% bigger than that
         if (!relationshipDone)
             drawMarker(ctx, relationshipChallengeIcon, relationshipChallenge.x, relationshipChallenge.y, 90, 90, '', t / 1000);
         if (!puzzleSolved)
@@ -1608,7 +1610,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.restore();
         }
         const mapMoving = mode === 'map' && (held.up || held.down || held.left || held.right);
-        if (LV && metTom) drawTomFollower(ctx, t / 1000, dt);
+        if (LV && (metTom || tomTalking)) drawTomFollower(ctx, t / 1000, dt);
         drawOlly(ctx, playerX, playerY, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, crouching);
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
@@ -1675,7 +1677,7 @@ export function createLevel1(ui, opts = {}) {
     }
     // Tom hops along behind Olly once he's been met (front-on art only for now).
     function drawTomFollower(c, t, dt) {
-        const targetX = x - (facingDir === 'left' ? -46 : 46), targetY = y + 18;
+        const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' ? -46 : 46), targetY = tomTalking ? LV.tomJournal.y + 22 : y + 18;   // V10.82: waits by the hollow while you're chatting
         const k = 1 - Math.exp(-5 * Math.min(dt || .016, .05));
         tomX += (targetX - tomX) * k;
         tomY += (targetY - tomY) * k;
@@ -1755,6 +1757,7 @@ export function createLevel1(ui, opts = {}) {
         }
     }
     function openInteractionEncounter(kind, enemy=null) {
+        if (tomTalking) return;   // V10.82: finish chatting with Tom first
         const data = (LV ? LV.encounters : ENCOUNTER_DATA)[kind];
         if (!data)
             return;
@@ -2052,7 +2055,7 @@ export function createLevel1(ui, opts = {}) {
         const pt = canvasPointToWorld(e);
         const near = (px, py, r, pad = 60) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
         return enemies.some(z => !z.dead && near(z.x, z.y, 70))
-            || (LV && !metTom && near(LV.tomJournal.x, LV.tomJournal.y, 58))
+            || (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58))
             || (!relationshipDone && near(relationshipChallenge.x, relationshipChallenge.y, 58))
             || (!puzzleSolved && near(princessQuestion.x, princessQuestion.y, 58))
             || (objectivesComplete() && !keyCollected && near(key.x, key.y, 55))
@@ -2083,7 +2086,7 @@ export function createLevel1(ui, opts = {}) {
             openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : 'chainGoth', enemyHit);
             return;
         }
-        if (LV && !metTom && near(LV.tomJournal.x, LV.tomJournal.y, 58)) { openInteractionEncounter('tomJournal'); return; }   // V9.94
+        if (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58)) { openInteractionEncounter('tomJournal'); return; }   // V9.94
         if (!relationshipDone && near(relationshipChallenge.x, relationshipChallenge.y, 58)) {
             openInteractionEncounter('relationshipChallenge');
             return;
@@ -3911,8 +3914,30 @@ export function createLevel1(ui, opts = {}) {
         combatCheckpoint = { x, y };
         startCombat(false);
     }
-    // Tom's journal: plays Tom's cutscene (once Scarlett uploads it); until then, placeholder lines.
+    // V10.82: meeting Tom, Stardew-Valley style (per Scarlett): the short wordless video still plays
+    // first, full screen; then the map comes back, Olly can walk about, Tom stands in the corner and
+    // the conversation types out in a box along the bottom with speech beeps (js/engine/tom-talk.js).
+    // While it's going, tomTalking is on: Tom waits by the hollow and nothing else on the map opens.
     function playTomCutscene() {
+        let started = false;
+        const talk = () => {
+            if (started) return; started = true;
+            mode = 'map';
+            tomTalking = true;
+            tomX = LV.tomJournal.x + 34; tomY = LV.tomJournal.y + 22;   // he's standing by his hollow
+            playMusic('map');
+            playTomTalk({
+                lines: LV.tomDialogue,
+                portrait: 'assets/characters/tom/tom-front.webp',
+                onDone: () => {
+                    tomTalking = false;
+                    metTom = true;
+                    stats();
+                    ui.dialogue.textContent = 'Tom the Puffle hops along beside you, journal tucked under one arm.';
+                }
+            });
+        };
+        if (!LV.tomCutscenePlaysFirst || !LV.tomCutscene) { talk(); return; }
         mode = 'cutscene2';
         const overlay = document.createElement('div');
         overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#09070d;display:flex;align-items:center;justify-content:center;';
@@ -3926,73 +3951,13 @@ export function createLevel1(ui, opts = {}) {
         overlay.appendChild(skip);
         document.body.appendChild(overlay);
         playMusic('');
-        let done = false;
-        const finish = () => {
-            if (done) return; done = true;
-            try { video.pause(); } catch (e) {}
-            overlay.remove();
-            metTom = true; tomX = x; tomY = y;
-            mode = 'map';
-            playMusic('map');
-            stats();
-            ui.dialogue.textContent = 'Tom the Puffle hops along beside you, journal tucked under one arm.';
-        };
-        // V10.29: Olly and Tom's real click-through exchange (Stardew-Valley style - no voice
-        // acting, just text, one line at a time). This is the hollow interaction's main content
-        // now; the cutscene video (if tomCutscenePlaysFirst is on) is only a short wordless
-        // cold open in front of it, never a replacement for it.
-        const dialogue = () => {
-            if (done) return;
-            video.remove();
-            const box = document.createElement('div');
-            box.style.cssText = 'max-width:760px;padding:28px 34px;border:1px solid #6f4a61;border-radius:18px;background:#18101d;color:#f5eaf0;font:600 22px "Cormorant Garamond",Georgia,serif;text-align:center;line-height:1.5;';
-            const speakerEl = document.createElement('div');
-            speakerEl.style.cssText = 'font:800 14px Georgia,serif;letter-spacing:.1em;text-transform:uppercase;opacity:.6;margin-bottom:10px;';
-            const line = document.createElement('div');
-            const next = document.createElement('button');
-            next.type = 'button'; next.className = 'primary'; next.style.marginTop = '18px';
-            box.append(speakerEl, line, next);
-            overlay.insertBefore(box, skip);
-            const lines = LV.tomDialogue;
-            let i = 0;
-            const show = () => {
-                const entry = lines[i];
-                if (typeof entry === 'string') {
-                    speakerEl.style.display = 'none';
-                    box.style.borderColor = '#6f4a61'; box.style.background = '#18101d';
-                    line.style.fontStyle = 'italic'; line.style.opacity = '.85';
-                    line.textContent = entry;
-                } else if (entry.item) {
-                    // the item-pickup beat gets its own look - a little brighter/gold, so it reads
-                    // as "something just happened" rather than another line of chat.
-                    speakerEl.style.display = ''; speakerEl.style.opacity = '.95'; speakerEl.style.color = '#e8c77a';
-                    speakerEl.textContent = entry.title;
-                    box.style.borderColor = '#b89a4d'; box.style.background = '#201808';
-                    line.style.fontStyle = 'normal'; line.style.opacity = '1';
-                    line.textContent = entry.text;
-                } else {
-                    speakerEl.style.display = ''; speakerEl.style.opacity = '.6'; speakerEl.style.color = '';
-                    speakerEl.textContent = entry.speaker;
-                    box.style.borderColor = '#6f4a61'; box.style.background = '#18101d';
-                    line.style.fontStyle = 'normal'; line.style.opacity = '1';
-                    line.textContent = entry.text;
-                }
-                next.textContent = i < lines.length - 1 ? 'NEXT' : 'KEEP EXPLORING';
-            };
-            next.addEventListener('click', () => { i++; if (i >= lines.length) finish(); else show(); });
-            show();
-        };
-        skip.addEventListener('click', finish);
-        if (LV.tomCutscenePlaysFirst) {
-            // short wordless cold open, then straight into the real dialogue
-            video.addEventListener('ended', dialogue, { once: true });
-            video.addEventListener('error', dialogue, { once: true });
-            video.addEventListener('canplay', () => { video.play().catch(() => {}); }, { once: true });
-            video.src = LV.tomCutscene;
-            video.load();
-        } else {
-            dialogue();
-        }
+        const toTalk = () => { try { video.pause(); } catch (e) {} overlay.remove(); talk(); };
+        skip.addEventListener('click', toTalk);
+        video.addEventListener('ended', toTalk, { once: true });
+        video.addEventListener('error', toTalk, { once: true });
+        video.addEventListener('canplay', () => { video.play().catch(() => {}); }, { once: true });
+        video.src = LV.tomCutscene;
+        video.load();
     }
     function saveGame(silent = false) {
         try {

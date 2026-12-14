@@ -8,7 +8,7 @@
      Start = Settings      View (Back) = backpack      RB = free in fights
      In menus the D-pad or stick moves the highlight. Tom's Journal: LB previous page / RB next page.
      LT / RT are kept free for the bow (Level 3). */
-import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=10810';
+import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=10820';
 
 const DEAD = 0.5;                 // stick dead zone
 const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
@@ -59,6 +59,7 @@ function candidates() {
     for (const el of document.querySelectorAll(CAND)) {
         if (el.closest('#gg-cheat-panel, .gg-cheat')) continue;
         if (el.closest('#combat .combat-arena')) continue;
+        if (el.closest('.tt-box')) continue;               // V10.82: Tom's chat box - A moves it on (as interact), the stick keeps walking
         if (el.matches(SKIP)) continue;                    // skip buttons are only reached with Start, never by accident
         if (!visible(el) || !reachable(el)) continue;
         out.push(el);
