@@ -12,7 +12,7 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=10750';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=10760';
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust'];
 const atlases = {};
 const requested = {};
