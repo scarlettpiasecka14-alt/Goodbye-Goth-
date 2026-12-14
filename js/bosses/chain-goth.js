@@ -139,6 +139,12 @@ export function createChainGothFight(S) {
     const { CHAIN_FLOOR_Y, COMBAT_W, applyZombieDamage, discover, endCombat, isChainFight, queueRingTutorial, ui, updateChainStunMeter } = S;
     let chainDeathFace = 'left';
     let chainFollowUp = false;   // V9.94: Level 2's follow-up swipe already used this attack
+    // V10.71: one wind-up length used by the animation, the red ring AND the hit timing (they used to
+    // disagree on Level 2, so the ring never finished flashing). The Level 2 follow-up swipe gets a
+    // longer, fair wind-up: Olly's dodge takes 0.6s to recover, and the old follow-up arrived ~0.86s
+    // after his first dodge, leaving a near-impossible gap to dodge again.
+    const CHAIN_FOLLOWUP_WINDUP_MS = 950;
+    const swipeWindupMs = () => chainFollowUp ? CHAIN_FOLLOWUP_WINDUP_MS : CHAIN_SWIPE_WINDUP_MS * (CHAIN_HARD?.windup || 1);
     let chainSlamFace = 'left', chainSlamWarned = false, chainSlamWaveHit = 0;
     function getChainCombatFrame(nowMs) {
         const elapsed = Math.max(0, nowMs - S.zombieCombatStateStart);
@@ -153,7 +159,7 @@ export function createChainGothFight(S) {
             return { pack: chainAtlas.walk, index, scale: CHAIN_RENDER_SCALE };
         }
         if (S.zombieCombatState === 'windup') {
-            const p = Math.min(.999, elapsed / CHAIN_SWIPE_WINDUP_MS);
+            const p = Math.min(.999, elapsed / swipeWindupMs());
             return { pack: chainAtlas.swipe, index: Math.floor(p * CHAIN_SWIPE_WINDUP_COUNT), scale: CHAIN_RENDER_SCALE };
         }
         if (S.zombieCombatState === 'slam') {
@@ -327,7 +333,7 @@ export function createChainGothFight(S) {
                 drawAttackRing(c, enemyX, CHAIN_FLOOR_Y + 8, 300, 'yellow', Math.min(1, st / CHAIN_SLAM_WARN_AT_MS), false, nowMs, CHAIN_SLAM_WARN_AT_MS);
             drawChainSlamFloor(c, enemyX, face, st, nowMs);
         } else if (S.zombieCombatState === 'windup' && S.zombieCombatAttackType === 'swipe') {
-            drawAttackRing(c, enemyX, CHAIN_FLOOR_Y + 8, CHAIN_SWIPE_RANGE, 'red', Math.min(1, (nowMs - S.zombieCombatStateStart) / CHAIN_SWIPE_WINDUP_MS), false, nowMs, CHAIN_SWIPE_WINDUP_MS);
+            drawAttackRing(c, enemyX, CHAIN_FLOOR_Y + 8, CHAIN_SWIPE_RANGE, 'red', Math.min(1, (nowMs - S.zombieCombatStateStart) / swipeWindupMs()), false, nowMs, swipeWindupMs());
         } else if (S.zombieCombatState === 'swipe') {
             drawAttackRing(c, enemyX, CHAIN_FLOOR_Y + 8, CHAIN_SWIPE_RANGE, 'red', 1, true, nowMs);
         }
@@ -494,6 +500,7 @@ export function createChainGothFight(S) {
     }
 
     function chooseChainAttack(nowMs) {
+        chainFollowUp = false;   // V10.71: a fresh attack is never a follow-up (in case the last one was cut short by a stun)
         const pattern = CHAIN_HARD?.pattern || CHAIN_PATTERN;   // V9.94
         const next = pattern[S.chainPatternStep % pattern.length];
         S.chainPatternStep++;
@@ -588,7 +595,7 @@ export function createChainGothFight(S) {
         }
 
         if (S.zombieCombatState === 'windup') {
-            if (nowMs - S.zombieCombatStateStart >= CHAIN_SWIPE_WINDUP_MS * (CHAIN_HARD?.windup || 1)) {
+            if (nowMs - S.zombieCombatStateStart >= swipeWindupMs()) {
                 S.zombieCombatState = 'swipe';
                 S.zombieCombatStateStart = nowMs;
                 S.zombieCombatAttackHit = false;
@@ -618,7 +625,7 @@ export function createChainGothFight(S) {
                     S.enemyAttackPhase = 'windup';
                     S.chainSwipeAim = S.player.x >= S.zombieCombatX ? 1 : -1;
                     playSfx('chain-rattle', .7);
-                    ui.combatStatus.textContent = 'She whips it straight back round. DODGE again!';
+                    ui.combatStatus.textContent = 'She swings it straight back round... DODGE again!';
                     return;
                 }
                 chainFollowUp = false;
