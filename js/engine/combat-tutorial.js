@@ -4,10 +4,10 @@
 // until Olly has dealt with it twice, then her bite (red ring) joins in.
 // A banner at the top of the screen shows each lesson with the player's own key or button.
 // Remembered with the ring pop-ups, so a new game teaches it again.
-import { gnow, TUTORIAL_KEY, setSlowMo } from './shared.js?v=10830';
-import { CHAIN_STUN_HITS } from '../bosses/chain-goth.js?v=10830';
-import { hintHTML, isUsingPad } from '../controls.js?v=10830';
-import { playSfx } from '../audio.js?v=10830';
+import { gnow, TUTORIAL_KEY, setSlowMo } from './shared.js?v=10840';
+import { CHAIN_STUN_HITS } from '../bosses/chain-goth.js?v=10840';
+import { hintHTML, isUsingPad } from '../controls.js?v=10840';
+import { playSfx } from '../audio.js?v=10840';
 
 function seen(k) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[k]; } catch (e) { return false; } }
 function markSeen(k) { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'); o[k] = 1; localStorage.setItem(TUTORIAL_KEY, JSON.stringify(o)); } catch (e) {} }
