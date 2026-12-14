@@ -18,10 +18,13 @@ const ENC = 'assets/encounters/level2/';
 export const LEVEL2 = {
     number: 2,
     name: 'THE ENCHANTED FOREST',
-    mapBg: 'assets/environment/level2-map-bg-5x.webp?v=10460',   // V10.48: Scarlett's free Upscayl 5x pass (same picture, 5x the pixels) - built for the eventual 4K/TV app build
+    mapBg: 'assets/environment/level2-map-bg-3x.webp?v=10820',   // V10.82: Scarlett's 5x Upscayl pass scaled down to 3x. The 5x (7680x5120, ~157MB once decoded) was why the map took so long to appear; 3x is still sharper than the screen can show. The 5x file stays in the repo for a future 4K build.
     walkRle: LEVEL2_WALK_RLE,
     mapZoom: 1.9,              // Scarlett asked for the closer framing on this map
-    ollyMapScale: .92,         // V10.5: matched to Level 1's size, per Scarlett's request
+    // V10.82: .92 was Level 1's number, but this map is drawn zoomed in more (1.9 vs Level 1's 1.5), so he came
+    // out 27% bigger on screen than in Level 1 and oversized next to the forest art. .73 x 1.9 = .92 x 1.5:
+    // the same size on screen as Level 1, and smaller next to the cottages and mushrooms.
+    ollyMapScale: .73,
     // V10.4: moved to match Scarlett's hand-drawn X on her latest screenshot - up and left of
     // the old spot, under the big mossy archway near the top of the map.
     // V10.38: nudged down slightly - he was reading as floating above the ground at the start spot.

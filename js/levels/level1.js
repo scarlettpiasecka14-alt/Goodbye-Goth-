@@ -1,18 +1,18 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10810';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10820';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10810';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10820';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10810';
-import { createLevel2 } from './level2.js?v=10810';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10810';   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10810';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10810';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10810';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10810';   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10810';
+import { LEVEL2 } from './level2-config.js?v=10820';
+import { createLevel2 } from './level2.js?v=10820';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10820';   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10820';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10820';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10820';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10820';   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10820';
 import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10820';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
@@ -49,6 +49,19 @@ const mapBackground = new Image();
 // against the original composition, which the 4x pass had quietly moved. The 2x pass matches the
 // original pixel-for-pixel in composition (just cleaner), confirmed by direct crop comparison.
 mapBackground.src = 'assets/environment/level1-map-bg-2x.webp?v=10530';
+// V10.82: map pictures are loaded AND decoded once and shared, so a level's map is ready before the
+// level shows (Scarlett saw Olly standing on black + fog while the Level 2 map was still arriving).
+const mapImages = {};
+function loadMapImage(url) {
+    if (mapImages[url]) return mapImages[url];
+    const img = new Image();
+    img.ggReady = false;
+    img.src = url;
+    const done = () => { img.ggReady = true; };
+    img.decode ? img.decode().then(done, () => { if (img.complete && img.naturalWidth) done(); else img.addEventListener('load', done, { once: true }); }) : img.addEventListener('load', done, { once: true });
+    return (mapImages[url] = img);
+}
+export function preloadLevel2Map() { loadMapImage(LEVEL2.mapBg); }
 // make a canvas draw at the real screen resolution (it was a fixed size that the browser stretched = soft picture)
 function syncHiRes(canvas, c, logicalW, logicalH) {
     const css = canvas.clientWidth || logicalW;
@@ -499,7 +512,9 @@ export function createLevel1(ui, opts = {}) {
     ACTIVE_START = LV ? { ...LV.start } : { x: 240, y: 372 };
     walkDebugCanvas = null;
     setChainHard(LV ? LV.chainHard : null);
-    const mapBg = LV ? Object.assign(new Image(), { src: LV.mapBg }) : mapBackground;
+    const mapBg = LV ? loadMapImage(LV.mapBg) : mapBackground;
+    // Level 1: start fetching the Level 2 map quietly in the background, so it's long ready by the time Level 2 starts.
+    if (!LV) setTimeout(preloadLevel2Map, 15000);
     const keySprite = LV ? Object.assign(new Image(), { src: LV.keyItem.img }) : goldenKeySprite;
     if (LV) ITEM_INFO.key = { ...ITEM_INFO.key, ...LV.keyItem };
     const OLLY_MAP_DRAW_SCALE = LV ? LV.ollyMapScale : .92;
@@ -1544,6 +1559,15 @@ export function createLevel1(ui, opts = {}) {
         const sx = ui.canvas.width / vw,
             sy = ui.canvas.height / vh;
         ctx.clearRect(0, 0, ui.canvas.width, ui.canvas.height);
+        if (LV && !mapBg.ggReady) {   // V10.82: map not ready yet - a calm loading card instead of Olly on black
+            ctx.save(); ctx.scale(sx, sy);
+            ctx.fillStyle = '#120d16'; ctx.fillRect(0, 0, vw, vh);
+            ctx.fillStyle = `rgba(246,230,238,${.55 + .35 * Math.sin(t / 380)})`;
+            ctx.font = 'italic 22px Georgia, serif'; ctx.textAlign = 'center';
+            ctx.fillText('The forest is still arranging itself...', vw / 2, vh / 2);
+            ctx.restore();
+            return;
+        }
         ctx.save();
         ctx.scale(sx, sy);
         const zoom = MAP_ZOOM;
@@ -1618,22 +1642,6 @@ export function createLevel1(ui, opts = {}) {
             drawAnimatedMist(t);
         }
         ctx.restore();
-        // TEMP V10.8 diagnostic: on-screen readout to chase down the Level 2 marker-position
-        // reports. Remove once the markers are confirmed lining up with the art again.
-        if (LV) {
-            ctx.save();
-            ctx.font = '13px monospace';
-            ctx.fillStyle = 'rgba(0,0,0,.65)';
-            ctx.fillRect(4, 4, 430, 70);
-            ctx.fillStyle = '#7CFC9A';
-            const gsx = (vw / 2 + (boss.x - camX) * zoom).toFixed(0), gsy = (vh / 2 + (boss.y - camY) * zoom).toFixed(0);
-            const psx = (vw / 2 + (playerX - camX) * zoom).toFixed(0), psy = (vh / 2 + (playerY - camY) * zoom).toFixed(0);
-            ctx.fillText(`vw=${vw.toFixed(0)} vh=${vh.toFixed(0)} zoom=${zoom} dpr=${(window.devicePixelRatio||1).toFixed(2)}`, 10, 20);
-            ctx.fillText(`cam=${camX.toFixed(0)},${camY.toFixed(0)}  player world=${playerX.toFixed(0)},${playerY.toFixed(0)} screen=${psx},${psy}`, 10, 38);
-            ctx.fillText(`gate world=${boss.x},${boss.y}  gate screen=${gsx},${gsy}`, 10, 56);
-            ctx.fillText(`canvas.width=${ui.canvas.width} canvas.height=${ui.canvas.height}`, 10, 72);
-            ctx.restore();
-        }
     }
     // ---- V9.94 Level 2 map drawing helpers ----
     // V9.97: Devil's Fingers' real marker art, with the old glow kept underneath for atmosphere.
@@ -4113,7 +4121,7 @@ export function createLevel1(ui, opts = {}) {
         const loop = t => {
             const dt = Math.min(0.05, (t - (now || t)) / 1000);
             now = t;
-            if (mode === 'map')
+            if (mode === 'map' && (!LV || mapBg.ggReady))   // V10.82: no walking about unseen while the map loads
                 updateMovement(dt);
             setLoopSfx('ambience', mode === 'map', .3);
             setLoopSfx('footsteps', mode === 'map' && (held.up || held.down || held.left || held.right) && !ui.inventory?.matches?.(':not(.hidden)'), .8);
