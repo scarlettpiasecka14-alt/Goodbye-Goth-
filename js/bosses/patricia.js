@@ -359,7 +359,7 @@ const PAT_LIGHT_RANGE = 620;   // V9.93: bumped from 520 — per Scarlett lightn
 // some frames." Slowed from 50ms/frame to 75ms/frame. The loop duration stays at 1500ms so the
 // attack is active for the same total time (fewer visual cycles but each one reads clearly).
 const PAT_LIGHT_SLAM_MS = 170, PAT_XFADE_LIGHT_MS = 420;   // V10.77: the slam into the ground (4 new full-speed pictures)
-const PAT_LIGHT_LOOP_MS = 1500, PAT_LIGHT_LOOP_FRAME_MS = 42, PAT_LIGHT_SETTLE_MS = 520, PAT_LIGHT_HIT_WINDOW_MS = 620;
+const PAT_LIGHT_LOOP_MS = 1500, PAT_LIGHT_SETTLE_MS = 520, PAT_LIGHT_HIT_WINDOW_MS = 620;
 // V10.64: settle was 300ms — too fast, looked like she "flashed" back to the ground. 520ms gives
 // each of the 11 reverse frames ~47ms (vs ~27ms before), so the descent reads as a smooth landing.
 // V9.84: a flat tick (same damage anywhere in the ring) read as "standing right in the visible
@@ -1068,10 +1068,13 @@ export function createPatriciaFight(S) {
             // blending, and at the end she dissolves smoothly back into her standing pose instead of rewinding.
             if (t < PAT_LIGHT_LOOP_MS) {
                 if (t < PAT_LIGHT_SLAM_MS) return mk(patAtlas.lightning, t / PAT_LIGHT_SLAM_MS * 4, 5, false, PAT_LIGHT_WINDUP_FRAMES);   // the slam: pictures 14-17, blending into 18
-                const first = PAT_LIGHT_WINDUP_FRAMES + 4, n = patAtlas.lightning.frames.length - first, cyc = (n - 1) * 2;
-                const pos = (t - PAT_LIGHT_SLAM_MS) / PAT_LIGHT_LOOP_FRAME_MS, k = Math.floor(pos), fr = pos - k;
-                const at = j => { const m2 = ((j % cyc) + cyc) % cyc; return first + (m2 < n ? m2 : cyc - m2); };   // ping-pong: forwards to the last picture, then back
-                return { pack: patAtlas.lightning, index: at(k), next: at(k + 1), frac: fr, flipArt: false };
+                // V10.78: per Scarlett's theory - the clip has no real loop, and the very first version (Nov 13) never actually
+                // looped either: its 900ms "loop" ended before the ping-pong could turn round, so it was one smooth forward play
+                // of the discharge. Later versions lengthened it to 1.5s, so she visibly REWOUND (bolts shrinking back, her
+                // drifting) before going forwards again - the glitchy jump. Now: one forward pass through every discharge
+                // picture, paced to fill exactly the time the attack lasts (about 47ms each, close to the video's own 42ms).
+                const first = PAT_LIGHT_WINDUP_FRAMES + 4, n = patAtlas.lightning.frames.length - first;
+                return mk(patAtlas.lightning, (t - PAT_LIGHT_SLAM_MS) / (PAT_LIGHT_LOOP_MS - PAT_LIGHT_SLAM_MS) * (n - 1), n, false, first);
             }
             return patStand();   // V10.77: settle - the clip-change dissolve (PAT_XFADE_LIGHT_MS) blends her from the lightning pose into standing
         }
