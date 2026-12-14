@@ -5,6 +5,7 @@ import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10860';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
+        isCrouching: () => crouching,   // V10.85: Sophia's high arrows sail over a crouching Olly
 import { LEVEL2 } from './level2-config.js?v=10860';
 import { createLevel2 } from './level2.js?v=10860';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10860';   // V9.96: Devil's Fingers + Sophia on this fight screen
@@ -2507,7 +2508,8 @@ export function createLevel1(ui, opts = {}) {
         if (isPatriciaFight()) { onPatriciaHit(nowMs, heavy); return; }
         if (foe) {   // V9.96: a flash + a groan (no hurt animation art for these two yet)
             foe.onHit(nowMs, heavy);
-            if (heavy) playSfx('goth-pain', .9, foe.hurtRate); else playSfx(GOTH_HURT_SFX[Math.floor(Math.random() * GOTH_HURT_SFX.length)], .7, foe.hurtRate);
+            if (foe.hurtSfx) foe.hurtSfx(heavy);   // V10.85: her own voice (Sophia), not Zombie Goth's groans
+            else if (heavy) playSfx('goth-pain', .9, foe.hurtRate); else playSfx(GOTH_HURT_SFX[Math.floor(Math.random() * GOTH_HURT_SFX.length)], .7, foe.hurtRate);
             return;
         }
         const hurtRate = isChainFight() ? .82 : 1;   // Chain Goth reuses the zombie groans, pitched lower, until she has her own
@@ -2720,6 +2722,7 @@ export function createLevel1(ui, opts = {}) {
         setX: v => { zombieCombatX = v; },
         playerX: () => player.x,
         isDodging: nowMs => player.invuln > nowMs,
+        isCrouching: () => crouching,   // V10.85: Sophia's high arrows sail over a crouching Olly
         isAirborne: () => jumping || jumpOffset < -20,   // V10.85: jumping clear of Devil's Fingers' grab
         // returns true if Olly was actually hurt
         hurt: (dmg, range, label, o = {}) => { const before = hp; applyZombieDamage(dmg, range, o.push ?? 34, gnow(), label, !!o.ignoreAir, false); return hp < before; },
@@ -2733,6 +2736,7 @@ export function createLevel1(ui, opts = {}) {
         shake: k => kickShake(Math.round(14 * k), 260),
         witness: (who, attack) => discover(`atk:${who}:${attack}`)   // V10.65: Tom's Journal - first sighting of an attack adds it to that profile
     };
+    if (LV) preloadLevel2Foes();   // V10.85: start loading Sophia/Devil's Fingers art with the Level 2 map, so she isn't a see-through blob during the 3-2-1
     function triggerFoeDeath(nowMs) {
         if (!foe || zombieDeathStarted) return;
         zombieDeathStarted = true;
@@ -3458,6 +3462,7 @@ export function createLevel1(ui, opts = {}) {
         const nextAction = completionNextAction;
         completionNextAction = null;
         if (nextAction === 'heavy-reward') { showHeavyAttackReward(); return; }
+        if (nextAction === 'fp-retry') { mode = 'map'; startFindPrincess(); return; }   // V10.85
         mode = 'map';
         stats();
     }
@@ -3903,8 +3908,12 @@ export function createLevel1(ui, opts = {}) {
                 stats();
                 const c = LV.findPrincessCompleted;
                 showCompletionScreen(c.image, 'Find the Princess complete', c.title, c.copy, 'KEEP EXPLORING');
+            } else if (r.finished) {
+                // V10.85: a fail gets the same result screen as everything else, with Try Again
+                const f = LV.findPrincessFailed;
+                showCompletionScreen(f.image, 'Find the Princess failed', f.title, f.copy.replace('{score}', r.score).replace('{total}', r.total), 'TRY AGAIN', 'fp-retry');
             } else {
-                ui.dialogue.textContent = r.finished ? 'The princess is still hiding under a mushroom somewhere. Have another go.' : 'You leave the mushrooms to it. For now.';
+                ui.dialogue.textContent = 'You leave the mushrooms to it. For now.';
                 stats();
             }
         });
