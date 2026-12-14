@@ -1,12 +1,13 @@
 import { StoryController } from './story.js?v=9820';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10710';
-import { LEVEL2 } from './levels/level2-config.js?v=10198';   // V9.94: Level 2 runs on the Level 1 engine
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10720';
+import { LEVEL2 } from './levels/level2-config.js?v=10720';   // V9.94: Level 2 runs on the Level 1 engine
 import { createLevel3 } from './levels/level3.js?v=9850';
 import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=9820';
 import { initSettings, openSettings } from './settings.js?v=10680';
 import { actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=10680';
 import { initCheats, registerCheats } from './cheats.js?v=10700';
 import { initGamepad } from './gamepad.js?v=10680';
+import { createJournal } from './journal.js?v=10650';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
 
 const root = document.getElementById('game-root');
@@ -377,19 +378,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
         </div>
       </div>
 
-      <div id="journal" class="overlay hidden" style="z-index:40">
-        <div class="overlay-box center journal-box">
-          <div class="story-title">TOM'S JOURNAL</div>
-          <div class="journal-intro">Notes from Tom, reluctant travelling companion and even more reluctant biographer.</div>
-          <div id="journal-list" class="journal-list"></div>
-          <div class="journal-nav">
-            <button id="journal-prev" type="button" class="journal-nav-btn" aria-label="Previous page">‹ PREV</button>
-            <span id="journal-page" class="journal-page-count"></span>
-            <button id="journal-next" type="button" class="journal-nav-btn" aria-label="Next page">NEXT ›</button>
-          </div>
-          <button id="journal-close" type="button" class="primary inventory-close-button">CLOSE</button>
-        </div>
-      </div>
+      <div id="journal" class="overlay hidden tj-overlay" style="z-index:40" aria-hidden="true"></div>   <!-- V10.65: Tom's Journal - js/journal.js builds the book inside this -->
 
       <div id="encounter" class="overlay hidden"><div class="overlay-box center encounter-box">
         <img id="encounter-image" class="encounter-art" alt="Encounter artwork">
@@ -494,8 +483,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
     canvas:document.getElementById('world'), dialogue:document.getElementById('dialogue'),
     hpEl:document.getElementById('player-hp-text'), hpFill:document.getElementById('player-hp-fill'), gothEl:document.getElementById('goth-count'), relEl:document.getElementById('rel-state'), puzzleEl:document.getElementById('puzzle-state'),
     inventory:document.getElementById('inventory'), inventoryButton:document.getElementById('inventory-button'), inventoryClose:document.getElementById('inventory-close'),
-    journal:document.getElementById('journal'), journalOpenButton:document.getElementById('journal-open-button'), journalClose:document.getElementById('journal-close'), journalList:document.getElementById('journal-list'),
-    journalPrev:document.getElementById('journal-prev'), journalNext:document.getElementById('journal-next'), journalPage:document.getElementById('journal-page'),
+    journal:document.getElementById('journal'), journalOpenButton:document.getElementById('journal-open-button'),
     encounter:document.getElementById('encounter'), encounterImage:document.getElementById('encounter-image'), encounterName:document.getElementById('encounter-name'), encounterSpecies:document.getElementById('encounter-species'), encounterText:document.getElementById('encounter-text'), encounterReady:document.getElementById('encounter-ready'), encounterExplore:document.getElementById('encounter-explore'),
     combat:document.getElementById('combat'), combatCanvas:document.getElementById('combat-canvas'), combatName:document.getElementById('combat-name'), enemyHp:document.getElementById('enemy-hp'), enemyHpText:document.getElementById('enemy-hp-text'), enemyStunWrap:document.getElementById('enemy-stun-wrap'), enemyStun:document.getElementById('enemy-stun'), enemyStunLabel:document.getElementById('enemy-stun-label'), combatStatus:document.getElementById('combat-status'),
     death:document.getElementById('death'), deathText:document.getElementById('death-text'), retryCombat:document.getElementById('retry-combat'), backMap:document.getElementById('back-map'),
@@ -561,65 +549,24 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   document.getElementById('hud-gear')?.addEventListener('click',e=>{ e.currentTarget.blur(); openSettings(); });
   ui.inventoryClose?.addEventListener('click',()=>toggleInventory(false));
 
-  // V10.15: Tom's Journal - the in-game compendium, built fresh from L2.journal + level.journalStatus()
-  // every time it opens, so it always reflects what's actually been uncovered/defeated so far.
-  // V10.50: rebuilt from a single scrolling list into a one-entry-per-page book, per Scarlett -
-  // journalPage tracks which entry is showing; turnJournalPage() moves it and re-renders. Not
-  // saved between sessions - it always opens back on page 1, same as the old scroll always
-  // started at the top.
-  let journalPage = 0;
-  function renderJournal(){
-    if(!ui.journalList || !L2?.journal) return;
-    const status = level.journalStatus?.() || {};
-    const entries = L2.journal;
-    journalPage = Math.max(0, Math.min(journalPage, entries.length - 1));
-    const entry = entries[journalPage];
-    const unlocked = !!entry.always || (!entry.future && !!status.seen?.[entry.key]);
-    const defeated = !unlocked ? false
-      : entry.defeated !== undefined ? entry.defeated
-      : entry.key === 'sophia' ? !!status.bossDefeated
-      : entry.enemyType ? !!status.enemyDead?.[entry.enemyType]
-      : false;
-    const img = unlocked && entry.image ? `<img class="journal-entry-img" src="${entry.image}" alt="${entry.name}">` : '<div class="journal-entry-img journal-entry-mystery">❔</div>';
-    const name = unlocked ? entry.name : '???';
-    const species = unlocked && entry.species ? `<div class="journal-entry-species">(${entry.species})</div>` : '';
-    const status2 = unlocked ? `<div class="journal-entry-status">${defeated ? 'DEFEATED' : 'AT LARGE'}</div>` : '';
-    const text = unlocked ? entry.lore : entry.teaser;
-    ui.journalList.innerHTML = `<div class="journal-entry ${unlocked ? 'journal-unlocked' : 'journal-locked'}">${img}<div class="journal-entry-body"><div class="journal-entry-name">${name}</div>${species}${status2}<p class="journal-entry-text">${text}</p></div></div>`;
-    if(ui.journalPage) ui.journalPage.textContent = `${journalPage + 1} / ${entries.length}`;
-    if(ui.journalPrev) ui.journalPrev.disabled = journalPage <= 0;
-    if(ui.journalNext) ui.journalNext.disabled = journalPage >= entries.length - 1;
-  }
-  function turnJournalPage(dir){
-    if(!ui.journal || ui.journal.classList.contains('hidden')) return;
-    const entries = L2?.journal; if(!entries) return;
-    const next = journalPage + dir;
-    if(next < 0 || next >= entries.length) return;   // no wraparound - Prev/Next just stop at the covers
-    journalPage = next;
-    renderJournal();
-  }
-  window.ggTurnJournalPage = turnJournalPage;   // so gamepad.js (LB/RB) can flip pages without importing this module
-  function toggleJournal(forceOpen){
-    if(!ui.journal) return;
-    const willOpen = forceOpen !== undefined ? forceOpen : ui.journal.classList.contains('hidden');
-    if(willOpen){
-      journalPage = 0;
-      renderJournal();
-      level.setMoveKey?.('w',false); level.setMoveKey?.('a',false); level.setMoveKey?.('s',false); level.setMoveKey?.('d',false);
-      ui.journal.classList.remove('hidden');
-      ui.journal.setAttribute('aria-hidden','false');
-    } else {
-      ui.journal.classList.add('hidden');
-      ui.journal.setAttribute('aria-hidden','true');
-    }
-  }
-  // V10.18: Tom's Journal opens from inside the backpack now (a HUD button of its own kept
-  // clipping off the right edge of the screen at common window sizes) - so opening it also
-  // closes the inventory first, rather than stacking the two overlays.
+  // V10.65: Tom's Journal rebuilt to the two-tab design (The Inhabitants / The Goth Abyss) - the
+  // book lives in js/journal.js and its words in js/journal-data.js. It's rebuilt from
+  // level.journalStatus() every time it opens, so it always shows exactly what's been found.
+  // level1.js calls ui.journalNotify(key) the first time something's discovered (once Tom's
+  // handed the journal over) for the small NEW JOURNAL ENTRY / ENTRY UPDATED pop-up.
+  const journal = createJournal({
+    root: ui.journal,
+    getStatus: () => level.journalStatus?.() || {},
+    inFight: () => isInFight(),
+    onOpen: () => { level.setMoveKey?.('w',false); level.setMoveKey?.('a',false); level.setMoveKey?.('s',false); level.setMoveKey?.('d',false); }
+  });
+  ui.journalNotify = key => journal.notify(key);
+  const toggleJournal = open => journal.toggle(open);
+  window.ggTurnJournalPage = dir => journal.turn(dir);   // so gamepad.js (LB/RB) can flip entries without importing this module
+  // V10.18: Tom's Journal opens from inside the backpack (a HUD button of its own kept clipping
+  // off the right edge of the screen) - so opening it also closes the inventory first.
   ui.journalOpenButton?.addEventListener('click',()=>{ toggleInventory(false); toggleJournal(true); });
-  ui.journalClose?.addEventListener('click',()=>toggleJournal(false));
-  ui.journalPrev?.addEventListener('click',()=>turnJournalPage(-1));
-  ui.journalNext?.addEventListener('click',()=>turnJournalPage(1));
+  ui.journal?.addEventListener('click',e=>{ if(e.target.closest('#journal-close')) toggleJournal(false); });
 
   const MOVE_KEY = { up:'w', down:'s', left:'a', right:'d' };
   // V10.50: Punch and Heavy Attack are separate keys now (no more tap-vs-hold on one key) - each
@@ -629,14 +576,17 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey || e.metaKey || e.altKey) return;
     const act = actionForKey(e.key);
-    if(!act) return;
-    if(act==='inventory' && !e.repeat){ e.preventDefault(); toggleInventory(); return; }
-    if(!ui.journal?.classList.contains('hidden')){   // V10.15: Tom's Journal - no map/combat input while it's open
+    if(!ui.journal?.classList.contains('hidden')){   // V10.15: Tom's Journal - no map/combat input while it's open (V10.65: checked before the bound-key filter, so the arrows/Escape always work here)
+      if(act==='inventory' && !e.repeat){ e.preventDefault(); toggleJournal(false); return; }
       if(e.key==='Escape') toggleJournal(false);
-      else if(e.key==='ArrowLeft') turnJournalPage(-1);      // V10.50: page the book with the arrow keys
-      else if(e.key==='ArrowRight') turnJournalPage(1);
+      else if(e.key==='ArrowLeft') journal.turn(-1);      // V10.50: page the book with the arrow keys
+      else if(e.key==='ArrowRight') journal.turn(1);
+      else if(e.key==='ArrowUp') { e.preventDefault(); journal.cycleSection(-1); }   // V10.65: Up/Down flip between the sections
+      else if(e.key==='ArrowDown') { e.preventDefault(); journal.cycleSection(1); }
       return;
     }
+    if(!act) return;
+    if(act==='inventory' && !e.repeat){ e.preventDefault(); toggleInventory(); return; }
     if(!ui.inventory?.classList.contains('hidden')) return;
     const inFight = isInFight();
     if(act==='dodge' && inFight){

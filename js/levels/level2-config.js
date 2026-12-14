@@ -180,50 +180,18 @@ export const LEVEL2 = {
             copy: "Devil's Fingers curls up and sinks back into the earth, leaving nothing but a smell you'll be thinking about for weeks." }
     },
 
-    // V10.15: Tom's Journal - the in-game compendium. "Pick it up" from the hollow, accessible
-    // from the HUD once Tom's with you. Written entirely in Tom's voice (not Olly's, not a narrator's).
-    // Each entry unlocks to its real "lore" once that foe's been encountered (see journalSeen in
-    // level1.js); until then it shows "teaser" instead. "always" entries (Patricia, Zombie Goth) are
-    // unlocked from the start - Tom wasn't there for Level 1, but Olly told him everything, and you
-    // can't be in Level 2 at all without having already beaten them. "defeated" on those is likewise
-    // just stated outright rather than checked live, for the same reason. The last two entries never
-    // unlock on their own ('future' is set) - they're just Tom being ominous about what's still coming.
-    journal: [
-        {
-            key: 'patricia', name: 'PATRICIA, THE CLASSIC GOTH', species: 'Gothicus Tradicionalis',
-            image: 'assets/story/patricia-encounter.webp', always: true, defeated: true,
-            lore: "Tom's notes: Olly won't shut up about her. Called him 'adorable' mid-fight, apparently, which by his account is somehow worse than being hit. She's the whole reason any of us are out here looking for his princess. Make of that what you will."
-        },
-        {
-            key: 'zombieGoth', name: 'ZOMBIE GOTH', species: 'Gothica Putrefacta',
-            image: 'assets/encounters/level1/zombie-goth-encounter.webp', always: true, defeated: true,
-            lore: "Tom's notes: The first one Olly ever fought, by his own account, and reportedly also the one that smelled the worst. Sun-sensitive, allergic to subtlety, moans at length about 'the burning sun.' Already dealt with, thankfully - I can't say I fancied meeting her myself."
-        },
-        {
-            key: 'chainGoth', name: 'CHAIN GOTH', species: 'Gothica Catenata',
-            image: ENC + 'chain-goth-encounter.webp', always: true, enemyType: 'chain',
-            lore: "Tom's notes: Old news to Olly, new problem for us. She followed him out of the cemetery, apparently, and forest air has only improved her mood for revenge. I asked what the bigger chain was for and deeply regret finding out. Don't let her finish her sentences - she gets ideas."
-        },
-        {
-            key: 'devilsFingers', name: "DEVIL'S FINGERS", species: 'Clathrus archeri',
-            image: ENC + 'devils-fingers-encounter.webp', enemyType: 'devilsfingers',
-            teaser: "Tom's notes: There's a smell near the waterfall I don't love. Could be nothing. Probably isn't nothing.",
-            lore: "Tom's notes: It's a mushroom. I want that on record. A mushroom that sprays acid and ruins your whole afternoon. Technically not a Goth at all, but nobody consulted me on the guest list."
-        },
-        {
-            key: 'sophia', name: 'SOPHIA, THE CHAOS FAIRY GOTH', species: 'Gothica Chaotica',
-            image: 'assets/story/sophia-encounter.png',
-            teaser: "Tom's notes: Something's waiting behind that glowing doorway, and it is by all accounts delighted about it. I'd stock up on potions before you knock.",
-            lore: "Tom's notes: She's lovely, in the way a landmine is lovely right before you step on it. Brought her favourite toy, apparently, and smiled the whole time she mentioned it. I've decided not to think about the toy."
-        },
-        {
-            key: 'tease1', name: '???', future: true,
-            teaser: "Tom's notes: There are older pages in this journal than mine. Whoever kept it before me wrote about something past the forest. I haven't got further than the words 'do NOT'. Charming."
-        },
-        {
-            key: 'tease2', name: '???', future: true,
-            teaser: "Tom's notes: Olly, if we ever actually reach the princess, I have a horrible feeling this won't be the last fight. Call it a professional hunch."
-        }
+    // V10.65: Tom's Journal's words moved to js/journal-data.js (two tabs: The Inhabitants / The
+    // Goth Abyss). What stays here is where on THIS map each Place gets "discovered" - walk within
+    // r map pixels of the spot and it's added to The Goth Abyss -> Places.
+    journalPlaces: [
+        { id: 'hollow', x: 167, y: 553, r: 190 },          // Tom's lantern-lit cave (west)
+        { id: 'great-tree', x: 780, y: 560, r: 190 },      // the big tree-house in the middle
+        { id: 'gazebo', x: 1020, y: 375, r: 170 },         // same spot as the Princess Question
+        { id: 'fairy-ring', x: 610, y: 818, r: 170 },      // same spot as Find the Princess
+        { id: 'moon-cottage', x: 1000, y: 820, r: 190 },   // moon-banner cottage + the Chain Goth's archway
+        { id: 'mushroom-falls', x: 1335, y: 450, r: 180 }, // Devil's Fingers' waterfall
+        { id: 'standing-arches', x: 1293, y: 228, r: 170 },// where the pendant appears
+        { id: 'glowing-doorway', x: 790, y: 245, r: 170 }  // the gate (same spot as gateNear)
     ],
 
     boss: {

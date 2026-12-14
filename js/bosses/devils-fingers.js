@@ -52,6 +52,7 @@ export function createDevilsFingers(api) {
         acidtrip: { clip: 'df_acidtrip', dmg: 10, hitMs: 2433, label: 'ACID BOMBS: THE TRIP' }
     };
     const POOL = ['disappear', 'creepycrawl', 'flick', 'acidtrip', 'grab'];
+    const DF_JOURNAL = { disappear: 'burrow', creepycrawl: 'crawl', dfcrawl: 'crawl', flick: 'flick', acidtrip: 'acid', grab: 'grab' };   // V10.65: attack -> Tom's Journal ability id
     const ACID_MS = 5000;
     const WARN_MS = 1000;        // the ring flashes during the last second before each hit
 
@@ -96,6 +97,7 @@ export function createDevilsFingers(api) {
         return id;
     }
     function begin(id, now) {
+        api.witness?.('devilsFingers', DF_JOURNAL[id] || id);   // V10.65: Tom's Journal notes each attack the first time Olly sees it
         if (id === 'grab') {
             if (!purpleAsked) { purpleAsked = true; api.queueRingTutorial('purple'); }
             set('grab_warn', now); mash = 0;

@@ -12,7 +12,7 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=10710';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=10720';
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust'];
 const atlases = {};
 const requested = {};
@@ -89,6 +89,7 @@ function createChaosFairy(api) {
     }
     function begin(id, now) {
         set(id, now); last = id;
+        api.witness?.('sophia', id === 'blink' ? 'twirl' : id);   // V10.65: Tom's Journal notes each attack the first time Olly sees it
         if (!tutorialAsked && id !== 'blink') { tutorialAsked = true; api.queueRingTutorial('red'); }
         if (id === 'blink') { moved = false; blinkFrom = api.getX(); api.status('She twirls into the dust - hit her before she goes!'); }
         else if (id === 'shot') api.status('She draws her bow... DODGE the arrow!');
@@ -165,6 +166,7 @@ function createChaosFairy(api) {
                 if (!moved && elapsed >= MOVE_AT) {
                     moved = true;
                     storm = { x: blinkFrom, until: now + STORM_MS, nextTick: now + 400 };
+                    api.witness?.('sophia', 'storm');   // V10.65
                     burst(blinkFrom, 26, now);
                     const side = Math.random() < .5 ? -1 : 1;
                     const cand = [side, -side].map(sd => px + sd * (330 + Math.random() * 170)).map(v => Math.max(160, Math.min(api.W - 160, v)));

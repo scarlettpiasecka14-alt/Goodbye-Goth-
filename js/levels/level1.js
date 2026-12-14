@@ -5,14 +5,14 @@ import { actionHint, hintHTML } from '../controls.js?v=10680';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10198';
+import { LEVEL2 } from './level2-config.js?v=10720';
 import { createLevel2 } from './level2.js?v=10700';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10710';   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10670';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10680';
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10680';   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10670';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10710';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10720';   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10720';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10720';
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10720';   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10720';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10720';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -1222,6 +1222,7 @@ export function createLevel1(ui, opts = {}) {
         }
         if (moved) {
             revealAround(x, y);
+            checkJournalPlaces();   // V10.65
             walkPulse = 1;
             // Directional appearance is controlled by setMoveKey(), so short
             // taps remain visible as a sticky pose. Keep movement direction
@@ -1720,6 +1721,34 @@ export function createLevel1(ui, opts = {}) {
         const strong = document.createElement('strong'); strong.textContent = text.slice(0, colonIdx + 1);
         return [strong, document.createTextNode(text.slice(colonIdx + 1))];
     }
+    // V10.65: Tom's Journal discoveries. Recorded the moment they happen (saved with the game in
+    // journalSeen), whether or not Tom has handed the journal over yet - so nothing found early is
+    // lost. Only once he has does the journal get told, for its small NEW ENTRY / UPDATED pop-up.
+    // Keys: encounter kinds ('devilsFingers', 'sophia'...), 'place:<id>', 'item:<id>',
+    // 'atk:<who>:<attack>'. See js/journal-data.js for which entry each one unlocks.
+    function discover(key) {
+        if (!LV || !key || journalSeen[key]) return false;
+        journalSeen[key] = true;
+        if (metTom) ui.journalNotify?.(key);
+        return true;
+    }
+    // Things the journal can work out from Olly's state rather than an event (rewards carried over
+    // from Level 1, the potion, the pendant, the boss being beaten). Silent - no pop-up.
+    function syncJournalItems() {
+        if (!LV) return;
+        if (veilCharges > 0) journalSeen['item:veil'] = true;
+        if (heavyCdMul < 1) journalSeen['item:heavycd'] = true;
+        if (inventory?.potion) journalSeen['item:potion'] = true;
+        if (keyCollected) journalSeen['item:pendant'] = true;
+        if (patriciaDefeated) journalSeen['item:bow'] = true;   // in Level 2 this flag means Sophia
+    }
+    function checkJournalPlaces() {   // V10.65: Places unlock when Olly walks near them
+        if (!LV?.journalPlaces) return;
+        for (const p of LV.journalPlaces) {
+            const k = 'place:' + p.id;
+            if (!journalSeen[k] && Math.hypot(x - p.x, y - p.y) < (p.r || 170)) discover(k);
+        }
+    }
     function openInteractionEncounter(kind, enemy=null) {
         const data = (LV ? LV.encounters : ENCOUNTER_DATA)[kind];
         if (!data)
@@ -1729,7 +1758,7 @@ export function createLevel1(ui, opts = {}) {
             kind,
             enemy
         };
-        if (LV) journalSeen[kind] = true;   // V10.15: Tom's Journal unlocks an entry the moment you encounter that foe
+        discover(kind);   // V10.15: Tom's Journal unlocks an entry the moment you encounter that foe (V10.65: via discover(), for the pop-up)
         combatCheckpoint = {
             x,
             y
@@ -2042,6 +2071,7 @@ export function createLevel1(ui, opts = {}) {
             playSfx('pickup');   // assets/audio/sfx/pickup.mp3
             inventory.key = 1;
             refreshInventoryUI();
+            discover('item:pendant');   // V10.65: Tom's Journal - Items & Equipment
             if (LV) ui.dialogue.textContent = LV.dialogue.keyPickup.replace('{inv}', actionHint('inventory'));
             else ui.dialogue.textContent = '🔑 A little brass key drops onto the cobblestones. Finally, a sensible piece of game design. Take it to the gate: open your backpack (' + actionHint('inventory') + '), select the key and press USE.';
             stats();
@@ -2660,7 +2690,8 @@ export function createLevel1(ui, opts = {}) {
         queueRingTutorial: k => queueRingTutorial(k),
         // V10.71: Devil's Fingers' grab moves the (hidden) Olly to where the grab clip draws him
         placePlayer: px => { player.x = px; player.y = COMBAT_GROUND_Y; combatFacing = zombieCombatX >= px ? 'right' : 'left'; },
-        shake: k => kickShake(Math.round(14 * k), 260)
+        shake: k => kickShake(Math.round(14 * k), 260),
+        witness: (who, attack) => discover(`atk:${who}:${attack}`)   // V10.65: Tom's Journal - first sighting of an attack adds it to that profile
     };
     function triggerFoeDeath(nowMs) {
         if (!foe || zombieDeathStarted) return;
@@ -3410,6 +3441,7 @@ export function createLevel1(ui, opts = {}) {
                 foe = null;
                 hp = maxHp;
                 patriciaDefeated = true;   // the saved "boss beaten" flag (for Level 2 it means Sophia)
+                discover('item:bow');   // V10.65: Tom's Journal - she leaves her bow behind
                 stats();
                 ui.win.classList.remove('hidden');
                 return;
@@ -3645,7 +3677,7 @@ export function createLevel1(ui, opts = {}) {
     function showBossIntro() {
         bossIntroPending = true;
         mode = 'bossintro';
-        if (LV) journalSeen.sophia = true;   // V10.15: Tom's Journal unlocks Sophia's entry once she's encountered
+        discover('sophia');   // V10.15: Tom's Journal unlocks Sophia's entry once she's encountered
         playMusic('map');
         if (!LV) loadPatriciaAssets();   // V9.44: safety net in case the early (level-open) preload hasn't fired yet - gives her one more head start before the player hits "fight"
         ui.bossIntro.classList.remove('hidden');
@@ -4243,7 +4275,7 @@ export function createLevel1(ui, opts = {}) {
         get prefight() { return prefight; }, set prefight(v) { prefight = v; },
         get prefightHold() { return prefightHold; }, set prefightHold(v) { prefightHold = v; },
         get patSpeech() { return patSpeech; }, set patSpeech(v) { patSpeech = v; },
-        CHAIN_FLOOR_Y, COMBAT_W, applyZombieDamage, drawCombatImage, drawSpeechBubble, endCombat,
+        CHAIN_FLOOR_Y, COMBAT_W, applyZombieDamage, discover, drawCombatImage, drawSpeechBubble, endCombat,
         held, isChainFight, isPatriciaFight, queueRingTutorial, ui, updateChainStunMeter,
     };
     S.combatTutorial = createCombatTutorial(S);   // V10.68
@@ -4289,8 +4321,9 @@ export function createLevel1(ui, opts = {}) {
         saveGame,
         loadGame,
         // V10.15: Tom's Journal - what's been uncovered so far, for the journal screen to render against
-        journalStatus: () => ({
+        journalStatus: () => (syncJournalItems(), {
             metTom,
+            heavyCdMul,
             seen: { ...journalSeen },
             enemyDead: Object.fromEntries(enemies.map(e => [e.type, !!e.dead])),
             bossDefeated: !!patriciaDefeated
