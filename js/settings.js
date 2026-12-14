@@ -2,8 +2,8 @@
    Everything is built here and lives on <body>, so it survives the game swapping screens.
    Opened from the title menu (SETTINGS) or by pressing O anywhere outside a fight; closes with O, Esc or CLOSE. */
 import { getVolumes, setVolume } from './audio.js?v=9820';
-import { ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=10500';
-import { listenForPadButton, padConnected } from './gamepad.js?v=10500';
+import { ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=10680';
+import { listenForPadButton, padConnected } from './gamepad.js?v=10680';
 
 // V9.30: display / accessibility preferences. Saved in the browser; the game reads window.ggPrefs.
 const PREFS_KEY = 'goodbyeGothPrefs_v1';
@@ -216,7 +216,7 @@ export function initSettings() {
           <div id="gg-controls-default"></div>
           <div id="gg-controls-pad" hidden>
             <div class="gg-slots" id="gg-pad-slots"></div>
-            <p class="gg-note">Left stick moves. Start opens Settings (or skips a cutscene). In menus the D-pad or stick highlights, A selects and B goes back. LB/RB turn the page in Tom's Journal - fixed, like Start, not shown below to rebind.</p>
+            <p class="gg-note">Left stick moves. Start opens Settings (or skips a cutscene). In menus the D-pad or stick highlights, A selects and B goes back. LB/RB turn the page in Tom's Journal. LT/RT are kept for the bow.</p>
             <p class="gg-note" id="gg-pad-note"></p>
             <div class="gg-btns"><button id="gg-reset-pad" class="gg-btn" type="button">RESET TO DEFAULT</button></div>
           </div>

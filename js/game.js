@@ -3,10 +3,10 @@ import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10680';
 import { LEVEL2 } from './levels/level2-config.js?v=10198';   // V9.94: Level 2 runs on the Level 1 engine
 import { createLevel3 } from './levels/level3.js?v=9850';
 import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=9820';
-import { initSettings, openSettings } from './settings.js?v=9820';
-import { actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=10500';
+import { initSettings, openSettings } from './settings.js?v=10680';
+import { actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=10680';
 import { initCheats, registerCheats } from './cheats.js?v=10680';
-import { initGamepad } from './gamepad.js?v=10500';
+import { initGamepad } from './gamepad.js?v=10680';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
 
 const root = document.getElementById('game-root');
@@ -644,7 +644,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       if(!e.repeat) level.combatDodge?.();
       return;
     }
-    if(act==='crouch' && inFight){
+    if((act==='crouch' || (act==='down' && e.isTrusted)) && inFight){   // V10.69: S / Down arrow crouches in a fight too (real keyboard only, so pushing the controller stick down doesn't)
       e.preventDefault();
       if(!e.repeat) level.setCrouch?.(true);
       return;
@@ -659,9 +659,14 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       if(!e.repeat) level.combatHeavyAttack?.();
       return;
     }
+    if(act==='potion' && inFight){   // V10.69: Potion and Veil have a key / button each again
+      e.preventDefault();
+      if(!e.repeat) level.combatPotionQuick?.();
+      return;
+    }
     if(act==='veil' && inFight){
       e.preventDefault();
-      if(!e.repeat) level.combatQuickItem?.();   // V10.50: Veil and Potion share this one key - see combatQuickItem()
+      if(!e.repeat) level.combatVeil?.();
       return;
     }
     if(MOVE_KEY[act]){ e.preventDefault(); level.setMoveKey?.(MOVE_KEY[act],true); return; }
@@ -672,7 +677,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   window.ggSaveAndQuit = () => { try { level.saveAndQuit(); } catch(e) {} };
   window.addEventListener('keyup',e=>{
     const act = actionForKey(e.key);
-    if(act==='crouch') level.setCrouch?.(false);
+    if(act==='crouch' || act==='down') level.setCrouch?.(false);
     if(MOVE_KEY[act]) level.setMoveKey?.(MOVE_KEY[act],false);
   }, listen);
   // V10.3: "stuck walking in place" bug - if the window/tab loses focus while a direction is

@@ -7,7 +7,7 @@
    emergency item used mid-fight), so they now share one key too, instead of Veil on K and
    Potion piggybacking on the Move Up key - see combatQuickItem() in js/levels/level1.js for
    which one actually fires if the player has both. */
-const KEY = 'goodbyeGothControls_v1';
+const KEY = 'goodbyeGothControls_v2';   // V10.69: new name, so everyone starts on the new layout
 export const ACTIONS = [
     { id: 'up', label: 'Move up' },
     { id: 'down', label: 'Move down' },
@@ -18,10 +18,13 @@ export const ACTIONS = [
     { id: 'crouch', label: 'Crouch (hold, in a fight)' },
     { id: 'attack', label: 'Punch' },
     { id: 'heavy', label: 'Heavy Attack (once earned)' },
-    { id: 'veil', label: 'Moth-Eaten Veil / Potion (if earned, in a fight)' },
+    { id: 'potion', label: 'Potion quick-use (in a fight)' },
+    { id: 'veil', label: 'Moth-Eaten Veil / special ability (if earned, in a fight)' },
     { id: 'inventory', label: 'Inventory (backpack)' }
 ];
-export const DEFAULTS = { up: 'w', down: 's', left: 'a', right: 'd', jump: ' ', dodge: 'r', crouch: 'c', attack: 'x', heavy: 'z', veil: 'k', inventory: 'y' };
+// V10.69: Scarlett's agreed scheme (14 Dec): Potion and Veil get a key each (1 and 2) instead of sharing K.
+// In a fight, S (Move down) also crouches, as well as C - see js/game.js.
+export const DEFAULTS = { up: 'w', down: 's', left: 'a', right: 'd', jump: ' ', dodge: 'r', crouch: 'c', attack: 'x', heavy: 'z', potion: '1', veil: '2', inventory: 'y' };
 const ARROWS = { arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right' };
 const RESERVED = new Set(['o', 'escape', 'tab', 'enter', '`', 'f5', 'f11', 'f12', 'meta', 'control', 'alt', 'shift', 'capslock']);
 
@@ -72,11 +75,14 @@ export function keyLabel(key) {
    LB/RB to turn pages, fixed/not rebindable, same as Start). Heavy Attack gets its own button
    (LB by default) instead of hold-Y. Veil and the Potion quick-deploy share one button (R3)
    instead of Potion using D-pad Up, matching the keyboard side. */
-const PAD_KEY = 'goodbyeGothPad_v1';
-export const PAD_ACTIONS = ['jump', 'crouch', 'dodge', 'attack', 'heavy', 'veil', 'inventory'];
-export const PAD_DEFAULTS = { jump: 0, crouch: 1, dodge: 2, attack: 3, heavy: 4, veil: 11, inventory: 8 };
-export const PAD_NAMES = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'VIEW', 9: 'START', 11: 'R3 (right stick click)' };
-export const PAD_ALLOWED = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11];     // Start and D-pad stay fixed (D-pad is reserved for the journal, not rebindable); R3 (click-in) is free to use, per Scarlett for the veil/potion
+/* V10.69: Scarlett's agreed controller layout (14 Dec), close to The Last of Us:
+   A jump, X punch, Y heavy, B dodge, hold LB crouch, D-pad up potion, D-pad down veil / special.
+   LT / RT stay free for the bow (Level 3). Start, View and the journal's LB / RB page turning are unchanged. */
+const PAD_KEY = 'goodbyeGothPad_v2';   // V10.69: new name, so everyone starts on the new layout
+export const PAD_ACTIONS = ['jump', 'crouch', 'dodge', 'attack', 'heavy', 'potion', 'veil', 'inventory'];
+export const PAD_DEFAULTS = { jump: 0, dodge: 1, attack: 2, heavy: 3, crouch: 4, potion: 12, veil: 13, inventory: 8 };
+export const PAD_NAMES = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'VIEW', 9: 'START', 10: 'L3 (left stick click)', 11: 'R3 (right stick click)', 12: 'D-PAD UP', 13: 'D-PAD DOWN', 14: 'D-PAD LEFT', 15: 'D-PAD RIGHT' };
+export const PAD_ALLOWED = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];     // Start stays fixed (Settings / skip)
 let padMap = { ...PAD_DEFAULTS };
 try {
     const saved = JSON.parse(localStorage.getItem(PAD_KEY) || 'null');

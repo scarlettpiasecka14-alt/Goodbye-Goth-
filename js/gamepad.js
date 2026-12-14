@@ -2,13 +2,13 @@
    Works by turning controller buttons into the same key presses the keyboard makes, so every fight and map move
    follows the keyboard bindings. In menus / pop-ups the D-pad or left stick moves a pink highlight, A presses it, B goes back.
 
-   Layout (Xbox style), V10.50:  LEFT STICK ONLY = move during play (D-pad is reserved, see below)
-     A = jump / interact / select      B = crouch (hold) / goes back in a menu      X = dodge
-     Y = punch      LB = heavy attack      RB = free for now      RS click = veil / potion quick-deploy
-     Start = Settings      View (Back) = backpack
-     D-pad (not used for movement) = Tom's Journal page turning: LB previous page / RB next page,
-     B closes it - fixed, not rebindable, same as Start. LT/RT are kept free for the bow later. */
-import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=10500';
+   Layout (Xbox style), V10.69 (Scarlett's agreed scheme, 14 Dec):  LEFT STICK ONLY = move during play
+     A = jump / interact / select      B = dodge / goes back in a menu      X = punch      Y = heavy attack
+     hold LB = crouch      D-pad up = potion      D-pad down = veil / special ability
+     Start = Settings      View (Back) = backpack      RB = free in fights
+     In menus the D-pad or stick moves the highlight. Tom's Journal: LB previous page / RB next page.
+     LT / RT are kept free for the bow (Level 3). */
+import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=10680';
 
 const DEAD = 0.5;                 // stick dead zone
 const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
@@ -142,7 +142,7 @@ function frame(now) {
     prev.raw = raw;
     if (capture) {                                                   // Settings is waiting for a button to give to an action
         const hit = raw.findIndex((v, i) => v && !rawPrev[i]);
-        if (hit >= 0 && hit !== BTN.START && hit < 12) { const cb = capture; capture = null; cb(hit); }
+        if (hit >= 0 && hit !== BTN.START && hit < 16) { const cb = capture; capture = null; cb(hit); }
         Object.assign(prev, now2); prev.dir = dir; return;
     }
     const anyInput = now2.A || now2.B || now2.X || now2.Y || now2.VIEW || now2.START || dir.up || dir.down || dir.left || dir.right;
@@ -186,7 +186,7 @@ function frame(now) {
         // Heavy included, is a one-shot tap on the press now that they're separate buttons
         // instead of one button needing to stay held to tell a tap from a hold.
         for (const d of ['up', 'down', 'left', 'right']) setMove(d, moveDir[d]);
-        for (const act of ['jump', 'dodge', 'attack', 'heavy', 'veil']) if (edgeBtn(pb[act])) tapAction(act);
+        for (const act of ['jump', 'dodge', 'attack', 'heavy', 'potion', 'veil']) if (edgeBtn(pb[act])) tapAction(act);
         setHeldKey('crouch', b(pb.crouch));
     }
     Object.assign(prev, now2); prev.dir = dir;
@@ -218,7 +218,7 @@ export function initGamepad() {
     window.addEventListener('gamepadconnected', e => {
         padIndex = e.gamepad ? e.gamepad.index : padIndex;
         if (!rafId) rafId = requestAnimationFrame(frame);
-        toast('🎮 Controller connected<br>A jump / select · B crouch (hold) · X dodge · Y punch · LB heavy<br>RS click veil/potion · Start settings · View backpack');
+        toast('🎮 Controller connected<br>A jump / select · B dodge · X punch · Y heavy · hold LB crouch<br>D-pad up potion · D-pad down veil · Start settings · View backpack');
     });
     window.addEventListener('gamepaddisconnected', e => {
         if (!e.gamepad || e.gamepad.index !== padIndex) return;
