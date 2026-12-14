@@ -1,20 +1,20 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10910';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10930';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10900';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10930';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10910';
-import { createLevel2 } from './level2.js?v=10900';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10920';   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10900';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10900';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10900';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10900';
-import { playTomTalk } from '../engine/tom-talk.js?v=10900';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10900';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10900';
+import { LEVEL2 } from './level2-config.js?v=10930';
+import { createLevel2 } from './level2.js?v=10930';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10930';   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10930';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10930';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10930';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10930';
+import { playTomTalk } from '../engine/tom-talk.js?v=10930';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10930';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10930';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -49,7 +49,10 @@ const mapBackground = new Image();
 // That's also *why* collision and icon positions went slightly off in places - both were baked
 // against the original composition, which the 4x pass had quietly moved. The 2x pass matches the
 // original pixel-for-pixel in composition (just cleaner), confirmed by direct crop comparison.
-mapBackground.src = 'assets/environment/level1-map-bg-2x.webp?v=10530';
+// V10.86: Scarlett's new upscale (14 Dec). It's a redraw, not a pixel-perfect upscale: paths, graves and
+// benches moved a little, so the walk grid below was rebuilt from THIS picture. Shipped at 3x (4608x3072),
+// the same size as Level 2's map: sharp on big screens without the 57 MB of the 4x original.
+mapBackground.src = 'assets/environment/level1-map-bg-3x.webp?v=10930';
 // V10.82: map pictures are loaded AND decoded once and shared, so a level's map is ready before the
 // level shows (Scarlett saw Olly standing on black + fog while the Level 2 map was still arriving).
 const mapImages = {};
@@ -316,10 +319,10 @@ function loadCombatAssets() {
     ollyReactionSprites.hurt.forEach((img, i) => img.src = `assets/characters/combat/olly-hurt-${i + 1}.webp?v=8110`);
     ollyReactionSprites.ko.forEach((img, i) => img.src = `assets/characters/combat/olly-ko-${i + 1}.webp?v=8110`);
     zombieCombatFrames.idle[0].src = 'assets/characters/combat/zombie-ready-crouch.webp?v=9820';
-    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk2-${String(i + 1).padStart(2, '0')}.webp?v=10750`);   // V10.75: new walk
+    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=10930`);   // V10.86: Scarlett's resent walk
     zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw-${i + 1}.webp?v=9820`);
     zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=9820`);
-    zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
+    zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt2-${String(i + 1).padStart(3, '0')}.webp?v=10930`);   // V10.86: Scarlett's resent hurt reaction
     zombieCombatFrames.death.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/death2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
     zombieCombatFrames.intro2.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
     zombieCombatFrames.prep.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
@@ -351,12 +354,12 @@ function loadCombatAssets() {
    Walkability is handled by explicit collision rectangles, not by a tile grid.
 */
 /* V9.23: walkability is now baked from the Level 1 map art itself.
-   The cobblestone path was picked out of assets/environment/level1-map-bg.webp by colour, cleaned up, and stored as a
+   The cobblestone path was picked out of the map picture by colour (V10.86: redone for level1-map-bg-3x.webp), cleaned up, and stored as a
    384x256 grid (one cell = 4x4 map pixels). 1 = path (walkable), 0 = gardens, trees, graves, buildings, fences and the gate.
    Each row is run-length encoded: the numbers alternate "blocked run, walkable run, blocked run, ..." starting with blocked.
    To SEE it in the game, open the game with ?walk=1 on the end of the web address (a green tint shows where Olly can walk). */
 const WALK_CELL = 4, WALK_COLS = 384, WALK_ROWS = 256;
-const WALK_RLE = '384|384|384|384|384|384|384|384|384|384|314,1,69|308,8,68|307,10,67|305,13,66|303,16,3,6,56|287,1,7,2,4,17,3,8,55|286,32,3,9,54|286,32,2,12,52|287,48,49|288,22,3,24,47|208,4,77,20,5,11,2,11,46|204,9,5,2,69,20,5,10,4,11,45|203,10,5,3,69,19,5,9,6,10,45|201,13,3,4,69,19,5,8,8,9,45|200,22,68,19,5,7,12,4,47|200,23,67,19,4,7,64|200,26,64,20,3,6,65|118,4,79,26,63,28,66|117,6,79,26,62,27,67|116,7,11,2,67,25,63,26,67|115,9,5,8,66,29,60,24,68|115,22,66,30,4,2,53,24,68|115,23,65,37,52,23,69|115,23,66,37,51,21,71|116,22,72,31,51,18,74|116,6,4,12,74,29,51,17,75|116,5,6,11,79,23,52,16,76|117,3,7,12,78,19,57,15,76|128,11,79,17,58,14,77|128,11,79,17,58,13,78|129,1,3,6,80,15,59,13,78|133,6,80,14,60,13,78|133,7,80,13,60,13,78|133,7,81,12,60,14,77|133,8,81,11,59,16,76|134,13,5,3,67,11,59,16,76|135,23,64,11,58,17,76|136,24,4,1,57,11,58,16,77|137,29,57,12,56,16,77|137,30,57,13,54,16,77|138,29,57,17,50,16,77|141,26,57,19,48,16,77|141,25,59,19,46,17,77|142,23,60,20,44,18,77|142,19,64,19,44,19,77|142,19,64,18,41,23,77|142,19,65,16,41,24,77|142,19,65,14,43,24,77|142,19,65,12,45,23,78|143,19,64,12,46,21,79|144,22,60,12,48,19,79|145,25,56,12,49,18,79|146,25,55,12,49,18,79|146,25,54,13,49,18,79|146,25,54,13,49,18,79|146,25,54,13,49,19,78|146,26,52,14,49,19,78|145,28,49,16,49,20,77|145,29,44,20,49,20,77|144,31,40,23,48,21,77|144,32,37,25,48,22,76|144,32,37,25,48,25,73|143,34,35,26,35,39,72|143,36,33,26,31,44,71|142,38,30,28,29,47,70|142,39,28,30,26,49,70|141,42,25,32,24,50,70|141,48,17,36,14,58,70|141,174,69|140,176,68|140,177,67|126,191,29,1,37|125,192,28,3,36|124,193,24,12,31|124,91,3,100,15,21,30|124,91,4,65,6,31,8,35,20|86,3,35,41,2,48,4,62,11,73,19|53,7,24,6,34,40,4,47,5,59,15,72,18|34,6,6,17,6,22,33,40,4,39,3,4,6,59,17,70,18|33,58,33,40,4,37,7,1,7,59,18,69,18|32,60,31,40,6,35,16,59,18,69,18|32,59,32,40,6,33,19,57,20,67,19|33,57,33,40,6,20,9,3,21,54,23,57,5,3,20|33,40,12,3,34,40,8,12,3,2,37,51,25,53,31|34,38,50,40,8,9,47,45,30,50,33|38,32,52,40,9,7,50,43,31,48,34|39,30,53,40,9,6,52,41,33,46,35|39,27,56,39,11,3,55,40,34,29,2,14,35|39,25,58,39,69,39,36,28,3,12,36|39,24,59,39,69,38,38,26,4,12,36|39,23,61,38,70,37,38,26,4,12,36|39,22,68,31,71,37,38,26,4,12,36|40,20,69,30,72,37,39,25,5,10,37|40,19,71,28,73,4,3,31,38,25,5,10,37|40,18,72,28,74,2,5,30,38,24,6,10,37|40,18,73,27,81,30,37,25,6,13,34|40,18,73,27,81,30,37,25,6,13,34|40,18,73,26,82,30,37,25,6,14,33|40,18,73,26,82,30,37,25,7,13,33|40,18,73,25,83,31,36,24,8,13,33|40,18,73,24,84,31,35,8,6,10,10,12,33|40,18,73,23,84,32,35,8,27,11,33|39,20,72,22,85,33,34,7,28,11,33|39,20,71,23,84,35,33,7,28,11,33|39,21,70,23,84,38,29,8,28,15,29|38,22,70,23,84,75,26,18,28|37,24,69,22,86,74,25,7,5,7,28|37,25,31,6,31,22,89,71,24,8,5,7,28|28,7,2,25,27,11,30,22,90,72,22,8,5,7,28|25,11,2,24,24,16,28,22,91,72,21,8,5,7,28|18,18,2,25,21,19,27,21,92,72,22,7,5,7,28|17,18,3,29,15,23,24,22,92,72,25,4,6,7,27|17,17,5,29,13,25,21,24,92,70,28,3,6,7,27|17,16,7,111,92,68,30,2,7,8,26|16,16,9,110,93,66,40,9,25|13,19,9,110,93,66,40,9,25|12,10,2,8,9,110,93,66,41,8,25|11,10,3,8,9,110,93,66,41,9,24|10,11,4,8,8,110,92,67,41,9,24|10,11,4,9,6,111,92,67,41,9,24|10,11,4,126,92,67,41,11,22|10,10,5,126,92,67,14,4,22,13,21|10,10,6,125,91,69,12,6,21,13,21|11,9,6,126,90,19,2,13,4,32,10,8,19,13,22|11,8,7,128,86,21,3,11,8,3,6,21,6,12,18,12,23|11,8,8,34,5,89,24,10,49,23,33,37,18,12,23|12,7,8,33,7,89,20,14,46,25,35,36,16,12,24|12,7,8,31,14,1,5,33,3,42,17,18,43,27,35,6,3,28,5,22,24|12,6,9,30,24,14,4,12,3,47,9,22,37,32,35,6,3,54,25|12,6,10,28,26,8,11,10,4,78,14,11,8,34,37,4,4,52,27|13,5,10,27,28,7,13,7,5,80,4,61,38,2,6,50,28|13,4,12,18,37,6,16,3,6,144,47,48,30|13,4,12,14,42,4,27,142,48,47,31|14,2,14,1,4,7,75,141,49,44,33|123,135,49,43,34|125,133,49,43,34|125,133,49,42,35|126,132,49,41,36|127,131,50,39,37|129,56,5,68,51,8,3,27,37|130,55,5,68,55,3,5,26,37|130,55,5,68,63,26,37|131,54,6,67,63,26,37|131,53,8,66,63,26,37|131,51,11,66,62,26,37|69,1,61,50,13,66,61,26,37|68,3,4,15,41,47,18,21,2,7,2,33,60,26,37|67,24,41,23,3,19,23,17,2,7,3,32,60,26,37|67,24,41,23,4,17,25,15,4,5,4,32,61,25,37|68,23,41,23,4,12,34,11,4,4,6,32,60,25,37|69,22,41,23,5,6,3,1,41,5,4,4,7,32,59,26,36|69,22,41,23,6,4,47,3,6,2,8,32,59,27,35|69,22,40,23,78,33,56,28,35|69,22,40,23,79,35,53,29,34|68,24,39,23,79,43,45,30,33|68,25,38,22,81,43,43,32,32|67,27,37,22,81,44,4,10,27,37,28|68,26,37,14,3,5,81,59,25,39,27|69,27,34,14,5,3,83,59,24,39,27|70,27,33,14,92,59,23,39,27|70,37,23,14,93,1,3,55,22,39,27|71,38,21,13,99,55,20,41,26|71,39,21,12,100,55,17,43,26|71,39,21,12,100,57,7,16,6,30,25|72,42,17,12,101,78,8,30,24|72,43,16,12,101,77,10,30,23|72,43,15,13,101,76,11,31,22|72,43,15,12,102,75,13,11,4,15,22|72,43,15,12,102,74,14,10,6,14,22|73,42,15,12,102,74,14,9,8,12,23|74,41,15,11,102,75,14,9,8,11,24|74,41,15,10,102,76,14,9,9,10,24|75,40,14,10,102,77,14,8,10,9,25|76,39,13,10,103,70,2,4,15,7,12,8,25|78,37,12,10,105,68,4,2,15,7,14,7,25|79,58,106,67,21,6,16,6,25|80,57,107,66,21,5,18,6,24|82,55,108,65,22,3,20,5,24|87,8,3,38,110,63,47,3,25|88,7,4,36,112,57,80|89,5,5,35,114,55,81|90,3,6,34,116,54,81|99,34,117,52,82|99,34,118,50,83|99,34,119,49,83|99,34,120,47,84|100,33,122,45,84|106,26,129,38,85|107,25,130,37,85|107,25,131,36,85|107,25,134,32,86|108,24,136,30,86|108,24,136,30,86|109,22,138,29,86|109,22,140,27,86|109,22,141,26,86|109,22,142,2,4,19,86|109,22,148,19,86|110,20,149,20,85|111,19,150,19,85|111,18,151,19,85|111,18,152,18,85|111,18,152,19,84|111,18,153,17,85|111,18,154,16,85|110,19,157,13,85|110,19,157,13,85|110,19,157,14,84|110,19,158,13,84|110,20,157,14,83|110,20,157,15,82|110,20,157,15,82|110,20,157,16,81|110,20,142,31,81|110,20,142,32,80|109,21,51,6,7,1,77,33,79|109,22,46,22,73,43,12,30,27|109,22,45,25,71,86,26|108,23,44,27,18,138,26|107,24,43,31,14,139,26|107,23,43,42,4,139,26|107,23,43,185,26|106,24,44,184,26|106,24,45,182,27|105,25,47,126,3,51,27|105,26,47,125,5,49,27|103,29,51,32,4,84,10,32,5,6,28|75,8,17,41,45,3,4,2,5,2,3,3,4,2,5,84,11,31,6,5,28|67,3,4,68,64,1,13,60,6,12,17,30,7,4,28|66,76,144,12,17,29,9,1,30|66,76,144,11,19,28,40|67,39,1,35,144,11,20,27,40|68,37,3,34,144,10,24,23,41|68,36,4,34,145,4,31,17,45|69,33,7,33,188,1,53|70,1,4,2,4,2,3,3,4,2,4,2,9,31,243|87,2,22,30,243|118,22,244|119,19,246|120,17,247|120,17,247|121,16,247|121,16,247|121,16,247|121,16,247|384';
+const WALK_RLE = '384|384|384|384|384|384|384|384|384|384|301,15,68|299,18,67|298,19,67|298,20,66|298,20,66|298,21,65|298,21,65|298,21,65|299,21,64|149,5,145,21,64|148,7,64,8,72,21,64|147,8,64,9,71,22,63|146,9,64,10,70,22,63|146,9,64,10,70,22,63|145,10,64,11,69,22,63|145,11,64,10,69,22,63|144,12,64,10,70,21,63|144,12,64,10,70,22,62|140,16,64,10,71,21,62|131,25,64,10,71,21,62|131,25,65,9,71,21,62|131,25,65,10,70,21,62|131,25,65,12,68,20,63|131,26,65,12,67,19,64|131,26,65,14,65,19,64|131,27,64,16,63,18,65|132,26,64,19,60,18,65|132,26,65,20,58,17,66|133,25,65,20,57,18,66|134,24,65,20,57,18,66|134,24,66,19,56,18,67|135,23,66,19,55,19,67|135,23,66,19,55,18,68|135,23,66,19,55,18,68|136,22,67,18,55,18,68|136,22,67,18,55,17,69|136,21,68,18,55,17,69|136,21,69,17,55,17,69|136,21,69,17,55,17,69|136,21,70,15,56,17,69|136,21,70,15,55,18,69|136,21,71,12,57,18,69|136,21,71,10,59,18,69|137,21,70,9,59,18,70|137,21,70,9,58,19,70|138,20,70,8,58,20,70|138,20,71,6,59,20,70|139,20,70,6,58,20,71|139,21,69,6,58,20,71|140,21,68,6,58,20,71|140,23,66,6,58,19,72|140,24,64,7,58,19,72|141,23,64,7,58,19,72|141,25,62,7,58,19,72|141,27,59,8,58,19,72|141,28,57,9,58,19,72|141,30,54,10,58,19,72|140,32,47,16,37,40,72|140,33,41,21,36,41,72|140,34,37,24,36,42,71|140,35,33,27,35,45,69|140,36,31,28,35,47,67|139,38,29,29,34,49,66|139,38,28,30,34,50,65|139,39,26,31,33,52,64|138,41,24,32,33,53,63|124,6,7,43,21,34,32,60,16,9,32|46,22,56,58,18,35,31,63,6,23,26|43,27,54,60,15,36,30,94,25|41,30,52,113,28,95,25|39,32,51,114,27,96,25|38,33,51,115,25,97,25|38,33,51,116,23,98,25|38,33,51,118,7,111,26|38,32,52,235,27|38,32,52,234,28|39,31,52,233,29|40,29,54,232,29|41,28,54,232,29|42,26,56,45,5,109,11,60,30|42,26,58,43,6,104,17,58,30|43,25,59,42,6,102,20,56,31|43,25,60,40,8,29,5,66,22,23,5,26,32|43,25,60,40,29,7,7,63,25,22,5,25,33|43,25,61,39,44,60,28,21,6,23,34|43,25,61,39,46,57,30,19,9,21,34|43,25,61,38,48,55,31,19,11,18,35|44,24,61,38,49,54,31,18,13,17,35|44,19,66,29,60,52,32,17,13,17,35|44,19,67,28,62,50,32,16,22,9,35|44,19,67,27,65,48,32,15,23,9,35|44,19,67,27,67,46,33,12,25,9,35|44,19,67,26,70,44,33,5,32,9,35|44,19,68,24,72,43,70,10,34|44,20,67,23,75,41,70,10,34|44,20,67,22,77,40,70,12,32|44,20,67,20,79,40,70,12,32|44,20,67,19,81,39,70,13,31|44,20,67,18,82,39,72,11,31|44,21,66,17,84,39,29,6,36,11,31|44,21,65,17,85,40,25,9,36,12,30|44,21,65,16,87,42,15,16,36,12,30|44,21,64,16,88,73,36,12,30|44,22,62,16,90,72,36,12,30|18,11,14,24,21,16,23,16,91,72,36,12,30|16,15,12,33,6,26,16,19,91,72,36,12,30|15,17,11,99,93,71,36,12,30|14,19,9,100,93,71,36,12,30|13,20,8,100,94,71,36,12,30|13,20,7,101,94,72,34,13,30|13,128,94,72,34,13,30|12,129,95,73,32,13,30|12,129,95,81,24,14,29|12,129,96,83,21,14,29|12,130,95,85,18,15,29|12,130,95,87,15,16,29|12,130,95,118,29|12,130,95,118,29|12,130,95,118,29|12,131,94,29,5,84,29|12,131,94,26,10,81,30|13,131,93,24,13,78,32|13,133,30,7,54,24,15,75,33|13,135,23,15,50,24,31,57,36|13,141,14,20,47,25,33,54,37|14,175,46,25,35,51,38|14,176,43,27,45,40,39|15,54,22,7,5,7,6,75,41,28,45,40,39|21,41,55,75,39,29,46,38,40|24,37,57,75,36,31,46,37,41|40,20,60,74,7,10,16,33,46,36,42|50,9,65,136,46,36,42|52,5,70,133,47,34,43|128,132,47,33,44|129,131,48,32,44|130,129,49,31,45|130,129,50,30,45|131,128,50,30,45|131,128,51,29,45|78,5,48,128,51,29,45|75,15,43,126,51,29,45|73,20,40,127,50,29,45|72,22,39,127,50,29,45|71,23,39,127,50,29,45|70,25,38,49,5,74,49,30,44|70,25,38,48,7,73,49,30,44|70,25,38,47,9,74,47,30,44|69,27,37,46,12,73,46,30,44|69,27,37,43,17,73,44,31,43|68,28,37,40,24,79,34,32,42|68,28,37,22,75,50,30,34,40|68,29,36,22,78,48,29,37,37|67,30,36,22,79,48,28,39,35|67,30,36,21,80,49,27,43,31|66,31,36,21,81,49,26,44,30|66,32,35,20,83,48,26,44,30|66,34,33,15,89,48,24,46,29|66,36,31,15,89,49,23,46,29|66,38,28,15,90,51,21,46,29|66,39,27,15,91,51,19,48,28|66,41,25,14,92,54,15,49,28|66,41,25,14,92,58,8,52,28|66,41,25,14,92,118,28|66,41,25,14,92,79,11,28,28|66,41,25,13,93,78,12,28,28|66,42,24,13,93,77,13,28,28|66,43,23,12,94,76,15,27,28|66,44,21,13,94,75,16,27,28|67,43,21,13,94,74,17,27,28|68,43,19,13,95,73,18,27,28|69,42,18,14,95,72,20,26,28|74,6,17,25,6,15,95,72,74|98,45,96,70,75|98,44,97,69,76|99,43,97,69,76|99,42,99,68,76|100,41,100,67,76|100,40,102,66,76|102,38,103,65,76|104,36,104,64,76|112,28,105,62,77|112,28,105,62,77|112,27,107,60,78|112,27,107,59,79|112,26,109,57,80|112,25,111,55,81|112,25,111,54,82|112,24,114,51,83|112,24,116,48,84|112,23,119,45,85|112,23,121,42,86|112,23,123,39,87|111,23,135,28,87|111,23,137,25,88|111,23,139,23,88|111,22,142,20,89|111,22,143,19,89|111,21,145,18,89|110,22,146,17,89|110,22,146,17,89|110,21,148,16,89|110,20,149,16,89|110,20,149,16,89|110,20,150,15,89|110,20,150,15,89|110,20,150,15,89|110,20,150,15,89|110,20,150,15,89|110,20,150,15,89|110,20,150,16,88|110,20,150,16,88|110,19,151,17,87|110,19,150,18,87|110,19,150,19,86|110,19,36,35,79,20,85|110,19,36,35,79,22,8,3,72|109,20,36,35,79,33,72|109,20,36,35,78,79,27|109,20,36,35,57,6,14,80,27|108,21,36,102,9,81,27|108,21,36,103,7,82,27|107,22,36,103,7,82,27|107,22,36,104,5,82,28|107,22,36,104,5,81,29|107,22,36,104,5,11,8,61,30|107,23,126,13,5,10,11,50,39|107,23,126,13,5,8,14,48,40|106,24,127,24,16,46,41|105,25,127,22,19,45,41|105,25,128,12,29,43,42|103,27,130,10,30,12,6,21,45|103,28,130,9,31,9,12,14,48|103,29,131,6,115|103,30,251|103,31,250|116,19,249|384|384|384|384|384|384|384|384|384|384';
 const WALK = (() => {
     const g = new Uint8Array(WALK_COLS * WALK_ROWS);
     WALK_RLE.split('|').forEach((row, gy) => {
@@ -1037,8 +1040,8 @@ export function createLevel1(ui, opts = {}) {
             y: 652
         },
         princessQuestion = {   // V9.82: moved near the crypt/gate so finding the gate doesn't require finishing every other challenge first
-            x: 1180,
-            y: 860
+            x: 1160,   // V10.86: nudged off the hedge onto the path in the new map
+            y: 904
         },
         boss = {
             x: 1380,
@@ -1217,7 +1220,7 @@ export function createLevel1(ui, opts = {}) {
     }
     function updateMovement(dt) {
         if (mode !== 'map') return;
-        const speed = crouching ? 240 * .55 : 240;   // V10.16: crouch-walking is slower; swap in the real crouch-walk cycle once Scarlett's Vidu sprite sheet is in
+        const speed = 240;   // V10.86: no crouching on the map (Scarlett: crouch is a fight-only move), so holding it no longer slows him
         let dx = (held.right ? 1 : 0) - (held.left ? 1 : 0);
         let dy = (held.down ? 1 : 0) - (held.up ? 1 : 0);
         if (!dx && !dy) { walkPulse = 0; return; }
@@ -1413,7 +1416,7 @@ export function createLevel1(ui, opts = {}) {
         let finished = false;
         let attemptedFallback = false;
         const sources = [
-            'assets/video/level2-gate/level2-gate.mp4?v=10850',
+            'assets/video/level2-gate/level2-gate.mp4?v=10930',
             'assets/video/level2-gate/level2-gate.mov?v=10190'
         ];
 
@@ -1635,7 +1638,7 @@ export function createLevel1(ui, opts = {}) {
         }
         const mapMoving = mode === 'map' && (held.up || held.down || held.left || held.right);
         if (LV && (metTom || tomTalking)) drawTomFollower(ctx, t / 1000, dt);
-        drawOlly(ctx, playerX, playerY, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, crouching);
+        drawOlly(ctx, playerX, playerY, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
         updateFogParting(t);

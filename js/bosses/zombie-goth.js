@@ -1,8 +1,8 @@
 // Goodbye Goth - the Zombie Goth fight (Level 1): her art, timings, AI and drawing.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx } from '../audio.js?v=10910';
-import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=10900';
+import { playSfx } from '../audio.js?v=10930';
+import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=10930';
 
 // v7.6: Zombie Goth combat walk cycle uses the new 12-frame strict side-profile animation pass.
 // All 12 supplied side-profile poses are used in order. The game flips them only when the Goth needs to face the opposite direction.
@@ -10,7 +10,7 @@ const zombieCombatFrames = {
     // v8.11: the approved crouched ready pose is the first frame of the supplied
     // heavy-attack sequence. It is used as the post-countdown ready/recovery pose.
     idle: [new Image()],
-    walk: Array.from({ length: 35 }, () => new Image()),   // V10.75: Scarlett's new walk clip (zgwalk2): one full 35-frame stride, keyed, camera zoom taken out so it loops
+    walk: Array.from({ length: 34 }, () => new Image()),   // V10.86: Scarlett's resent walk (upright shuffle): one full 34-frame stride, keyed, loops cleanly
     // Regular claw swipe.
     claw: [1, 2, 3, 4, 5].map(() => new Image()),
     // Eight Ankle Biter frames used by the existing HEAVY ATTACK state.
@@ -36,7 +36,7 @@ const zombieCountdownFrames = {
 // v7.6: use the complete 12-frame side-profile cycle at a readable pace.
 // Slightly slower timing preserves the weight transfer instead of making the feet blur together.
 // V9.28: the 33-frame walk clip is not a loop (starts upright, ends crouched), which made her flash every cycle. Play it forwards then backwards.
-const ZOMBIE_WALK_SEQUENCE = Array.from({ length: 35 }, (_, i) => i);   // V10.75: new walk, every frame in order
+const ZOMBIE_WALK_SEQUENCE = Array.from({ length: 34 }, (_, i) => i);   // V10.86: new walk, every frame in order
 // v8.7: speed up the animation cycle itself by ~15% without changing Zombie's movement speed.
 // V9.83: frames 1, 2, 7 and 12 of the supplied walk clip show her arm raised with the claws fully
 // extended - a natural "shambling with claws out" gait, but one that shares its silhouette with her
@@ -47,7 +47,7 @@ const ZOMBIE_WALK_SEQUENCE = Array.from({ length: 35 }, (_, i) => i);   // V10.7
 // walk instead of holding long enough to look like an aborted swipe.
 // V10.75: the new walk is an even 24fps clip played ~15% fast (36ms a frame, one stride in about 1.3s).
 // The old per-frame timings above were for the old 12-frame walk and are gone with it.
-const ZOMBIE_WALK_FRAME_MS = Array(35).fill(36);
+const ZOMBIE_WALK_FRAME_MS = Array(34).fill(40);   // V10.86: about the clip's own 24fps pace
 const ZOMBIE_WALK_CYCLE_MS = ZOMBIE_WALK_FRAME_MS.reduce((a, b) => a + b, 0);
 // Use the dedicated crouched ready pose. The attack frames belong
 // exclusively to the heavy attack and must not appear as the neutral/telegraph pose.
@@ -193,11 +193,11 @@ export function createZombieGothFight(S) {
         // Scales were matched by the size of her hair bow across the walk, crouch, claw and bite art.
         // V9.46: re-matched by measuring the size of her hair bow in every set (it was 12.5 in the claw art up to 14.1 in the hurt art, about 12% apart); all are now ~13.2.
         let scale = 0;
-        if (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover') scale = .473;
+        if (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover') scale = .5;   // V10.86: new walk frames are 668px tall -> 334px on screen, same as before
         else if (S.zombieCombatState === 'claw' || (S.zombieCombatState === 'intro' && !zombieIntroNew)) scale = .655;
         else if (S.zombieCombatState === 'heavyKick') scale = .593;
         else if (S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup' || S.zombieCombatState === 'dozy' || (S.zombieCombatState === 'intro' && zombieIntroNew)) scale = .95;
-        else if (S.zombieCombatState === 'hit') scale = .936;
+        else if (S.zombieCombatState === 'hit') scale = .75;   // V10.86: new hurt frames (stored 1/.75 of their on-screen size)
         else if (S.zombieCombatState === 'death') scale = 1 / 1.5;   // frames are stored at 1.5x for sharpness
         return { img: frames[index], targetHeight, frameIndex: index, scale, nextImg: deathNext, mix: deathMix };
     }
