@@ -148,7 +148,7 @@ export function createCombatTutorial(S) {
         // Stun practice. V10.76: only if you've never stunned anyone. Any stun (any enemy) counts as learnt,
         // and once Heavy Attack is unlocked (after both Level 1 Goths, and always in Level 2) it's long past.
         if (st === 'stun' || S.patStunning) markSeen('coachStun');
-        if (isUnlocked('heavy') && !seen('coachStun') && !(coach && coach.label === 'PRACTICE · STUN')) markSeen('coachStun');
+        if ((isUnlocked('heavy') || S.heavyUnlocked || S.inLevel2) && !seen('coachStun') && !(coach && coach.label === 'PRACTICE · STUN')) markSeen('coachStun');
         if (S.target?.type === 'chain' && !S.isBoss && !seen('coachStun') && st !== 'intro' && !S.zombieIntroActive && S.mode === 'combat') {
             if (st === 'stun') {
                 markSeen('coachStun');
