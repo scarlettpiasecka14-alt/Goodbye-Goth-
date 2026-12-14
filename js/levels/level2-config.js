@@ -1,4 +1,4 @@
-/* Goodbye Goth V9.94 - Level 2 settings: "The Mystical Forest".
+/* Goodbye Goth V9.94 - Level 2 settings: "The Enchanted Forest" (was Mystical Forest until V10.64).
 
    Level 2 runs on the SAME engine as Level 1 (js/levels/level1.js, createLevel1(ui, { level: 2 })),
    so the map, fog, collision, "Are you ready?" screens, Princess Question, saving, knockouts,
@@ -17,7 +17,7 @@ const ENC = 'assets/encounters/level2/';
 
 export const LEVEL2 = {
     number: 2,
-    name: 'THE MYSTICAL FOREST',
+    name: 'THE ENCHANTED FOREST',
     mapBg: 'assets/environment/level2-map-bg-5x.webp?v=10460',   // V10.48: Scarlett's free Upscayl 5x pass (same picture, 5x the pixels) - built for the eventual 4K/TV app build
     walkRle: LEVEL2_WALK_RLE,
     mapZoom: 1.9,              // Scarlett asked for the closer framing on this map
