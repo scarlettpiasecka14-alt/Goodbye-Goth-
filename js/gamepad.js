@@ -59,6 +59,7 @@ function candidates() {
     for (const el of document.querySelectorAll(CAND)) {
         if (el.closest('#gg-cheat-panel, .gg-cheat')) continue;
         if (el.closest('#combat .combat-arena')) continue;
+        if (el.closest('.tt-box')) continue;               // V10.82: Tom's chat box - A moves it on (as interact), the stick keeps walking
         if (el.matches(SKIP)) continue;                    // skip buttons are only reached with Start, never by accident
         if (!visible(el) || !reachable(el)) continue;
         out.push(el);
