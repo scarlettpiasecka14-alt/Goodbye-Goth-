@@ -1,5 +1,5 @@
 import { StoryController } from './story.js?v=9820';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10680';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10710';
 import { LEVEL2 } from './levels/level2-config.js?v=10198';   // V9.94: Level 2 runs on the Level 1 engine
 import { createLevel3 } from './levels/level3.js?v=9850';
 import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=9820';
@@ -37,7 +37,7 @@ function showSlotPicker(mode){
   const cards = [];
   for(let n=1;n<=SLOT_COUNT;n++){
     const info = slotSummary(n);
-    const label = info ? `Level ${info.level || 1} · ${info.kills}/2 Goths beaten · ${info.hp}/${info.maxHp} HP${info.when ? ' · ' + info.when : ''}` : 'Empty';
+    const label = info ? `Level ${info.level || 1} · ${info.kills}/2 Goths beaten${info.when ? ' · ' + info.when : ''}` : 'Empty';
     cards.push(`<button type="button" class="slot-card${info?'':' empty'}" data-slot="${n}" ${mode==='load'&&!info?'disabled':''}><span class="slot-n">SLOT ${n}</span><span class="slot-info">${label}</span></button>`);
   }
   box.innerHTML = `<div class="slot-box"><div class="slot-title">${mode==='new'?'♥ NEW GAME — PICK A SLOT ♥':'♥ LOAD GAME ♥'}</div>${cards.join('')}<div class="slot-confirm" hidden></div><button type="button" class="slot-back">BACK</button></div>`;

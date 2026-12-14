@@ -7,12 +7,12 @@ import { actionHint, hintHTML } from '../controls.js?v=10680';
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=10198';
 import { createLevel2 } from './level2.js?v=10400';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9982';   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10710';   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10670';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10680';
 import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10680';   // V10.68: the Zombie Goth fight teaches the controls
 import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10670';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10670';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10710';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -2535,7 +2535,7 @@ export function createLevel1(ui, opts = {}) {
         combatAnimationState = 'hurt';
         combatAnimationStart = nowMs;
         combatAnimationUntil = nowMs + OLLY_HURT_TOTAL_MS;
-        ui.combatStatus.textContent = `💥 ${attackName}! -${damage} HP.`;
+        ui.combatStatus.textContent = `💥 ${attackName}!`;   // V10.71: no damage numbers on screen (Scarlett: bars only, numbers stay internal)
         kickShake(damage >= 15 ? 11 : (damage >= 10 ? 8 : 5), damage >= 15 ? 360 : 240);   // V9.30
         if (isPatriciaFight() && hp > 0 && hp <= maxHp * .3) patSay('kill-you', { once: 'lowOlly', gap: 0 });   // V9.31
 
@@ -2657,7 +2657,10 @@ export function createLevel1(ui, opts = {}) {
         status: t => { ui.combatStatus.textContent = t; },
         ring: (c, x, r, kind, prog, active, nowMs, windupMs) => drawAttackRing(c, x, COMBAT_GROUND_Y + RING_FLOOR_OFFSET, r, kind, prog, active, nowMs, windupMs),
         sfx: (n, v, r) => playSfx(n, v, r),
-        queueRingTutorial: k => queueRingTutorial(k)
+        queueRingTutorial: k => queueRingTutorial(k),
+        // V10.71: Devil's Fingers' grab moves the (hidden) Olly to where the grab clip draws him
+        placePlayer: px => { player.x = px; player.y = COMBAT_GROUND_Y; combatFacing = zombieCombatX >= px ? 'right' : 'left'; },
+        shake: k => kickShake(Math.round(14 * k), 260)
     };
     function triggerFoeDeath(nowMs) {
         if (!foe || zombieDeathStarted) return;
@@ -2814,6 +2817,20 @@ export function createLevel1(ui, opts = {}) {
 
         const anim = getCombatAnimationFrame(nowMs);
         const renderHurt = playerHurtUntil > nowMs;
+
+        // V10.71: Level 2 only - a soft shadow on the grass under Olly and the Chain Goth. The forest
+        // floor has no hard edges to "stand" on (Level 1 has its stone tiles), so without one they read
+        // as floating and flat against the busy background.
+        if (LV && !isBoss) {
+            const shadow = (sx, w, a) => {
+                const g = cctx.createRadialGradient(sx, 0, 0, sx, 0, w);
+                g.addColorStop(0, `rgba(0,8,6,${a})`); g.addColorStop(1, 'rgba(0,8,6,0)');
+                cctx.save(); cctx.translate(0, CHAIN_FLOOR_Y - 4); cctx.scale(1, .2); cctx.fillStyle = g;
+                cctx.beginPath(); cctx.arc(sx, 0, w, 0, Math.PI * 2); cctx.fill(); cctx.restore();
+            };
+            if (!foe?.hidesOlly()) { const up = Math.min(1, Math.abs(jumpOffset) / 220); shadow(player.x, 110 - 40 * up, .75 - .4 * up); }
+            if (enemyType === 'chain' && !zombieDeathStarted) shadow(enemyX, 125, .75);
+        }
 
         // V9.97: draw the zombie goth BEHIND Olly so the player character stays visible.
         // Boss fights (Patricia, Chain Goth) and Level-2 foes handle their own layering.

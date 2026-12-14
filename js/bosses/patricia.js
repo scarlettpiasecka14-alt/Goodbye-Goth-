@@ -667,7 +667,7 @@ export function createPatriciaFight(S) {
                 S.zombieCombatStateStart = nowMs;
                 S.zombieCombatNextDecision = nowMs + 700;
                 S.enemyAttackPhase = null;
-                ui.combatStatus.textContent = 'FIGHT! Patricia has 300 HP. Make it count.';
+                ui.combatStatus.textContent = 'FIGHT! Make it count.';
             }
             return;
         }

@@ -12,7 +12,7 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-const DF_CLIPS = ['df_disappear', 'df_grab_catch', 'df_grab_struggle', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=10710';
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust'];
 const atlases = {};
 const requested = {};
@@ -30,7 +30,7 @@ function loadAtlasSet(dir, names) {
     }).catch(() => {});
 }
 export function preloadLevel2Foes() {
-    loadAtlasSet('assets/characters/devilsfingers', DF_CLIPS);
+    preloadDevilsFingers();
     loadAtlasSet('assets/characters/chaosfairy', CFG_CLIPS);
 }
 const cfgArena = new Image();
@@ -60,194 +60,7 @@ export function createFoe(type, api) {
     return type === 'cfg' ? createChaosFairy(api) : createDevilsFingers(api);
 }
 
-// ---------------------------------------------------------------------------------------
-// DEVIL'S FINGERS - five attacks: Burrowing, Crawling, Tentacle Swipe, Acid Bombs: The Trip, Grab.
-function createDevilsFingers(api) {
-    const MS = { df_disappear: 125, df_grab_catch: 125, df_grab_struggle: 125, df_creepycrawl: 1000 / 12, df_dfcrawl: 1000 / 12, df_flick: 1000 / 12, df_acidtrip: 1000 / 12 };
-    const COUNT = { df_disappear: 65, df_grab_catch: 29, df_grab_struggle: 53, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
-    // V10.25: all six animations were rebuilt from fresh green-screen footage (the old "generator"
-    // output had real cross-clip scale mismatches, and the grab was one clip faked into two states
-    // via frame-index math instead of being two real animations). Every clip - including the grab's
-    // catch/struggle halves - is now cropped, scaled and anchored consistently against the same
-    // reference (Olly's own true in-fight height), so one RS works for all of them. .92 was tuned
-    // against the old, undersized data and made her comically huge once the real art dropped in.
-    const RS = .5;                // her size next to Level 1's Olly
-    const REACH = 300;           // how far her attacks reach (Level 1's Olly is bigger than the preview's)
-    const ATTACKS = {            // hitMs = when it lands, from the clips' real lengths (PROVISIONAL)
-        disappear: { clip: 'df_disappear', dmg: 15, hitMs: 7310, label: 'BURROWING' },
-        dfcrawl: { clip: 'df_dfcrawl', dmg: 8, hitMs: 3350, label: 'CRAWLING' },
-        flick: { clip: 'df_flick', dmg: 12, hitMs: 2450, label: 'TENTACLE SWIPE' },
-        acidtrip: { clip: 'df_acidtrip', dmg: 10, hitMs: 2433, label: 'ACID BOMBS: THE TRIP' }
-    };
-    const POOL = ['disappear', 'creepycrawl', 'flick', 'acidtrip', 'grab'];
-    const GRAB_CATCH_MS = 3544, GRAB_QTE_MS = 2500, MASH_NEEDED = 8, ESCAPE_DMG = 8, FAIL_DMG = 30;
-    const ACID_MS = 5000;
-    const WARN_MS = 1000;        // the red ring flashes during the last second before each hit
-    let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null;
-    let mash = 0, qteUntil = 0, freezeIdx = 0, failStart = 0, acidUntil = 0, flashUntil = 0, deathStart = 0, face = 'left';
-    let tutorialAsked = false, moved = false;
-    const RESURFACE_MS = 27 * 125;   // frame 27 of the burrow clip: completely underground
-    // V10.36: she used to teleport straight to her new spot the instant she went fully
-    // underground - one single jump cut, not a travel. Now she drifts smoothly across the
-    // ground from where she went under to where she resurfaces, finishing just before the
-    // hit frame (so there's still a beat of her visibly "arriving" before she pops up).
-    const TRAVEL_END_MS = ATTACKS.disappear.hitMs - 300;
-    let travelFromX = 0, travelToX = 0, travelStartMs = 0;
-
-    function set(s, now) { state = s; start = now; hitDone = false; moved = false; }
-    function toIdle(now, wait = 1600) { set('idle', now); nextAt = now + wait; }
-    function pick() {
-        let id;
-        do { id = POOL[Math.floor(Math.random() * POOL.length)]; } while (id === last);
-        last = id;
-        return id;
-    }
-    function begin(id, now) {
-        if (!tutorialAsked) { tutorialAsked = true; api.queueRingTutorial('red'); }
-        if (id === 'grab') { set('grab_approach', now); mash = 0; api.status("Her fingers reach for you. DODGE!"); return; }
-        set(id, now);
-        api.status(id === 'creepycrawl' ? 'She starts to crawl towards you...' : id === 'disappear' ? 'She sinks into the ground... where will she come up?'
-            : id === 'acidtrip' ? 'Acid bombs! DODGE them!' : 'Her tentacles coil back. DODGE!');
-    }
-    const hitMsOf = s => s === 'grab_approach' ? GRAB_CATCH_MS : ATTACKS[s]?.hitMs;
-
-    return {
-        name: "DEVIL'S FINGERS",
-        // V10.22: she idles at 220-290 from Olly and can kick off a non-moving attack (flick,
-        // acidtrip) from as far as 320 away - with the old 270 hit range, a punch could only
-        // land in a narrow slice of that, and her sprawling tentacle poses visually reach much
-        // further than her tracked centre-x anyway. Widened so a hit lands whenever Olly's
-        // actually in among her, not just when he's dead-on her exact centre point.
-        hitRange: 340,
-        bodyGap: 150,
-        background: null,   // Level 2's own fight background
-        hurtRate: .62,      // her groans are the Goth ones, pitched way down
-        hidesOlly: () => state === 'grab_qte' || state === 'grab_fail',
-        untargetable: () => state === 'grab_qte' || state === 'grab_fail' || state === 'death',
-        consumePunch(now) {   // mash the punch key to break free of the grab
-            if (state !== 'grab_qte') return false;
-            mash++;
-            api.sfx('punch-1', .5);
-            api.status(`MASH PUNCH! (${Math.min(mash, MASH_NEEDED)} / ${MASH_NEEDED})`);
-            return true;
-        },
-        onDodge(now) {
-            if (state === 'grab_approach') { toIdle(now, 1400); api.status('Olly dodges the grab entirely!'); }
-        },
-        onHit(now) { flashUntil = now + 115; },
-        start(now) { toIdle(now, 1400); api.setX(api.W - 320); },
-        ready(now) { toIdle(now, 600); },   // called when the 3-2-1 ends
-        die(now) { set('death', now); deathStart = now; api.status("Devil's Fingers curls up and sinks back into the earth!"); return 2400; },
-        update(dt, now) {
-            const x = api.getX(), px = api.playerX(), elapsed = now - start;
-            if (state !== 'grab_qte' && state !== 'grab_fail') face = px < x ? 'left' : 'right';
-            if (state === 'death') return;
-            if (state === 'idle') {
-                // she creeps in to striking distance (220-290px) - you can't just hide at the far wall
-                const d = px - x, want = Math.abs(d) > 290 ? Math.sign(d) : Math.abs(d) < 220 ? -Math.sign(d) : 0;
-                api.setX(Math.max(200, Math.min(api.W - 200, x + want * (Math.abs(d) > 500 ? 170 : 110) * dt)));
-                // attack once she's in range (or after 2.5s anyway, so running away doesn't stall the fight)
-                if (now >= nextAt && (Math.abs(d) <= 320 || now >= nextAt + 2500)) begin(pick(), now);
-                return;
-            }
-            if (state === 'grab_approach') {
-                if (elapsed >= GRAB_CATCH_MS) {
-                    if (Math.abs(px - x) <= REACH && !api.isDodging(now)) {
-                        set('grab_qte', now); qteUntil = now + GRAB_QTE_MS; mash = 0;
-                        freezeIdx = COUNT.df_grab_catch - 1;   // hold on the catch clip's last frame (the sealed cocoon)
-                        api.status('CAUGHT! Mash your punch key to break free!');
-                        api.sfx('olly-hurt', .8);
-                    } else toIdle(now, 1200);
-                }
-                return;
-            }
-            if (state === 'grab_qte') {
-                if (now >= qteUntil) {
-                    if (mash >= MASH_NEEDED) { api.hurtDirect(ESCAPE_DMG, 'BROKE FREE'); toIdle(now); api.status(`Olly breaks free! -${ESCAPE_DMG} HP.`); }
-                    else { set('grab_fail', now); failStart = now; api.hurtDirect(FAIL_DMG, 'SWALLOWED AND SPAT OUT'); }
-                }
-                return;
-            }
-            if (state === 'grab_fail') {
-                // df_grab_struggle is its own real animation now, played from frame 0 - not a
-                // continued frame-index offset into one shared clip like the old single df_grab.
-                if (now - failStart >= COUNT.df_grab_struggle * MS.df_grab_struggle) toIdle(now);
-                return;
-            }
-            if (state === 'creepycrawl') {
-                if (elapsed >= COUNT.df_creepycrawl * MS.df_creepycrawl) begin('dfcrawl', now);
-                return;
-            }
-            if (state === 'disappear' && !moved && elapsed >= RESURFACE_MS) {
-                // Burrowing: the instant she's fully underground, start drifting over towards
-                // where she'll resurface (captured once, so the travel doesn't jitter if Olly
-                // keeps moving) instead of jumping straight there in one frame.
-                moved = true;
-                const side = px < api.W / 2 ? 1 : -1;
-                travelFromX = x;
-                travelToX = Math.max(200, Math.min(api.W - 200, px + side * 210));
-                travelStartMs = elapsed;
-            }
-            if (state === 'disappear' && moved && elapsed < TRAVEL_END_MS) {
-                const t = Math.max(0, Math.min(1, (elapsed - travelStartMs) / Math.max(1, TRAVEL_END_MS - travelStartMs)));
-                // ease in/out so the travel doesn't start or stop on a hard cut
-                const k = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-                api.setX(travelFromX + (travelToX - travelFromX) * k);
-            } else if (state === 'disappear' && moved) {
-                api.setX(travelToX);   // travel's finished - hold still for the resurface/hit beat
-            }
-            if (state === 'dfcrawl') {   // she charges at him along the floor
-                api.setX(Math.max(170, Math.min(api.W - 170, x + (px - x) * Math.min(1, dt * 1.1))));
-            }
-            const a = ATTACKS[state];
-            if (a) {
-                if (!hitDone && elapsed >= a.hitMs) {
-                    hitDone = true;
-                    if (api.hurt(a.dmg, REACH, a.label, { ignoreAir: true, push: 40 }) && state === 'acidtrip') acidUntil = now + ACID_MS;
-                }
-                if (elapsed >= COUNT[a.clip] * MS[a.clip]) toIdle(now);
-            }
-        },
-        draw(c, now) {
-            const elapsed = now - start, x = api.getX(), floorY = api.floorY;
-            // warning ring before each hit (red = dodge it; jumping doesn't help)
-            const hitMs = hitMsOf(state);
-            if (hitMs != null && !hitDone) {
-                const p = (elapsed - (hitMs - WARN_MS)) / WARN_MS;
-                if (p >= 0 && p <= 1) api.ring(c, x, 260, 'red', p, false, now, WARN_MS);
-            }
-            let clip = 'df_creepycrawl', idx = 0, alpha = 1, at = x, fy = floorY, f = face;
-            if (state === 'grab_approach') { clip = 'df_grab_catch'; idx = Math.min(COUNT.df_grab_catch - 1, elapsed / MS.df_grab_catch); }
-            else if (state === 'grab_qte') { clip = 'df_grab_catch'; idx = freezeIdx; }
-            else if (state === 'grab_fail') { clip = 'df_grab_struggle'; idx = (now - failStart) / MS.df_grab_struggle; }
-            else if (state === 'creepycrawl') { clip = 'df_creepycrawl'; idx = elapsed / MS.df_creepycrawl; }
-            else if (state === 'death') { clip = 'df_disappear'; idx = (now - deathStart) / (MS.df_disappear / 2.2); alpha = 1 - Math.max(0, (now - deathStart - 1400) / 1000); }
-            else if (ATTACKS[state]) { clip = ATTACKS[state].clip; idx = elapsed / MS[clip]; }
-            else idx = 0;
-            // V10.21: the grab is a full baked scene with Olly in it, drawn at her normal RS/anchor
-            // like every other attack (not its own bigger centred scale - that used to make Olly
-            // suddenly look screen-sized mid-fight). Both grab clips keep her fixed facing.
-            if (clip === 'df_grab_catch' || clip === 'df_grab_struggle') f = 'left';
-            const bob = state === 'idle' ? Math.sin(now / 380) * 3 : 0;
-            const ok = drawAtlas(c, clip, idx, at, fy + bob, f, 'left', RS, alpha, now < flashUntil ? 'brightness(1.9)' : '');
-            if (!ok && state !== 'death') {   // still loading
-                c.fillStyle = 'rgba(160,60,90,.5)';
-                c.beginPath(); c.ellipse(x, floorY - 150, 110, 170, 0, 0, Math.PI * 2); c.fill();
-            }
-        },
-        drawOver(c, now) {   // Acid Bombs: The Trip - the whole screen swirls for 5 seconds
-            if (now >= acidUntil) return;
-            const left = acidUntil - now, k = Math.min(1, left / 600) * (.32 + .14 * Math.sin(now / 90));
-            c.save();
-            c.globalCompositeOperation = 'screen';
-            c.globalAlpha = k;
-            const g = typeof c.createConicGradient === 'function' ? c.createConicGradient(now / 700, api.W / 2, api.H / 2) : c.createRadialGradient(api.W / 2, api.H / 2, 0, api.W / 2, api.H / 2, api.W * .7);
-            ['#ff5ecb', '#6ef0ff', '#b6ff5e', '#ffe65e', '#ff5ecb'].forEach((col, i, arr) => g.addColorStop(i / (arr.length - 1), col));
-            c.fillStyle = g; c.fillRect(0, 0, api.W, api.H);
-            c.restore();
-        }
-    };
-}
+// Devil's Fingers lives in js/bosses/devils-fingers.js (V10.71).
 
 // ---------------------------------------------------------------------------------------
 // SOPHIA, THE CHAOS FAIRY GOTH - arrows (shot / glowing heavy / lightning) and the blink.

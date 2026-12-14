@@ -1,0 +1,292 @@
+// Goodbye Goth - Devil's Fingers (Level 2 map fight): her art, attacks, AI and drawing.
+// V10.71: moved out of js/levels/level2-foes.js into its own file (same as the Level 1 bosses),
+// and the grab + burrow rebuilt. She runs on Level 1's fight screen: level1.js hands her `api`
+// (positions, damage, rings, sounds) and she does the rest.
+
+const DIR = 'assets/characters/devilsfingers';
+const CLIPS = ['df_disappear', 'df_grab_catch', 'df_grab_struggle', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
+const atlases = {};
+let requested = false;
+export function preloadDevilsFingers() {
+    if (requested) return;
+    requested = true;
+    fetch(`${DIR}/atlas_data.json`).then(r => r.json()).then(data => {
+        for (const name of CLIPS) {
+            const d = data[name];
+            if (!d) continue;
+            const img = new Image();
+            img.src = `${DIR}/atlas/${name}.webp`;
+            atlases[name] = { img, frames: d.frames, scale: d.scale };
+        }
+    }).catch(() => {});
+}
+// Rows are [atlasX, atlasY, w, h, offX, offY]. Her art faces left.
+function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '') {
+    const pack = atlases[name];
+    if (!pack?.img?.complete || !pack.img.naturalWidth || !pack.frames?.length) return false;
+    const n = pack.frames.length, f = pack.frames[Math.max(0, Math.min(n - 1, Math.floor(index)))];
+    const k = rs / pack.scale;
+    c.save();
+    c.globalAlpha = Math.max(0, Math.min(1, alpha));
+    if (filter) c.filter = filter;
+    c.translate(Math.round(x), Math.round(floorY));
+    c.scale(face === 'left' ? 1 : -1, 1);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(pack.img, f[0], f[1], f[2], f[3], Math.round(f[4] * rs), Math.round(f[5] * rs), Math.round(f[2] * k), Math.round(f[3] * k));
+    c.restore();
+    return true;
+}
+
+export function createDevilsFingers(api) {
+    preloadDevilsFingers();
+    const MS = { df_disappear: 125, df_grab_catch: 80, df_grab_struggle: 95, df_creepycrawl: 1000 / 12, df_dfcrawl: 1000 / 12, df_flick: 1000 / 12, df_acidtrip: 1000 / 12 };
+    const COUNT = { df_disappear: 65, df_grab_catch: 29, df_grab_struggle: 53, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
+    const RS = .5;               // her size next to Level 1's Olly
+    const REACH = 300;           // how far her attacks reach from her middle
+    const ATTACKS = {            // hitMs = when it lands (PROVISIONAL)
+        // V10.71: Burrowing now lands the moment she bursts back out of the ground (frame 42),
+        // not 1.7 seconds after she's already standing there.
+        disappear: { clip: 'df_disappear', dmg: 15, hitMs: 42 * 125, label: 'BURROWING' },
+        dfcrawl: { clip: 'df_dfcrawl', dmg: 8, hitMs: 3350, label: 'CRAWLING' },
+        flick: { clip: 'df_flick', dmg: 12, hitMs: 2450, label: 'TENTACLE SWIPE' },
+        acidtrip: { clip: 'df_acidtrip', dmg: 10, hitMs: 2433, label: 'ACID BOMBS: THE TRIP' }
+    };
+    const POOL = ['disappear', 'creepycrawl', 'flick', 'acidtrip', 'grab'];
+    const ACID_MS = 5000;
+    const WARN_MS = 1000;        // the ring flashes during the last second before each hit
+
+    // ---- The grab (V10.71 rebuild, Scarlett's design) ----
+    // 1. WARN: she coils back and a PURPLE ring flashes under Olly. Dodge any time now = the whole grab is cancelled.
+    // 2. CATCH: not dodged -> her tentacle shoots out and wraps him (the clip has Olly drawn in it, so the real Olly is hidden).
+    // 3. MASH: he's sealed in the cocoon. Mash Punch to break free.
+    // 4. Broke free -> he's thrown to the floor (small damage). Didn't -> swallowed and spat out (big damage).
+    const GRAB_WARN_MS = 1400;
+    const GRAB_QTE_MS = 2500, MASH_NEEDED = 8, ESCAPE_DMG = 8, FAIL_DMG = 25;
+    // Measured from the clips (screen px at RS, art facing left, relative to where the clip is drawn):
+    const GRAB_OLLY_START = -242;   // the Olly drawn in the catch clip's first frame
+    const GRAB_OLLY_END = -202;     // where he's standing when the struggle clip ends
+    const GRAB_PLANT = 158;         // the middle of her stalk in both grab clips
+    const GRAB_DIST = GRAB_PLANT - GRAB_OLLY_START;   // 400: how far she sits from Olly when she grabs
+    const ESCAPE_FROM = 16;         // struggle clip: frame where he's flung out (the "broke free" version starts here)
+
+    // ---- Burrowing ----
+    const GONE_AT = 20 * 125;       // fully underground
+    const LOCK_AT = 33 * 125;       // stops homing in on Olly; her tips peek out after this
+    const UP_AT = 40 * 125;         // starts bursting out
+
+    let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null;
+    let mash = 0, qteUntil = 0, acidUntil = 0, flashUntil = 0, deathStart = 0, face = 'left';
+    let tutorialAsked = false, purpleAsked = false;
+    let grabDir = -1, grabAnchor = 0;         // grabDir: -1 = Olly is on her left
+    let burrowFrom = 0, burrowTo = 0, dirt = [];
+
+    function set(s, now) { state = s; start = now; hitDone = false; }
+    function toIdle(now, wait = 1600) { set('idle', now); nextAt = now + wait; }
+    const clampX = v => Math.max(200, Math.min(api.W - 200, v));
+    // Can she get to the grab spot (400px from Olly, on her side of him) without leaving the arena?
+    function grabFits() {
+        const x = api.getX(), px = api.playerX();
+        const want = px + (x >= px ? 1 : -1) * GRAB_DIST;
+        return want >= 200 && want <= api.W - 200;
+    }
+    function pick() {
+        const pool = POOL.filter(id => id !== last && (id !== 'grab' || grabFits()));
+        const id = pool[Math.floor(Math.random() * pool.length)];
+        last = id;
+        return id;
+    }
+    function begin(id, now) {
+        if (id === 'grab') {
+            if (!purpleAsked) { purpleAsked = true; api.queueRingTutorial('purple'); }
+            set('grab_warn', now); mash = 0;
+            api.status('Her fingers coil back... DODGE!');
+            return;
+        }
+        if (!tutorialAsked) { tutorialAsked = true; api.queueRingTutorial('red'); }
+        set(id, now);
+        if (id === 'disappear') { burrowFrom = api.getX(); dirt = []; }
+        api.status(id === 'creepycrawl' ? 'She starts to crawl towards you...' : id === 'disappear' ? 'She sinks into the ground... watch the dirt!'
+            : id === 'acidtrip' ? 'Acid bombs! DODGE them!' : 'Her tentacles coil back. DODGE!');
+    }
+    function startCatch(now) {
+        const x = api.getX(), px = api.playerX();
+        grabDir = px < x ? -1 : 1;
+        // Draw the clip so its own Olly lands exactly where the real one is standing.
+        grabAnchor = px + grabDir * GRAB_OLLY_START;   // = px + 242 when he's on her left
+        api.setX(grabAnchor - grabDir * GRAB_PLANT);         // her stalk stays where the clip draws it
+        set('grab_catch', now);
+        api.sfx('olly-hurt', .8);
+        api.status('CAUGHT!');
+    }
+    const ollyInClip = off => grabAnchor - grabDir * off;   // a measured Olly x from the clip (art facing left) -> arena x
+    function releaseOlly(now) {
+        api.placePlayer(Math.max(140, Math.min(api.W - 140, ollyInClip(GRAB_OLLY_END))));
+        toIdle(now, 1800);   // a proper breather after the grab so he can get back on his feet
+    }
+    function breakFree(now) { set('grab_escape', now); api.hurtDirect(ESCAPE_DMG, 'BROKE FREE'); api.status('Olly breaks free!'); }
+    const grabStates = { grab_catch: 1, grab_qte: 1, grab_escape: 1, grab_fail: 1 };
+
+    return {
+        name: "DEVIL'S FINGERS",
+        hitRange: 340,
+        bodyGap: 150,
+        background: null,   // Level 2's own fight background
+        hurtRate: .62,      // her groans are the Goth ones, pitched way down
+        hidesOlly: () => !!grabStates[state],
+        untargetable: () => !!grabStates[state] || state === 'death',
+        consumePunch(now) {   // mash the punch key to break free of the grab
+            if (state !== 'grab_qte') return false;
+            mash++;
+            api.sfx('punch-1', .5);
+            if (mash >= MASH_NEEDED) breakFree(now);   // free the moment he's mashed enough
+            else api.status('MASH PUNCH!');
+            return true;
+        },
+        onDodge(now) {
+            if (state === 'grab_warn') { toIdle(now, 1400); api.status('Olly dodges the grab entirely!'); }
+        },
+        onHit(now) { flashUntil = now + 115; },
+        start(now) { toIdle(now, 1400); api.setX(api.W - 320); },
+        ready(now) { toIdle(now, 600); },   // called when the 3-2-1 ends
+        die(now) { set('death', now); deathStart = now; api.status("Devil's Fingers curls up and sinks back into the earth!"); return 2400; },
+        update(dt, now) {
+            const x = api.getX(), px = api.playerX(), elapsed = now - start;
+            if (!grabStates[state]) face = px < x ? 'left' : 'right';
+            dirt = dirt.filter(p => now - p.born < p.life);
+            for (const p of dirt) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; }
+            if (state === 'death') return;
+            if (state === 'idle') {
+                // she creeps in to striking distance (220-290px) - you can't just hide at the far wall
+                const d = px - x, want = Math.abs(d) > 290 ? Math.sign(d) : Math.abs(d) < 220 ? -Math.sign(d) : 0;
+                api.setX(clampX(x + want * (Math.abs(d) > 500 ? 170 : 110) * dt));
+                // attack once she's in range (or after 2.5s anyway, so running away doesn't stall the fight)
+                if (now >= nextAt && (Math.abs(d) <= 320 || now >= nextAt + 2500)) begin(pick(), now);
+                return;
+            }
+            if (state === 'grab_warn') {
+                // she backs off to grabbing distance while she coils up
+                const want = clampX(px + (x >= px ? 1 : -1) * GRAB_DIST);
+                api.setX(x + Math.sign(want - x) * Math.min(Math.abs(want - x), 320 * dt));
+                if (elapsed >= GRAB_WARN_MS) {
+                    if (Math.abs(px - x) > GRAB_DIST + 140 || api.isDodging(now)) { toIdle(now, 1200); api.status('The grab misses!'); }
+                    else startCatch(now);
+                }
+                return;
+            }
+            if (state === 'grab_catch') {
+                api.placePlayer(ollyInClip(GRAB_OLLY_START));   // keep the hidden Olly pinned to the one in the clip
+                if (elapsed >= COUNT.df_grab_catch * MS.df_grab_catch) {
+                    set('grab_qte', now); qteUntil = now + GRAB_QTE_MS; mash = 0;
+                    api.status('MASH PUNCH to break free!');
+                }
+                return;
+            }
+            if (state === 'grab_qte') {
+                if (now >= qteUntil) {
+                    if (mash >= MASH_NEEDED) breakFree(now);
+                    else { set('grab_fail', now); api.hurtDirect(FAIL_DMG, 'SWALLOWED AND SPAT OUT'); api.status('Swallowed... and spat back out. Lovely.'); }
+                }
+                return;
+            }
+            if (state === 'grab_escape' || state === 'grab_fail') {
+                const from = state === 'grab_escape' ? ESCAPE_FROM : 0;
+                if (elapsed >= (COUNT.df_grab_struggle - from) * MS.df_grab_struggle) releaseOlly(now);
+                return;
+            }
+            if (state === 'creepycrawl') {
+                if (elapsed >= COUNT.df_creepycrawl * MS.df_creepycrawl) begin('dfcrawl', now);
+                return;
+            }
+            if (state === 'disappear') {
+                // V10.71: she travels while she's actually underground (a mound of dirt shows where she is),
+                // homing in on Olly until her tips peek out, then bursts up there.
+                if (elapsed >= GONE_AT && elapsed < LOCK_AT) {
+                    burrowTo = clampX(px + (px < api.W / 2 ? 1 : -1) * 250);   // pops up right next to him, still in reach
+                    const t = (elapsed - GONE_AT) / (LOCK_AT - GONE_AT);
+                    const k = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                    const nx = burrowFrom + (burrowTo - burrowFrom) * k;
+                    if (Math.random() < dt * 40) dirt.push({ x: nx + (Math.random() - .5) * 60, y: api.floorY - 6, vx: (Math.random() - .5) * 160, vy: -160 - Math.random() * 220, born: now, life: 500 + Math.random() * 300, r: 3 + Math.random() * 4 });
+                    api.setX(nx);
+                }
+                if (elapsed >= UP_AT && elapsed < UP_AT + 120 && dirt.length < 60) {
+                    for (let i = 0; i < 24; i++) dirt.push({ x: x + (Math.random() - .5) * 140, y: api.floorY - 6, vx: (Math.random() - .5) * 420, vy: -260 - Math.random() * 380, born: now, life: 600 + Math.random() * 400, r: 3 + Math.random() * 5 });
+                    api.shake?.(.35);
+                }
+            }
+            if (state === 'dfcrawl') {   // she charges at him along the floor
+                api.setX(Math.max(170, Math.min(api.W - 170, x + (px - x) * Math.min(1, dt * 1.1))));
+            }
+            const a = ATTACKS[state];
+            if (a) {
+                if (!hitDone && elapsed >= a.hitMs) {
+                    hitDone = true;
+                    if (api.hurt(a.dmg, REACH, a.label, { ignoreAir: true, push: 40 }) && state === 'acidtrip') acidUntil = now + ACID_MS;
+                }
+                if (elapsed >= COUNT[a.clip] * MS[a.clip]) toIdle(now);
+            }
+        },
+        draw(c, now) {
+            const elapsed = now - start, x = api.getX(), floorY = api.floorY;
+            // warning ring before each hit (red = dodge it; jumping doesn't help)
+            const hitMs = ATTACKS[state]?.hitMs;
+            if (hitMs != null && !hitDone) {
+                const p = (elapsed - (hitMs - WARN_MS)) / WARN_MS;
+                if (p >= 0 && p <= 1) api.ring(c, x, 260, 'red', p, false, now, WARN_MS);
+            }
+            if (state === 'grab_warn') {   // purple = her special: the ring sits under OLLY, not her
+                api.ring(c, api.playerX(), 160, 'purple', Math.min(1, elapsed / GRAB_WARN_MS), false, now, GRAB_WARN_MS);
+            }
+            if (state === 'disappear' && elapsed >= GONE_AT - 200 && elapsed < UP_AT + 200) {
+                // the mound of churned-up earth travelling under the grass
+                const a = Math.min(1, (elapsed - GONE_AT + 200) / 300, (UP_AT + 200 - elapsed) / 300);
+                const wob = Math.sin(now / 70) * 3;
+                c.save(); c.globalAlpha = Math.max(0, a);
+                c.fillStyle = '#3b2616'; c.beginPath(); c.ellipse(x, floorY - 2 + wob * .3, 95, 26 + wob, 0, Math.PI, 0); c.fill();
+                c.fillStyle = '#5a3a20'; c.beginPath(); c.ellipse(x - 10, floorY - 8, 58, 16 + wob * .6, 0, Math.PI, 0); c.fill();
+                c.restore();
+            }
+            let clip = 'df_creepycrawl', idx = 0, alpha = 1, at = x, f = face;
+            if (state === 'grab_warn') { clip = 'df_flick'; idx = Math.min(12, elapsed / 110); }
+            else if (state === 'grab_catch') { clip = 'df_grab_catch'; idx = elapsed / MS.df_grab_catch; }
+            else if (state === 'grab_qte') { clip = 'df_grab_catch'; idx = COUNT.df_grab_catch - 1; }   // the sealed cocoon
+            else if (state === 'grab_escape') { clip = 'df_grab_struggle'; idx = ESCAPE_FROM + elapsed / MS.df_grab_struggle; }
+            else if (state === 'grab_fail') { clip = 'df_grab_struggle'; idx = elapsed / MS.df_grab_struggle; }
+            else if (state === 'creepycrawl') { clip = 'df_creepycrawl'; idx = elapsed / MS.df_creepycrawl; }
+            else if (state === 'death') { clip = 'df_disappear'; idx = (now - deathStart) / (MS.df_disappear / 2.2); alpha = 1 - Math.max(0, (now - deathStart - 1400) / 1000); }
+            else if (ATTACKS[state]) { clip = ATTACKS[state].clip; idx = elapsed / MS[clip]; }
+            if (grabStates[state]) { at = grabAnchor; f = grabDir < 0 ? 'left' : 'right'; }
+            // the cocoon wobbles harder the more he mashes
+            const shake = state === 'grab_qte' ? Math.sin(now / 35) * Math.min(10, 2 + mash * 1.2) : 0;
+            const bob = state === 'idle' ? Math.sin(now / 380) * 3 : 0;
+            const ok = drawAtlas(c, clip, idx, at + shake, floorY + bob, f, RS, alpha, now < flashUntil ? 'brightness(1.9)' : '');
+            if (!ok && state !== 'death') {   // still loading
+                c.fillStyle = 'rgba(160,60,90,.5)';
+                c.beginPath(); c.ellipse(x, floorY - 150, 110, 170, 0, 0, Math.PI * 2); c.fill();
+            }
+            for (const p of dirt) {
+                const t = (now - p.born) / p.life;
+                c.fillStyle = `rgba(70,45,25,${1 - t})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+            }
+            if (state === 'grab_qte') {   // mash meter over the cocoon (a bar, no numbers)
+                const bw = 160, bx = grabAnchor - grabDir * GRAB_PLANT - bw / 2, by = floorY - 420, fill = Math.min(1, mash / MASH_NEEDED);
+                const left = Math.max(0, (qteUntil - now) / GRAB_QTE_MS);
+                c.save();
+                c.fillStyle = 'rgba(20,10,25,.8)'; c.fillRect(bx - 3, by - 3, bw + 6, 20);
+                c.fillStyle = fill >= 1 ? '#9dff8a' : '#b054ff'; c.fillRect(bx, by, bw * fill, 14);
+                c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(bx, by + 17, bw * left, 3);
+                c.restore();
+            }
+        },
+        drawOver(c, now) {   // Acid Bombs: The Trip - the whole screen swirls for 5 seconds
+            if (now >= acidUntil) return;
+            const left = acidUntil - now, k = Math.min(1, left / 600) * (.32 + .14 * Math.sin(now / 90));
+            c.save();
+            c.globalCompositeOperation = 'screen';
+            c.globalAlpha = k;
+            const g = typeof c.createConicGradient === 'function' ? c.createConicGradient(now / 700, api.W / 2, api.H / 2) : c.createRadialGradient(api.W / 2, api.H / 2, 0, api.W / 2, api.H / 2, api.W * .7);
+            ['#ff5ecb', '#6ef0ff', '#b6ff5e', '#ffe65e', '#ff5ecb'].forEach((col, i, arr) => g.addColorStop(i / (arr.length - 1), col));
+            c.fillStyle = g; c.fillRect(0, 0, api.W, api.H);
+            c.restore();
+        }
+    };
+}
