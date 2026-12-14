@@ -78,16 +78,16 @@ export const LEVEL2 = {
         walking: 'The forest hums to itself. Something glittery is definitely watching you.',
         start: 'You step out of the trees into a clearing. Somewhere in this forest, a fairy is plotting.',
         keyAppears: '✨ Something has started glowing among the standing stones. Go and find it.',
-        keyPickup: '✨ A glowing pendant lies on the rune circle. You put it on. Take it to the glowing doorway at the top of the forest: open your backpack ({inv}), select the pendant and press USE.',
-        gateLocked: '🔒 The doorway hums and pushes you back. Open your backpack ({inv}), select the pendant and press USE while standing in front of it.',
-        gateOpened: '✨ The doorway swallows the pendant\'s glow and lets you through...',
+        keyPickup: '✨ Hmm, a mysterious pendant. Its shape matches the orb glowing in the portal at the top of the forest... surely that means something.',
+        gateLocked: '🔒 The portal hums and politely declines. Perhaps something in your backpack ({inv}) matches that glowing orb.',
+        gateOpened: '✨ The pendant and the orb glow in perfect agreement. The portal lets you through...',
         loaded: '📂 Game loaded. Welcome back to the forest.',
         retreat: 'You retreat into the trees. The forest is still waiting.'
     },
 
     keyItem: { id: 'key', name: 'Glowing Pendant', label: 'PENDANT', img: 'assets/items/pendant.png',
-        tip: 'A glowing pendant. The doorway at the top of the forest wants it.',
-        desc: 'It hums when you face the glowing doorway at the top of the forest. Stand in front of it and press USE.' },
+        tip: 'A mysterious pendant. Its shape matches the orb in the portal.',
+        desc: 'Its shape matches the orb glowing in the portal at the top of the forest. It hums a little louder whenever you face it. Stand before the portal and WEAR it.' },
 
     encounters: {
         chainGoth: {

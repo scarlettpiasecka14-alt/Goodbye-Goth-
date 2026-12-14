@@ -1378,10 +1378,10 @@ export function createLevel1(ui, opts = {}) {
         playMusic('');   // the cutscene has its own sound
         const overlay = document.createElement('div');
         overlay.id = 'level2-gate-cutscene-overlay';
-        overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#09070d;display:flex;align-items:center;justify-content:center;overflow:auto;padding:24px;box-sizing:border-box;';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;'; // V10.85: full screen, no framed box
 
         const frame = document.createElement('div');
-        frame.style.cssText = 'position:relative;width:min(1280px,96vw);height:min(760px,92vh);display:flex;align-items:center;justify-content:center;background:#120d16;border:1px solid #6f4a61;border-radius:18px;box-shadow:0 18px 70px rgba(0,0,0,.55);overflow:hidden;';
+        frame.style.cssText = 'position:relative;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden;';
         overlay.appendChild(frame);
 
         const video = document.createElement('video');
@@ -1390,7 +1390,7 @@ export function createLevel1(ui, opts = {}) {
         video.id = 'level2-gate-cutscene';
         video.playsInline = true;
         video.controls = false;
-        video.style.cssText = 'max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#09070d;';
+        video.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;';
         frame.appendChild(video);
 
         const status = document.createElement('div');
@@ -1413,7 +1413,7 @@ export function createLevel1(ui, opts = {}) {
         let finished = false;
         let attemptedFallback = false;
         const sources = [
-            'assets/video/level2-gate/level2-gate.mp4?v=10190',
+            'assets/video/level2-gate/level2-gate.mp4?v=10850',
             'assets/video/level2-gate/level2-gate.mov?v=10190'
         ];
 
@@ -2228,7 +2228,8 @@ export function createLevel1(ui, opts = {}) {
 
         if (dx && !(heavyAttackAnimUntil > nowMs)) {
             const airborne = jumping || jumpOffset < -8;
-            const nextX = Math.max(playerMinX, Math.min(playerMaxX, player.x + dx * (airborne ? 720 : speed) * dt));   // faster in the air so a jump can clear Chain Goth
+            const slow = foe?.playerSpeedMul?.(nowMs) ?? 1;   // V10.85: Devil's Fingers' acid leaves him sluggish
+            const nextX = Math.max(playerMinX, Math.min(playerMaxX, player.x + dx * (airborne ? 720 : speed) * slow * dt));   // faster in the air so a jump can clear Chain Goth
             const grounded = !jumping && jumpOffset > -8 && nowMs >= dodgeUntil;
             const gap = 140;   // V10.61: increased from 92 to 140 so Olly can't hide behind Patricia's sprite
 
@@ -2719,6 +2720,7 @@ export function createLevel1(ui, opts = {}) {
         setX: v => { zombieCombatX = v; },
         playerX: () => player.x,
         isDodging: nowMs => player.invuln > nowMs,
+        isAirborne: () => jumping || jumpOffset < -20,   // V10.85: jumping clear of Devil's Fingers' grab
         // returns true if Olly was actually hurt
         hurt: (dmg, range, label, o = {}) => { const before = hp; applyZombieDamage(dmg, range, o.push ?? 34, gnow(), label, !!o.ignoreAir, false); return hp < before; },
         hurtDirect: (dmg, label) => { const before = hp; applyZombieDamage(dmg, 1e5, 0, gnow(), label, true, true); return hp < before; },
