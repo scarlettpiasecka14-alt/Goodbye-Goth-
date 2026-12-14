@@ -321,7 +321,7 @@ function showLevel2Intro(carryOver){
   playMusic('');
   showImageTransitionScreen(
     'assets/story/level2-entrance.webp',
-    'Level 2: The Mystical Forest. Enter if you dare.',
+    'Level 2: The Enchanted Forest. Enter if you dare.',
     () => { playMusic('map'); mountLevel1(false, 2, carryOver); },
     'Level 2 entrance'
   );
@@ -358,7 +358,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       <div class="game-layout">
         <div class="play-column">
           <div class="world-wrap">
-            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? 'Level 2 mystical forest' : 'Level 1 haunted cemetery'}"></canvas>
+            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? 'Level 2 enchanted forest' : 'Level 1 haunted cemetery'}"></canvas>
           </div>
           <div id="dialogue" class="dialogue" aria-live="polite">${L2 ? L2.dialogue.start : 'You wake up somewhere very dark...'}</div>
         </div>
