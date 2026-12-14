@@ -292,6 +292,11 @@ const PAT_LUNGE_DAMAGE = 18, PAT_LUNGE_RANGE = 480, PAT_LUNGE_PUSH = 36;   // V9
 const PAT_LUNGE_STRIKE_DY_NUDGE = 115;   // V10.46: raised from 72 — per Scarlett, still hitting too high at 72. Needs a playtest check, not a measured number (the blade's real position isn't tracked anywhere, so this is tuned by eye).
     const PAT_JAB_DY_NUDGE = 78;   // V10.64: was 155, far too low per Scarlett ("she needs to be raised 50%"). 78 ≈ 155 * 0.5. The attack should just touch Olly's head so when he crouches it misses.
     const PAT_NUDGE_FADE_MS = 300;  // V10.63: smooth fade-out time when a nudged state ends, so she doesn't snap back to full height
+    // V10.76: per Scarlett - going straight up and down looked like poor animation; crouching on the diagonal looks
+    // better. So she now takes a small step while she drops and while she rises, hidden in purple smoke.
+    const PAT_NUDGE_IN_MS = 140;    // how long the drop into a strike takes (was instant). Kept under the jab's 135ms fire point + a hair, so the spray still leaves the tip
+    const PAT_STEP_DX = 45;         // how far (px) she steps forward as she drops or rises
+    const PAT_TRANS_SMOKE_MS = 1200;   // how long each transition puff lasts, start to fully faded (V10.66 was 750 - "slightly jumpy")
 const PAT_JAB_WINDUP_MS = 1000, PAT_JAB_WINDUP_FRAMES = 23, PAT_JAB_STRIKE_FRAMES = 16, PAT_JAB_FRAME_MS = 45, PAT_JAB_HIT_IDX = 3;   // V9.80 umbrella jab
 const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: damage pass per Scarlett - was 9
 // V10.32: the jab is a SPRAY of several small glass shards leaving the umbrella in a quick burst, not
@@ -299,6 +304,9 @@ const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: d
 // window as the old orb (so the balance she already approved doesn't shift), just drawn as many pieces
 // fanning out together instead of one ball. One hit still ends the whole spray - no double-dipping.
 const PAT_SPRAY_BAND = 24;   // half-height of the stream's chest-height band
+// V10.76: per Scarlett - standing in the spray only ever hurt once; after that you could stand in it for free,
+// which read as "touching the spray but no damage". Now it keeps hurting every PAT_SPRAY_REHIT_MS while you stand in it.
+const PAT_SPRAY_REHIT_MS = 600, PAT_SPRAY_REHIT_DAMAGE = 7;
 // V10.57: per Scarlett (Dec 3) - "it's not just a thing that shoots out and goes away, it's a constant
 // stream" (her comparison: Ninja Warrior's swinging barriers, or a hose - you have to STAY ducked for a
 // real stretch of time, not one quick dodge). EXTEND is how fast it reaches full length once she fires,
@@ -738,7 +746,7 @@ export function createPatriciaFight(S) {
                 S.zombieCombatAttackHit = true;
                 playSfx('chain-impact', .9, 1.1);
                 S.enemyAttackPhase = 'active';
-                patDamage(PAT_LUNGE_DAMAGE, PAT_LUNGE_RANGE, PAT_LUNGE_PUSH, 'SWORD LUNGE', nowMs, false, false, patFace);
+                patDamage(PAT_LUNGE_DAMAGE, PAT_LUNGE_RANGE, PAT_LUNGE_PUSH, 'SWORD LUNGE', nowMs, true, false, patFace);   // V10.76: jumping no longer dodges it - only being outside the red ring (or a dodge roll)
             }
             if (elapsed < strikeAt && Math.abs(S.player.x - S.zombieCombatX) > 620) { patToRecover(nowMs, 250); return; }   // V9.39: Olly is nowhere near: she gives up the lunge
             // V9.36: she keeps her eyes on Olly (and sidles closer) until just before the thrust, then lunges at where he IS
@@ -766,7 +774,7 @@ export function createPatriciaFight(S) {
             return;
         }
         if (st === 'jab') {
-            if (patHitsDone < 1 && Math.abs(S.player.x - S.zombieCombatX) > 460) { patToRecover(nowMs, 250); return; }   // he ran away: she stops
+            // V10.76: per Scarlett - she no longer gives up the spray because Olly is far away. It crosses the whole arena, so she fires anyway.
             if (elapsed < PAT_JAB_WINDUP_MS - 150) {   // she tracks him through the wind-up
                 patFace = S.player.x < S.zombieCombatX ? 'left' : 'right';
                 const g = Math.abs(S.player.x - S.zombieCombatX);
@@ -840,7 +848,7 @@ export function createPatriciaFight(S) {
                 S.zombieCombatAttackHit = true;
                 playSfx('chain-impact', .95, 1.0);
                 S.enemyAttackPhase = 'active';
-                patDamage(PAT_VSTRIKE_DAMAGE, PAT_LUNGE_RANGE, PAT_LUNGE_PUSH + 6, 'VANISH STRIKE', nowMs, false, false, patFace);
+                patDamage(PAT_VSTRIKE_DAMAGE, PAT_LUNGE_RANGE, PAT_LUNGE_PUSH + 6, 'VANISH STRIKE', nowMs, true, false, patFace);   // V10.76: per Scarlett - jumping on the spot or into her no longer dodges it; you have to be outside the red ring
             }
             if (elapsed >= strikeAt + PAT_LUNGE_STRIKE_FRAMES * PAT_LUNGE_FRAME_MS + 120) patToRecover(nowMs, 700);
             return;
@@ -893,6 +901,8 @@ export function createPatriciaFight(S) {
     // V9.54: no more freezing. While she stands still (waiting, recovering, between moves) she breathes and sways, and EVERY hit gives her a visible flinch (even during a strike's strike-frames, when no hurt clip plays).
     let patHitKickAt = -1e9, patLastWalkIdx = -1, patWalkMovedAt = -1e9;
     let patNudgeDyLast = 0, patNudgeFadeStart = 0;   // V10.63: smooth fade-out when a nudged attack state (lunge/vstrike/jab) ends
+    let patNudgeInStart = 0, patStepDx = 0, patStepAt = -1e9, patStepMs = 1;   // V10.76: drop easing + the sideways step (drawn offset that shrinks to 0)
+    let patTransSmokeAt = -1e9;   // V10.76: when the last transition smoke puff started
     let patLightStandMs = 0, patLightDmgAccum = 0;   // V9.84: lightning floor-hazard DOT/stun tracking (fractional per-frame damage accrues in patLightDmgAccum and is applied in whole points, so the HP readout stays a clean integer)
     // her hurt clip starts ~15% smaller than the rest of it (the clip's camera pushes in), so its first frames are drawn bigger and ease down to the normal size
     // V9.36: every frame carries a "next" frame and how far we are towards it (frac), so the drawing can cross-fade: no more "bitty" steps.
@@ -1221,6 +1231,35 @@ export function createPatriciaFight(S) {
             const by = fy - 150 + Math.sin(nowMs / 240) * 5; c.strokeText('CLICK TO OPEN', cx, by); c.fillText('CLICK TO OPEN', cx, by); c.restore();
         }
     }
+    // V10.76: she really moves PAT_STEP_DX forward the instant she starts to drop or rise, and the drawing starts
+    // from where she was and glides over across `ms` - so together with the height change it reads as a diagonal
+    // step. Never steps past Olly or off the arena.
+    function patTakeStep(nowMs, ms) {
+        patTransSmokeAt = nowMs;
+        const d = patFace === 'left' ? -1 : 1;
+        const room = (S.player.x - S.zombieCombatX) * d - 100;   // stop 100px short of Olly if he's in front of her
+        let step = PAT_STEP_DX;
+        if (room > -100 && room < step) step = Math.max(0, room);
+        const nx = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX + d * step));
+        patStepDx = S.zombieCombatX - nx;   // drawn offset: starts back where she was
+        S.zombieCombatX = nx;
+        patStepAt = nowMs; patStepMs = ms;
+    }
+    // V10.76: low smoke that hugs the floor around her feet (patPuffs below rises up from the floor instead).
+    function patFootSmoke(c, x, y, p, nowMs) {
+        if (p <= .01) return;
+        c.save();
+        for (let i = 0; i < 12; i++) {
+            const r1 = Math.sin(i * 91.7) * 43758.5453, rr = r1 - Math.floor(r1);
+            const side = i % 2 ? 1 : -1, u = ((nowMs / 1600) + i / 12) % 1;
+            const px = x + side * (20 + rr * 110 + u * 70), py = y - 6 - rr * 34 - u * 22, rad = 34 + rr * 26 + u * 30;
+            const a = p * (1 - u * .6) * .6;
+            const g = c.createRadialGradient(px, py, 0, px, py, rad);
+            g.addColorStop(0, `rgba(196,128,255,${a})`); g.addColorStop(.55, `rgba(120,50,190,${a * .65})`); g.addColorStop(1, 'rgba(70,20,120,0)');
+            c.fillStyle = g; c.beginPath(); c.ellipse(px, py, rad * 1.5, rad * .7, 0, 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+    }
     function patPuffs(c, x, y, p, nowMs, n) {
         if (p <= .01) return;
         c.save();
@@ -1253,7 +1292,7 @@ export function createPatriciaFight(S) {
         }
         // V9.36: warning rings flash twice during the wind-up, then go (red = dodge or jump, yellow = only jumping works, purple = special ability)
         const ringY = CHAIN_FLOOR_Y + 8, tt = nowMs - S.zombieCombatStateStart;
-        if (st === 'lunge') drawAttackRing(c, enemyX, ringY, PAT_LUNGE_RANGE - 40, 'red', tt / PAT_LUNGE_WINDUP_MS, tt >= PAT_LUNGE_WINDUP_MS, nowMs, PAT_LUNGE_WINDUP_MS);
+        if (st === 'lunge') drawAttackRing(c, enemyX, ringY, PAT_LUNGE_RANGE, 'red', tt / PAT_LUNGE_WINDUP_MS, tt >= PAT_LUNGE_WINDUP_MS, nowMs, PAT_LUNGE_WINDUP_MS);
         else if (st === 'jab') {
             drawAttackRing(c, enemyX, ringY, PAT_JAB_RANGE - 30, 'pink', tt / PAT_JAB_WINDUP_MS, tt >= PAT_JAB_WINDUP_MS, nowMs, PAT_JAB_WINDUP_MS);   // V10.22: reverted to the pink ring per Scarlett
             // V10.58: per Scarlett - "when her arm is actually up and the spray is coming out, it's
@@ -1275,8 +1314,8 @@ export function createPatriciaFight(S) {
             // purple 'smoke' rings above, for the vanish itself). This adds the missing telegraph: a
             // normal flashing red ring through her short reappear windup, then a continuously-pulsing red
             // ring for the actual swing (same active-phase treatment as the jab's pink ring above).
-            drawAttackRing(c, enemyX, ringY, PAT_LUNGE_RANGE - 40, 'red', tt / PAT_VSTRIKE_APPEAR_MS, tt >= PAT_VSTRIKE_APPEAR_MS, nowMs, PAT_VSTRIKE_APPEAR_MS);
-            if (tt >= PAT_VSTRIKE_APPEAR_MS) drawPulseRing(c, enemyX, ringY, PAT_LUNGE_RANGE - 40, 'red', nowMs, 340);
+            drawAttackRing(c, enemyX, ringY, PAT_LUNGE_RANGE, 'red', tt / PAT_VSTRIKE_APPEAR_MS, tt >= PAT_VSTRIKE_APPEAR_MS, nowMs, PAT_VSTRIKE_APPEAR_MS);
+            if (tt >= PAT_VSTRIKE_APPEAR_MS) drawPulseRing(c, enemyX, ringY, PAT_LUNGE_RANGE, 'red', nowMs, 340);   // V10.76: ring drawn at the real hit range (was 40px smaller), so inside the ring = hit
         }
         // V9.41: our own soft purple smoke puffs on top of the clip (hides hard edges, makes the vanish / reappear flow)
         if (st === 'smoke') {
@@ -1307,11 +1346,13 @@ export function createPatriciaFight(S) {
             else if (st === 'jab' && elapsed >= PAT_JAB_WINDUP_MS)
                 nudgeDy = PAT_JAB_DY_NUDGE * rs;
             if (nudgeDy > 0) {
-                dy += nudgeDy;
+                if (patNudgeDyLast === 0) { patNudgeInStart = nowMs; patTakeStep(nowMs, PAT_NUDGE_IN_MS); }   // V10.76: she's starting to drop: step + smoke
+                const inT = Math.min(1, (nowMs - patNudgeInStart) / PAT_NUDGE_IN_MS);
+                dy += nudgeDy * (1 - (1 - inT) * (1 - inT));   // V10.76: eases down instead of snapping
                 patNudgeDyLast = nudgeDy;
                 patNudgeFadeStart = 0;
             } else if (patNudgeDyLast > 0) {
-                if (!patNudgeFadeStart) patNudgeFadeStart = nowMs;
+                if (!patNudgeFadeStart) { patNudgeFadeStart = nowMs; patTakeStep(nowMs, PAT_NUDGE_FADE_MS); }   // V10.76: she's starting to rise: step + smoke
                 const fadeT = Math.min(1, (nowMs - patNudgeFadeStart) / PAT_NUDGE_FADE_MS);
                 dy += patNudgeDyLast * (1 - fadeT);
                 if (fadeT >= 1) { patNudgeDyLast = 0; patNudgeFadeStart = 0; }
@@ -1327,6 +1368,8 @@ export function createPatriciaFight(S) {
         if (st === 'phurt' && S.patStunning && nowMs - S.zombieCombatStateStart > 1300) shx += Math.sin(nowMs / 150) * 4;   // dizzy sway while stunned
         const kd = nowMs - patHitKickAt;
         if (kd >= 0 && kd < 200) { const kp = 1 - kd / 200; shx += Math.sin(kd * .09) * 8 * kp; sy *= 1 - .04 * kp; sx *= 1 + .025 * kp; }
+        const stepK = Math.max(0, 1 - (nowMs - patStepAt) / patStepMs);
+        shx += patStepDx * stepK * stepK;   // V10.76: the step's leftover distance shrinks to 0, so she glides diagonally into her new spot
         c.save(); c.translate(shx, 0); c.translate(enemyX, CHAIN_FLOOR_Y); c.scale(sx, sy); c.translate(-enemyX, -CHAIN_FLOOR_Y); c.translate(0, dy);
         // V9.80: when her picture set changes (walk -> stand, stand -> attack, attack -> stand...) the old picture dissolves into the new one over ~200 ms instead of snapping (that was the "flash into a different pose").
         // V9.81: EXCEPT into/out of her 3-2-1 intro clip - that pose is so different from everything else that blending the two together just looked like two Patricias on screen at once. Cut cleanly there instead.
@@ -1362,6 +1405,17 @@ export function createPatriciaFight(S) {
             drawChainAtlasFrame(c, frame.pack, frame.next, enemyX, CHAIN_FLOOR_Y, drawFace, rs2, alpha * frame.frac, 0, 0);
         }
         c.restore();
+        // V10.76 (first built V10.66): per Scarlett - purple smoke when she drops into / rises out of the umbrella spray
+        // or the sword strike. Lasts longer now (1.2s) and hugs her feet, so it covers the step.
+        {
+            const ts = nowMs - patTransSmokeAt;
+            if (ts >= 0 && ts < PAT_TRANS_SMOKE_MS && st !== 'death' && st !== 'stage2') {
+                const p = Math.min(1, ts / 120) * (1 - Math.max(0, (ts - 450) / (PAT_TRANS_SMOKE_MS - 450)));
+                const sxm = enemyX + patStepDx * Math.max(0, 1 - ts / patStepMs) * .5;   // centred between where she was and where she's going
+                patFootSmoke(c, sxm, CHAIN_FLOOR_Y, .95 * p, nowMs);
+                patPuffs(c, sxm, CHAIN_FLOOR_Y, .7 * p, nowMs, 12);
+            }
+        }
         // V9.89: her new umbrella 3-2-1 clip - per Scarlett, purple smoke should swirl around the
         // umbrella tip as she sways (the clip is a held pose with no single "tap" frame, so this is
         // ambient rather than a one-shot triggered on contact). Reuses patPuffs' own gradient/motion,
@@ -1579,10 +1633,12 @@ export function createPatriciaFight(S) {
         if (S.player.x >= minX && S.player.x <= maxX) {
             if (S.crouching) return;                  // V10.16: ducked - the whole stream sails clean overhead
             if (S.player.invuln > nowMs) return;       // dodged some other way
-            if (grp.hasHit) return;                  // already hit him once this spray - the beam just keeps flowing, no repeat hits
-            grp.hasHit = true;
+            // V10.76: first touch = the full hit, then a smaller hit every PAT_SPRAY_REHIT_MS for as long as he stays standing in it
+            if (grp.hasHit && nowMs - grp.lastHitAt < PAT_SPRAY_REHIT_MS) return;
+            const dmg = grp.hasHit ? PAT_SPRAY_REHIT_DAMAGE : PAT_JAB_DAMAGE;
+            grp.hasHit = true; grp.lastHitAt = nowMs;
             patSparkShards = { x: S.player.x, y: grp.baseY, t: nowMs };   // burst into purple smoke on impact so the hit is unmistakable
-            patDamage(PAT_JAB_DAMAGE, 1e5, PAT_JAB_PUSH, 'UMBRELLA SPARK', nowMs, true);   // V9.94: ignoreAir — the stream already did its own hit check, so applyZombieDamage must not re-check airborne
+            patDamage(dmg, 1e5, PAT_JAB_PUSH, 'UMBRELLA SPRAY', nowMs, true);   // V9.94: ignoreAir — the stream already did its own hit check, so applyZombieDamage must not re-check airborne
         }
     }
     function drawPatSpark(c, nowMs) {
@@ -1647,42 +1703,67 @@ export function createPatriciaFight(S) {
             const visOriginX = grp.tipX;   // visual spray starts at the umbrella tip
             const farX = grp.nearX + grp.dir * len;   // hit reach still from nearX
             const visLen = Math.abs(farX - visOriginX);   // visual length: from tip to the far edge
+            // V10.76: per Scarlett - "too transparent and too static... it almost feels like a light beam." Rebuilt as
+            // a live spray: everything now flows OUT from the umbrella (nothing sits still), it fans out a little the
+            // further it travels, it's more solid, and it has a churning bright core plus fast droplets.
+            // Nothing is allowed to sag more than PAT_SPRAY_BAND * 1.2 below the centre line, so a crouching Olly
+            // is visibly clear of it.
+            const rnd = k => { const r = Math.sin(k) * 43758.5453; return r - Math.floor(r); };
+            const lowMax = PAT_SPRAY_BAND * 1.2;
+            const spreadAt = u => PAT_SPRAY_BAND * (.45 + .9 * u);   // fans out with distance
+            const clampY = y => Math.min(grp.baseY + lowMax, y);
             c.save(); c.globalCompositeOperation = 'lighter';
-            const n = Math.max(10, Math.round(visLen / 22));
-            for (let i = 0; i <= n; i++) {
-                const u = i / n;   // 0 = at umbrella tip, 1 = current leading edge
+            // 1) the smoky body: puffs that stream outward and grow as they go
+            const nb = Math.max(14, Math.round(visLen / 18));
+            for (let i = 0; i < nb; i++) {
+                const u = ((age / 650) + i / nb) % 1;
                 const px = visOriginX + grp.dir * u * visLen;
-                const seed = i * 12.9 + grp.born * .0001;
-                const r1 = Math.sin(seed * 78.233) * 43758.5453, rr1 = r1 - Math.floor(r1);
-                const r2 = Math.sin(seed * 39.17 + 11) * 12543.195, rr2 = r2 - Math.floor(r2);
-                const wobble = Math.sin(u * 9 + age * .006 + seed * 4) * PAT_SPRAY_BAND * .35;
-                const py = grp.baseY + (rr1 - .5) * PAT_SPRAY_BAND * 1.3 + wobble;
-                const edgeFade = Math.sin(Math.min(1, Math.max(.02, u)) * Math.PI);   // soft near her, soft at the current leading edge, solid in between
-                const a = .5 * edgeFade;
-                const rad = (16 + rr2 * 14) * (0.8 + edgeFade * 0.4);
+                const r1 = rnd(i * 12.9 + 3.1), r2 = rnd(i * 39.2 + 7.7);
+                const swirl = Math.sin(u * 11 + age * .011 + i) * PAT_SPRAY_BAND * .45;
+                const py = clampY(grp.baseY + (r1 - .5) * spreadAt(u) * 1.4 + swirl);
+                const edgeFade = Math.min(1, u / .06) * Math.min(1, (1 - u) / .18);
+                const a = .62 * edgeFade;
+                const rad = (13 + r2 * 12) * (.7 + u * .9);
                 const g = c.createRadialGradient(px, py, 0, px, py, rad);
-                g.addColorStop(0, `rgba(216,170,255,${a})`); g.addColorStop(.55, `rgba(140,60,200,${a * .62})`); g.addColorStop(1, 'rgba(70,20,120,0)');
+                g.addColorStop(0, `rgba(222,178,255,${a})`); g.addColorStop(.5, `rgba(150,70,215,${a * .7})`); g.addColorStop(1, 'rgba(70,20,120,0)');
                 c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
             }
-            // flowing brighter puffs that scroll from the umbrella tip out to the current edge and loop
-            const nf = Math.max(5, Math.round(visLen / 50));
-            for (let i = 0; i < nf; i++) {
-                const flowU = ((age / 420) + i / nf) % 1;
-                const px = visOriginX + grp.dir * flowU * visLen;
-                const seed = i * 7.3 + grp.born * .0003;
-                const r1 = Math.sin(seed * 12.9898) * 43758.5453, rr = r1 - Math.floor(r1);
-                const py = grp.baseY + (rr - .5) * PAT_SPRAY_BAND * 1.7;
-                const edgeFade = Math.sin(Math.min(1, Math.max(0, flowU)) * Math.PI);
-                const a = .58 * edgeFade;
-                const rad = 20 + rr * 15;
-                const g = c.createRadialGradient(px, py, 0, px, py, rad);
-                g.addColorStop(0, `rgba(216,170,255,${a})`); g.addColorStop(.55, `rgba(140,60,200,${a * .65})`); g.addColorStop(1, 'rgba(70,20,120,0)');
-                c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
+            // 2) a bright churning core: a wavy ribbon that ripples outward along the stream, thinning at the far end
+            const segs = Math.max(12, Math.round(visLen / 26));
+            for (let pass = 0; pass < 2; pass++) {
+                c.beginPath();
+                for (let k = 0; k <= segs; k++) {
+                    const u = k / segs, px = visOriginX + grp.dir * u * visLen;
+                    const py = grp.baseY + Math.sin(u * 14 - age * .028 + pass * 2.1) * (3 + u * 7) + Math.sin(u * 31 - age * .05) * 2;
+                    if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+                }
+                c.lineCap = 'round';
+                // the thin pass is broken into dashes that travel outward, so it reads as flowing, not a solid beam
+                if (pass) { c.setLineDash([16, 18]); c.lineDashOffset = -age * .9; } else c.setLineDash([]);
+                c.strokeStyle = pass ? 'rgba(240,215,255,.38)' : 'rgba(200,130,255,.3)';
+                c.lineWidth = pass ? 3 : 12;
+                c.stroke();
             }
-            // V10.61: brighter muzzle glow at the umbrella tip origin (spray now starts here)
-            const mg = c.createRadialGradient(grp.tipX, grp.baseY, 0, grp.tipX, grp.baseY, 30);
-            mg.addColorStop(0, 'rgba(230,195,255,.75)'); mg.addColorStop(.4, 'rgba(190,140,240,.4)'); mg.addColorStop(1, 'rgba(140,60,200,0)');
-            c.fillStyle = mg; c.beginPath(); c.arc(grp.tipX, grp.baseY, 30, 0, Math.PI * 2); c.fill();
+            c.setLineDash([]);
+            // 3) fast droplets that shoot out of the tip and fan out (little streaks, so they read as moving)
+            const nd = Math.max(18, Math.round(visLen / 22));
+            for (let i = 0; i < nd; i++) {
+                const sp = .8 + rnd(i * 5.3) * .6;
+                const u = ((age / 300) * sp + rnd(i * 17.1)) % 1;
+                const px = visOriginX + grp.dir * u * visLen;
+                const py = clampY(grp.baseY + (rnd(i * 2.7) - .5) * spreadAt(u) * 1.6);
+                const a = Math.min(1, u / .05) * Math.min(1, (1 - u) / .2) * (.55 + .45 * Math.sin(age * .03 + i));
+                c.strokeStyle = `rgba(250,225,255,${a})`; c.lineWidth = 2;
+                c.beginPath(); c.moveTo(px, py); c.lineTo(px - grp.dir * (10 + 10 * sp), py); c.stroke();
+                const g = c.createRadialGradient(px, py, 0, px, py, 6);
+                g.addColorStop(0, `rgba(255,250,255,${a})`); g.addColorStop(1, 'rgba(190,110,255,0)');
+                c.fillStyle = g; c.beginPath(); c.arc(px, py, 6, 0, Math.PI * 2); c.fill();
+            }
+            // 4) muzzle glow at the umbrella tip, pulsing as it sprays
+            const mr = 30 + Math.sin(age * .04) * 5;
+            const mg = c.createRadialGradient(grp.tipX, grp.baseY, 0, grp.tipX, grp.baseY, mr);
+            mg.addColorStop(0, 'rgba(240,210,255,.85)'); mg.addColorStop(.4, 'rgba(190,140,240,.45)'); mg.addColorStop(1, 'rgba(140,60,200,0)');
+            c.fillStyle = mg; c.beginPath(); c.arc(grp.tipX, grp.baseY, mr, 0, Math.PI * 2); c.fill();
             c.restore();
         }
     }
