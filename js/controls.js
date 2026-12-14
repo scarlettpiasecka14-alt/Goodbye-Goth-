@@ -117,3 +117,20 @@ export function hintHTML(act) { return '<span class="gg-hint" data-act="' + act 
 export function refreshHints() { document.querySelectorAll('.gg-hint').forEach(e => { e.textContent = actionHint(e.dataset.act); }); }
 export function setUsingPad(v) { v = !!v; if (padOn === v) return; padOn = v; refreshHints(); }
 export function isUsingPad() { return padOn; }
+
+/* ---- V10.70: controls are introduced one at a time, as the player first needs them ----
+   Settings > Controls only lists the ones already introduced, so nothing later in the game is
+   spoiled. Map basics are always there; the rest unlock when the game teaches them:
+   punch / dodge at the first fight, Heavy at its reward screen, crouch at Patricia's "Get Down",
+   potion in Patricia's pre-fight scene, veil from her chest. A New Game starts the list again. */
+const UNLOCK_KEY = 'goodbyeGothControlsUnlocked_v1';
+const ALWAYS = ['up', 'down', 'left', 'right', 'jump', 'inventory'];
+let unlocked = new Set();
+try { unlocked = new Set(JSON.parse(localStorage.getItem(UNLOCK_KEY) || '[]')); } catch (e) {}
+export function isUnlocked(id) { return ALWAYS.includes(id) || unlocked.has(id); }
+export function unlockControl(...ids) {
+    let changed = false;
+    for (const id of ids) if (!isUnlocked(id)) { unlocked.add(id); changed = true; }
+    if (changed) try { localStorage.setItem(UNLOCK_KEY, JSON.stringify([...unlocked])); } catch (e) {}
+}
+export function resetUnlocks() { unlocked = new Set(); try { localStorage.removeItem(UNLOCK_KEY); } catch (e) {} }

@@ -1,7 +1,7 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
 import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10640';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML } from '../controls.js?v=10680';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10700';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
@@ -3025,6 +3025,7 @@ export function createLevel1(ui, opts = {}) {
         }
         if (foe) foe.start(gnow());
         S.combatTutorial.start();   // V10.68: only does anything in the first Zombie Goth fight
+        unlockControl('attack', 'dodge');   // V10.70: the first fight introduces punch and dodge (Settings > Controls lists them from now on)
         ui.combatName.textContent = bossFight ? 'PATRICIA • THE CLASSIC GOTH' : target?.name || 'ZOMBIE GOTH';
         try {   // V9.34: a marker at 50% on Patricia's bar so the half-health point is visible
             const bar = ui.enemyHp.parentElement; bar.style.position = 'relative'; bar.classList.remove('pat-enraged'); ui.enemyHp.style.background = '';
@@ -3348,6 +3349,7 @@ export function createLevel1(ui, opts = {}) {
     }
     function showHeavyAttackReward() {
         heavyUnlocked = true;
+        unlockControl('heavy');   // V10.70
         mode = 'reward';
 
         const overlay = document.createElement('div');
@@ -3749,6 +3751,7 @@ export function createLevel1(ui, opts = {}) {
             later(PAT_SPEECH_DELAY + L1 + GAP + L2 + 500, () => {
                 patSpeech = null;
                 if (prefight) prefight.ready = true;
+                unlockControl('potion');   // V10.70: the potion is introduced here
                 ui.combatStatus.textContent = 'Press ' + actionHint('inventory') + ' to open your backpack.';
                 setBagGlow(true);
             });
@@ -3786,7 +3789,7 @@ export function createLevel1(ui, opts = {}) {
             closeBag(); setBagGlow(false);
             prefight.ready = false;
             if (drink) { drinkAnim = { start: gnow(), healed: false }; inventory.potion = 0; refreshInventoryUI(); playSfx('Drinking_potion'); }
-            else startPrefightCountdown();
+            else { startPrefightCountdown(); ui.combatStatus.textContent = 'Saved for later. Press ' + actionHint('potion') + ' mid-fight to drink it in a hurry.'; }   // V10.70
             return;
         }
         if (mode === 'map' && drink) {   // outside the boss fight: just heal
@@ -3812,7 +3815,7 @@ export function createLevel1(ui, opts = {}) {
         if (isBoss && zombieIntroActive && !prefightHold && t >= zombieIntroEndAt) {
             zombieIntroActive = false;
             prefight = null;
-            ui.combatStatus.textContent = 'Patricia is waiting. Your Heavy Attack is ready.';
+            ui.combatStatus.textContent = 'Patricia is waiting. Your Heavy Attack is ready: press ' + actionHint('heavy') + '.';   // V10.70: names the button
         }
     }
     function drawOllyDrink(c, px, py, t) {
@@ -4033,6 +4036,11 @@ export function createLevel1(ui, opts = {}) {
                 heavyUnlocked = true;
             if (LV) { heavyUnlocked = true; metTom = !!state.metTom; tomX = x; tomY = y; }   // V9.94
             patriciaDefeated = state.version >= 7 && !!state.patriciaDefeated;   // V9.90: old saves predate this - nothing to restore, false is correct for them
+            // V10.70: a loaded game shows every control that save has already been taught.
+            if (enemies.some(e => e.dead) || LV) unlockControl('attack', 'dodge');
+            if (heavyUnlocked) unlockControl('heavy');
+            if (patriciaDefeated || LV) unlockControl('crouch', 'potion');
+            if (veilCharges > 0 || ((patriciaDefeated || LV) && state.veilCharges !== undefined)) unlockControl('veil');
             mode = 'map';
             target = null;
             bossRoomEntered = false;

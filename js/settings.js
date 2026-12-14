@@ -2,7 +2,7 @@
    Everything is built here and lives on <body>, so it survives the game swapping screens.
    Opened from the title menu (SETTINGS) or by pressing O anywhere outside a fight; closes with O, Esc or CLOSE. */
 import { getVolumes, setVolume } from './audio.js?v=9820';
-import { ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=10680';
+import { isUnlocked, ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=10700';
 import { listenForPadButton, padConnected } from './gamepad.js?v=10680';
 
 // V9.30: display / accessibility preferences. Saved in the browser; the game reads window.ggPrefs.
@@ -88,17 +88,20 @@ function refreshSoundBtn() {
 // V9.26: opening Settings pauses the game (the fight clock + sound effects); closing it carries on exactly where it stopped.
 function announce(open) { try { window.dispatchEvent(new CustomEvent('gg-settings', { detail: { open } })); } catch (e) {} }
 export function openSettings() { if (window.__ggTutorialOpen) return;
-    if (!overlay) initSettings(); const was = overlay.classList.contains('open'); overlay.classList.add('open'); refreshSoundBtn(); overlay.querySelector('#gg-close').focus(); if (!was) announce(true); }
+    if (!overlay) initSettings(); const was = overlay.classList.contains('open'); overlay.classList.add('open');
+    if (!was) { renderControls(); if (!overlay.querySelector('#gg-controls-pad').hidden) renderPad(); }   // V10.70: the list grows as controls are introduced, so redraw it each time Settings opens
+    refreshSoundBtn(); overlay.querySelector('#gg-close').focus(); if (!was) announce(true); }
 export function closeSettings() { const was = overlay?.classList.contains('open'); overlay?.classList.remove('open'); if (was) announce(false); }
 
 function renderControls() {
     const b = getBindings();
     const def = overlay.querySelector('#gg-controls-default');
-    const rows = ACTIONS.map(a => `<dt>${keyLabel(b[a.id])}</dt><dd>${a.label}</dd>`).join('');
+    const shown = ACTIONS.filter(a => isUnlocked(a.id));   // V10.70: only controls the game has introduced so far
+    const rows = shown.map(a => `<dt>${keyLabel(b[a.id])}</dt><dd>${a.label}</dd>`).join('');
     def.innerHTML = `<dl class="gg-keys">${rows}<dt>LEFT CLICK / ENTER</dt><dd>Pick up / interact / confirm</dd><dt>ARROW KEYS</dt><dd>Also move</dd></dl>` +
         (isDefault() ? '' : '<p class="gg-note">These are your customised keys. Press RESET TO DEFAULT in Customise to go back.</p>');
     const slots = overlay.querySelector('#gg-slots'); slots.innerHTML = '';
-    for (const a of ACTIONS) {
+    for (const a of shown) {
         const slot = document.createElement('div'); slot.className = 'gg-slot'; slot.dataset.action = a.id;
         const cap = document.createElement('button'); cap.type = 'button'; cap.className = 'gg-keycap'; cap.textContent = keyLabel(b[a.id]); cap.title = 'Click, then press a key';
         const chip = document.createElement('div'); chip.className = 'gg-chip'; chip.textContent = a.label; chip.draggable = true;
@@ -123,7 +126,7 @@ function renderPad() {
     if (cancelPadListen) { cancelPadListen(); cancelPadListen = null; }
     const box = overlay.querySelector('#gg-pad-slots'); box.innerHTML = '';
     const pb = getPadBindings();
-    for (const id of PAD_ACTIONS) {
+    for (const id of PAD_ACTIONS.filter(isUnlocked)) {   // V10.70: only controls introduced so far
         const a = ACTIONS.find(x => x.id === id);
         const row = document.createElement('div'); row.className = 'gg-slot'; row.dataset.action = id;
         const cap = document.createElement('button'); cap.type = 'button'; cap.className = 'gg-keycap'; cap.textContent = padLabel(pb[id]); cap.title = 'Click, then press a controller button';

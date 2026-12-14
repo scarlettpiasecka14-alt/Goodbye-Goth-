@@ -3,6 +3,7 @@
 // pop-ups, screen shake, the shadows setting and a few drawing helpers.
 // V10.67: moved here unchanged from js/levels/level1.js.
 import { setAudioHeld } from '../audio.js?v=10640';
+import { actionHint, unlockControl } from '../controls.js?v=10700';
 
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;
@@ -62,7 +63,7 @@ const RING_TUTORIAL = {   // V9.80: new wording. title = big heading, paras = on
     purple: { label: 'Purple Ring', title: 'Oh, This Is Just Cheating', paras: ['Some Goths have rather... unusual abilities.', 'A purple ring signals a special ability unique to the enemy. These abilities don\'t necessarily follow the usual rules of combat, so watch carefully.'] },
     stun: { label: 'Dazed', title: 'Some Enemies Can Be Stunned!', paras: ['A few well-placed hits might leave an enemy seeing stars.', "Keep an eye on their stun bar. Once they're stunned, they'll be briefly vulnerable, giving you a chance to strike.", "Some enemies take more damage while they're stunned. Others are just kind enough to give you a moment to breathe.", "But don't get too comfortable. Not every enemy goes down so easily!"] },
     yellow: { label: 'Yellow Ring', title: 'A Little More Personal Space, Please?', paras: ['This attack covers a much larger area, so you\'ll need to think carefully about how to avoid it.', 'And don\'t bother trying to interrupt it. Enemies are completely invincible during yellow attacks.', 'Your best bet? Get out of her way.'] },
-    duck: { label: 'Pink Ring', title: 'Get Down', paras: ['Seriously? Now she\'s trying to take your head off.', 'This one flies dead level — crouch to duck under it, then counter without standing back up.', 'Land the hit while you\'re still crouched for a sneak attack - bonus damage for catching her off guard.'] }
+    duck: { label: 'Pink Ring', title: 'Get Down', paras: ['Seriously? Now she\'s trying to take your head off.', 'This one flies dead level. Hold {crouch} to crouch under it, then counter without standing back up.', 'Land the hit while you\'re still crouched for a sneak attack - bonus damage for catching her off guard.'] }
 };
 const RING_TUTORIAL_ASPECT = { pink: '1672/941', red: '1672/941', purple: '1672/941', yellow: '1672/941', stun: '1280/801', duck: '1672/941' };
 const TUTORIAL_KEY = 'goodbyeGothRingTutorial_v1';
@@ -89,7 +90,8 @@ function showRingTutorial(kind, onClose) {
     const lab = document.createElement('div'); lab.textContent = info.label; lab.style.cssText = 'font:700 14px Georgia,serif;letter-spacing:.14em;color:#ef87aa;opacity:.9;';
     const h = document.createElement('div'); h.textContent = info.title; h.style.cssText = 'font:700 32px/1.25 Georgia,serif;color:#ffd9e8;margin-top:2px;';
     const t = document.createElement('div'); t.style.cssText = 'font:500 italic 21px/1.6 Georgia,serif;max-width:760px;display:flex;flex-direction:column;gap:14px;margin-bottom:4px;';
-    for (const para of info.paras) { const pe = document.createElement('p'); pe.textContent = para; pe.style.cssText = 'margin:0;'; t.appendChild(pe); }
+    if (kind === 'duck') unlockControl('crouch');   // V10.70: crouch is introduced here, with its button named
+    for (const para of info.paras) { const pe = document.createElement('p'); pe.textContent = para.replace(/\{(\w+)\}/g, (m, a) => actionHint(a)); pe.style.cssText = 'margin:0;'; t.appendChild(pe); }
     const b = document.createElement('button'); b.type = 'button'; b.textContent = 'GOT IT  ▸';
     b.style.cssText = 'padding:11px 30px;border-radius:10px;border:1px solid rgba(239,135,170,.7);background:#3a1a30;color:#fff;font:800 15px Georgia,serif;letter-spacing:.14em;cursor:pointer;';
     if (wide) { const col = document.createElement('div'); col.style.cssText = 'flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:12px;'; t.style.textAlign='left'; col.append(lab, h, t, b); card.append(img, col); } else card.append(img, lab, h, t, b);
