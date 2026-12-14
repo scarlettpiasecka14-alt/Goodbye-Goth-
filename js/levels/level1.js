@@ -3578,7 +3578,7 @@ export function createLevel1(ui, opts = {}) {
         matchArtworkLetterboxing(relationshipImage);
         const relationshipCopy = ui.relationship.querySelector('.ironic-copy');
         if (relationshipCopy) {
-            relationshipCopy.textContent = 'Press WOULD YOU? when she says it in capitals.';
+            relationshipCopy.textContent = 'Objective: say WOULD YOU? in perfect unison. Press as the marker meets the pink zone. Anticipation is advised; reaction alone has a poor success rate.';   // V10.75: Scarlett's pick (14 Dec)
             relationshipCopy.style.textAlign = 'center';
             relationshipCopy.style.whiteSpace = 'pre-line';
             relationshipCopy.style.setProperty('line-height', '1.22', 'important');
