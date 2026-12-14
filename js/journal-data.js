@@ -137,7 +137,7 @@ export const JOURNAL = {
             tom: "Olly won't stop talking about her. She called him 'adorable' mid-fight, apparently, which by his account was worse than being hit. Left a chest behind when she lost. Very Classic. Very dramatic."
         },
         {
-            id: 'devilsFingers', name: "DEVIL'S FINGERS", type: 'Clathrus archeri', key: 'devilsFingers',
+            id: 'devilsFingers', name: "DEVIL'S FINGERS", type: 'Clathrus archeri', key: 'devilsFingers', quip: "It's a mushroom. I want that on record.",
             image: 'assets/encounters/level2/devils-fingers-encounter.webp', imagePos: '60% 40%', unlock: seen('devilsFingers'),
             status: s => s.enemyDead?.devilsfingers ? 'DEFEATED' : 'AT LARGE',
             about: "It's a mushroom. I want that on record. A real one, too: it grows out of an egg, unfurls into red tentacles, and smells of rotting meat so that flies will carry its spores about. This one lives at the foot of the mushroom waterfall and has opinions about visitors. Technically not a Goth at all, but nobody consulted me on the guest list.",
@@ -157,7 +157,7 @@ export const JOURNAL = {
             tom: "She sprays acid and ruins your whole afternoon. I've lived in this forest a long time and I still give the waterfall a wide berth."
         },
         {
-            id: 'sophia', name: 'SOPHIA, THE CHAOS FAIRY GOTH', type: 'Gothica chaotica', key: 'sophia',
+            id: 'sophia', name: 'SOPHIA, THE CHAOS FAIRY GOTH', type: 'Gothica chaotica', key: 'sophia', quip: "Oh no. She's smiling.",
             image: 'assets/story/sophia-encounter.png', imagePos: '55% 35%', unlock: seen('sophia'),
             status: s => s.bossDefeated ? 'DEFEATED' : 'AT LARGE',
             about: "Queen Goth of the forest, waiting behind the glowing doorway. Floaty dress, glitter, questionable footwear, a bow and a quiver. Forages for mushrooms, knows six types of hex, will braid your hair and then emotionally devastate you. Approach with caution. And snacks.",
@@ -200,49 +200,49 @@ export const JOURNAL = {
                 tom: "Home. It used to be quieter. I'd like it on record that the forest was perfectly respectable before the glitter arrived."
             },
             {
-                id: 'hollow', name: 'THE HOLLOW', where: 'Level 2', key: 'place:hollow',
+                id: 'hollow', name: 'THE HOLLOW', where: 'Level 2', key: 'place:hollow', quip: "Home. Wipe your feet.",
                 image: 'assets/journal/places/hollow.webp', unlock: s => !!s.metTom || !!s.seen?.['place:hollow'],
                 about: "A cosy, lantern-lit cave under a tangle of roots and wisteria on the west side of the forest. Dry, warm and well hidden. Where this journal was written, mostly, and where it was very nearly stolen.",
                 tom: "Picked up. Not stolen. I'm told the distinction matters."
             },
             {
-                id: 'great-tree', name: 'THE GREAT TREE', where: 'Level 2', key: 'place:great-tree',
+                id: 'great-tree', name: 'THE GREAT TREE', where: 'Level 2', key: 'place:great-tree', quip: "Don't knock.",
                 image: 'assets/journal/places/great-tree.webp', unlock: seen('place:great-tree'),
                 about: "A vast old tree in the middle of the forest with a house grown into its trunk, two storeys of it, lights always on. Nobody answers the door.",
                 tom: "Somebody lives there. I've heard them moving about. I've decided I don't need to know who."
             },
             {
-                id: 'gazebo', name: 'THE GAZEBO', where: 'Level 2', key: 'place:gazebo',
+                id: 'gazebo', name: 'THE GAZEBO', where: 'Level 2', key: 'place:gazebo', quip: "Lovely spot. Suspiciously lovely.",
                 image: 'assets/journal/places/gazebo.webp', unlock: seen('place:gazebo'),
                 about: "A pretty wooden gazebo with a lantern hanging in the middle. The princess left one of her questions here. Lovely spot for a picnic, if you could get a single Goth to agree to one in daylight.",
                 tom: "Under 'Romantic Locations' in the Guide, a gazebo appears nowhere. Neither does daylight."
             },
             {
-                id: 'fairy-ring', name: 'THE FAIRY RING', where: 'Level 2', key: 'place:fairy-ring',
+                id: 'fairy-ring', name: 'THE FAIRY RING', where: 'Level 2', key: 'place:fairy-ring', quip: "Do NOT step in it. ...He stepped in it.",
                 image: 'assets/journal/places/fairy-ring.webp', unlock: seen('place:fairy-ring'),
                 about: "A circle of standing stones and glowing mushrooms around a shining rune. Fairy rings are, by long tradition, where you get tricked, lost or both. This one went for 'hide the princess under a mushroom'.",
                 tom: "Do not step into a fairy ring. Everybody knows that. Olly stepped into the fairy ring."
             },
             {
-                id: 'moon-cottage', name: 'THE MOON COTTAGE', where: 'Level 2', key: 'place:moon-cottage',
+                id: 'moon-cottage', name: 'THE MOON COTTAGE', where: 'Level 2', key: 'place:moon-cottage', quip: "The banner is new. I don't like it.",
                 image: 'assets/journal/places/moon-cottage.webp', unlock: seen('place:moon-cottage'),
                 about: "A snug cottage with a crescent moon banner over the door, and a little stone archway out the front. The Chain Goth has taken a liking to the archway.",
                 tom: "The banner is new. Somebody's trying to make the place look friendly. It isn't working."
             },
             {
-                id: 'mushroom-falls', name: 'THE MUSHROOM FALLS', where: 'Level 2', key: 'place:mushroom-falls',
+                id: 'mushroom-falls', name: 'THE MUSHROOM FALLS', where: 'Level 2', key: 'place:mushroom-falls', quip: "Pretty. Don't drink it.",
                 image: 'assets/journal/places/mushroom-falls.webp', unlock: seen('place:mushroom-falls'),
                 about: "Glowing blue water tumbling down past giant violet mushrooms on the east side of the forest. Beautiful, if you can get past the smell, which you can't, because of what lives at the bottom.",
                 tom: "Nobody drinks from it. Nobody has said why. I think we all know why."
             },
             {
-                id: 'standing-arches', name: 'THE STANDING ARCHES', where: 'Level 2', key: 'place:standing-arches',
+                id: 'standing-arches', name: 'THE STANDING ARCHES', where: 'Level 2', key: 'place:standing-arches', quip: "Who keeps lighting those candles?",
                 image: 'assets/journal/places/standing-arches.webp', unlock: seen('place:standing-arches'),
                 about: "Three ruined stone arches in the north-east, with a ring of candles around a glowing rune circle. The candles are always lit. I have never seen anybody light them.",
                 tom: "Chaos Fairy Goths frolic in forests. The Guide also says Satanist Goths use them for ritual sacrifice. I have chosen to believe this is a frolicking circle."
             },
             {
-                id: 'glowing-doorway', name: 'THE GLOWING DOORWAY', where: 'Level 2', key: 'place:glowing-doorway',
+                id: 'glowing-doorway', name: 'THE GLOWING DOORWAY', where: 'Level 2', key: 'place:glowing-doorway', quip: "It hums. I don't trust things that hum.",
                 image: 'assets/journal/places/glowing-doorway.webp', unlock: seen('place:glowing-doorway'),
                 about: "A doorway grown out of two great trees at the top of the forest, with a glowing star-shaped orb at its heart. Touch it uninvited and it throws you back across the grass. It wants something before it will open.",
                 tom: "It hums. I don't like things that hum. I'd stock up on potions before you knock."
@@ -281,13 +281,13 @@ export const JOURNAL = {
                 tom: "He has asked me to write that it's because of his 'natural athleticism'. There. Written."
             },
             {
-                id: 'pendant', name: 'THE GLOWING PENDANT', where: 'The Standing Arches', key: 'item:pendant',
+                id: 'pendant', name: 'THE GLOWING PENDANT', where: 'The Standing Arches', key: 'item:pendant', quip: "Also hums. Draw your own conclusions.",
                 image: 'assets/items/pendant.png', imageFit: 'contain', unlock: seen('item:pendant'),
                 about: "Appeared on the rune circle under the Standing Arches once the forest had finished testing Olly. It hums whenever he faces the Glowing Doorway.",
                 tom: "Things in this forest that hum: the doorway, the pendant, the forest. Draw your own conclusions."
             },
             {
-                id: 'bow', name: "SOPHIA'S BOW", where: 'Sophia, reluctantly', key: 'item:bow',
+                id: 'bow', name: "SOPHIA'S BOW", where: 'Sophia, reluctantly', key: 'item:bow', quip: "It's a trap. I've said it's a trap.",
                 image: null, unlock: seen('item:bow'),
                 about: "Sophia left it behind when she lost. A fairy's hunting bow, light and very pretty, and it still smells faintly of mushrooms.",
                 tom: "She left it on purpose. Nobody leaves a weapon behind by accident. It feels like a trap. I've said so. Nobody listens."
