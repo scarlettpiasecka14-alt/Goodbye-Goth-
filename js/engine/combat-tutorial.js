@@ -1,0 +1,194 @@
+// Goodbye Goth - the combat tutorial that runs during the first Zombie Goth fight.
+// V10.68: Part 1 is a warm-up while she is still waking up (she doesn't attack): move, jump,
+// dodge, crouch, punch. Part 2 is the real fight, but she only uses her claw (pink ring)
+// until Olly has dealt with it twice, then her bite (red ring) joins in.
+// A banner at the top of the screen shows each lesson with the player's own key or button.
+// Remembered with the ring pop-ups, so a new game teaches it again.
+import { gnow, TUTORIAL_KEY } from './shared.js?v=10670';
+import { hintHTML } from '../controls.js?v=10230';
+import { playSfx } from '../audio.js?v=10640';
+
+function seen(k) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[k]; } catch (e) { return false; } }
+function markSeen(k) { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'); o[k] = 1; localStorage.setItem(TUTORIAL_KEY, JSON.stringify(o)); } catch (e) {} }
+
+const MOVE_NEEDED_MS = 700;      // how long Left/Right must be held to pass the "move" lesson
+const CROUCH_NEEDED_MS = 500;    // how long Crouch must be held
+const PUNCHES_NEEDED = 3;        // punches that must land on her
+const CLAWS_TO_HANDLE = 2;       // claws dodged or interrupted before the bite is allowed
+const CLAWS_BEFORE_GIVING_UP = 5;   // after this many claws, the bite comes anyway (so nobody gets stuck)
+const PRAISE_MS = 900;           // how long "Nicely done" shows between lessons
+
+// The warm-up lessons. `act` is the control shown on the banner (keyboard key or controller button).
+const WARMUP = [
+    { id: 'move', acts: ['move'], text: a => `First, the basics. Walk left and right with ${a.move}.` },
+    { id: 'jump', acts: ['jump'], text: a => `Press ${a.jump} to jump. Handy for things that come at your ankles.` },
+    { id: 'dodge', acts: ['dodge'], text: a => `Press ${a.dodge} to dodge. Hold a direction to choose which way. Nothing can touch you mid-dodge.` },
+    { id: 'crouch', acts: ['crouch'], text: a => `Hold ${a.crouch} to crouch. Useless against her, frankly, but some Goths aim for the head.` },
+    { id: 'punch', acts: ['attack'], text: a => `Now walk up to her and press ${a.attack} to punch. Land three.` }
+];
+
+export function createCombatTutorial(S) {
+    let active = false, phase = 'off';   // phases: warmup, claw, bite, outro, off
+    let step = 0, stepStart = 0, praiseUntil = 0;
+    let moveMs = 0, crouchMs = 0, punches = 0, lastEnemyHp = 0;
+    let clawsSeen = 0, clawsHandled = 0, bitesSeen = 0;
+    let lastState = '', attackOllyHp = 0, cheatBlocked = false, outroUntil = 0, lastNow = 0;
+    let banner = null, lastHtml = '';
+
+    function hints(acts) { const o = {}; for (const a of acts) o[a] = hintHTML(a); return o; }
+
+    function show(label, html, progress) {
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.className = 'gg-tutorial-banner';
+            banner.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6001;max-width:min(640px,58vw);padding:10px 18px 12px;border:1px solid rgba(239,135,170,.6);border-radius:12px;background:rgba(26,15,28,.92);box-shadow:0 0 24px rgba(239,90,130,.25);color:#fbeef4;font-family:Georgia,serif;text-align:center;pointer-events:auto;transition:opacity .25s;';
+            const head = document.createElement('div');   // top row: lesson name on the left, Skip on the right
+            head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:5px;';
+            const label = document.createElement('span');
+            label.style.cssText = 'font:700 11px Georgia,serif;letter-spacing:.16em;color:#ef87aa;';
+            const skip = document.createElement('button');
+            skip.type = 'button'; skip.textContent = 'SKIP TUTORIAL';
+            skip.style.cssText = 'padding:2px 8px;border-radius:6px;border:1px solid rgba(239,135,170,.35);background:transparent;color:#ef87aa;font:700 10px Georgia,serif;letter-spacing:.12em;cursor:pointer;opacity:.75;';
+            skip.addEventListener('click', e => { e.stopPropagation(); skipAll(); });
+            head.append(label, skip);
+            banner.append(head, document.createElement('div'));
+            const st = document.createElement('style');   // the key / button names show as little pink badges
+            st.textContent = '.gg-tutorial-banner .gg-hint{display:inline-block;font:800 13px/1 Georgia,serif;font-style:normal;letter-spacing:.06em;padding:3px 7px;margin:0 2px;border-radius:6px;border:1px solid rgba(239,135,170,.7);background:#3a1a30;color:#fff;vertical-align:2px;}';
+            banner.appendChild(st);
+            S.ui.combat.appendChild(banner);
+        }
+        banner.querySelector('span').textContent = label;
+        const body = `<div style="font:500 italic 18px/1.45 Georgia,serif">${html}</div>`
+            + (progress ? `<div style="margin-top:6px;font:700 12px Georgia,serif;letter-spacing:.12em;color:#ffd9e8">${progress}</div>` : '');
+        if (body !== lastHtml) { banner.children[1].innerHTML = body; lastHtml = body; }
+        banner.style.opacity = '1';
+    }
+    function hide() { if (banner) { banner.remove(); banner = null; lastHtml = ''; } }
+    function pips(done, total) { let s = ''; for (let i = 0; i < total; i++) s += i < done ? '● ' : '○ '; return s.trim(); }
+
+    function startStep(i, nowMs) {
+        step = i; stepStart = nowMs; moveMs = 0; crouchMs = 0; punches = 0; lastEnemyHp = S.combatHp;
+    }
+    function startClawLessons(nowMs) {
+        phase = 'claw'; clawsSeen = 0; clawsHandled = 0;
+        markSeen('zgWarmup');
+        S.zombieCombatNextDecision = nowMs + 900;   // a moment to read the banner before her first swipe
+    }
+    function finish(nowMs) {
+        phase = 'outro'; outroUntil = nowMs + 4000;
+        markSeen('zgWarmup'); markSeen('zgTutorial');
+        playSfx('pickup', .6);
+    }
+    function skipAll() {
+        if (!active) return;
+        markSeen('zgWarmup'); markSeen('zgTutorial');
+        active = false; phase = 'off'; hide();
+        if (S.zombieCombatState === 'dozy') { S.zombieCombatState = 'chase'; S.zombieCombatStateStart = gnow(); S.zombieCombatNextDecision = gnow() + 600; }
+    }
+
+    // Called when a Zombie Goth fight starts.
+    function start() {
+        hide(); lastNow = 0;
+        active = S.target?.type === 'shambler' && !S.isBoss && !seen('zgTutorial');
+        if (!active) { phase = 'off'; return; }
+        phase = seen('zgWarmup') ? 'claw-pending' : 'warmup-pending';   // begins when the 3-2-1 ends
+        lastState = ''; bitesSeen = 0;
+    }
+    function stop() { active = false; phase = 'off'; hide(); }
+
+    // Zombie Goth asks this before choosing her next move.
+    const holdAttacks = () => active && (phase === 'warmup' || phase === 'warmup-pending');
+    const allowBite = () => !active || phase === 'bite' || phase === 'outro' || phase === 'off';
+
+    // Runs every frame of the fight.
+    function update(dt, nowMs) {
+        if (!active) return;
+        const frameMs = Math.min(100, Math.max(0, nowMs - (lastNow || nowMs)));   // real time since last frame (held-key lessons count this)
+        lastNow = nowMs;
+        if (S.mode !== 'combat' || S.playerDeathTriggered || S.zombieDeathStarted) { hide(); return; }
+        if (S.zombieIntroActive) return;
+
+        if (phase === 'warmup-pending') {
+            phase = 'warmup'; startStep(0, nowMs);
+            S.ui.combatStatus.textContent = 'Zombie Goths are not morning people.';
+        }
+        if (phase === 'claw-pending') startClawLessons(nowMs);
+
+        if (phase === 'warmup') {
+            const lesson = WARMUP[step];
+            if (nowMs < praiseUntil) return;
+            let done = false, progress = '';
+            if (lesson.id === 'move') {
+                if (S.held.left !== S.held.right) moveMs += frameMs;
+                done = moveMs >= MOVE_NEEDED_MS;
+            } else if (lesson.id === 'jump') done = S.lastJumpStart >= stepStart;
+            else if (lesson.id === 'dodge') done = S.lastDodgeStart >= stepStart;
+            else if (lesson.id === 'crouch') {
+                crouchMs = S.crouching ? crouchMs + frameMs : 0;
+                done = crouchMs >= CROUCH_NEEDED_MS;
+            } else if (lesson.id === 'punch') {
+                if (S.combatHp < lastEnemyHp) punches++;
+                // Missed swings still use up the 3-punch combo and start its cooldown. In the lesson,
+                // wave that cooldown off so a few misses don't leave the player stuck waiting.
+                if (punches < PUNCHES_NEEDED && S.attackCooldownUntil > nowMs) { S.attackCooldownUntil = 0; S.comboCount = 0; }
+                lastEnemyHp = S.combatHp;
+                progress = pips(punches, PUNCHES_NEEDED);
+                done = punches >= PUNCHES_NEEDED;
+            }
+            if (done) {
+                playSfx('pickup', .45);
+                if (step + 1 < WARMUP.length) {
+                    show(`WARM-UP ${step + 1} OF ${WARMUP.length}`, 'Nicely done.', '');
+                    praiseUntil = nowMs + PRAISE_MS;
+                    startStep(step + 1, nowMs + PRAISE_MS);
+                } else {
+                    show('WARM-UP COMPLETE', 'Three punches make a combo, then Olly needs a moment to catch his breath. Also, she\'s awake now. And she\'s cross about it.', '');
+                    praiseUntil = nowMs + 3200;
+                    startClawLessons(nowMs + 3200);
+                }
+                return;
+            }
+            show(`WARM-UP ${step + 1} OF ${WARMUP.length}`, lesson.text(hints(lesson.acts)), progress);
+            return;
+        }
+
+        if (nowMs < praiseUntil) return;
+
+        // Watch how each of her attacks ends: Olly's HP the same = dodged; knocked out of her windup = interrupted.
+        // With the No damage cheat on, Olly's HP never drops, so also watch for the "blocked (cheat)" message: that hit counts as landed.
+        const st = S.zombieCombatState;
+        if ((st === 'claw' || st === 'heavyKick') && /blocked \(cheat/.test(S.ui.combatStatus.textContent)) cheatBlocked = true;
+        const dodged = () => S.hp >= attackOllyHp && !cheatBlocked;
+        if (st !== lastState) {
+            if (st === 'windup') { attackOllyHp = S.hp; cheatBlocked = false; }
+            if (phase === 'claw') {
+                if (lastState === 'windup' && st === 'hit' && S.zombieCombatAttackType === 'claw') { clawsSeen++; clawsHandled++; }
+                if (lastState === 'claw' && st !== 'claw') { clawsSeen++; if (dodged()) clawsHandled++; }
+                if (clawsHandled >= CLAWS_TO_HANDLE || clawsSeen >= CLAWS_BEFORE_GIVING_UP) {
+                    phase = 'bite';
+                    show('LESSON 2 OF 2', clawsHandled >= CLAWS_TO_HANDLE ? 'Very good. She\'s getting desperate.' : 'Close enough. She\'s getting desperate.', '');
+                    praiseUntil = nowMs + 1400;
+                    S.zombieAttackCycle = 2;   // her next attack is the bite
+                }
+            } else if (phase === 'bite') {
+                if (lastState === 'heavyKick' && st !== 'heavyKick') {
+                    bitesSeen++;
+                    if (dodged() || bitesSeen >= 3) finish(nowMs);
+                }
+            }
+            lastState = st;
+        }
+
+        const a = hints(['dodge', 'attack', 'jump']);
+        if (phase === 'claw') {
+            show('LESSON 1 OF 2 · PINK RING', `A <b style="color:#ff8cc6">pink ring</b> means her claw is coming. Press ${a.dodge} to dodge it, or punch her with ${a.attack} before it lands to cancel it.`, pips(clawsHandled, CLAWS_TO_HANDLE));
+        } else if (phase === 'bite') {
+            show('LESSON 2 OF 2 · RED RING', `A <b style="color:#ff5a6e">red ring</b> is her bite. Punching won't stop this one. Jump (${a.jump}) or dodge (${a.dodge}) just as she lunges.`, '');
+        } else if (phase === 'outro') {
+            show('TUTORIAL COMPLETE', 'That\'s the lot. Now finish her off.', '');
+            if (nowMs >= outroUntil) { active = false; phase = 'off'; hide(); }
+        }
+    }
+
+    return { start, stop, update, holdAttacks, allowBite, skipAll };
+}

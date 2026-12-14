@@ -163,7 +163,7 @@ export function createZombieGothFight(S) {
                     break;
                 }
             }
-        } else if (S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup') {
+        } else if (S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup' || S.zombieCombatState === 'dozy') {   // V10.68: 'dozy' = tutorial warm-up, she stands in her ready stance
             frames = zombieIntroNew ? zombieCombatFrames.intro2 : zombieCombatFrames.prep;   // V9.30: ready pose = settled stance of the 3-2-1 animation
             targetHeight = 400;
             index = zombieIntroNew ? 120 : 15;
@@ -194,7 +194,7 @@ export function createZombieGothFight(S) {
         if (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover') scale = .473;
         else if (S.zombieCombatState === 'claw' || (S.zombieCombatState === 'intro' && !zombieIntroNew)) scale = .655;
         else if (S.zombieCombatState === 'heavyKick') scale = .593;
-        else if (S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup' || (S.zombieCombatState === 'intro' && zombieIntroNew)) scale = .95;
+        else if (S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup' || S.zombieCombatState === 'dozy' || (S.zombieCombatState === 'intro' && zombieIntroNew)) scale = .95;
         else if (S.zombieCombatState === 'hit') scale = .936;
         else if (S.zombieCombatState === 'death') scale = 1 / 1.5;   // frames are stored at 1.5x for sharpness
         return { img: frames[index], targetHeight, frameIndex: index, scale, nextImg: deathNext, mix: deathMix };
@@ -236,6 +236,10 @@ export function createZombieGothFight(S) {
             const wp = Math.max(0, Math.min(1, (nowMs - S.zombieCombatStateStart) / (S.zombieCombatAttackType === 'heavyKick' ? BITE_WINDUP_MS : 620)));
             offsetX += Math.sin(nowMs / 26) * (1.5 + 4.5 * wp);
         }
+        if (S.zombieCombatState === 'dozy') {   // V10.68: tutorial warm-up - a slow, sleepy sway
+            offsetX += Math.sin(nowMs / 700) * 6;
+            rotation += Math.sin(nowMs / 700) * .025;
+        }
         const face = S.enemyLeaving ? (S.enemyLeaving.dir < 0 ? 'left' : 'right') : (S.player.x < enemyX ? 'left' : 'right');
         const walking = S.zombieCombatState === 'chase';
         const dying = S.zombieCombatState === 'death';
@@ -247,7 +251,7 @@ export function createZombieGothFight(S) {
         // Existing attack frames retain their previous rendering offset.
         // v8.9: walk and attack are deliberately 10% smaller; every other
         // Zombie combat animation is 20% larger than its v8.8 size.
-        const renderGroundY = (walking || dying || S.zombieCombatState === 'recover' || S.zombieCombatState === 'intro' || S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup' || S.zombieCombatState === 'hit') ? enemyY + 25 : enemyY + 22;
+        const renderGroundY = (walking || dying || S.zombieCombatState === 'recover' || S.zombieCombatState === 'intro' || S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup' || S.zombieCombatState === 'dozy' || S.zombieCombatState === 'hit') ? enemyY + 25 : enemyY + 22;
         // The Ankle Biter frames are wide, low-to-the-ground poses. Give this
         // attack a width cap matching Zombie Goth's normal combat footprint so
         // the horizontal artwork does not become enormous on screen.
@@ -283,6 +287,21 @@ export function createZombieGothFight(S) {
         if (dying && frame.nextImg && frame.mix > .02) {
             const nh = (frame.scale && frame.nextImg.naturalHeight) ? Math.round(frame.nextImg.naturalHeight * frame.scale) : renderHeight;
             drawCombatImage(c, frame.nextImg, enemyX, renderGroundY, nh, face, renderMaxWidth, alpha * frame.mix, offsetX, rotation, sourceFacing, deathFloorOffset + deathSink);
+        }
+
+        // V10.68: tutorial warm-up - little "z"s drift up from her head while she is still half asleep.
+        if (S.zombieCombatState === 'dozy') {
+            c.save();
+            c.textAlign = 'center';
+            for (let i = 0; i < 3; i++) {
+                const p = ((nowMs / 2400) + i / 3) % 1;
+                c.globalAlpha = Math.sin(p * Math.PI) * .85;
+                c.font = `italic 700 ${Math.round(26 + p * 22)}px Georgia, serif`;
+                const zx = enemyX - 10 + p * 50 + Math.sin(p * 6) * 6, zy = enemyY - 235 - p * 85;
+                c.lineWidth = 4; c.strokeStyle = '#1a0f1c'; c.strokeText('z', zx, zy);   // dark outline so they show against the sky
+                c.fillStyle = '#ffd9e8'; c.fillText('z', zx, zy);
+            }
+            c.restore();
         }
 
         // Small impact sparks make the hit reaction readable without needing
@@ -330,7 +349,9 @@ export function createZombieGothFight(S) {
     function chooseZombieAttack(nowMs) {
         // v8.11: deterministic pattern = at least two normal attacks,
         // then the approved heavy attack, followed by a longer attack break.
-        const isHeavy = S.zombieAttackCycle >= 2;
+        // V10.68: during the combat tutorial the bite is held back until Olly has handled the claw.
+        const biteAllowed = S.combatTutorial ? S.combatTutorial.allowBite() : true;
+        const isHeavy = S.zombieAttackCycle >= 2 && biteAllowed;
         S.zombieCombatAttackType = isHeavy ? 'heavyKick' : 'claw';
         if (isHeavy) {
             S.zombieBiteEvaded = false;
@@ -338,7 +359,7 @@ export function createZombieGothFight(S) {
             S.zombieBiteHoldUntil = 0;
             S.zombieBiteHoldX = 0;
         }
-        S.zombieAttackCycle = (S.zombieAttackCycle + 1) % 3;
+        S.zombieAttackCycle = isHeavy || !biteAllowed && S.zombieAttackCycle >= 2 ? 0 : S.zombieAttackCycle + 1;
         S.zombieCombatAttackHit = false;
         S.zombieCombatState = 'windup';
         S.zombieCombatStateStart = nowMs;
@@ -381,6 +402,20 @@ export function createZombieGothFight(S) {
                 S.enemyAttackPhase = null;
             }
             return;
+        }
+
+        // V10.68: combat tutorial warm-up - she is still waking up and does not attack.
+        if (S.combatTutorial?.holdAttacks()) {
+            if (S.zombieCombatState !== 'dozy') {
+                S.zombieCombatState = 'dozy';
+                S.zombieCombatStateStart = nowMs;
+                S.enemyAttackPhase = null;
+            }
+            return;
+        }
+        if (S.zombieCombatState === 'dozy') {   // warm-up over: she wakes up and comes for him
+            S.zombieCombatState = 'chase';
+            S.zombieCombatStateStart = nowMs;
         }
 
         const dx = S.player.x - S.zombieCombatX;

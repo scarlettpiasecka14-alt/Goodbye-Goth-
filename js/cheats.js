@@ -64,7 +64,7 @@ function toggle(force) {
     panel.classList.toggle('open', open); if (open) { sync(); panel.querySelector('#gg-cheat-cmd').focus(); }
 }
 
-const HELP = 'Codes: patricia | patricia skip | patricia win | patricia loss | chain goth | chain win | chain loss | zombie goth | zombie win | zombie loss | win | loss | god | god off | heal | heavy | map | intro new | intro old | intro random (Zombie Goth 3-2-1 version) | level2 (jump to the end-of-Level-1 screen) | Level 2: devils fingers / df (+ win, loss) | sophia (+ win, loss) | find princess (mark the mushroom game done) | mushrooms (play it) | tom | question | pendant (finish everything, get the key/pendant)';
+const HELP = 'Codes: patricia | patricia skip | patricia win | patricia loss | chain goth | chain win | chain loss | zombie goth | zombie win | zombie loss | win | loss | god | god off | heal | heavy | map | tutorial (show the combat tutorial and ring pop-ups again) | intro new | intro old | intro random (Zombie Goth 3-2-1 version) | level2 (jump to the end-of-Level-1 screen) | Level 2: devils fingers / df (+ win, loss) | sophia (+ win, loss) | find princess (mark the mushroom game done) | mushrooms (play it) | tom | question | pendant (finish everything, get the key/pendant)';
 function runCode(raw) {
     if (!hooks) return 'Start a game first.';
     const c = String(raw || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -77,6 +77,7 @@ function runCode(raw) {
     if (c === 'god off') { hooks.setGod(false); return 'No damage: OFF'; }
     if (c === 'heal' || c === 'hp') { hooks.refillHp(); return 'HP refilled.'; }
     if (c === 'heavy') { hooks.unlockHeavy(); return 'Heavy Attack unlocked.'; }
+    if (c === 'tutorial') { try { localStorage.removeItem('goodbyeGothRingTutorial_v1'); } catch (e) {} return 'Tutorials reset. Start the Zombie Goth fight (type zombie goth) to see the combat tutorial again.'; }   // V10.68
     { const im = c.match(/^intro (new|old|random)$/); if (im) { hooks.setIntro?.(im[1]); return 'Zombie Goth 3-2-1: ' + im[1]; } }
     if (c === 'mushrooms' || c === 'mushroom') return hooks.playFindPrincess?.() ? 'Find the Princess started.' : 'Only in Level 2, on the map.';   // V9.94
     if (c === 'tom') return hooks.playTom?.() ? "Tom's journal opened." : 'Only in Level 2, on the map.';

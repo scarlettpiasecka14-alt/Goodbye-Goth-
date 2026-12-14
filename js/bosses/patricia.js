@@ -4,7 +4,7 @@
 // rest of the fight screen are read and written through S (see level1.js).
 import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=10640';
 import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=10670';
-import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=10670';
+import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=10680';
 import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=10670';
 
 /* V9.1: Chain Goth combat animation packs.

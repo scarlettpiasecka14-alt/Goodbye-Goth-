@@ -9,7 +9,8 @@ import { LEVEL2 } from './level2-config.js?v=10198';
 import { createLevel2 } from './level2.js?v=10400';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=9982';   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10670';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10670';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10680';
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10680';   // V10.68: the Zombie Goth fight teaches the controls
 import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10670';
 import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10670';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
@@ -2975,6 +2976,7 @@ export function createLevel1(ui, opts = {}) {
             chainStunLastHit = -1e9;
         }
         if (foe) foe.start(gnow());
+        S.combatTutorial.start();   // V10.68: only does anything in the first Zombie Goth fight
         ui.combatName.textContent = bossFight ? 'PATRICIA • THE CLASSIC GOTH' : target?.name || 'ZOMBIE GOTH';
         try {   // V9.34: a marker at 50% on Patricia's bar so the half-health point is visible
             const bar = ui.enemyHp.parentElement; bar.style.position = 'relative'; bar.classList.remove('pat-enraged'); ui.enemyHp.style.background = '';
@@ -3016,6 +3018,7 @@ export function createLevel1(ui, opts = {}) {
             }
             setLoopSfx('chain-drag', isChainFight() && zombieCombatState === 'chase' && !zombieIntroActive && !zombieDeathStarted && !playerDeathTriggered, .5);
             setLoopSfx('footsteps', (held.left !== held.right) && !jumping && !zombieIntroActive && !playerDeathTriggered && t >= dodgeUntil, .8);
+            S.combatTutorial.update(dt, t);   // V10.68
             updateZombieAI(dt, t);
             updateChainAI(dt, t);
             updatePatriciaAI(dt, t);
@@ -3364,6 +3367,7 @@ export function createLevel1(ui, opts = {}) {
     }
 
     function endCombat(won) {
+        S.combatTutorial.stop();   // V10.68
         patDeathCleanup();
         foe = null;   // V9.96 (a retry makes a fresh one)
         comboCount = 0; attackCooldownUntil = 0; lastAttackAt = 0;   // V9.28: combo resets when a fight ends
@@ -4156,6 +4160,7 @@ export function createLevel1(ui, opts = {}) {
     const S = {
         get mode() { return mode; }, set mode(v) { mode = v; },
         get crouching() { return crouching; }, set crouching(v) { crouching = v; },
+        get hp() { return hp; },
         get heavyCdMul() { return heavyCdMul; }, set heavyCdMul(v) { heavyCdMul = v; },
         get veilCharges() { return veilCharges; }, set veilCharges(v) { veilCharges = v; },
         get target() { return target; }, set target(v) { target = v; },
@@ -4224,6 +4229,7 @@ export function createLevel1(ui, opts = {}) {
         CHAIN_FLOOR_Y, COMBAT_W, applyZombieDamage, drawCombatImage, drawSpeechBubble, endCombat,
         held, isChainFight, isPatriciaFight, queueRingTutorial, ui, updateChainStunMeter,
     };
+    S.combatTutorial = createCombatTutorial(S);   // V10.68
     const zombieGoth = createZombieGothFight(S);
     Object.assign(S, zombieGoth);
     const { drawZombieCombat, triggerZombieDeath, updateZombieAI } = zombieGoth;
