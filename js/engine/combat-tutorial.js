@@ -4,9 +4,10 @@
 // until Olly has dealt with it twice, then her bite (red ring) joins in.
 // A banner at the top of the screen shows each lesson with the player's own key or button.
 // Remembered with the ring pop-ups, so a new game teaches it again.
-import { gnow, TUTORIAL_KEY } from './shared.js?v=10780';
-import { hintHTML, isUsingPad } from '../controls.js?v=10780';
-import { playSfx } from '../audio.js?v=10780';
+import { gnow, TUTORIAL_KEY, setSlowMo } from './shared.js?v=10750';
+import { CHAIN_STUN_HITS } from '../bosses/chain-goth.js?v=10750';
+import { hintHTML, isUsingPad } from '../controls.js?v=10700';
+import { playSfx } from '../audio.js?v=10640';
 
 function seen(k) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[k]; } catch (e) { return false; } }
 function markSeen(k) { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'); o[k] = 1; localStorage.setItem(TUTORIAL_KEY, JSON.stringify(o)); } catch (e) {} }
@@ -99,6 +100,7 @@ export function createCombatTutorial(S) {
         playSfx('pickup', .6);
     }
     function skipAll() {
+        if (coach) { markSeen('coachCrouch'); markSeen('coachStun'); coach = null; setSlowMo(1); hide(); }
         if (!active) return;
         markSeen('zgWarmup'); markSeen('zgTutorial');
         active = false; phase = 'off'; hide();
@@ -113,7 +115,49 @@ export function createCombatTutorial(S) {
         phase = seen('zgWarmup') ? 'claw-pending' : 'warmup-pending';   // begins when the 3-2-1 ends
         lastState = ''; bitesSeen = 0;
     }
-    function stop() { active = false; phase = 'off'; hide(); }
+    function stop() { active = false; phase = 'off'; hide(); setSlowMo(1); coach = null; }
+
+    // ---- V10.75: later lessons (Scarlett's option A): the picture pop-up explains a new thing first,
+    // then a practice moment makes you actually do it. Each runs once per new game.
+    //  - Crouch (Patricia's umbrella spray): the fight slows to quarter speed until you crouch.
+    //  - Stun (first Chain Goth fight): the banner counts your quick hits until she's dazed.
+    let coach = null, coachJabs = 0, coachWasJab = false;
+    const popupOpen = () => !!window.__ggTutorialOpen;
+    function runCoaches(nowMs) {
+        if (active) return false;   // the Zombie Goth tutorial has the banner
+        if (S.mode !== 'combat' || S.playerDeathTriggered) { setSlowMo(1); if (coach) { coach = null; hide(); } return false; }
+        const st = S.zombieCombatState;
+        // Crouch practice
+        if (S.isBoss && !seen('coachCrouch') && seen('duck')) {
+            const jab = st === 'jab';
+            if (jab && !coachWasJab) coachJabs++;
+            coachWasJab = jab;
+            if (jab && !popupOpen()) {
+                if (S.crouching) {
+                    setSlowMo(1); markSeen('coachCrouch'); playSfx('pickup', .45);
+                    coach = { label: 'PRACTICE · CROUCH', text: `That's it. Now punch with ${hintHTML('attack')} while you're still down. A sneak attack does extra damage.`, until: nowMs + 4500 };
+                } else {
+                    setSlowMo(.25);
+                    coach = { label: 'PRACTICE · CROUCH', text: `Hold ${hintHTML('crouch')} to crouch under the spray.`, until: Infinity };
+                }
+            } else if (!jab && coach && coach.until === Infinity) {
+                setSlowMo(1); coach = null;   // the spray ended before you crouched: try again on the next one
+                if (coachJabs >= 3) markSeen('coachCrouch');   // three goes is plenty; don't nag
+            }
+        }
+        // Stun practice
+        if (S.target?.type === 'chain' && !S.isBoss && !seen('coachStun') && st !== 'intro' && !S.zombieIntroActive && S.mode === 'combat') {
+            if (st === 'stun') {
+                markSeen('coachStun');
+                coach = { label: 'PRACTICE · STUN', text: 'She\'s seeing stars. Hit her now, while she can\'t fight back.', until: nowMs + 4500 };
+            } else {
+                coach = { label: 'PRACTICE · STUN', text: `Some enemies can be dazed. Land ${CHAIN_STUN_HITS} hits in quick succession.`, until: Infinity, progress: pips(Math.min(CHAIN_STUN_HITS, S.chainStunHits || 0), CHAIN_STUN_HITS) };
+            }
+        }
+        if (coach && nowMs < coach.until && S.mode === 'combat' && !S.playerDeathTriggered) { show(coach.label, coach.text, coach.progress || ''); return true; }
+        if (coach) { coach = null; hide(); }
+        return false;
+    }
 
     // Zombie Goth asks this before choosing her next move.
     const holdAttacks = () => active && (phase === 'warmup' || phase === 'warmup-pending');
@@ -121,7 +165,7 @@ export function createCombatTutorial(S) {
 
     // Runs every frame of the fight.
     function update(dt, nowMs) {
-        if (!active) return;
+        if (!active) { runCoaches(nowMs); return; }
         const frameMs = Math.min(100, Math.max(0, nowMs - (lastNow || nowMs)));   // real time since last frame (held-key lessons count this)
         lastNow = nowMs;
         if (S.mode !== 'combat' || S.playerDeathTriggered || S.zombieDeathStarted) { hide(); return; }
