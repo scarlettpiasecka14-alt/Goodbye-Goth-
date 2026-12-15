@@ -1,13 +1,13 @@
-import { StoryController } from './story.js?v=10980';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10980';
-import { LEVEL2 } from './levels/level2-config.js?v=10980';   // V9.94: Level 2 runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=10980';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=10980';
-import { initSettings, openSettings } from './settings.js?v=10980';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=10980';
-import { initCheats, registerCheats } from './cheats.js?v=10980';
-import { initGamepad } from './gamepad.js?v=10980';
-import { createJournal } from './journal.js?v=10980';
+import { StoryController } from './story.js?v=10990';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10990';
+import { LEVEL2 } from './levels/level2-config.js?v=10990';   // V9.94: Level 2 runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=10990';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=10990';
+import { initSettings, openSettings } from './settings.js?v=10990';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=10990';
+import { initCheats, registerCheats } from './cheats.js?v=10990';
+import { initGamepad } from './gamepad.js?v=10990';
+import { createJournal } from './journal.js?v=10990';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
 
 const root = document.getElementById('game-root');
@@ -538,8 +538,10 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
     if(open){
       level.setMoveKey?.('w',false); level.setMoveKey?.('a',false); level.setMoveKey?.('s',false); level.setMoveKey?.('d',false);
       ui.inventory.setAttribute('aria-hidden','false');
+      if(isInFight()) level.bagPause?.(true);   // V10.99: the backpack pauses a fight while it's open
     } else {
       ui.inventory.setAttribute('aria-hidden','true');
+      level.bagPause?.(false);
     }
   }
   ui.inventoryButton?.addEventListener('click',()=>toggleInventory(true));

@@ -2,8 +2,8 @@
 // the game clock (pauses for tutorials and Settings), attack rings and their tutorial
 // pop-ups, screen shake, the shadows setting and a few drawing helpers.
 // V10.67: moved here unchanged from js/levels/level1.js.
-import { setAudioHeld } from '../audio.js?v=10980';
-import { actionHint, unlockControl } from '../controls.js?v=10980';
+import { setAudioHeld } from '../audio.js?v=10990';
+import { actionHint, unlockControl } from '../controls.js?v=10990';
 
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;
@@ -81,6 +81,15 @@ function markRingTutorialSeen(kind) { try { const o = JSON.parse(localStorage.ge
 let tutorialHold = false, tutorialHoldStart = 0;   // true while the fight is frozen waiting to show a ring pop-up
 function holdForTutorial() { pausedAt = performance.now(); tutorialHold = true; tutorialHoldStart = pausedAt; }
 function releaseTutorialHold() { pausedTotal += performance.now() - pausedAt; pausedAt = 0; tutorialHold = false; }
+// V10.99: per Scarlett - opening the backpack in a fight should pause the fight (it used to keep running behind the bag).
+// Same game clock as the tutorial pop-ups; it only ever lets go of a pause that the bag itself took.
+let bagHold = false;
+function holdForBag() { if (pausedAt || bagHold) return false; pausedAt = performance.now(); bagHold = true; return true; }
+function releaseBagHold() {
+    if (!bagHold) return;
+    bagHold = false;
+    if (pausedAt && !settingsFroze && !tutorialHold) { pausedTotal += performance.now() - pausedAt; pausedAt = 0; }
+}
 function showRingTutorial(kind, onClose) {
     const info = RING_TUTORIAL[kind];
     if (!info || (pausedAt && !tutorialHold)) return false;
@@ -214,4 +223,4 @@ function drawZombieSprite(ctx, x, y, type, s=.68, t=0, attack=false, face='left'
     ctx.restore();
 }
 
-export { setSlowMo, tickSlowMo, BITE_WINDUP_MS, OLLY_DRAW_FOOT_OFFSET, RING_TUTORIAL_ASPECT, SH, TUTORIAL_KEY, drawAttackRing, drawPulseRing, drawZombieSprite, gnow, holdForTutorial, kickShake, pausedAt, prefOn, releaseTutorialHold, ringFlashAlpha, shakeMag, shakeStart, shakeUntil, showRingTutorial, zombieSprites };
+export { holdForBag, releaseBagHold, setSlowMo, tickSlowMo, BITE_WINDUP_MS, OLLY_DRAW_FOOT_OFFSET, RING_TUTORIAL_ASPECT, SH, TUTORIAL_KEY, drawAttackRing, drawPulseRing, drawZombieSprite, gnow, holdForTutorial, kickShake, pausedAt, prefOn, releaseTutorialHold, ringFlashAlpha, shakeMag, shakeStart, shakeUntil, showRingTutorial, zombieSprites };

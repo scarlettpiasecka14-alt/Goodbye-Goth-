@@ -1,21 +1,21 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10980';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10990';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10980';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10990';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10980';
-import { createLevel2 } from './level2.js?v=10980';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10980';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=10980';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10980';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10980';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10980';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10980';
-import { playTomTalk } from '../engine/tom-talk.js?v=10980';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10980';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10980';
+import { LEVEL2 } from './level2-config.js?v=10990';
+import { createLevel2 } from './level2.js?v=10990';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10990';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=10990';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10990';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10990';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10990';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10990';
+import { playTomTalk } from '../engine/tom-talk.js?v=10990';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10990';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10990';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -2433,7 +2433,11 @@ export function createLevel1(ui, opts = {}) {
                 img: (cycleFrame && cycleFrame.complete && cycleFrame.naturalWidth) ? cycleFrame : ollyCombatSprites.idle,
                 state: 'crouch',
                 progress: 0,
-                drawDir: combatFacing,
+                // V10.99: per Scarlett - he crouched facing away. combatFacing only follows the way he's WALKING (so after
+                // stepping away from her it stays pointing away); a crouch is always a ducking-under-her-attack move, so it
+                // now always faces her. (The crouch art is drawn facing right, same as the idle.)
+                drawDir: zombieCombatX >= player.x ? 'right' : 'left',
+                crouchSlices: true,   // V10.99: drawn in two slices (see the draw code) so he looks lowered, not shrunk
                 height: OLLY_IDLE_HEIGHT * 0.76,   // V10.76: per Scarlett, lowered from .88 so his head clears the umbrella spray when he ducks. V10.46: was .78, an unmeasured guess Scarlett felt was "smaller than the others" - the crouch footage itself isn't that much shorter than idle (checked both images' actual visible pixel height, only ~3-5% apart), so .78's extra shrink wasn't coming from the art. Bumped to .88; still a judgment call to eyeball in-game, not a measured fix like the drink one below.
                 feetNudge: 0
             };
@@ -3033,14 +3037,20 @@ export function createLevel1(ui, opts = {}) {
         // so it's obvious at a glance that he can't be hurt.
         const veilOn = nowMs < veilUntil;
         if (veilOn) { cctx.save(); cctx.shadowColor = 'rgba(205,175,255,.95)'; cctx.shadowBlur = 22 + 10 * Math.sin(nowMs / 160); }
-        if (drinkAnim) drawOllyDrink(cctx, player.x, player.y, nowMs);
-        else if (isBoss) {   // V9.30: Olly is smaller next to Patricia (scaled around his feet)
-            const fy = player.y + OLLY_DRAW_FOOT_OFFSET + 20, k = PAT_OLLY_SCALE;
-            cctx.save(); cctx.translate(player.x, fy); cctx.scale(k, k); cctx.translate(-player.x, -fy);
-            drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);
-            cctx.restore();
-        }
-        else if (!foe?.hidesOlly()) drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);   // V9.96: hidden while Devil's Fingers' grab clip (which has him in it) plays
+        // V10.99: per Scarlett - a crouched Olly "gets lost behind her". Patricia is drawn after Olly, so she covered him; while he's
+        // crouched in her fight he is now drawn after her (in front), so he's always visible.
+        const ollyLate = isBoss && !drinkAnim && anim?.state === 'crouch';
+        const drawOllyNow = () => {
+            if (drinkAnim) drawOllyDrink(cctx, player.x, player.y, nowMs);
+            else if (isBoss) {   // V9.30: Olly is smaller next to Patricia (scaled around his feet)
+                const fy = player.y + OLLY_DRAW_FOOT_OFFSET + 20, k = PAT_OLLY_SCALE;
+                cctx.save(); cctx.translate(player.x, fy); cctx.scale(k, k); cctx.translate(-player.x, -fy);
+                drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);
+                cctx.restore();
+            }
+            else if (!foe?.hidesOlly()) drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);   // V9.96: hidden while Devil's Fingers' grab clip (which has him in it) plays
+        };
+        if (!ollyLate) drawOllyNow();
         if (veilOn) cctx.restore();
         // V10.88: the countdowns over Olly's head stack one above the other, same size and style, so the
         // veil timer and the "Out of breath" timer never sit on top of each other.
@@ -3065,6 +3075,11 @@ export function createLevel1(ui, opts = {}) {
         if (foe) { foe.draw(cctx, fnow(nowMs)); drawFoeFrost(cctx, nowMs); foe.drawOver(cctx, fnow(nowMs)); }   // V9.96 (V10.95: fnow = the foe's own clock, which stops while she's frozen by fairy dust)
         // V9.97: zombie goth was drawn earlier (behind Olly); boss/foe draws here (they handle their own layering)
         else if (isBoss) drawZombieCombat(cctx, enemyX, enemyY, nowMs);
+        if (ollyLate) {   // V10.99: crouched Olly in front of her (with the veil glow if it's on)
+            if (veilOn) { cctx.save(); cctx.shadowColor = 'rgba(205,175,255,.95)'; cctx.shadowBlur = 22 + 10 * Math.sin(nowMs / 160); }
+            drawOllyNow();
+            if (veilOn) cctx.restore();
+        }
         drawZombieCountdown(cctx, nowMs);
 
         // (Olly's HP now lives in the HTML HUD top-left, so the old canvas panel is gone.)
@@ -3139,7 +3154,19 @@ export function createLevel1(ui, opts = {}) {
             c.save();
             c.translate(0, anim?.feetNudge || 0);   // V10.4: nudges the pose only, shadow stays pinned
             c.scale(dir === 'left' ? -1 : 1, 1);
-            c.drawImage(img, -finalW / 2, -finalH, finalW, finalH);
+            if (anim.crouchSlices) {
+                // V10.99: per Scarlett - at the right crouch height he looked "shrunk rather than lowered" (the whole picture was
+                // scaled down, so his head and body got smaller). Now the top part (head, arms, chest) is drawn at close to his
+                // standing size, and only the legs are squashed, so he reads as bent at the knees. The total height is the same
+                // as before, so the spray still passes over his head.
+                const nh = img.naturalHeight, nw = img.naturalWidth;
+                const split = Math.round(nh * .52);   // roughly his waist
+                const kx = .37;                        // head/torso scale (standing is about .43 on this art)
+                const upH = split * kx, lowH = finalH - upH;
+                const wUp = nw * kx;
+                c.drawImage(img, 0, 0, nw, split, -wUp / 2, -finalH, wUp, upH + 1);
+                c.drawImage(img, 0, split, nw, nh - split, -wUp / 2, -lowH, wUp, lowH);
+            } else c.drawImage(img, -finalW / 2, -finalH, finalW, finalH);
             c.restore();
         }
         c.restore();
@@ -3477,7 +3504,12 @@ export function createLevel1(ui, opts = {}) {
     // to duck under doesn't exist yet). No distinct crouch sprite yet either way - Scarlett's
     // crouch-walk footage still needs turning into a sprite sheet - so for now this is the
     // mechanic wired up and ready, without new art to show for it.
-    function setCrouch(down) { crouching = !!down; }
+    function setCrouch(down) {
+        crouching = !!down;
+        // V10.99: per Scarlett - after a hit Olly kept playing his hurt reaction even once crouch was pressed, so he looked (and felt) exposed
+        // while the spray kept going. Pressing crouch now cuts the hurt reaction short and drops him straight into the crouch.
+        if (down && mode === 'combat' && !playerDeathTriggered && combatAnimationState === 'hurt') { playerHurtUntil = 0; combatAnimationState = 'idle'; combatAnimationUntil = 0; }
+    }
     // V10.16: potion quick-deploy (Up / D-pad Up, fight only - see js/game.js and js/gamepad.js).
     // Instant chug-and-continue rather than the staged sip animation the pre-fight drink choice
     // uses: a split-second decision mid-fight reads better as immediate than as a mini-cutscene.
@@ -3704,6 +3736,7 @@ export function createLevel1(ui, opts = {}) {
                 retryPending = false;
                 foeResumeHalf = !!(target?.boss && foeHalfCheckpoint);   // V10.95: Sophia's half-health checkpoint
                 startCombat(isBoss, isBoss && patCheckpoint);
+                if (isBoss && !LV && !patCheckpoint) beginBossPrefight();   // V10.99: dying before half health = back to the very start: her talk, the potion chance, 3-2-1 (after half health you still resume the second half)
                 if (foeResumeHalf) { combatHp = Math.ceil(combatMax / 2); ui.enemyHp.style.width = '50%'; ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`; }
                 foeResumeHalf = false;
                 ui.death.classList.add('hidden');
@@ -3917,6 +3950,7 @@ export function createLevel1(ui, opts = {}) {
     let patSpeech = null;   // V9.30: { text, start, until } speech bubble over Patricia's head
     function setBagGlow(on) { document.getElementById('inventory-button')?.classList.toggle('inv-glow', !!on); }
     function closeBag() {
+        releaseBagHold();   // V10.99: closing the bag (by any route) resumes a fight the bag had paused
         ui.inventory?.classList.add('hidden');
         ui.inventory?.setAttribute('aria-hidden', 'true');
         hideItemPanel();
@@ -3964,10 +3998,13 @@ export function createLevel1(ui, opts = {}) {
         // V10.60: also gate on 'dialogue' now that her pre-fight talking uses its own separate
         // pack (see preloadPatriciaEssentials) - without this she could start talking before that
         // clip finished loading and briefly fall back to a jab pose mid-dialogue.
+        // V10.99: now waits for EVERY one of her clips (walk, lunge, smoke, lightning, hurt, half-health...) to be fully ready, so skipping
+        // the cutscene can't drop you into a fight while her art is still downloading. Gives up waiting after 40s so it can never hang.
+        const patWaitStart = performance.now();
+        loadPatriciaAssets();
         function patEssentialsReady() {
-            return patAtlas.intro?.img?.complete && patAtlas.intro.img.naturalWidth
-                && patAtlas.dialogue?.img?.complete && patAtlas.dialogue.img.naturalWidth
-                && patAtlas.jab?.img?.complete && patAtlas.jab.img.naturalWidth;
+            if (performance.now() - patWaitStart > 40000) return true;
+            return Object.values(patAtlas).every(pk => pk?.img?.complete && pk.img.naturalWidth && (!pk.needsDespill || pk.bmp || typeof createImageBitmap !== 'function'));
         }
         if (patEssentialsReady()) {
             startPrefightSequence();
@@ -4000,7 +4037,22 @@ export function createLevel1(ui, opts = {}) {
             ui.dialogue.textContent = 'You drink the potion. Full HP again.';
             return;
         }
+        // V10.99: per Scarlett - mid-fight the bag said "Not now" and the fight carried on. Now the bag pauses the fight (see
+        // bagPause) and DRINK works: full HP, bag closes, fight carries on from exactly where it stopped.
+        if (mode === 'combat' && drink && !playerDeathTriggered && !patReward && inventory.potion) {
+            closeBag();
+            inventory.potion = 0; hp = maxHp; refreshInventoryUI(); stats();
+            playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS);
+            ui.combatStatus.textContent = '🧪 Potion! Full HP again.';
+            return;
+        }
         if (note) note.textContent = drink ? 'Not now.' : 'It stays in your bag.';
+    }
+    // V10.99: called by game.js whenever the backpack opens or closes. Pauses the fight clock while it's open (not during
+    // Patricia's pre-fight potion scene or the drink animation, which run their own timing).
+    function bagPause(open) {
+        if (open) { if (mode === 'combat' && !prefight && !drinkAnim && !playerDeathTriggered) holdForBag(); }
+        else releaseBagHold();
     }
     // V10.96: the tutorial warm-up is over and she's back in her spot: play the proper 3-2-1 FIGHT! again.
     function restartZombieCountdown(t) {
@@ -4496,6 +4548,7 @@ export function createLevel1(ui, opts = {}) {
         combatDodge: () => inExtraFight() ? extras.combatDodge() : combatDodge(),
         combatVeil,
         combatPotionQuick,
+        bagPause,
         combatQuickItem,
         setCrouch,
         shootAtPointer,
