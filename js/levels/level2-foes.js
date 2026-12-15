@@ -12,7 +12,7 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11031';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11050';
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust', 'cfg_intro'];   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
 const atlases = {};
 const requested = {};
@@ -80,6 +80,7 @@ export function createFoe(type, api) {
 // - Sounds: her own files are used as soon as they're in assets/audio/sfx/ (names in SOPHIA_SFX);
 //   until then she stays quiet instead of borrowing Zombie Goth's groans.
 const cfgIdleStill = new Image();
+const lightningImg = new Image(); lightningImg.src = 'assets/items/sophia-arrow-lightning.webp';   // V11.05: Scarlett's lightning arrow
 const arrowImg = new Image(); arrowImg.src = 'assets/items/sophia-arrow.webp';   // V11.02: the arrow from Scarlett's archery-set art
 const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-arrow-heavy', 'sophia-lightning-charge', 'sophia-lightning-release',
     'sophia-vanish', 'sophia-appear', 'sophia-storm', 'sophia-hurt-1', 'sophia-hurt-2', 'sophia-hurt-3', 'sophia-hurt-heavy', 'sophia-giggle-1', 'sophia-giggle-2', 'sophia-death'];
@@ -223,6 +224,13 @@ function createChaosFairy(api) {
     // -- drawing helpers ------------------------------------------------------------------
     function drawArrowShape(c, x, y, dir, kind, now, alpha = 1, scale = 1, tilt = 0) {
         c.save(); c.globalAlpha = alpha; c.translate(x, y); c.scale(dir * scale, scale); c.rotate(tilt); c.lineCap = 'round';
+        if (kind === 'electric' && lightningImg.complete && lightningImg.naturalWidth) {   // her art; it rocks and flips every few frames so the lightning seems to crackle along it
+            const w = 330, h = w * lightningImg.naturalHeight / lightningImg.naturalWidth;
+            c.rotate(Math.sin(now / 55) * .09); c.scale(1, Math.floor(now / 70) % 2 ? -1 : 1);
+            c.shadowColor = '#8fd8ff'; c.shadowBlur = 24;
+            c.drawImage(lightningImg, 18 - w, -h / 2, w, h);
+            c.restore(); return;
+        }
         if (kind === 'electric') {   // the blue lightning arrow Scarlett liked: a crackling streak with a bright head
             c.shadowColor = '#8fd8ff'; c.shadowBlur = 22; c.strokeStyle = 'rgba(190,235,255,.95)'; c.lineWidth = 4;
             c.beginPath(); c.moveTo(-170, Math.sin(now / 20) * 6);
