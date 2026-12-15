@@ -2,8 +2,8 @@
 // the game clock (pauses for tutorials and Settings), attack rings and their tutorial
 // pop-ups, screen shake, the shadows setting and a few drawing helpers.
 // V10.67: moved here unchanged from js/levels/level1.js.
-import { setAudioHeld } from '../audio.js?v=10960';
-import { actionHint, unlockControl } from '../controls.js?v=10960';
+import { setAudioHeld } from '../audio.js?v=10980';
+import { actionHint, unlockControl } from '../controls.js?v=10980';
 
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;
@@ -71,7 +71,7 @@ const RING_TUTORIAL = {   // V9.80: new wording. title = big heading, paras = on
     pink: { label: 'Pink Ring', title: 'A Friendly Little Warning', paras: ['Well, relatively friendly. This is a standard attack.', 'Dodge any way you like. A well-timed hit will interrupt the enemy\'s attack entirely, stopping them in their tracks.', 'See? They\'re not all that scary.'] },
     red: { label: 'Red Ring', title: 'Now We\'re Getting Serious', paras: ['This attack packs considerably more punch.', 'Hitting the enemy won\'t be enough this time; you\'ll need to avoid the enemy until the attack is over.', 'Good luck, soldier.'] },
     purple: { label: 'Purple Ring', title: 'Oh, This Is Just Cheating', paras: ['Some Goths have rather... unusual abilities.', 'A purple ring signals a special ability unique to the enemy. These abilities don\'t necessarily follow the usual rules of combat, so watch carefully.'] },
-    stun: { label: 'Dazed', title: 'Some Enemies Can Be Stunned!', paras: ['A few well-placed hits might leave an enemy seeing stars.', "Keep an eye on their stun bar. Once they're stunned, they'll be briefly vulnerable, giving you a chance to strike.", "Some enemies take more damage while they're stunned. Others are just kind enough to give you a moment to breathe.", "But don't get too comfortable. Not every enemy goes down so easily!"] },
+    stun: { label: 'Dazed', title: 'Some Enemies Can Be Stunned!', paras: ['A few well-placed hits might leave an enemy seeing stars.', 'Keep an eye on their stun bar.', "Some enemies take more damage while they're stunned. Others are just kind enough to give you a moment to breathe.", "But don't get too comfortable. Not every enemy goes down so easily!"] },
     yellow: { label: 'Yellow Ring', title: 'A Little More Personal Space, Please?', paras: ['This attack covers a much larger area, so you\'ll need to think carefully about how to avoid it.', 'And don\'t bother trying to interrupt it. Enemies are completely invincible during yellow attacks.', 'Your best bet? Get out of her way.'] },
     duck: { label: 'New Move: Crouch', title: 'Get Down', paras: ['Seriously? Now she\'s trying to take your head off.', 'This one flies dead level. Hold {crouch} to crouch under it, then counter without standing back up.', 'Land the hit while you\'re still crouched for a sneak attack - bonus damage for catching her off guard.'] }
 };

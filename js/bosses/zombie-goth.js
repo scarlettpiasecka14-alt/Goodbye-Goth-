@@ -1,8 +1,8 @@
 // Goodbye Goth - the Zombie Goth fight (Level 1): her art, timings, AI and drawing.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx } from '../audio.js?v=10960';
-import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=10960';
+import { playSfx } from '../audio.js?v=10980';
+import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=10980';
 
 // v7.6: Zombie Goth combat walk cycle uses the new 12-frame strict side-profile animation pass.
 // All 12 supplied side-profile poses are used in order. The game flips them only when the Goth needs to face the opposite direction.
@@ -72,6 +72,7 @@ const ZOMBIE_LONG_HURT_TOTAL_MS = ZOMBIE_LONG_HURT_FRAME_MS.reduce((a, b) => a +
 // Time per frame in ms; the knees land on frame 18.
 const ZOMBIE_DEATH_FRAME_MS = [64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 64, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 38, 125, 125, 125, 125, 125, 125, 125, 400];
 const ZOMBIE_DEATH_KNEES_AT_MS = ZOMBIE_DEATH_FRAME_MS.slice(0, 18).reduce((a, b) => a + b, 0);
+const ZOMBIE_DEATH_IMPACT_AT_MS = ZOMBIE_DEATH_FRAME_MS.slice(0, 60).reduce((a, b) => a + b, 0);   // V10.98: the moment the collapse lands on the floor
 const ZOMBIE_DEATH_TOTAL_MS = ZOMBIE_DEATH_FRAME_MS.reduce((a, b) => a + b, 0);
 const ZOMBIE_DEATH_HOLD_FIXED = 700;   // she lies still for a moment before the fight ends
 const ZOMBIE_DEATH_HOLD_MS = 3000;   // placeholder, recomputed below so animation + hold = 3s
@@ -231,7 +232,7 @@ export function createZombieGothFight(S) {
             const ease = 1 - Math.pow(1 - p, 2);
             offsetX = S.zombieHitDirection * S.zombieHitStrength * (1 - ease);
             rotation = S.zombieHitDirection * -0.13 * (1 - ease);
-            alpha = nowMs < S.zombieHitFlashUntil ? .72 : 1;
+            // V10.98: the old 115ms half-see-through "flash" stacked with the frame crossfade and made her blink during the hurt reaction. The shake and lean already sell the hit.
         }
 
         if (S.zombieCombatState === 'windup' && !S.enemyLeaving) {   // she coils and trembles harder as the attack nears, instead of freezing
@@ -276,7 +277,7 @@ export function createZombieGothFight(S) {
         // faster than the 90ms fade can finish — the constantly-resetting fade made her transparent.
         // V10.96: walking swaps frames every ~30ms, so the 90ms fade restarted on every swap and she flickered half-transparent
         // (Scarlett's "glitch/flash" in the walk). Frames inside the SAME walk state now swap hard; blends only happen at state changes.
-        const sameWalk = (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover' || S.zombieCombatState === 'return' || S.zombieCombatState === 'dozy') && S.zombieLastDrawImg?.state === S.zombieCombatState;
+        const sameWalk = (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover' || S.zombieCombatState === 'return' || S.zombieCombatState === 'dozy' || S.zombieCombatState === 'hit') && S.zombieLastDrawImg?.state === S.zombieCombatState;
         const rapidFrameState = (S.zombieCombatState === 'intro' || S.zombieCombatState === 'death') || sameWalk;
         if (!rapidFrameState && S.zombieLastDrawImg && S.zombieLastDrawImg.img !== frame.img && nowMs - S.zombieLastDrawImg.t < 140) {
             S.zombieXfade = { ...S.zombieLastDrawImg, start: nowMs };
@@ -342,6 +343,7 @@ export function createZombieGothFight(S) {
         S.zombieDeathStarted = true;
         playSfx('zombie-death', .9);
         setTimeout(() => { if (S.mode === 'combat' && S.zombieDeathStarted) { playSfx('olly-thud', .55, .8); kickShake(6, 220); } }, ZOMBIE_DEATH_KNEES_AT_MS);   // the thud as her knees hit the floor
+        setTimeout(() => { if (S.mode === 'combat' && S.zombieDeathStarted) { playSfx('olly-thud', .85, .7); kickShake(9, 300); } }, ZOMBIE_DEATH_IMPACT_AT_MS);   // V10.98: the heavy thud as she hits the floor (she only had the knees thud before), same as the Chain Goth's
         S.zombieDeathEndAt = nowMs + ZOMBIE_DEATH_TOTAL_MS + ZOMBIE_DEATH_HOLD_FIXED;
         S.zombieCombatState = 'death';
         S.zombieCombatStateStart = nowMs;
@@ -464,8 +466,13 @@ export function createZombieGothFight(S) {
                 S.zombieCombatPrevX = S.zombieCombatX;
                 return;
             }
-            if (nowMs >= S.zombieCombatNextDecision)
+            if (nowMs >= S.zombieCombatNextDecision) {
                 chooseZombieAttack(nowMs);
+            } else {
+                // V10.98: she used to freeze mid-stride while waiting to attack (e.g. just after a hurt reaction). Now she settles into her ready stance instead.
+                S.zombieCombatState = 'ready';
+                S.zombieCombatStateStart = Math.min(nowMs, S.zombieCombatNextDecision - 250);
+            }
             return;
         }
 
