@@ -17,10 +17,15 @@ const PICKUPS = {
 };
 const arena = new Image();
 const tomImg = new Image();
+const sophiaBowImg = new Image(); sophiaBowImg.src = 'assets/items/sophia-bow.webp';   // V11.02: Scarlett's art for the bow lying on the grass
+// V11.02: Scarlett's green-screen clip of Olly picking up the bow and it changing into his (keyed into a sprite sheet)
+const bowClip = { img: new Image(), data: null, req: false };
+const BOW_CLIP_K = .40;   // world px per clip px - sizes the clip's Olly to match the fight Olly
 
 export function createBossAftermath(cfg, api) {
     arena.src || (arena.src = 'assets/arenas/cfg-arena.webp');
     if (cfg.tom?.sprite && !tomImg.src) tomImg.src = cfg.tom.sprite;
+    if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp'; fetch(cfg.bowClip + '.json').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
     const W = api.W, floorY = api.floorY;
     let phase = 'pickups', phaseAt = 0, banner = null, sparks = [], bowFx = null, ended = false;
     const items = (cfg.pickups || []).map((kind, i, all) => ({ kind, x: W * (.5 + .16 * i - .08 * (all.length - 3)), got: false }));
@@ -38,16 +43,23 @@ export function createBossAftermath(cfg, api) {
     }
     const onDown = e => {
         const p = toLogical(e);
-        if (phase === 'tom' && tom?.arrived && Math.abs(p.x - tom.x) < 90 && p.y > floorY - 260) { meetTom(); return; }
+        if (phase === 'pickups' && e.button === 0) { const it = itemAt(p); if (it) it.clicked = true; return; }   // V11.02: click an item to take it (no more walking over them)
+        if (phase === 'tom' && tom?.arrived && Math.abs(p.x - tom.x) < 80 && p.y > floorY - 170) { meetTom(); return; }
         if (phase !== 'practice' || (e.button !== 0 && e.button !== 2)) return;
         aimX = p.x; aimY = p.y; startDraw();
     };
-    const onMove = e => { const p = toLogical(e); aimX = p.x; aimY = p.y; };
+    const itemAt = p => items.find(it => !it.got && Math.abs(p.x - it.x) < 80 && p.y > floorY - 140 && p.y < floorY + 50);
+    const onMove = e => {
+        const p = toLogical(e); aimX = p.x; aimY = p.y;
+        const hand = (phase === 'pickups' && !bowFx && !!itemAt(p)) || (phase === 'tom' && tom?.arrived && Math.abs(p.x - tom.x) < 80 && p.y > floorY - 170);   // hand cursor only on clickable things
+        canvas.style.cursor = hand ? 'pointer' : '';
+    };
     const onUp = e => { if (e.button === 0 || e.button === 2) release(); };
     canvas.addEventListener('mousedown', onDown);
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
     function cleanup() {
+        canvas.style.cursor = '';
         canvas.removeEventListener('mousedown', onDown);
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
@@ -94,7 +106,10 @@ export function createBossAftermath(cfg, api) {
     // -- drawing the bits on the floor (placeholders until Scarlett's item art exists) --------
     function drawItem(c, kind, x, y, s = 1, now = 0) {
         c.save(); c.translate(x, y); c.scale(s, s);
-        if (kind === 'bow') {
+        if (kind === 'bow' && sophiaBowImg.complete && sophiaBowImg.naturalWidth) {
+            c.shadowColor = '#ffb347'; c.shadowBlur = 16;
+            c.drawImage(sophiaBowImg, -78, -134, 156, 156);
+        } else if (kind === 'bow') {
             c.shadowColor = '#ffb347'; c.shadowBlur = 14;
             c.strokeStyle = '#4a2c18'; c.lineWidth = 7; c.lineCap = 'round';
             c.beginPath(); c.moveTo(-60, -6); c.quadraticCurveTo(0, -46, 60, -6); c.stroke();
@@ -186,14 +201,14 @@ export function createBossAftermath(cfg, api) {
     return {
         name: '', hitRange: 0, bodyGap: 0, background: arena, hurtRate: 1,
         passive: true,                          // nothing to punch, dodge-roll is off (right-click is the bow here)
-        hidesOlly: () => false,
+        hidesOlly: () => !!(bowFx && bowClip.data && bowClip.img.complete),   // the clip has Olly in it
         untargetable: () => true,
         consumePunch: () => true,
         onDodge() {}, onHit() {},
         start(now) {
             phaseAt = now;
             api.setX(-400);   // the fight's enemy position is parked off-screen
-            api.status("Sophia's gone. She's left a few things behind... walk over them to pick them up.");
+            api.status("Sophia's gone. She's left a few things behind... click each one to pick it up.");
             if (!items.length) setPhase(cfg.practice ? 'practice' : 'tom', now);
         },
         ready() {}, die() { return 0; },
@@ -202,17 +217,19 @@ export function createBossAftermath(cfg, api) {
             for (const p of sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy = p.vy * .97 + 60 * dt; }
             const p = api.player();
             if (phase === 'pickups') {
-                if (bowFx) {   // the bow lifts, spins and becomes Olly's (placeholder for Scarlett's transform clip)
-                    if (now - bowFx.at > 1800 && !bowFx.done) { bowFx.done = true; glitter(bowFx.x, floorY - 260, 40, now); api.give('bow'); banner = { at: now, kind: 'bow', title: "Olly's Bow", text: PICKUPS.bow.quip }; }
-                    if (now - bowFx.at > 2200) bowFx = null;
+                if (bowFx) {
+                    api.setPlayerX?.(bowFx.x - 20);   // Olly picks the bow up and it changes into his (Scarlett's clip), or the placeholder spin until the clip loads
+                    const clipOn = bowFx.clip && bowClip.data && bowClip.img.complete, len = clipOn ? bowClip.data.frames.length / bowClip.data.fps * 1000 : 1800;
+                    if (now - bowFx.at > len && !bowFx.done) { bowFx.done = true; glitter(bowFx.x, floorY - 260, 40, now); api.give('bow'); banner = { at: now, kind: 'bow', title: "Olly's Bow", text: PICKUPS.bow.quip }; }
+                    if (now - bowFx.at > len + 400) bowFx = null;
                     return;
                 }
                 for (const it of items) {
-                    if (it.got || Math.abs(p.x - it.x) > 70 || (api.jumpOffset() || 0) < -30) continue;
+                    if (it.got || !it.clicked) continue;
                     it.got = true;
                     api.sfx('pickup', 1);
                     glitter(it.x, floorY - 40, 18, now);
-                    if (it.kind === 'bow') { bowFx = { at: now, x: it.x }; api.status('The bow starts to glow...'); }
+                    if (it.kind === 'bow') { bowFx = { at: now, x: it.x, clip: !!cfg.bowClip }; api.setPlayerX?.(it.x - 20); api.status('Olly picks the bow up... and it starts to glow.'); }
                     else { api.give(it.kind); banner = { at: now, kind: it.kind, title: PICKUPS[it.kind]?.name || it.kind, text: PICKUPS[it.kind]?.quip || '' }; }
                 }
                 if (!bowFx && items.every(it => it.got) && (!banner || now - banner.at > 2600)) setPhase(cfg.practice ? 'practice' : 'tom', now);
@@ -268,7 +285,10 @@ export function createBossAftermath(cfg, api) {
                     c.fillStyle = g; c.beginPath(); c.arc(it.x, floorY - 20, 70, 0, Math.PI * 2); c.fill();
                     drawItem(c, it.kind, it.x, floorY - 6, 1, now);
                 }
-                if (bowFx) {
+                if (bowFx && bowFx.clip && bowClip.data && bowClip.img.complete) {   // Scarlett's clip, drawn where Olly stands
+                    const D = bowClip.data, fi = Math.min(D.frames.length - 1, Math.floor((now - bowFx.at) / 1000 * D.fps)), f = D.frames[fi], k = BOW_CLIP_K / D.scale;
+                    c.drawImage(bowClip.img, f[0], f[1], f[2], f[3], bowFx.x + f[4] * BOW_CLIP_K, floorY - 8 + f[5] * BOW_CLIP_K, f[2] * k, f[3] * k);
+                } else if (bowFx) {
                     const t = Math.min(1, (now - bowFx.at) / 1800);
                     c.save(); c.translate(bowFx.x, floorY - 10 - 250 * Math.sin(t * Math.PI / 2)); c.rotate(t * Math.PI * 4);
                     const g = c.createRadialGradient(0, 0, 4, 0, 0, 90 + 60 * t); g.addColorStop(0, `rgba(255,230,170,${.4 + .5 * t})`); g.addColorStop(1, 'rgba(255,200,120,0)');
@@ -284,9 +304,9 @@ export function createBossAftermath(cfg, api) {
             }
             if ((phase === 'practice' || phase === 'tom') && api.player()) drawOllyBow(c, now);
             if (phase === 'tom' && tom && tomImg.complete && tomImg.naturalWidth) {
-                const h = 190, w = h * tomImg.naturalWidth / tomImg.naturalHeight, bob = tom.arrived ? Math.sin(now / 400) * 3 : Math.abs(Math.sin(now / 140)) * -10;
+                const h = 118, w = h * tomImg.naturalWidth / tomImg.naturalHeight, bob = tom.arrived ? Math.sin(now / 400) * 3 : Math.abs(Math.sin(now / 140)) * -10;
                 c.drawImage(tomImg, tom.x - w / 2, floorY - 10 - h + bob, w, h);
-                if (tom.arrived) { c.save(); c.globalAlpha = .5 + .3 * Math.sin(now / 250); c.strokeStyle = '#ffd9e8'; c.lineWidth = 3; c.beginPath(); c.ellipse(tom.x, floorY - 6, 60, 12, 0, 0, Math.PI * 2); c.stroke(); c.restore(); }
+                if (tom.arrived) { c.save(); c.globalAlpha = .5 + .3 * Math.sin(now / 250); c.strokeStyle = '#ffd9e8'; c.lineWidth = 3; c.beginPath(); c.ellipse(tom.x, floorY - 6, 40, 9, 0, 0, Math.PI * 2); c.stroke(); c.restore(); }
             }
             for (const p of sparks) { const t = (now - p.born) / p.life; star(c, p.x, p.y, 4 + 6 * (1 - t), p.col, 1 - t); }
         },
