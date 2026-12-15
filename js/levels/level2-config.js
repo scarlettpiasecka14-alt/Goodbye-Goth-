@@ -11,7 +11,7 @@
    To check positions against the collision, open the game with ?level=2&walk=1.
 
    PLACEHOLDER ART is marked "placeholder" below - Scarlett is making the real screens. */
-import { LEVEL2_WALK_RLE } from './level2-walk.js?v=10190';
+import { LEVEL2_WALK_RLE } from './level2-walk.js?v=11000';
 
 const ENC = 'assets/encounters/level2/';
 
@@ -24,7 +24,7 @@ export const LEVEL2 = {
     // V10.82: .92 was Level 1's number, but this map is drawn zoomed in more (1.9 vs Level 1's 1.5), so he came
     // out 27% bigger on screen than in Level 1 and oversized next to the forest art. .73 x 1.9 = .92 x 1.5:
     // the same size on screen as Level 1, and smaller next to the cottages and mushrooms.
-    ollyMapScale: .73,
+    ollyMapScale: .80,   // V11.00: Scarlett - a bit small, +10% (was .73)
     // V10.4: moved to match Scarlett's hand-drawn X on her latest screenshot - up and left of
     // the old spot, under the big mossy archway near the top of the map.
     // V10.38: nudged down slightly - he was reading as floating above the ground at the start spot.
@@ -35,7 +35,7 @@ export const LEVEL2 = {
     enemies: () => [
         // V10.6: moved to the small stone archway by the moon-banner cabin (bottom-right), per
         // Scarlett's hand-drawn green X on her annotated map screenshot.
-        { x: 920, y: 905, type: 'chain', name: 'CHAIN GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Whip • Chain Slam' },   // V10.12: re-measured - the small stone archway is here (on the open ground just in front of it, since the archway itself is blocked), not at the old (1109,932) which landed in open grass well past it
+        { x: 1293, y: 228, type: 'chain', name: 'CHAIN GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Whip • Chain Slam' },   // V10.12: re-measured - the small stone archway is here (on the open ground just in front of it, since the archway itself is blocked), not at the old (1109,932) which landed in open grass well past it
         // V9.97: moved onto the mushroom waterfall on the right (Scarlett: Olly has to climb/jump
         // the waterfall to reach her). No new climb/jump mechanic exists yet - for now this is a
         // normal walkable point at the foot of the falls; see the chat reply re: scoping that properly.
@@ -43,8 +43,8 @@ export const LEVEL2 = {
     ],
     relationshipChallenge: { x: 610, y: 818 },   // V10.13: nudged onto the exact center of the fairy ring per Scarlett's mark
     princessQuestion: { x: 1020, y: 375 },        // V10.13: nudged to the middle of the gazebo floor per Scarlett's mark
-    key: { x: 1293, y: 228 },                     // V10.6: moved to the triple stone arches' candle-lit ritual circle, per Scarlett's hand-drawn pink X
-    gate: { x: 782, y: 123 },                     // V10.17: measured directly against the baked-in star glow's true bright centre (was 790,120 - a few px right/up of it)
+    key: { x: 1330, y: 560 },   // V11.00: the pendant now drops by the waterfall pool (was the ritual circle, which is Chain Goth's spot now)
+    gate: { x: 786, y: 124 },                     // V10.17: measured directly against the baked-in star glow's true bright centre (was 790,120 - a few px right/up of it)
     gateNear: { x: 790, y: 245, r: 150 },         // where Olly has to stand to use the pendant
     tomJournal: { x: 167, y: 553 },                // V10.4: moved up-left to the lantern-lit hollow, per Scarlett's screenshot X
     tomCutscene: 'assets/video/tom-cutscene/tom-cutscene.mp4',   // V10.29.2: the video is too short to fit the whole exchange - it plays first (Olly picks up the book, Tom's "that's my book, give it back"), then the text dialogue below picks up straight after it, starting from "Olly: Huh? Who are you?"
@@ -52,7 +52,8 @@ export const LEVEL2 = {
 
     // Fog: patches over each objective (the rest of the fog banks are shared with Level 1's layout).
     fogPatches: [
-        { x: 920, y: 905, rx: 175, ry: 125, a: .9, seed: .2 },
+        { x: 1293, y: 228, rx: 175, ry: 125, a: .9, seed: .2 },   // V11.00: Chain Goth now waits at the ritual circle (top right)
+        { x: 1330, y: 560, rx: 120, ry: 90, a: .6, seed: .8 },   // V11.00: the pendant now drops at the foot of the waterfall
         { x: 1335, y: 450, rx: 190, ry: 135, a: .94, seed: 1.7 },
         { x: 610, y: 818, rx: 185, ry: 130, a: .9, seed: 3.1 },
         { x: 1020, y: 375, rx: 160, ry: 115, a: .9, seed: 4.5 },
@@ -77,7 +78,7 @@ export const LEVEL2 = {
     dialogue: {
         walking: 'The forest hums to itself. Something glittery is definitely watching you.',
         start: 'You step out of the trees into a clearing. Somewhere in this forest, a fairy is plotting.',
-        keyAppears: '✨ Something has started glowing among the standing stones. Go and find it.',
+        keyAppears: '✨ Something has started glowing by the waterfall. Go and find it.',
         keyPickup: '✨ Hmm, a mysterious pendant. Its shape matches the orb glowing in the portal at the top of the forest... surely that means something.',
         gateLocked: '🔒 The portal hums and politely declines. Perhaps something in your backpack ({inv}) matches that glowing orb.',
         gateOpened: '✨ The pendant and the orb glow in perfect agreement. The portal lets you through...',
@@ -85,7 +86,8 @@ export const LEVEL2 = {
         retreat: 'You retreat into the trees. The forest is still waiting.'
     },
 
-    keyItem: { id: 'key', name: 'Glowing Pendant', label: 'PENDANT', img: 'assets/items/pendant.png',
+    keyItem: { id: 'key', name: 'Glowing Pendant', label: 'PENDANT', img: 'assets/items/pendant-full.webp',   // V11.00: the whole necklace (chain, stones and star), not the cropped inventory picture
+       
         tip: 'A mysterious pendant. Its shape matches the orb in the portal.',
         desc: 'Its shape matches the orb glowing in the portal at the top of the forest. It hums a little louder whenever you face it. Stand before the portal and WEAR it.' },
 
@@ -138,7 +140,7 @@ export const LEVEL2 = {
     // = a tagged line. The last two entries are the item-pickup card, shown with its own look.
     tomDialogue: [
         { speaker: 'Olly', text: 'Huh? Who are you? What are you doing here?' },
-        { speaker: 'Tom', text: "I literally just told you. I'm Tom the Puffle." },
+        { speaker: 'Tom', text: "I literally just told you, I'm Tom, Tom the Puffle, not one Tom but 2." },
         { speaker: 'Olly', text: 'What the hell is a Puffle?' },
         { speaker: 'Tom', text: '...That’s rather rude.' },
         { speaker: 'Olly', text: 'How did you write a book? You have no hands.' },

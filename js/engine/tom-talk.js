@@ -1,43 +1,44 @@
 /* Goodbye Goth V10.82 - Stardew-style talking box (meeting Tom in the hollow).
 
-   The map stays on screen and Olly can still walk about. Tom stands in the bottom-left corner,
-   the line types itself out in a box along the bottom with little speech beeps, and NEXT (or
+   The map stays on screen and Olly can still walk about. V11.00: the box is small and sits in the bottom-right corner with Tom's picture INSIDE it, on the right
+   (two Toms on screen - the portrait and the one on the map - was confusing). The line types itself out in the box with little speech beeps, and NEXT (or
    Enter / the interact button / A on a controller) moves on. Clicking or pressing while a line
    is still typing just finishes the line first.
 
    lines: [{ speaker, text }]  - a spoken line (Tom's and Olly's beeps are pitched differently)
           'text'               - narration, no name, no beeps
           { item, title, text, image } - an item pickup card (shown last) */
-import { actionForKey } from '../controls.js?v=10990';
-import { getVolumes } from '../audio.js?v=10990';
+import { actionForKey } from '../controls.js?v=11000';
+import { getVolumes } from '../audio.js?v=11000';
 
 const CSS = `
-.tt-wrap{position:fixed;left:50%;bottom:max(64px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;width:min(980px,calc(100vw - 24px));display:flex;align-items:flex-end;gap:0;pointer-events:none;font-family:var(--gg-font,'Cormorant Garamond',Georgia,serif)}
-.tt-portrait{flex:none;width:clamp(110px,15vw,190px);margin-right:-26px;margin-bottom:6px;z-index:1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6));transition:filter .2s, transform .2s;transform-origin:50% 100%}
+.tt-wrap{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(64px,env(safe-area-inset-bottom,0px));z-index:60;width:min(500px,calc(100vw - 24px));pointer-events:none;font-family:var(--gg-font,'Cormorant Garamond',Georgia,serif)}
+.tt-portrait{flex:none;width:clamp(70px,8vw,100px);margin:0 0 -4px 8px;align-self:flex-end;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));transition:filter .2s, transform .2s;transform-origin:50% 100%}
 .tt-portrait img{display:block;width:100%;height:auto;animation:ttBob 2.4s ease-in-out infinite}
-.tt-wrap.tt-olly .tt-portrait{filter:drop-shadow(0 6px 10px rgba(0,0,0,.6)) brightness(.6);transform:scale(.94)}
-.tt-box{position:relative;flex:1;min-width:0;pointer-events:auto;padding:14px 22px 12px 44px;min-height:118px;border-radius:14px;
+.tt-wrap.tt-olly .tt-portrait{filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) brightness(.6);transform:scale(.94)}
+.tt-main{flex:1;min-width:0}
+.tt-box{position:relative;display:flex;align-items:flex-end;pointer-events:auto;padding:14px 14px 10px 20px;min-height:96px;border-radius:14px;
   background:linear-gradient(rgba(30,14,34,.96),rgba(18,9,21,.96));border:2px solid rgba(236,110,170,.65);
   box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 0 0 4px rgba(176,84,255,.12);color:#f6e8f0}
-.tt-name{position:absolute;top:-17px;left:40px;padding:3px 14px;border-radius:8px;background:#c2457f;color:#fff2f8;font:700 15px/1.3 Georgia,serif;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.tt-name{position:absolute;top:-15px;left:18px;padding:2px 12px;border-radius:8px;background:#c2457f;color:#fff2f8;font:700 13px/1.3 Georgia,serif;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 3px 8px rgba(0,0,0,.45)}
 .tt-wrap.tt-olly .tt-name{background:#6c3a9a}
 .tt-name:empty{display:none}
-.tt-text{font:600 clamp(18px,2vw,23px)/1.45 var(--gg-font,Georgia,serif);min-height:2.9em;padding-top:4px}
+.tt-text{font:600 clamp(15px,1.5vw,19px)/1.4 var(--gg-font,Georgia,serif);min-height:2.8em;padding-top:4px}
 .tt-narration .tt-text{font-style:italic;color:#d9c3d2}
 .tt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
 .tt-skip{appearance:none;border:0;background:transparent;color:rgba(246,232,240,.5);font:600 13px Georgia,serif;letter-spacing:.08em;cursor:pointer;padding:4px 2px}
 .tt-skip:hover{color:#f6e8f0}
-.tt-next{appearance:none;cursor:pointer;padding:7px 18px;border-radius:9px;border:1px solid rgba(236,110,170,.7);background:#3a1b3f;color:#fff2f8;font:800 14px Georgia,serif;letter-spacing:.12em}
+.tt-next{appearance:none;cursor:pointer;padding:6px 14px;border-radius:9px;border:1px solid rgba(236,110,170,.7);background:#3a1b3f;color:#fff2f8;font:800 12px Georgia,serif;letter-spacing:.12em}
 .tt-next:hover{background:#56265a}
 .tt-next::after{content:' \\25B8';display:inline-block;animation:ttNudge 1s ease-in-out infinite}
 .tt-item{display:flex;align-items:center;gap:16px}
-.tt-item img{width:86px;height:86px;object-fit:contain;flex:none;filter:drop-shadow(0 0 12px rgba(236,110,170,.45));animation:ttGlow 1.8s ease-in-out infinite}
+.tt-item img{width:64px;height:64px;object-fit:contain;flex:none;filter:drop-shadow(0 0 12px rgba(236,110,170,.45));animation:ttGlow 1.8s ease-in-out infinite}
 .tt-item-title{font:800 14px Georgia,serif;letter-spacing:.14em;color:#ef87b0;margin-bottom:2px}
 .tt-wrap.tt-itemcard .tt-box{border-color:#ef87b0;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 22px rgba(236,110,170,.35)}
 @keyframes ttBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes ttNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
 @keyframes ttGlow{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-@media (max-width:640px){.tt-portrait{width:86px;margin-right:-18px}.tt-box{padding:14px 12px 10px 26px;min-height:104px}.tt-name{left:22px}}
+@media (max-width:640px){.tt-portrait{width:60px}.tt-box{padding:12px 10px 8px 14px;min-height:88px}.tt-name{left:14px}}
 @media (prefers-reduced-motion:reduce){.tt-portrait img,.tt-next::after,.tt-item img{animation:none}}`;
 
 let styled = false;
@@ -67,11 +68,13 @@ export function playTomTalk({ lines, portrait, onDone }) {
     const wrap = document.createElement('div');
     wrap.className = 'tt-wrap';
     wrap.innerHTML = `
-      <div class="tt-portrait"><img src="${portrait}" alt="Tom the Puffle" draggable="false"></div>
       <div class="tt-box" role="dialog" aria-live="polite">
         <div class="tt-name"></div>
-        <div class="tt-text"></div>
-        <div class="tt-row"><button type="button" class="tt-skip">Skip</button><button type="button" class="tt-next" id="tom-talk-next">NEXT</button></div>
+        <div class="tt-main">
+          <div class="tt-text"></div>
+          <div class="tt-row"><button type="button" class="tt-skip">Skip</button><button type="button" class="tt-next" id="tom-talk-next">NEXT</button></div>
+        </div>
+        <div class="tt-portrait"><img src="${portrait}" alt="Tom the Puffle" draggable="false"></div>
       </div>`;
     document.body.appendChild(wrap);
     const nameEl = wrap.querySelector('.tt-name'), textEl = wrap.querySelector('.tt-text'), nextBtn = wrap.querySelector('.tt-next');

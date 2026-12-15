@@ -20,7 +20,7 @@
    but this file does NOT share any state with level1.js - it's a fully separate module,
    on purpose, so nothing here can affect the real Level 1 playthrough. */
 
-import { playSfx } from '../audio.js?v=10990';
+import { playSfx } from '../audio.js?v=11000';
 
 const WORLD_W = 1536, WORLD_H = 1024;
 const MAP_ZOOM = 1.9;   // bumped up from 1.5 per Scarlett - a closer, tighter framing
@@ -105,18 +105,21 @@ const fpFoundImg = new Image(); fpFoundImg.src = FP_DIR + 'princess-found-peek.w
 // V10.85: Scarlett found V10.70 too easy (12/12), so this sits between the old version and
 // V10.70: more swaps, a bit quicker, 1-3 hops a round, and the hop itself is a little faster.
 const SHELL_ROUNDS = [
-    { count: 3, types: ['small', 'small', 'small'], swaps: 5, swapTime: .62, switches: 1 },
-    { count: 3, types: ['small', 'small', 'small'], swaps: 6, swapTime: .58, switches: 1 },
-    { count: 3, types: ['small', 'small', 'small'], swaps: 7, swapTime: .55, switches: 2 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 7, swapTime: .52, switches: 1 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 8, swapTime: .49, switches: 2 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 9, swapTime: .46, switches: 2 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 9, swapTime: .45, switches: 2 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 10, swapTime: .43, switches: 2 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 11, swapTime: .41, switches: 3 },
-    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 10, swapTime: .42, switches: 2 },
-    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 11, swapTime: .39, switches: 2 },
-    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 12, swapTime: .36, switches: 3 }
+    // V11.00: Scarlett still got 12/12 and wants the average player on about 7/12 first try. The ramp now goes from "most people find her" in
+    // stage 1 down to "mostly guessing" in stage 4 (stage by stage guess: ~90%, ~75%, ~55%, ~30%). More swaps, much quicker, more hops -
+    // and the hops now happen WHILE the mushrooms keep swapping (they used to freeze the whole game, which gave away where she was).
+    { count: 3, types: ['small', 'small', 'small'], swaps: 7, swapTime: .45, switches: 1 },
+    { count: 3, types: ['small', 'small', 'small'], swaps: 8, swapTime: .42, switches: 1 },
+    { count: 3, types: ['small', 'small', 'small'], swaps: 9, swapTime: .40, switches: 2 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 9, swapTime: .38, switches: 2 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 10, swapTime: .35, switches: 2 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 11, swapTime: .33, switches: 3 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 11, swapTime: .31, switches: 3 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 12, swapTime: .29, switches: 3 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 13, swapTime: .27, switches: 3 },
+    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 12, swapTime: .30, switches: 3 },
+    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 13, swapTime: .27, switches: 4 },
+    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 14, swapTime: .25, switches: 4 }
 ];
 const HOP_SECONDS = .95;   // V10.70: a hop always takes this long, however fast the round's swaps are (V10.85: was 1.15)
 const FP_PASS_FRACTION = .6;   // Scarlett: "you have to get 60% to pass for now" -> 4 of 6
@@ -341,7 +344,7 @@ export function createLevel2(ui, hostOpts = null) {
     let fsScarlettId = null;   // which mushroom id she's actually under
     let fsSwapQueue = [];      // [[slotA, slotB], ..., 'hop', ...] for the current round's shuffle
     let fsSwapIdx = 0;
-    let fsActiveSwitchPlan = null;   // V10.70: { fromId, toId } while she's mid-hop, else null
+    let fsHop = null;   // V10.70/V11.00: { fromId, toId, t } while she's mid-hop, else null. V11.00: runs alongside the swaps instead of pausing them
     let fsGuessedId = null;
     let fsResolveOk = false;
     let fsLastScarlettSlot = 0;   // where she was in the last round (the end screen pops her out of it)
@@ -971,6 +974,7 @@ export function createLevel2(ui, hostOpts = null) {
         fsScarlettId = Math.floor(Math.random() * r.count);
         fsSwapQueue = buildSwapQueue(r.count, r.swaps, r.switches || 0);
         fsSwapIdx = 0;
+        fsHop = null;
         fsGuessedId = null;
         fsPhase = 'reveal';
         fsPhaseT = 0;
@@ -1019,19 +1023,19 @@ export function createLevel2(ui, hostOpts = null) {
         }
         const r = currentRound();
         if (fsPhase === 'reveal' && fsPhaseT >= REVEAL_SECONDS) {
-            fsPhase = 'shuffle'; fsPhaseT = 0;
-            fsActiveSwitchPlan = fsSwapQueue[0] === 'hop' ? planHop() : null;
+            fsPhase = 'shuffle'; fsPhaseT = 0; fsHop = null;
         } else if (fsPhase === 'shuffle') {
+            // V11.00: a hop is a background event. She jumps while the other mushrooms carry on swapping, so nothing stops to give her away.
+            if (fsHop) {
+                fsHop.t += dt;
+                if (fsHop.t >= HOP_SECONDS) { fsScarlettId = fsHop.toId; fsHop = null; }
+            }
             const step = fsSwapQueue[fsSwapIdx];
-            if (fsSwapIdx >= fsSwapQueue.length) { fsPhase = 'guess'; fsPhaseT = 0; }
+            if (fsSwapIdx >= fsSwapQueue.length) { if (!fsHop) { fsPhase = 'guess'; fsPhaseT = 0; } }   // wait for a hop in progress to land first
             else if (step === 'hop') {
-                // V10.70: a hop - nothing moves except her. When it's over she's under the new one.
-                if (fsPhaseT >= HOP_SECONDS) {
-                    if (fsActiveSwitchPlan) fsScarlettId = fsActiveSwitchPlan.toId;
-                    fsSwapIdx++;
-                    fsPhaseT = 0;
-                    fsActiveSwitchPlan = fsSwapQueue[fsSwapIdx] === 'hop' ? planHop() : null;
-                }
+                if (!fsHop) { const plan = planHop(); if (plan) fsHop = { ...plan, t: 0 }; }   // (a second hop can't start while one is still going)
+                fsSwapIdx++;
+                fsPhaseT = 0;
             }
             else if (fsPhaseT >= r.swapTime) {
                 const [a, b] = step;
@@ -1040,7 +1044,6 @@ export function createLevel2(ui, hostOpts = null) {
                 if (mb) mb.slot = a;
                 fsSwapIdx++;
                 fsPhaseT = 0;
-                fsActiveSwitchPlan = fsSwapQueue[fsSwapIdx] === 'hop' ? planHop() : null;
             }
         } else if (fsPhase === 'resolve' && fsPhaseT >= 1.6) advanceShellRound();
     }
@@ -1161,15 +1164,15 @@ export function createLevel2(ui, hostOpts = null) {
 
         fpText(`Round ${fsRoundIdx + 1} of ${SHELL_ROUNDS.length}   ·   Found her ${fsScore} time${fsScore === 1 ? '' : 's'}`, vw / 2, 80, '600 16px "Cormorant Garamond", Georgia, serif', '#e9d6e2');
         const prompt = fsPhase === 'reveal' ? "Watch the princess... she's hiding under one of these."
-            : fsPhase === 'shuffle' ? (fsActiveSwitchPlan ? "She's switching mushrooms!" : 'Keep your eyes on her mushroom...')
+            : fsPhase === 'shuffle' ? (fsHop ? "She's switching mushrooms!" : 'Keep your eyes on her mushroom...')
                 : fsPhase === 'guess' ? 'Which mushroom is she under? Click it.'
                     : fsResolveOk ? 'You found her!' : "That wasn't her...";
         fpText(prompt, vw / 2, 112, '700 20px "Cormorant Garamond", Georgia, serif');
 
         const curStep = (fsPhase === 'shuffle' && fsSwapIdx < fsSwapQueue.length) ? fsSwapQueue[fsSwapIdx] : null;
         const activeSwap = Array.isArray(curStep) ? curStep : null;
-        const hopping = curStep === 'hop' && fsActiveSwitchPlan;
-        const hopT = hopping ? Math.min(1, fsPhaseT / HOP_SECONDS) : 0;
+        const hopping = !!fsHop;
+        const hopT = hopping ? Math.min(1, fsHop.t / HOP_SECONDS) : 0;
         const swapT = activeSwap ? Math.min(1, fsPhaseT / r.swapTime) : 0;
         const ease = swapT < .5 ? 2 * swapT * swapT : 1 - Math.pow(-2 * swapT + 2, 2) / 2;
         const base = fpBaseSize(r.count, vw, vh);
@@ -1181,8 +1184,8 @@ export function createLevel2(ui, hostOpts = null) {
         const hopLift = (id) => {
             if (!hopping) return 0;
             const bump = (t0, t1) => (hopT <= t0 || hopT >= t1) ? 0 : Math.sin(Math.PI * (hopT - t0) / (t1 - t0));
-            if (id === fsActiveSwitchPlan.fromId) return -base * .42 * bump(0, .4);
-            if (id === fsActiveSwitchPlan.toId) return -base * .42 * bump(.62, 1);
+            if (id === fsHop.fromId) return -base * .42 * bump(0, .4);
+            if (id === fsHop.toId) return -base * .42 * bump(.62, 1);
             return 0;
         };
         const placed = fsMushrooms.map(m => {
@@ -1215,8 +1218,8 @@ export function createLevel2(ui, hostOpts = null) {
         // is drawn BEHIND the mushrooms so she really looks like she goes under it.
         let hopDraw = null;
         if (hopping) {
-            const fromP = placed.find(p => p.m.id === fsActiveSwitchPlan.fromId);
-            const toP = placed.find(p => p.m.id === fsActiveSwitchPlan.toId);
+            const fromP = placed.find(p => p.m.id === fsHop.fromId);
+            const toP = placed.find(p => p.m.id === fsHop.toId);
             if (fromP && toP) {
                 const arc = Math.max(0, Math.min(1, (hopT - .25) / .5));
                 const arcE = arc < .5 ? 2 * arc * arc : 1 - Math.pow(-2 * arc + 2, 2) / 2;
