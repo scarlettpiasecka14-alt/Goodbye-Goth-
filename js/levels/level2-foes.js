@@ -12,7 +12,7 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11020';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11030';
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust', 'cfg_intro'];   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
 const atlases = {};
 const requested = {};
@@ -80,6 +80,7 @@ export function createFoe(type, api) {
 // - Sounds: her own files are used as soon as they're in assets/audio/sfx/ (names in SOPHIA_SFX);
 //   until then she stays quiet instead of borrowing Zombie Goth's groans.
 const cfgIdleStill = new Image();
+const arrowImg = new Image(); arrowImg.src = 'assets/items/sophia-arrow.webp';   // V11.02: the arrow from Scarlett's archery-set art
 const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-arrow-heavy', 'sophia-lightning-charge', 'sophia-lightning-release',
     'sophia-vanish', 'sophia-appear', 'sophia-storm', 'sophia-hurt-1', 'sophia-hurt-2', 'sophia-hurt-3', 'sophia-hurt-heavy', 'sophia-giggle-1', 'sophia-giggle-2', 'sophia-death'];
 const sophiaSfxHave = {};
@@ -228,6 +229,12 @@ function createChaosFairy(api) {
             for (let i = 1; i <= 6; i++) c.lineTo(-170 + i * 28, (i === 6 ? 0 : (Math.random() - .5) * 14));
             c.stroke();
             c.fillStyle = '#eaf8ff'; c.beginPath(); c.moveTo(10, 0); c.lineTo(-14, -9); c.lineTo(-8, 0); c.lineTo(-14, 9); c.closePath(); c.fill();
+            c.restore(); return;
+        }
+        if (arrowImg.complete && arrowImg.naturalWidth) {   // her own arrow art; the heavy one is the same arrow, bigger and glowing amber (until its own art exists)
+            const big0 = kind === 'heavy', w = big0 ? 190 : 150, h = w * arrowImg.naturalHeight / arrowImg.naturalWidth;
+            if (big0) { c.shadowColor = '#ffb347'; c.shadowBlur = 30; }
+            c.drawImage(arrowImg, 16 - w, -h / 2, w, h);
             c.restore(); return;
         }
         const big = kind === 'heavy', L = big ? 118 : 92;
