@@ -12,7 +12,7 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11090';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11102';
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust', 'cfg_intro'];   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
 const atlases = {};
 const requested = {};
@@ -96,6 +96,7 @@ function checkSophiaSfx() {   // which of her sound files exist yet (checked onc
 const SOPHIA_LINES = {
     intro: { file: 'sophia-this-is-going-to-be-fun', text: 'This is going to be fun.' },   // V10.97: her ONLY speech-bubble line, said once before the 3-2-1 (never picked at random during the fight)
     behind: { file: 'sophia-behind-you', text: 'Behind you!' },
+    behindAgain: { file: 'sophia-oops-behind-you-again-haha', text: 'Oops, behind you again, haha!' },   // V11.10: for the second and later times she lands behind Olly
     ouch: { file: 'sophia-ouch-that-hurt', text: 'Ouch, that hurt!' },
     unfair: { file: 'sophia-hey-thats-no-fair', text: "Hey! That's no fair!" },
     pay: { file: 'sophia-youll-pay-for-that', text: "You'll pay for that!" },
@@ -127,7 +128,7 @@ function createChaosFairy(api) {
     let prevFrame = null, prevAt = -1e9;          // short cross-fade when she changes clip, so clips don't pop
     const seen = {};                              // ring tutorials, once each
     const INTRO_PRE = 500, INTRO_VOICE = 3530, INTRO_POST = 500, INTRO_MS = INTRO_PRE + INTRO_VOICE + INTRO_POST, INTRO_LINE = "This is going to be fun.";
-    let introAt = -1e9, half = false, introSaid = true;
+    let introAt = -1e9, half = false, introSaid = true, behindCount = 0;
     let speech = null, lastLineAt = -1e9, saidPay = false, dodgeLine = 0, stormHurt = false;
     // V10.91: say one of her lines. Lines don't pile up: at most one every
     // 4 s unless `force`, and a new one cuts off the last.
@@ -329,7 +330,7 @@ function createChaosFairy(api) {
             introAt = -1e9; half = false;
         },
         beginIntro(now) {   // V10.95: called on the fight's first drawn frame - the speech bubble and her pre-fight line
-            introAt = now; introSaid = false;
+            introAt = now; introSaid = false; behindCount = 0;
         },
         ready(now) { set('idle', now); nextAt = now + 1200; blinkReadyAt = now + 5000; stormReadyAt = now + 7000; introAt = -1e9; },   // the 3-2-1 has ended: FIGHT!
         // V10.95: like Patricia - she says her piece (the only speech bubble), THEN the 3-2-1
@@ -390,7 +391,7 @@ function createChaosFairy(api) {
                 if (elapsed >= GONE_MS) {
                     const crossed = Math.sign(x - px) !== Math.sign(blinkTo - px);   // she came back on Olly's other side
                     api.setX(blinkTo); set('appear', now); glitter(blinkTo, api.floorY - 170, 24, now, 70); sfx('sophia-appear', .8);
-                    if (crossed) say('behind', now, true);
+                    if (crossed) say(behindCount++ === 0 ? 'behind' : (behindCount % 2 ? 'behind' : 'behindAgain'), now, true);
                 }
                 return;
             }
