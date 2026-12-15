@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
 import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=10940';
-const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust'];
+const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust', 'cfg_intro'];   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
 const atlases = {};
 const requested = {};
 function loadAtlasSet(dir, names) {
@@ -193,6 +193,8 @@ function createChaosFairy(api) {
         if (state === 'vanish') return ['cfg_dust', Math.min(20, e / (VANISH_MS / 21))];
         if (state === 'appear') return ['cfg_dust', Math.max(0, 20 - e / (APPEAR_MS / 21))];   // the twirl played backwards
         if (state === 'death') return ['cfg_dust', Math.min(30, (now - deathStart) / 55)];
+        if (now - introAt < INTRO_MS && atlases.cfg_intro?.img?.complete && atlases.cfg_intro.img.naturalWidth)   // V10.96: her intro line plays over the hover clip (4 s clip stretched/squeezed to the line's length)
+            return ['cfg_intro', Math.min(atlases.cfg_intro.frames.length - 1, (now - introAt) / INTRO_MS * atlases.cfg_intro.frames.length)];
         return ['cfg_idle', (now / MS) % 31];
     }
     function alphaNow(now) {
