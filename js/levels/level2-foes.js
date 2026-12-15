@@ -78,7 +78,7 @@ export function createFoe(type, api) {
 // - Sounds: her own files are used as soon as they're in assets/audio/sfx/ (names in SOPHIA_SFX);
 //   until then she stays quiet instead of borrowing Zombie Goth's groans.
 const cfgIdleStill = new Image();
-const SOPHIA_SFX = ['sophia-no-help', 'sophia-bow-draw', 'sophia-arrow-release', 'sophia-arrow-heavy', 'sophia-lightning-charge', 'sophia-lightning-release',
+const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-arrow-heavy', 'sophia-lightning-charge', 'sophia-lightning-release',
     'sophia-vanish', 'sophia-appear', 'sophia-storm', 'sophia-hurt-1', 'sophia-hurt-2', 'sophia-hurt-3', 'sophia-hurt-heavy', 'sophia-giggle-1', 'sophia-giggle-2', 'sophia-death'];
 const sophiaSfxHave = {};
 let sophiaSfxChecked = false;
@@ -90,7 +90,7 @@ function checkSophiaSfx() {   // which of her sound files exist yet (checked onc
 // V10.91: Scarlett's recorded lines (assets/audio/sfx/). V10.92: in-fight reactions only, no speech bubbles
 // (same as Patricia's fight lines). text is just a note of what she says.
 const SOPHIA_LINES = {
-    intro: { file: 'sophia-this-is-going-to-be-fun', text: 'This is going to be fun!' },   // V10.95: now said on FIGHT!
+    intro: { file: 'sophia-this-is-going-to-be-fun', text: 'This is going to be fun.' },   // V10.97: her ONLY speech-bubble line, said once before the 3-2-1 (never picked at random during the fight)
     behind: { file: 'sophia-behind-you', text: 'Behind you!' },
     ouch: { file: 'sophia-ouch-that-hurt', text: 'Ouch, that hurt!' },
     unfair: { file: 'sophia-hey-thats-no-fair', text: "Hey! That's no fair!" },
@@ -122,7 +122,7 @@ function createChaosFairy(api) {
     let flinchUntil = 0, flinchHeavy = false, flinchDir = 1, flashUntil = 0, hitStars = [];
     let prevFrame = null, prevAt = -1e9;          // short cross-fade when she changes clip, so clips don't pop
     const seen = {};                              // ring tutorials, once each
-    const INTRO_MS = 3400, INTRO_LINE = "You won't be getting any help from me.";
+    const INTRO_MS = 3400, INTRO_LINE = "This is going to be fun.";
     let introAt = -1e9, half = false;
     let speech = null, lastLineAt = -1e9, saidPay = false, dodgeLine = 0, stormHurt = false;
     // V10.91: say one of her lines. Lines don't pile up: at most one every
@@ -311,9 +311,9 @@ function createChaosFairy(api) {
         },
         beginIntro(now) {   // V10.95: called on the fight's first drawn frame - the speech bubble and her pre-fight line
             introAt = now;
-            if (sophiaSfxHave['sophia-no-help']) api.voice?.('sophia-no-help', 1);   // once Scarlett records it
+            say('intro', now, true);
         },
-        ready(now) { set('idle', now); nextAt = now + 1200; blinkReadyAt = now + 5000; stormReadyAt = now + 7000; introAt = -1e9; say('intro', now, true); },   // the 3-2-1 has ended: FIGHT!
+        ready(now) { set('idle', now); nextAt = now + 1200; blinkReadyAt = now + 5000; stormReadyAt = now + 7000; introAt = -1e9; },   // the 3-2-1 has ended: FIGHT!
         // V10.95: like Patricia - she says her piece (the only speech bubble), THEN the 3-2-1
         preIntroMs: INTRO_MS,
         resumeHalf(now) { introAt = -1e9; half = true; saidPay = true; },   // Try Again after half health: no speech, she's already angry

@@ -1,5 +1,5 @@
 import { StoryController } from './story.js?v=10940';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10960';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10970';
 import { LEVEL2 } from './levels/level2-config.js?v=10950';   // V9.94: Level 2 runs on the Level 1 engine
 import { createLevel3 } from './levels/level3.js?v=10940';
 import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=10940';
