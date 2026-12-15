@@ -4,9 +4,9 @@
 // until Olly has dealt with it twice, then her bite (red ring) joins in.
 // A banner at the top of the screen shows each lesson with the player's own key or button.
 // Remembered with the ring pop-ups, so a new game teaches it again.
-import { gnow, TUTORIAL_KEY, setSlowMo } from './shared.js?v=11010';
-import { hintHTML, isUsingPad } from '../controls.js?v=11010';
-import { playSfx } from '../audio.js?v=11010';
+import { gnow, TUTORIAL_KEY, setSlowMo } from './shared.js?v=11020';
+import { hintHTML, isUsingPad } from '../controls.js?v=11020';
+import { playSfx } from '../audio.js?v=11020';
 
 function seen(k) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[k]; } catch (e) { return false; } }
 function markSeen(k) { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'); o[k] = 1; localStorage.setItem(TUTORIAL_KEY, JSON.stringify(o)); } catch (e) {} }
@@ -48,27 +48,27 @@ export function createCombatTutorial(S) {
         if (!banner) {
             banner = document.createElement('div');
             banner.className = 'gg-tutorial-banner';
-            banner.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6001;max-width:min(640px,58vw);padding:10px 18px 12px;border:1px solid rgba(239,135,170,.6);border-radius:12px;background:rgba(26,15,28,.92);box-shadow:0 0 24px rgba(239,90,130,.25);color:#fbeef4;font-family:Georgia,serif;text-align:center;pointer-events:auto;transition:opacity .25s;';
+            banner.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6001;max-width:min(640px,58vw);padding:4px 10px;color:#fffafc;font-family:Georgia,serif;text-align:center;pointer-events:none;transition:opacity .25s;text-shadow:-2px -2px 0 #0b050e,2px -2px 0 #0b050e,-2px 2px 0 #0b050e,2px 2px 0 #0b050e,0 0 10px #000,0 3px 16px rgba(0,0,0,.95);-webkit-text-stroke:4px rgba(11,5,14,.92);paint-order:stroke fill;'   /* V11.02: Scarlett picked mock-up E - floating text, no box, with a heavy dark outline so it stays readable on any background */;
             const head = document.createElement('div');   // top row: lesson name on the left, Skip on the right
-            head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:5px;';
+            head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:3px;';
             const label = document.createElement('span');
-            label.style.cssText = 'font:700 11px Georgia,serif;letter-spacing:.16em;color:#ef87aa;';
+            label.style.cssText = 'font:700 13px Georgia,serif;letter-spacing:.18em;color:#ff9cc0;';
             const skip = document.createElement('button');
             skip.type = 'button'; skip.className = 'gg-tutorial-skip'; skip.textContent = 'SKIP TUTORIAL';   // 'skip' in the class name: the controller's Start button presses it, and the stick doesn't treat the banner as a menu
-            skip.style.cssText = 'padding:2px 8px;border-radius:6px;border:1px solid rgba(239,135,170,.35);background:transparent;color:#ef87aa;font:700 10px Georgia,serif;letter-spacing:.12em;cursor:pointer;opacity:.75;';
+            skip.style.cssText = 'padding:3px 9px;border-radius:6px;border:1px solid rgba(239,135,170,.45);background:rgba(15,7,18,.55);color:#ff9cc0;font:700 10px Georgia,serif;letter-spacing:.12em;cursor:pointer;opacity:.8;pointer-events:auto;-webkit-text-stroke:0;text-shadow:none;';
             skip.addEventListener('click', e => { e.stopPropagation(); skipAll(); });
             head.append(label, skip);
             banner.append(head, document.createElement('div'));
             const st = document.createElement('style');   // the key / button names show as little pink badges
-            st.textContent = '.gg-tutorial-banner .gg-hint{display:inline-block;font:800 13px/1 Georgia,serif;font-style:normal;letter-spacing:.06em;padding:3px 7px;margin:0 2px;border-radius:6px;border:1px solid rgba(239,135,170,.7);background:#3a1a30;color:#fff;vertical-align:2px;}';
+            st.textContent = '.gg-tutorial-banner .gg-hint{display:inline-block;font:800 13px/1 Georgia,serif;font-style:normal;letter-spacing:.06em;padding:3px 7px;margin:0 2px;border-radius:6px;border:1px solid rgba(239,135,170,.85);background:#3a1a30;color:#fff;vertical-align:2px;-webkit-text-stroke:0;text-shadow:none;}';
             banner.appendChild(st);
             S.ui.combat.appendChild(banner);
         }
         banner.querySelector('span').textContent = label;
         const skipText = isUsingPad() ? 'SKIP TUTORIAL (START)' : 'SKIP TUTORIAL';
         if (banner.querySelector('button').textContent !== skipText) banner.querySelector('button').textContent = skipText;
-        const body = `<div style="font:500 italic 18px/1.45 Georgia,serif">${html}</div>`
-            + (progress ? `<div style="margin-top:6px;font:700 12px Georgia,serif;letter-spacing:.12em;color:#ffd9e8">${progress}</div>` : '');
+        const body = `<div style="font:600 italic 23px/1.4 Georgia,serif">${html}</div>`
+            + (progress ? `<div style="margin-top:6px;font:700 14px Georgia,serif;letter-spacing:.12em;color:#ffd9e8">${progress}</div>` : '');
         if (body !== lastHtml) { banner.children[1].innerHTML = body; lastHtml = body; }
         banner.style.opacity = '1';
         // V10.73: fit in the gap between Olly's panel (left) and the enemy's panel (right) so it never
