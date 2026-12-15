@@ -12,7 +12,7 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11010';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11020';
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust', 'cfg_intro'];   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
 const atlases = {};
 const requested = {};
@@ -31,6 +31,8 @@ function loadAtlasSet(dir, names) {
 }
 export function preloadLevel2Foes() {
     preloadDevilsFingers();
+    cfgArena.src || (cfgArena.src = 'assets/arenas/cfg-arena.webp');   // V11.02: loaded before the fight, so Level 1's arena never flashes up first
+    cfgIdleStill.src || (cfgIdleStill.src = 'assets/characters/chaosfairy/chaosfairy-idle.webp');
     loadAtlasSet('assets/characters/chaosfairy', CFG_CLIPS);
 }
 const cfgArena = new Image();
@@ -105,16 +107,16 @@ function createChaosFairy(api) {
     api.preload?.(Object.values(SOPHIA_LINES).map(l => l.file));
     const MS = 1000 / 12;
     const RS = .6;                        // her size next to Olly (PROVISIONAL)
-    const BOW_Y = 165;                    // where the arrow leaves the bow (above the floor)
+    const BOW_AT = { shot: [140, 255], heavy: [70, 330], electric: [125, 270] };   // where each clip actually holds the arrow: [px in front of her, px above the floor]
     const LANE_Y = { high: 262, low: 42 };   // high = over a crouching Olly's head, low = under a jumping Olly's feet
     const ATTACKS = {                     // PROVISIONAL numbers for Scarlett to tune
         shot: { dmg: 12, fireAt: 1700, end: 2500, speed: 760, label: 'ARROW', ring: null },
         heavy: { dmg: 22, fireAt: 1900, end: 2500, speed: 600, label: 'GLOWING ARROW', ring: 'red' },
         electric: { dmg: 18, fireAt: 3300, end: 3800, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
     };
-    const WARN_MS = 1000;                 // how long the lane marker + ring show before an arrow flies
-    const VANISH_MS = 950, GONE_MS = 850, APPEAR_MS = 650, BLINK_COOLDOWN = 5500;
-    const STORM_WARN = 1200, STORM_CAST_END = 2000, STORM_LIFE = 3200, STORM_R = 115, STORM_TICK = 500, STORM_DMG = 5, STORM_CHASE = 70;
+    const WARN_MS = 1500;                 // how long the lane marker + ring show before an arrow flies
+    const VANISH_MS = 1600, GONE_MS = 1400, APPEAR_MS = 1200, BLINK_COOLDOWN = 5500;
+    const STORM_WARN = 1900, STORM_CAST_END = 2700, STORM_LIFE = 3200, STORM_R = 115, STORM_TICK = 500, STORM_DMG = 5, STORM_CHASE = 70;
     let state = 'idle', start = 0, nextAt = 0, fired = false, last = null, lane = 'high', laneRun = 0;
     let blinkReadyAt = 0, blinkTo = 0, stormReadyAt = 0, interrupted = false;
     let arrows = [], storm = null, stormMark = 0, sparks = [], deathStart = 0, introLine = null;
@@ -122,8 +124,8 @@ function createChaosFairy(api) {
     let flinchUntil = 0, flinchHeavy = false, flinchDir = 1, flashUntil = 0, hitStars = [];
     let prevFrame = null, prevAt = -1e9;          // short cross-fade when she changes clip, so clips don't pop
     const seen = {};                              // ring tutorials, once each
-    const INTRO_MS = 3400, INTRO_LINE = "This is going to be fun.";
-    let introAt = -1e9, half = false;
+    const INTRO_PRE = 500, INTRO_VOICE = 3530, INTRO_POST = 500, INTRO_MS = INTRO_PRE + INTRO_VOICE + INTRO_POST, INTRO_LINE = "This is going to be fun.";
+    let introAt = -1e9, half = false, introSaid = true;
     let speech = null, lastLineAt = -1e9, saidPay = false, dodgeLine = 0, stormHurt = false;
     // V10.91: say one of her lines. Lines don't pile up: at most one every
     // 4 s unless `force`, and a new one cuts off the last.
@@ -189,13 +191,14 @@ function createChaosFairy(api) {
         if (state === 'shot') return ['cfg_shot', Math.min(29, e / MS)];
         if (state === 'heavy') return ['cfg_heavy', Math.min(15, e / MS)];
         if (state === 'electric') return ['cfg_electric', Math.min(30, e / MS)];
-        if (state === 'storm') return ['cfg_electric', Math.min(9, e / MS)];          // bow raised to the sky while she calls the storm
+        if (state === 'storm') return ['cfg_dust', Math.min(30, e / (STORM_CAST_END / 31))];   // her fairy-dust twirl plays all the way through while she calls the storm
         if (state === 'vanish') return ['cfg_dust', Math.min(20, e / (VANISH_MS / 21))];
         if (state === 'appear') return ['cfg_dust', Math.max(0, 20 - e / (APPEAR_MS / 21))];   // the twirl played backwards
         if (state === 'death') return ['cfg_dust', Math.min(30, (now - deathStart) / 55)];
         if (now - introAt < INTRO_MS && atlases.cfg_intro?.img?.complete && atlases.cfg_intro.img.naturalWidth)   // V10.96: her intro line plays over the hover clip (4 s clip stretched/squeezed to the line's length)
             return ['cfg_intro', Math.min(atlases.cfg_intro.frames.length - 1, (now - introAt) / INTRO_MS * atlases.cfg_intro.frames.length)];
-        return ['cfg_idle', (now / MS) % 31];
+        const pp = (now / MS) % 60;   // forward then back, so the flutter never jumps back to frame 0
+        return ['cfg_idle', pp < 30 ? pp : 60 - pp];
     }
     function alphaNow(now) {
         const e = now - start;
@@ -207,17 +210,18 @@ function createChaosFairy(api) {
     }
     function fireArrow(a, now) {
         const x = api.getX(), dir = api.playerX() < x ? -1 : 1;
-        arrows.push({ x: x + dir * 90, x0: x + dir * 90, y0: BOW_Y, lane, vx: dir * a.speed, dmg: a.dmg, id: state, label: a.label, born: now, done: false });
+        const [bx, by] = BOW_AT[state] || BOW_AT.shot, span = Math.max(300, Math.abs(api.playerX() - x) * .8);   // reaches its lane after 80% of the way to Olly
+        arrows.push({ x: x + dir * bx, x0: x + dir * bx, y0: by, span, lane, vx: dir * a.speed, dmg: a.dmg, id: state, label: a.label, born: now, done: false });
         if (state === 'electric') sfx('sophia-lightning-release', .9, 1, ['chain-impact', .5, 1.6]);
         else sfx(state === 'heavy' ? 'sophia-arrow-heavy' : 'sophia-arrow-release', .85);
     }
-    function arrowY(ar) {   // leaves the bow at chest height, then settles into its lane within ~140px
-        const k = Math.min(1, Math.abs(ar.x - ar.x0) / 140);
-        return ar.y0 + (LANE_Y[ar.lane] - ar.y0) * (1 - Math.pow(1 - k, 2));
+    function arrowY(ar) {   // starts exactly where she's holding it, then glides in a smooth curve down/up to its lane
+        const k = Math.min(1, Math.abs(ar.x - ar.x0) / ar.span), e = k * k * (3 - 2 * k);
+        return ar.y0 + (LANE_Y[ar.lane] - ar.y0) * e;
     }
     // -- drawing helpers ------------------------------------------------------------------
-    function drawArrowShape(c, x, y, dir, kind, now, alpha = 1, scale = 1) {
-        c.save(); c.globalAlpha = alpha; c.translate(x, y); c.scale(dir * scale, scale); c.lineCap = 'round';
+    function drawArrowShape(c, x, y, dir, kind, now, alpha = 1, scale = 1, tilt = 0) {
+        c.save(); c.globalAlpha = alpha; c.translate(x, y); c.scale(dir * scale, scale); c.rotate(tilt); c.lineCap = 'round';
         if (kind === 'electric') {   // the blue lightning arrow Scarlett liked: a crackling streak with a bright head
             c.shadowColor = '#8fd8ff'; c.shadowBlur = 22; c.strokeStyle = 'rgba(190,235,255,.95)'; c.lineWidth = 4;
             c.beginPath(); c.moveTo(-170, Math.sin(now / 20) * 6);
@@ -310,8 +314,7 @@ function createChaosFairy(api) {
             introAt = -1e9; half = false;
         },
         beginIntro(now) {   // V10.95: called on the fight's first drawn frame - the speech bubble and her pre-fight line
-            introAt = now;
-            say('intro', now, true);
+            introAt = now; introSaid = false;
         },
         ready(now) { set('idle', now); nextAt = now + 1200; blinkReadyAt = now + 5000; stormReadyAt = now + 7000; introAt = -1e9; },   // the 3-2-1 has ended: FIGHT!
         // V10.95: like Patricia - she says her piece (the only speech bubble), THEN the 3-2-1
@@ -398,6 +401,7 @@ function createChaosFairy(api) {
         },
         draw(c, now) {
             const x = api.getX(), px = api.playerX(), floorY = api.floorY, elapsed = now - start;
+            if (!introSaid && now - introAt >= INTRO_PRE) { introSaid = true; say('intro', now, true); }   // half a second of quiet, then her line
             const faceRight = px > x, dir = faceRight ? 1 : -1;
             if (storm) drawStorm(c, storm.x, floorY, now, Math.min(1, (now - storm.born) / 350, Math.max(0, storm.until - now) / 500));
             const atk = ATTACKS[state];
@@ -449,7 +453,7 @@ function createChaosFairy(api) {
                 c.drawImage(cfgIdleStill, x - w / 2, floorY - 20 - h, w, h); c.restore();
             }
             c.restore();
-            const hx = x + dir * 90, hy = floorY - BOW_Y - 10;
+            const [hbx, hby] = BOW_AT[state] || BOW_AT.shot, hx = x + dir * hbx, hy = floorY - hby;
             if (state === 'electric' && elapsed > 1200 && !fired) {
                 c.save(); c.strokeStyle = 'rgba(190,235,255,.9)'; c.lineWidth = 2.5; c.lineCap = 'round';
                 for (let i = 0; i < 4; i++) {
@@ -466,8 +470,11 @@ function createChaosFairy(api) {
                 c.beginPath(); c.arc(h.x, h.y, r, 0, Math.PI * 2); c.stroke(); c.restore();
                 star(c, h.x, h.y, (h.big ? 26 : 16) * (1 - t * .5), '255,255,255', 1 - t);
             }
-            if (now - introAt < INTRO_MS) drawBubble(c, x, floorY - 420, INTRO_LINE);   // the only speech bubble in her fight
-            for (const ar of arrows) drawArrowShape(c, ar.x, floorY - arrowY(ar), Math.sign(ar.vx), ar.id, now, 1, 1.5);
+            if (now - introAt >= INTRO_PRE && now - introAt < INTRO_PRE + INTRO_VOICE) drawBubble(c, x, floorY - 420, INTRO_LINE);   // the only speech bubble in her fight
+            for (const ar of arrows) {   // tilted to follow the curve it's flying
+                const ay = arrowY(ar), ay2 = arrowY({ ...ar, x: ar.x + ar.vx * .02 });
+                drawArrowShape(c, ar.x, floorY - ay, Math.sign(ar.vx), ar.id, now, 1, 1.5, Math.atan2(-(ay2 - ay), Math.abs(ar.vx * .02)));
+            }
         },
         drawOver(c, now) {   // lightning wind-up: the arena dims and flickers; the bolt flashes white
             let dim = 0;

@@ -1,21 +1,21 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11010';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11020';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11010';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11020';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11010';
-import { createLevel2 } from './level2.js?v=11010';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11010';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11010';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11010';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11010';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11010';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11010';
-import { playTomTalk } from '../engine/tom-talk.js?v=11010';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11010';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11010';
+import { LEVEL2 } from './level2-config.js?v=11020';
+import { createLevel2 } from './level2.js?v=11020';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11020';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11020';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11020';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11020';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11020';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11020';
+import { playTomTalk } from '../engine/tom-talk.js?v=11020';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11020';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11020';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -2336,7 +2336,7 @@ export function createLevel1(ui, opts = {}) {
         // V10.36: Jump (and its sound) still fired while Olly was caught/thrown by Devil's
         // Fingers' grab - he's visually incapacitated and hidden during grab_qte/grab_fail
         // (foe.untargetable()), so Jump has no business working then either.
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered || jumping || heavyAttackAnimUntil > nowMs || nowMs < zombieBiteHoldUntil || nowMs < playerStunUntil || foe?.untargetable(fnow(nowMs)))
+        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered || jumping || heavyAttackAnimUntil > nowMs || nowMs < zombieBiteHoldUntil || nowMs < playerStunUntil || foe?.hidesOlly?.(fnow(nowMs)))   // V11.02: only the grab locks Jump - it used to lock whenever Sophia was vanished, so Olly just ran on the spot
             return;
         jumping = true;
         lastJumpStart = gnow();
@@ -2351,6 +2351,7 @@ export function createLevel1(ui, opts = {}) {
         c.clearRect(0, 0, COMBAT_W, COMBAT_H);
         const foeBg = foe?.background && foe.background.complete && foe.background.naturalWidth > 0 ? foe.background : null;   // V9.96: Sophia's ruins
         const bgImg = (isBoss && patriciaArenaImage.complete && patriciaArenaImage.naturalWidth > 0) ? patriciaArenaImage : (foeBg || combatBackgroundImage);
+        if (foe?.background && !foeBg) { c.fillStyle = '#0d1a0f'; c.fillRect(0, 0, COMBAT_W, COMBAT_H); return; }   // V11.02: her arena is still loading - plain dark, never Level 1's graveyard
         if (bgImg.complete && bgImg.naturalWidth > 0) {
             c.drawImage(bgImg, 0, 0, COMBAT_W, COMBAT_H);
         } else {
@@ -2648,11 +2649,21 @@ export function createLevel1(ui, opts = {}) {
 
     // After Olly has fallen, a short cutscene plays (a hand dragging him away) before the KNOCKED OUT pop-up.
     // File: assets/video/cutscene3/olly-taken.mp4  (a .mov of the same name is tried second). Missing file = skipped silently.
+    // V11.02: cutscenes that are about to play are downloaded in the background first (Sophia's death clip and Tom's story),
+    // so pressing play starts them at once instead of showing a black screen while they load
+    const cutscenePreloads = {};
+    function preloadCutscene(src) {
+        if (!src || cutscenePreloads[src]) return;
+        const v = document.createElement('video'); v.preload = 'auto'; v.playsInline = true; v.src = src; v.load();
+        cutscenePreloads[src] = v;
+    }
     function playTakenCutscene(done, customSources) {
         let finished = false;
         const overlay = document.createElement('div');
         overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:#000;display:flex;align-items:center;justify-content:center;';
-        const video = document.createElement('video');
+        const pre = customSources && cutscenePreloads[customSources[0]];
+        if (pre) delete cutscenePreloads[customSources[0]];
+        const video = pre || document.createElement('video');
         video.playsInline = true; video.autoplay = true; video.controls = false; video.preload = 'auto';
         video.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;';
         overlay.appendChild(video);
@@ -2667,7 +2678,7 @@ export function createLevel1(ui, opts = {}) {
         };
         const sources = customSources || ['assets/video/cutscene3/ollytaken.mp4?v=9420', 'assets/video/cutscene3/olly-taken.mp4?v=9420', 'assets/video/cutscene3/ollytaken.mov?v=9420', 'assets/video/cutscene3/olly-taken.mov?v=9420'];
         let i = 0;
-        const next = () => { if (i >= sources.length) { finish(); return; } video.src = sources[i++]; video.load(); video.play().catch(() => {}); };
+        const next = () => { if (i >= sources.length) { finish(); return; } if (pre && i === 0) { i++; if (video.error) { next(); return; } try { video.currentTime = 0; } catch (e) {} video.play().catch(() => {}); return; } video.src = sources[i++]; video.load(); video.play().catch(() => {}); };
         video.addEventListener('error', next);
         video.addEventListener('ended', finish);
         skip.addEventListener('click', finish);
@@ -2765,7 +2776,8 @@ export function createLevel1(ui, opts = {}) {
         give: kind => giveBossReward(kind),
         cutscene: (src, done) => playTakenCutscene(done, [src]),
         finish: () => endCombat(true),
-        music: n => playMusic(n)
+        music: n => playMusic(n),
+        setPlayerX: v => { player.x = v; }   // V11.02: lets the bow clip park Olly on the spot
     });
     function giveBossReward(kind) {
         if (kind === 'bow') inventory.bow = 1;
@@ -2838,6 +2850,7 @@ export function createLevel1(ui, opts = {}) {
     let foeHalfCheckpoint = false, foeResumeHalf = false, foeIntroPending = 0;
     function startBossAftermath() {
         foe = createBossAftermath(LV.boss.aftermath, aftermathApi);
+        preloadCutscene(LV.boss.aftermath.tom?.cutscene);   // V11.02: Tom's story downloads while you take the items
         zombieDeathStarted = false; zombieDeathEndAt = 0;
         target = { ...target, deathCutscene: null };
         setEnemyHudVisible(false);
@@ -3217,6 +3230,7 @@ export function createLevel1(ui, opts = {}) {
         if (foe) {
             foe.start(gnow());
             clearFoeFreeze(); setEnemyHudVisible(true);
+            if (target?.deathCutscene) preloadCutscene(target.deathCutscene);   // V11.02
             // V10.95: a boss with a spoken intro (Sophia) holds the 3-2-1 back until she's said her piece -
             // except on a half-health retry, which goes straight to the countdown like Patricia's
             if (foeResumeHalf) foe.resumeHalf?.(gnow());
@@ -3464,7 +3478,7 @@ export function createLevel1(ui, opts = {}) {
         if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
             return;
         const nowMs = gnow();
-        if (foe?.untargetable(fnow(nowMs))) return;   // V10.36: same grab-state input lock as Jump
+        if (foe?.hidesOlly?.(fnow(nowMs))) return;   // V10.36: same grab-state input lock as Jump (V11.02: grab only)
         if (nowMs < zombieBiteHoldUntil) return;
         if (nowMs < dodgeUntil) {
             ui.combatStatus.textContent = '↪ Dodge is still recovering.';
@@ -3521,7 +3535,7 @@ export function createLevel1(ui, opts = {}) {
     function combatPotionQuick() {
         if (patReward) return;
         if (pausedAt) return;
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
+        if (mode !== 'combat' || (zombieIntroActive && !foe) || patFrozen() || playerDeathTriggered)   // V11.02: Sophia's long intro no longer swallows the key
             return;
         if (!inventory.potion) { ui.combatStatus.textContent = 'No potion to drink.'; return; }
         inventory.potion = 0;

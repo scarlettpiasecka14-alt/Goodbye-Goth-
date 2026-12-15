@@ -1,13 +1,13 @@
-import { StoryController } from './story.js?v=11010';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11010';
-import { LEVEL2 } from './levels/level2-config.js?v=11010';   // V9.94: Level 2 runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=11010';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11010';
-import { initSettings, openSettings } from './settings.js?v=11010';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11010';
-import { initCheats, registerCheats } from './cheats.js?v=11010';
-import { initGamepad } from './gamepad.js?v=11010';
-import { createJournal } from './journal.js?v=11010';
+import { StoryController } from './story.js?v=11020';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11020';
+import { LEVEL2 } from './levels/level2-config.js?v=11020';   // V9.94: Level 2 runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11020';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11020';
+import { initSettings, openSettings } from './settings.js?v=11020';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11020';
+import { initCheats, registerCheats } from './cheats.js?v=11020';
+import { initGamepad } from './gamepad.js?v=11020';
+import { createJournal } from './journal.js?v=11020';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
 
 const root = document.getElementById('game-root');
@@ -464,7 +464,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   if(L2){   // V9.94: Level 2's boss screen (Sophia) and its end-of-level screen
     const bi = document.getElementById('boss-intro');
     const art = bi?.querySelector('.patricia-art');
-    if(art){ art.src = L2.boss.image; art.alt = L2.boss.name; }
+    if(art){ art.src = L2.boss.image; art.alt = L2.boss.name; art.style.filter = 'saturate(.8)'; }   // V11.02: Scarlett found Sophia's picture slightly over-saturated
     const bt = bi?.querySelector('.patricia-title');
     if(bt) bt.innerHTML = `You've encountered ${L2.boss.name} <span class="patricia-species">(${L2.boss.species})</span>.`;
     const bp = bi?.querySelector('.patricia-card p');
