@@ -19,6 +19,8 @@ const arena = new Image();
 const tomImg = new Image();
 const targetImg = new Image(); targetImg.src = 'assets/items/target-mushroom.webp';   // V11.02: Scarlett's hanging mushroom target (bullseye about 75% of the way down)
 const basketImg = new Image(); basketImg.src = 'assets/items/reward-basket.webp';   // V11.03: the reward chest (Sophia's essence + the tea are inside)
+const ICONS = {};
+for (const [k, f] of [['bow', 'olly-bow'], ['fairyDust', 'fairy-dust'], ['tea', 'immune-tea']]) { ICONS[k] = new Image(); ICONS[k].src = `assets/items/${f}.webp`; }
 const sophiaBowImg = new Image(); sophiaBowImg.src = 'assets/items/sophia-bow.webp';   // V11.02: Scarlett's art for the bow lying on the grass
 // V11.02: Scarlett's green-screen clip of Olly picking up the bow and it changing into his (keyed into a sprite sheet)
 const bowClip = { img: new Image(), data: null, req: false };
@@ -206,7 +208,9 @@ export function createBossAftermath(cfg, api) {
         c.save(); c.globalAlpha = a;
         c.fillStyle = 'rgba(24,14,28,.92)'; c.strokeStyle = 'rgba(239,183,201,.7)'; c.lineWidth = 2;
         c.beginPath(); c.roundRect ? c.roundRect(bx, by, bw, bh, 16) : c.rect(bx, by, bw, bh); c.fill(); c.stroke();
-        if (banner.kind) drawItem(c, banner.kind, bx + 80, by + 92, 1, now);
+        const icon = ICONS[banner.kind];
+        if (icon && icon.complete && icon.naturalWidth) c.drawImage(icon, bx + 26, by + 12, 106, 106);   // Scarlett's item icons
+        else if (banner.kind) drawItem(c, banner.kind, bx + 80, by + 92, 1, now);
         c.fillStyle = '#f3c6d6'; c.font = '700 28px "Cormorant Garamond", Georgia, serif'; c.textAlign = 'left';
         c.fillText(banner.title, bx + 160, by + 48);
         c.fillStyle = '#fbeef6'; c.font = '600 19px "Cormorant Garamond", Georgia, serif';
