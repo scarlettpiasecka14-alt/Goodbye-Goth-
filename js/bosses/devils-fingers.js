@@ -4,8 +4,11 @@
 // (positions, damage, rings, sounds) and she does the rest.
 
 const DIR = 'assets/characters/devilsfingers';
+
 const CLIPS = ['df_disappear', 'df_grab_catch', 'df_grab_struggle', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
 const atlases = {};
+const ACID_ART = {};   // V11.01: bomb + splat pictures cut out of the acid clip (assets/characters/devilsfingers/acid/)
+for (const n of ['bomb1', 'bomb2', 'splat1', 'splat2', 'splat3']) { const im = new Image(); im.src = `${DIR}/acid/${n}.webp?v=11010`; ACID_ART[n] = im; }
 let requested = false;
 export function preloadDevilsFingers() {
     if (requested) return;
@@ -21,7 +24,7 @@ export function preloadDevilsFingers() {
     }).catch(() => {});
 }
 // Rows are [atlasX, atlasY, w, h, offX, offY]. Her art faces left.
-function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '') {
+function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '', sx = 1, sy = 1) {
     const pack = atlases[name];
     if (!pack?.img?.complete || !pack.img.naturalWidth || !pack.frames?.length) return false;
     const n = pack.frames.length, f = pack.frames[Math.max(0, Math.min(n - 1, Math.floor(index)))];
@@ -30,7 +33,7 @@ function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '') 
     c.globalAlpha = Math.max(0, Math.min(1, alpha));
     if (filter) c.filter = filter;
     c.translate(Math.round(x), Math.round(floorY));
-    c.scale(face === 'left' ? 1 : -1, 1);
+    c.scale((face === 'left' ? 1 : -1) * sx, sy);   // V11.01: sx/sy squash her for the hurt reaction
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
     c.drawImage(pack.img, f[0], f[1], f[2], f[3], Math.round(f[4] * rs), Math.round(f[5] * rs), Math.round(f[2] * k), Math.round(f[3] * k));
     c.restore();
@@ -40,10 +43,15 @@ function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '') 
 export function createDevilsFingers(api) {
     preloadDevilsFingers();
     // V10.85: Scarlett found her too slow, so every attack clip plays SPD times faster (the grab clips keep their speed).
-    const SPD = 1.3;
+    const SPD = 1.6;   // V11.01: 1.3 -> 1.6, still a bit slow (Scarlett, 15 Dec)
     const MS = { df_disappear: 125 / SPD, df_grab_catch: 80, df_grab_struggle: 95, df_creepycrawl: 1000 / 12 / SPD, df_dfcrawl: 1000 / 12 / SPD, df_flick: 1000 / 12 / SPD, df_acidtrip: 1000 / 12 / SPD };
     const COUNT = { df_disappear: 65, df_grab_catch: 29, df_grab_struggle: 53, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
     const RS = .5;               // her size next to Level 1's Olly
+    // V11.01: "she keeps changing size". Each clip was filmed at a slightly different zoom - her mossy base is 367px wide in the
+    // tentacle swipe but only 274-285px in the burrow and acid clips (measured on the pictures), so she visibly grew and shrank
+    // between attacks. These per-clip factors bring every clip to the same base width (310px). The grab clips stay as they are
+    // because their numbers are measured against Olly's own picture in the clip.
+    const SIZE = { df_flick: .845, df_acidtrip: 1.09, df_disappear: 1.13, df_creepycrawl: .97, df_dfcrawl: 1.03 };
     const REACH = 300;           // how far her attacks reach from her middle (acid has its own, longer reach)
     const ATTACKS = {            // hitMs = when it lands (PROVISIONAL)
         // V10.71: Burrowing now lands the moment she bursts back out of the ground (frame 42),
@@ -51,10 +59,16 @@ export function createDevilsFingers(api) {
         disappear: { clip: 'df_disappear', dmg: 15, hitMs: 42 * 125 / SPD, label: 'BURROWING' },
         dfcrawl: { clip: 'df_dfcrawl', dmg: 8, hitMs: 3350 / SPD, label: 'CRAWLING' },
         flick: { clip: 'df_flick', dmg: 12, hitMs: 2450 / SPD, label: 'TENTACLE SWIPE' },
-        acidtrip: { clip: 'df_acidtrip', dmg: 10, hitMs: 2433 / SPD, label: 'ACID BOMBS: THE TRIP', reach: 480 }   // V10.85: the spray carries much further
+        acidtrip: { clip: 'df_acidtrip', dmg: 0, hitMs: null, label: 'ACID BOMBS: THE TRIP' }   // V11.01: no single hit any more - the bombs below do the damage
     };
     const POOL = ['disappear', 'creepycrawl', 'flick', 'acidtrip', 'grab'];
     const DF_JOURNAL = { disappear: 'burrow', creepycrawl: 'crawl', dfcrawl: 'crawl', flick: 'flick', acidtrip: 'acid', grab: 'grab' };   // V10.65: attack -> Tom's Journal ability id
+    // V11.01: Acid Bombs rebuilt. The bombs in her clip were only pictures, so Olly could be "hit" by one on screen and take nothing.
+    // Now the pictures are real: two volleys (when the clip shows her spitting them), each of 5 bombs lobbed across the arena -
+    // 2 aimed at where Olly stands, 3 landing further out. A yellow ring on the floor shows where each one will land; whoever is
+    // standing in it (and not jumping or dodging) when it lands takes ACID_BOMB_DMG and the 5-second trip.
+    const VOLLEY_FRAMES = [20, 44], BOMBS_PER_VOLLEY = 5, ACID_BOMB_DMG = 5, BOMB_FLIGHT_MS = 1100, BOMB_RADIUS = 80, BOMB_REACH = 760;
+    let bombs = [], splats = [], volleysDone = 0, tutorialYellowAsked = false;
     const ACID_MS = 5000, ACID_SLOW = .5;   // V10.85: 5 seconds of delirium at half walking speed
     const WARN_MS = 1000;        // the ring flashes during the last second before each hit
 
@@ -79,12 +93,12 @@ export function createDevilsFingers(api) {
 
     let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null;
     let mash = 0, qteUntil = 0, acidUntil = 0, flashUntil = 0, deathStart = 0, face = 'left';
-    let tutorialAsked = false, purpleAsked = false;
+    let tutorialAsked = false, purpleAsked = false, hurtAt = 0, trail = [];
     let grabDir = -1, grabAnchor = 0;         // grabDir: -1 = Olly is on her left
     let burrowFrom = 0, burrowTo = 0, dirt = [];
 
     function set(s, now) { state = s; start = now; hitDone = false; }
-    function toIdle(now, wait = 1000) { set('idle', now); nextAt = now + wait; }
+    function toIdle(now, wait = 750) { set('idle', now); nextAt = now + wait; }
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     // Can she get to the grab spot (400px from Olly, on her side of him) without leaving the arena?
     function grabFits() {
@@ -106,11 +120,13 @@ export function createDevilsFingers(api) {
             api.status('Her fingers coil back... DODGE!');
             return;
         }
-        if (!tutorialAsked) { tutorialAsked = true; api.queueRingTutorial('red'); }
+        if (id === 'acidtrip') { if (!tutorialYellowAsked) { tutorialYellowAsked = true; api.queueRingTutorial('yellow'); } }
+        else if (!tutorialAsked) { tutorialAsked = true; api.queueRingTutorial('red'); }
         set(id, now);
+        if (id === 'acidtrip') { volleysDone = 0; bombs = []; }
         if (id === 'disappear') { burrowFrom = api.getX(); dirt = []; }
         api.status(id === 'creepycrawl' ? 'She starts to crawl towards you...' : id === 'disappear' ? 'She sinks into the ground... watch the dirt!'
-            : id === 'acidtrip' ? 'Acid bombs! DODGE them!' : 'Her tentacles coil back. DODGE!');
+            : id === 'acidtrip' ? 'Acid bombs! Watch the yellow rings on the floor!' : 'Her tentacles coil back. DODGE!');
     }
     function startCatch(now) {
         const x = api.getX(), px = api.playerX();
@@ -125,11 +141,48 @@ export function createDevilsFingers(api) {
     const ollyInClip = off => grabAnchor - grabDir * off;   // a measured Olly x from the clip (art facing left) -> arena x
     function releaseOlly(now) {
         api.placePlayer(Math.max(140, Math.min(api.W - 140, ollyInClip(GRAB_OLLY_END))));
-        toIdle(now, 1800);   // a proper breather after the grab so he can get back on his feet
+        toIdle(now, 1400);   // a proper breather after the grab so he can get back on his feet
     }
     function breakFree(now) { set('grab_escape', now); api.hurtDirect(ESCAPE_DMG, 'BROKE FREE'); api.status('Olly breaks free!'); }
     let waveBuf = null;   // V10.85: scratch canvas for the acid wobble
     const grabStates = { grab_catch: 1, grab_qte: 1, grab_escape: 1, grab_fail: 1 };
+
+    // ---- V11.01: acid bombs + crawl dust ----
+    function launchVolley(now) {
+        const x = api.getX(), px = api.playerX(), toward = px >= x ? 1 : -1;
+        api.sfx('olly-heavy-attack', .35, 1.6);
+        for (let i = 0; i < BOMBS_PER_VOLLEY; i++) {
+            let tx;
+            if (i < 2) tx = px + (Math.random() - .5) * 150;                      // aimed at where he is now (he can still run)
+            else tx = x + (Math.random() < .75 ? toward : -toward) * (260 + Math.random() * (BOMB_REACH - 260));   // the rest land much further out
+            tx = Math.max(110, Math.min(api.W - 110, tx));
+            bombs.push({ sx: x + (face === 'left' ? -20 : 20), sy: api.floorY - 250, tx, born: now + i * 90, dur: BOMB_FLIGHT_MS * (.85 + Math.random() * .3), art: Math.random() < .5 ? 'bomb1' : 'bomb2', spin: Math.random() * 6, done: false });
+        }
+    }
+    function bombPos(b, now) {
+        const t = Math.max(0, Math.min(1, (now - b.born) / b.dur));
+        return { t, x: b.sx + (b.tx - b.sx) * t, y: b.sy + (api.floorY - 20 - b.sy) * t - Math.sin(Math.PI * t) * (230 + Math.abs(b.tx - b.sx) * .12) };
+    }
+    function tickBombs(now) {
+        for (const b of bombs) {
+            if (b.done || now < b.born + b.dur) continue;
+            b.done = true;
+            splats.push({ x: b.tx, born: now, art: 'splat' + (1 + Math.floor(Math.random() * 3)) });
+            api.sfx('olly-thud', .45, 1.5);
+            const near = Math.abs(api.playerX() - b.tx) < BOMB_RADIUS;
+            if (near && !api.isAirborne?.() && !api.isDodging(now)) {
+                if (api.hurtDirect(ACID_BOMB_DMG, 'ACID BOMB')) { acidUntil = now + ACID_MS; api.status('Olly is tripping. Everything is very slow and very wobbly.'); }
+            } else if (near) api.status('The acid splashes harmlessly underneath!');
+        }
+        bombs = bombs.filter(b => !b.done || now - (b.born + b.dur) < 50);
+        splats = splats.filter(p => now - p.born < 600);
+    }
+    function dragDust(now, dt, x, rate) {   // dust kicked up behind her as she drags herself along the ground
+        if (Math.random() < dt * rate) {
+            const behind = face === 'left' ? 1 : -1;
+            trail.push({ x: x + behind * (40 + Math.random() * 70), y: api.floorY - 4 - Math.random() * 10, vx: behind * (30 + Math.random() * 80), vy: -30 - Math.random() * 60, born: now, life: 500 + Math.random() * 400, r: 6 + Math.random() * 9 });
+        }
+    }
 
     return {
         name: "DEVIL'S FINGERS",
@@ -150,8 +203,11 @@ export function createDevilsFingers(api) {
         onDodge(now) {
             if (state === 'grab_warn') { toIdle(now, 1400); api.status('Olly dodges the grab entirely!'); }
         },
-        onHit(now) { flashUntil = now + 115; },
-        start(now) { toIdle(now, 1400); api.setX(api.W - 320); },
+        onHit(now) {   // V11.01: a real hurt reaction (she had only a white flash): a jolt away from Olly, a squash and a short flinch
+            flashUntil = now + 140; hurtAt = now;
+            if (state === 'idle') { nextAt = Math.max(nextAt, now + 450); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
+        },
+        start(now) { toIdle(now, 1000); api.setX(api.W - 320); },
         ready(now) { toIdle(now, 600); },   // called when the 3-2-1 ends
         die(now) { set('death', now); deathStart = now; api.status("Devil's Fingers curls up and sinks back into the earth!"); return 2400; },
         update(dt, now) {
@@ -159,6 +215,9 @@ export function createDevilsFingers(api) {
             if (!grabStates[state]) face = px < x ? 'left' : 'right';
             dirt = dirt.filter(p => now - p.born < p.life);
             for (const p of dirt) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; }
+            tickBombs(now);
+            trail = trail.filter(p => now - p.born < p.life);
+            for (const p of trail) { p.x += p.vx * dt; p.y += p.vy * dt; }
             if (state === 'death') return;
             if (state === 'idle') {
                 // she creeps in to striking distance (220-290px) - you can't just hide at the far wall
@@ -200,6 +259,9 @@ export function createDevilsFingers(api) {
                 return;
             }
             if (state === 'creepycrawl') {
+                // V11.01: she visibly drags herself towards him (a slow shuffle with a dust trail) so the crawl reads before the charge
+                api.setX(clampX(x + Math.sign(px - x) * Math.min(Math.max(0, Math.abs(px - x) - 260), 110 * dt)));
+                dragDust(now, dt, x, 14);
                 if (elapsed >= COUNT.df_creepycrawl * MS.df_creepycrawl) begin('dfcrawl', now);
                 return;
             }
@@ -220,15 +282,19 @@ export function createDevilsFingers(api) {
                 }
             }
             if (state === 'dfcrawl') {   // she charges at him along the floor
-                api.setX(Math.max(170, Math.min(api.W - 170, x + Math.sign(px - x) * Math.min(Math.max(0, Math.abs(px - x) - 90), 620 * dt))));   // V10.86: a proper charge at 620px/s (was an easing slide that crawled to a stop)
+                api.setX(Math.max(170, Math.min(api.W - 170, x + Math.sign(px - x) * Math.min(Math.max(0, Math.abs(px - x) - 90), 330 * dt))));   // V10.86: 620px/s. V11.01: 330 - at 620 she crossed the arena in half a second and then sat still, too quick to notice what was happening
+                dragDust(now, dt, x, 34);
+            }
+            if (state === 'acidtrip' && volleysDone < VOLLEY_FRAMES.length && elapsed >= VOLLEY_FRAMES[volleysDone] * MS.df_acidtrip) {
+                launchVolley(now); volleysDone++;
             }
             const a = ATTACKS[state];
             if (a) {
-                if (!hitDone && elapsed >= a.hitMs) {
+                if (a.hitMs != null && !hitDone && elapsed >= a.hitMs) {
                     hitDone = true;
-                    if (api.hurt(a.dmg, a.reach ?? REACH, a.label, { ignoreAir: true, push: 40 }) && state === 'acidtrip') { acidUntil = now + ACID_MS; api.status('Olly is tripping. Everything is very slow and very wobbly.'); }
+                    if (api.hurt(a.dmg, a.reach ?? REACH, a.label, { ignoreAir: true, push: 40 }) && false) { /* (acid damage now comes from the bombs) */ }
                 }
-                if (elapsed >= COUNT[a.clip] * MS[a.clip]) toIdle(now);
+                if (elapsed >= COUNT[a.clip] * MS[a.clip] && !(state === 'acidtrip' && bombs.length)) toIdle(now);   // (the last bombs finish landing first)
             }
         },
         draw(c, now) {
@@ -237,7 +303,12 @@ export function createDevilsFingers(api) {
             const hitMs = ATTACKS[state]?.hitMs;
             if (hitMs != null && !hitDone) {
                 const p = (elapsed - (hitMs - WARN_MS)) / WARN_MS;
-                if (p >= 0 && p <= 1) api.ring(c, x, state === 'acidtrip' ? 430 : 260, 'red', p, false, now, WARN_MS);   // V10.85: acid's ring matches its longer reach
+                if (p >= 0 && p <= 1) api.ring(c, x, 260, 'red', p, false, now, WARN_MS);
+            }
+            for (const b of bombs) {   // V11.01: a yellow ring on the floor where each bomb is going to land
+                if (b.done) continue;
+                const pr = Math.max(0, Math.min(1, (now - b.born) / b.dur));
+                api.ring(c, b.tx, BOMB_RADIUS, 'yellow', pr, false, now, b.dur);
             }
             if (state === 'grab_warn') {   // purple = her special: the ring sits under OLLY, not her
                 api.ring(c, api.playerX(), 160, 'purple', Math.min(1, elapsed / GRAB_WARN_MS), false, now, GRAB_WARN_MS);
@@ -264,7 +335,12 @@ export function createDevilsFingers(api) {
             // the cocoon wobbles harder the more he mashes
             const shake = state === 'grab_qte' ? Math.sin(now / 35) * Math.min(10, 2 + mash * 1.2) : 0;
             const bob = state === 'idle' ? Math.sin(now / 380) * 3 : 0;
-            const ok = drawAtlas(c, clip, idx, at + shake, floorY + bob, f, RS, alpha, now < flashUntil ? 'brightness(1.9)' : '');
+            // V11.01: hurt reaction - jolts away from Olly and squashes, then settles back (about a third of a second)
+            const hp_ = Math.max(0, Math.min(1, (now - hurtAt) / 340)), hurtOn = hurtAt && hp_ < 1 && !grabStates[state] && state !== 'death';
+            const away = x >= api.playerX() ? 1 : -1;
+            const jolt = hurtOn ? away * 16 * Math.pow(1 - hp_, 2) : 0;
+            const sqx = hurtOn ? 1 + .09 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1, sqy = hurtOn ? 1 - .1 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1;
+            const ok = drawAtlas(c, clip, idx, at + shake + jolt, floorY + bob, f, RS * (SIZE[clip] || 1), alpha, now < flashUntil ? 'brightness(1.9) saturate(.6)' : (hurtOn ? 'brightness(1.25)' : ''), sqx, sqy);
             if (!ok && state !== 'death') {   // still loading
                 c.fillStyle = 'rgba(160,60,90,.5)';
                 c.beginPath(); c.ellipse(x, floorY - 150, 110, 170, 0, 0, Math.PI * 2); c.fill();
@@ -272,6 +348,23 @@ export function createDevilsFingers(api) {
             for (const p of dirt) {
                 const t = (now - p.born) / p.life;
                 c.fillStyle = `rgba(70,45,25,${1 - t})`; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+            }
+            for (const p of trail) {
+                const t = (now - p.born) / p.life;
+                c.fillStyle = `rgba(120,95,65,${.5 * (1 - t)})`; c.beginPath(); c.arc(p.x, p.y, p.r * (1 + t), 0, Math.PI * 2); c.fill();
+            }
+            for (const p of splats) {   // the splash where a bomb landed
+                const im = ACID_ART[p.art], t = (now - p.born) / 600;
+                if (!im?.complete || !im.naturalWidth) continue;
+                const w = 150 * (.7 + .5 * t), h = w * im.naturalHeight / im.naturalWidth;
+                c.save(); c.globalAlpha = Math.max(0, 1 - t * t); c.translate(p.x, floorY - 10); c.scale(1, .55); c.drawImage(im, -w / 2, -h * .75, w, h); c.restore();
+            }
+            for (const b of bombs) {   // the bombs in flight (copied from her clip)
+                if (b.done || now < b.born) continue;
+                const im = ACID_ART[b.art], q = bombPos(b, now);
+                if (!im?.complete || !im.naturalWidth) continue;
+                const w = (b.art === 'bomb1' ? 78 : 96), h = w * im.naturalHeight / im.naturalWidth;
+                c.save(); c.translate(q.x, q.y); c.rotate(b.spin + q.t * 5); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
             }
             if (state === 'grab_qte') {   // mash meter over the cocoon (a bar, no numbers)
                 const bw = 160, bx = grabAnchor - grabDir * GRAB_PLANT - bw / 2, by = floorY - 420, fill = Math.min(1, mash / MASH_NEEDED);
