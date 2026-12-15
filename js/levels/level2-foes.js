@@ -12,7 +12,7 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11030';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11031';
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust', 'cfg_intro'];   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
 const atlases = {};
 const requested = {};
@@ -437,8 +437,7 @@ function createChaosFairy(api) {
             }
             if (state === 'gone' || (state === 'vanish' && elapsed > VANISH_MS - 300)) {   // where she'll reappear
                 const p = state === 'gone' ? Math.min(1, elapsed / GONE_MS) : 0;
-                c.save(); c.globalAlpha = .35 + .5 * p; c.strokeStyle = '#ff9ad2'; c.lineWidth = 3 + 2 * p; c.shadowColor = '#ff9ad2'; c.shadowBlur = 18;
-                c.beginPath(); c.ellipse(blinkTo, floorY, 70 + 30 * Math.sin(now / 120), 14, 0, 0, Math.PI * 2); c.stroke(); c.restore();
+                api.ring(c, blinkTo, 150, 'purple', state === 'gone' ? p : 0, false, now, GONE_MS);   // V11.03: the purple special-ability ring marks WHERE she'll come back (behind Olly if that's where it is)
                 for (let i = 0; i < 8; i++) { const ty = ((now / 6 + i * 40) % 260); star(c, blinkTo + Math.sin(i * 2.1 + now / 300) * 50, floorY - ty, 3.5, '255,200,236', (1 - ty / 260) * (.4 + .6 * p)); }
             }
             if (state === 'vanish' && elapsed < VANISH_MS - 300) api.ring(c, x, 190, 'purple', elapsed / (VANISH_MS - 300), false, now, VANISH_MS - 300);
