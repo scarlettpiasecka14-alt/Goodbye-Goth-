@@ -17,6 +17,8 @@ const PICKUPS = {
 };
 const arena = new Image();
 const tomImg = new Image();
+const targetImg = new Image(); targetImg.src = 'assets/items/target-mushroom.webp';   // V11.02: Scarlett's hanging mushroom target (bullseye about 75% of the way down)
+const basketImg = new Image(); basketImg.src = 'assets/items/reward-basket.webp';   // V11.03: the reward chest (Sophia's essence + the tea are inside)
 const sophiaBowImg = new Image(); sophiaBowImg.src = 'assets/items/sophia-bow.webp';   // V11.02: Scarlett's art for the bow lying on the grass
 // V11.02: Scarlett's green-screen clip of Olly picking up the bow and it changing into his (keyed into a sprite sheet)
 const bowClip = { img: new Image(), data: null, req: false };
@@ -27,7 +29,7 @@ export function createBossAftermath(cfg, api) {
     if (cfg.tom?.sprite && !tomImg.src) tomImg.src = cfg.tom.sprite;
     if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp'; fetch(cfg.bowClip + '.json').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
     const W = api.W, floorY = api.floorY;
-    let phase = 'pickups', phaseAt = 0, banner = null, sparks = [], bowFx = null, ended = false;
+    let phase = 'pickups', phaseAt = 0, banner = null, sparks = [], bowFx = null, basketFx = null, ended = false;
     const items = (cfg.pickups || []).map((kind, i, all) => ({ kind, x: W * (.5 + .16 * i - .08 * (all.length - 3)), got: false }));
     // bow practice
     const targets = [{ x: W * .58, y: floorY - 360 }, { x: W * .74, y: floorY - 200 }, { x: W * .9, y: floorY - 430 }].map(t => ({ ...t, hit: false, hitAt: 0 }));
@@ -43,7 +45,7 @@ export function createBossAftermath(cfg, api) {
     }
     const onDown = e => {
         const p = toLogical(e);
-        if (phase === 'pickups' && e.button === 0) { const it = itemAt(p); if (it) it.clicked = true; return; }   // V11.02: click an item to take it (no more walking over them)
+        if (phase === 'pickups' && e.button === 0) { const it = itemAt(p); if (it && !bowFx && !basketFx) it.clicked = true; return; }   // V11.02: click an item to take it (no more walking over them)
         if (phase === 'tom' && tom?.arrived && Math.abs(p.x - tom.x) < 80 && p.y > floorY - 170) { meetTom(); return; }
         if (phase !== 'practice' || (e.button !== 0 && e.button !== 2)) return;
         aimX = p.x; aimY = p.y; startDraw();
@@ -51,7 +53,7 @@ export function createBossAftermath(cfg, api) {
     const itemAt = p => items.find(it => !it.got && Math.abs(p.x - it.x) < 80 && p.y > floorY - 140 && p.y < floorY + 50);
     const onMove = e => {
         const p = toLogical(e); aimX = p.x; aimY = p.y;
-        const hand = (phase === 'pickups' && !bowFx && !!itemAt(p)) || (phase === 'tom' && tom?.arrived && Math.abs(p.x - tom.x) < 80 && p.y > floorY - 170);   // hand cursor only on clickable things
+        const hand = (phase === 'pickups' && !bowFx && !basketFx && !!itemAt(p)) || (phase === 'tom' && tom?.arrived && Math.abs(p.x - tom.x) < 80 && p.y > floorY - 170);   // hand cursor only on clickable things
         canvas.style.cursor = hand ? 'pointer' : '';
     };
     const onUp = e => { if (e.button === 0 || e.button === 2) release(); };
@@ -116,6 +118,10 @@ export function createBossAftermath(cfg, api) {
             c.strokeStyle = 'rgba(240,230,210,.8)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-60, -6); c.lineTo(60, -6); c.stroke();
             c.strokeStyle = '#3b2416'; c.lineWidth = 3; c.beginPath(); c.moveTo(-40, 4); c.lineTo(46, 2); c.stroke();   // an arrow beside it
             c.fillStyle = '#ffc46b'; c.beginPath(); c.moveTo(56, 2); c.lineTo(44, -4); c.lineTo(44, 8); c.closePath(); c.fill();
+        } else if (kind === 'basket' && basketImg.complete && basketImg.naturalWidth) {
+            c.shadowColor = '#fff0b0'; c.shadowBlur = 12 + 8 * Math.sin(now / 300);
+            const w = 150, h = w * basketImg.naturalHeight / basketImg.naturalWidth;
+            c.drawImage(basketImg, -w / 2, -h + 10, w, h);
         } else if (kind === 'fairyDust') {
             const glow = .6 + .4 * Math.sin(now / 200);
             c.shadowColor = '#ff9ad2'; c.shadowBlur = 24 * glow;
@@ -135,6 +141,18 @@ export function createBossAftermath(cfg, api) {
         c.restore();
     }
     function drawLantern(c, t, now) {
+        if (targetImg.complete && targetImg.naturalWidth) {   // V11.03: her art - it swings from its rope, the bullseye is what counts
+            const H = 200, Wd = H * targetImg.naturalWidth / targetImg.naturalHeight, drop = H * .75;
+            const ang = Math.sin(now / 700 + t.x) * .06, px = t.x, py = t.y - drop;   // px,py = where the rope is tied (above the bullseye)
+            const bx = px + Math.sin(ang) * drop, by = py + Math.cos(ang) * drop;
+            c.save();
+            if (t.hit) c.globalAlpha = 1 - Math.min(1, (now - t.hitAt) / 400);
+            c.strokeStyle = 'rgba(120,85,50,.9)'; c.lineWidth = 4; c.beginPath(); c.moveTo(px, 0); c.lineTo(px, py); c.stroke();   // the rope up to the top of the screen
+            c.translate(px, py); c.rotate(ang);
+            c.drawImage(targetImg, -Wd * .485, 0, Wd, H);
+            c.restore();
+            return bx;
+        }
         const sway = Math.sin(now / 700 + t.x) * 10;
         const x = t.x + sway, y = t.y;
         c.save();
@@ -224,15 +242,23 @@ export function createBossAftermath(cfg, api) {
                     if (now - bowFx.at > len + 400) bowFx = null;
                     return;
                 }
+                if (basketFx) {   // the basket: Sophia's essence goes in the backpack, then Olly drinks the tea (his drink animation) for the permanent HP upgrade
+                    const bt = now - basketFx.at;
+                    if (basketFx.stage === 0 && bt > 500) { basketFx.stage = 1; api.give('fairyDust'); banner = { at: now, kind: 'fairyDust', title: PICKUPS.fairyDust.name, text: PICKUPS.fairyDust.quip }; }
+                    if (basketFx.stage === 1 && bt > 3500) { basketFx.stage = 2; api.status('Olly drinks the tea...'); api.drinkTea(() => { basketFx.stage = 3; basketFx.doneAt = now0(); banner = { at: performance.now(), kind: 'tea', title: PICKUPS.tea.name, text: PICKUPS.tea.quip }; }); }
+                    if (basketFx.stage === 3) { basketFx = null; }
+                    return;
+                }
                 for (const it of items) {
                     if (it.got || !it.clicked) continue;
                     it.got = true;
                     api.sfx('pickup', 1);
                     glitter(it.x, floorY - 40, 18, now);
                     if (it.kind === 'bow') { bowFx = { at: now, x: it.x, clip: !!cfg.bowClip }; api.setPlayerX?.(it.x - 20); api.status('Olly picks the bow up... and it starts to glow.'); }
+                    else if (it.kind === 'basket') { basketFx = { at: now, x: it.x, stage: 0 }; api.status('You open the basket...'); }
                     else { api.give(it.kind); banner = { at: now, kind: it.kind, title: PICKUPS[it.kind]?.name || it.kind, text: PICKUPS[it.kind]?.quip || '' }; }
                 }
-                if (!bowFx && items.every(it => it.got) && (!banner || now - banner.at > 2600)) setPhase(cfg.practice ? 'practice' : 'tom', now);
+                if (!bowFx && !basketFx && items.every(it => it.got) && (!banner || now - banner.at > 2600)) setPhase(cfg.practice ? 'practice' : 'tom', now);
                 return;
             }
             if (phase === 'practice') {
@@ -255,8 +281,8 @@ export function createBossAftermath(cfg, api) {
                     a.vy += 1100 * dt; a.x += a.vx * dt; a.y += a.vy * dt;
                     for (const t of targets) {
                         if (t.hit) continue;
-                        const tx = t.x + Math.sin(now / 700 + t.x) * 10;
-                        if (Math.hypot(a.x - tx, a.y - t.y) < 58) {
+                        const tx = t.x + Math.sin(Math.sin(now / 700 + t.x) * .06) * 150;   // matches the swing drawn in drawLantern
+                        if (Math.hypot(a.x - tx, a.y - t.y) < 52) {
                             t.hit = true; t.hitAt = now; a.dead = true;
                             glitter(tx, t.y, 26, now); api.sfx('target-hit', .9); api.sfx('round-ok', .9);
                             const left = targets.filter(q => !q.hit).length;
