@@ -56,9 +56,9 @@ export function createDevilsFingers(api) {
     const ATTACKS = {            // hitMs = when it lands (PROVISIONAL)
         // V10.71: Burrowing now lands the moment she bursts back out of the ground (frame 42),
         // not 1.7 seconds after she's already standing there.
-        disappear: { clip: 'df_disappear', dmg: 15, hitMs: 42 * 125 / SPD, label: 'BURROWING' },
-        dfcrawl: { clip: 'df_dfcrawl', dmg: 8, hitMs: 3350 / SPD, label: 'CRAWLING' },
-        flick: { clip: 'df_flick', dmg: 12, hitMs: 2450 / SPD, label: 'TENTACLE SWIPE' },
+        disappear: { clip: 'df_disappear', dmg: 15, hitMs: 42 * 125 / SPD, label: 'BURROWING', ring: 'red' },   // V11.02: ring colours follow Scarlett's system - pink = standard (dodge or interrupt), red = heavier (can't be interrupted), yellow = ranged zone, purple = special
+        dfcrawl: { clip: 'df_dfcrawl', dmg: 8, hitMs: 3350 / SPD, label: 'CRAWLING', ring: 'pink' },
+        flick: { clip: 'df_flick', dmg: 12, hitMs: 2450 / SPD, label: 'TENTACLE SWIPE', ring: 'pink' },
         acidtrip: { clip: 'df_acidtrip', dmg: 0, hitMs: null, label: 'ACID BOMBS: THE TRIP' }   // V11.01: no single hit any more - the bombs below do the damage
     };
     const POOL = ['disappear', 'creepycrawl', 'flick', 'acidtrip', 'grab'];
@@ -93,7 +93,8 @@ export function createDevilsFingers(api) {
 
     let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null;
     let mash = 0, qteUntil = 0, acidUntil = 0, flashUntil = 0, deathStart = 0, face = 'left';
-    let tutorialAsked = false, purpleAsked = false, hurtAt = 0, trail = [];
+    const askedRing = {};
+    let purpleAsked = false, hurtAt = 0, trail = [];
     let grabDir = -1, grabAnchor = 0;         // grabDir: -1 = Olly is on her left
     let burrowFrom = 0, burrowTo = 0, dirt = [];
 
@@ -121,7 +122,7 @@ export function createDevilsFingers(api) {
             return;
         }
         if (id === 'acidtrip') { if (!tutorialYellowAsked) { tutorialYellowAsked = true; api.queueRingTutorial('yellow'); } }
-        else if (!tutorialAsked) { tutorialAsked = true; api.queueRingTutorial('red'); }
+        else if (ATTACKS[id]?.ring && !askedRing[ATTACKS[id].ring]) { askedRing[ATTACKS[id].ring] = true; api.queueRingTutorial(ATTACKS[id].ring); }
         set(id, now);
         if (id === 'acidtrip') { volleysDone = 0; bombs = []; }
         if (id === 'disappear') { burrowFrom = api.getX(); dirt = []; }
@@ -205,6 +206,9 @@ export function createDevilsFingers(api) {
         },
         onHit(now) {   // V11.01: a real hurt reaction (she had only a white flash): a jolt away from Olly, a squash and a short flinch
             flashUntil = now + 140; hurtAt = now;
+            // V11.02: pink attacks (tentacle swipe, crawl charge) can be interrupted by a hit before they land; red ones can't
+            const at = ATTACKS[state];
+            if (at && at.ring === 'pink' && !hitDone && now - start < at.hitMs) { api.status('Interrupted!'); toIdle(now, 1100); return; }
             if (state === 'idle') { nextAt = Math.max(nextAt, now + 450); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
         },
         start(now) { toIdle(now, 1000); api.setX(api.W - 320); },
@@ -303,7 +307,7 @@ export function createDevilsFingers(api) {
             const hitMs = ATTACKS[state]?.hitMs;
             if (hitMs != null && !hitDone) {
                 const p = (elapsed - (hitMs - WARN_MS)) / WARN_MS;
-                if (p >= 0 && p <= 1) api.ring(c, x, 260, 'red', p, false, now, WARN_MS);
+                if (p >= 0 && p <= 1) api.ring(c, x, 260, ATTACKS[state].ring || 'red', p, false, now, WARN_MS);
             }
             for (const b of bombs) {   // V11.01: a yellow ring on the floor where each bomb is going to land
                 if (b.done) continue;
