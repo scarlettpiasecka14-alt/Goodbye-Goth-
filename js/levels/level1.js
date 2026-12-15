@@ -4382,6 +4382,7 @@ export function createLevel1(ui, opts = {}) {
             if (extras?.inFight()) return extras.cheatWinFight();   // V9.94: Devil's Fingers / Sophia
             if (mode !== 'combat' || playerDeathTriggered) return false;
             const nowMs = gnow();
+            zombieIntroActive = false;   // stress-test fix: "win" typed during the 3-2-1 countdown used to leave the foe at 0 HP, still attacking (the intro blocks the death code), until Olly was knocked out
             combatHp = 0;
             ui.enemyHp.style.width = '0%';
             ui.enemyHpText.textContent = `0 / ${combatMax}`;
