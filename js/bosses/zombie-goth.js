@@ -1,8 +1,8 @@
 // Goodbye Goth - the Zombie Goth fight (Level 1): her art, timings, AI and drawing.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx } from '../audio.js?v=10940';
-import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=10940';
+import { playSfx } from '../audio.js?v=10960';
+import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=10960';
 
 // v7.6: Zombie Goth combat walk cycle uses the new 12-frame strict side-profile animation pass.
 // All 12 supplied side-profile poses are used in order. The game flips them only when the Goth needs to face the opposite direction.
@@ -47,7 +47,7 @@ const ZOMBIE_WALK_SEQUENCE = Array.from({ length: 34 }, (_, i) => i);   // V10.8
 // walk instead of holding long enough to look like an aborted swipe.
 // V10.75: the new walk is an even 24fps clip played ~15% fast (36ms a frame, one stride in about 1.3s).
 // The old per-frame timings above were for the old 12-frame walk and are gone with it.
-const ZOMBIE_WALK_FRAME_MS = Array(34).fill(40);   // V10.86: about the clip's own 24fps pace
+const ZOMBIE_WALK_FRAME_MS = Array(34).fill(32);   // V10.96: faster stride (was 40ms) - Scarlett: she felt too slow
 const ZOMBIE_WALK_CYCLE_MS = ZOMBIE_WALK_FRAME_MS.reduce((a, b) => a + b, 0);
 // Use the dedicated crouched ready pose. The attack frames belong
 // exclusively to the heavy attack and must not appear as the neutral/telegraph pose.
@@ -102,7 +102,7 @@ export function createZombieGothFight(S) {
                 const e = Math.max(0, elapsed);
                 index = Math.min(frames.length - 1, Math.floor(e / (ZOMBIE_INTRO_TOTAL_MS * .19)));
             }
-        } else if (S.zombieCombatState === 'chase') {
+        } else if (S.zombieCombatState === 'chase' || S.zombieCombatState === 'return') {
             frames = zombieCombatFrames.walk;
             // v8.9: walk is 10% smaller than the v8.8 visible walk size.
             targetHeight = 340;
@@ -193,7 +193,7 @@ export function createZombieGothFight(S) {
         // Scales were matched by the size of her hair bow across the walk, crouch, claw and bite art.
         // V9.46: re-matched by measuring the size of her hair bow in every set (it was 12.5 in the claw art up to 14.1 in the hurt art, about 12% apart); all are now ~13.2.
         let scale = 0;
-        if (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover') scale = .5;   // V10.86: new walk frames are 668px tall -> 334px on screen, same as before
+        if (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover' || S.zombieCombatState === 'return') scale = .5;   // V10.86: new walk frames are 668px tall -> 334px on screen, same as before
         else if (S.zombieCombatState === 'claw' || (S.zombieCombatState === 'intro' && !zombieIntroNew)) scale = .655;
         else if (S.zombieCombatState === 'heavyKick') scale = .593;
         else if (S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup' || S.zombieCombatState === 'dozy' || (S.zombieCombatState === 'intro' && zombieIntroNew)) scale = .95;
@@ -235,15 +235,15 @@ export function createZombieGothFight(S) {
         }
 
         if (S.zombieCombatState === 'windup' && !S.enemyLeaving) {   // she coils and trembles harder as the attack nears, instead of freezing
-            const wp = Math.max(0, Math.min(1, (nowMs - S.zombieCombatStateStart) / (S.zombieCombatAttackType === 'heavyKick' ? BITE_WINDUP_MS : 620)));
+            const wp = Math.max(0, Math.min(1, (nowMs - S.zombieCombatStateStart) / (S.zombieCombatAttackType === 'heavyKick' ? BITE_WINDUP_MS : (S.combatTutorial?.clawWindupMs?.() || 620))));
             offsetX += Math.sin(nowMs / 26) * (1.5 + 4.5 * wp);
         }
         if (S.zombieCombatState === 'dozy') {   // V10.68: tutorial warm-up - a slow, sleepy sway
             offsetX += Math.sin(nowMs / 700) * 6;
             rotation += Math.sin(nowMs / 700) * .025;
         }
-        const face = S.enemyLeaving ? (S.enemyLeaving.dir < 0 ? 'left' : 'right') : (S.player.x < enemyX ? 'left' : 'right');
-        const walking = S.zombieCombatState === 'chase';
+        const face = S.enemyLeaving ? (S.enemyLeaving.dir < 0 ? 'left' : 'right') : S.zombieCombatState === 'return' ? (S.zombieReturnDir < 0 ? 'left' : 'right') : (S.player.x < enemyX ? 'left' : 'right');
+        const walking = S.zombieCombatState === 'chase' || S.zombieCombatState === 'return';
         const dying = S.zombieCombatState === 'death';
         // v8.6: attack/death/pre-post assets are authored facing LEFT.
         // Flip only when Olly is to the right of Zombie so the action points toward him.
@@ -274,7 +274,10 @@ export function createZombieGothFight(S) {
         // so there's no hard pop between any animation sets. The old code only faded claw/heavyKick.
         // V9.98: skip crossfade during rapid-frame animations (intro, death) where frames swap
         // faster than the 90ms fade can finish — the constantly-resetting fade made her transparent.
-        const rapidFrameState = (S.zombieCombatState === 'intro' || S.zombieCombatState === 'death');
+        // V10.96: walking swaps frames every ~30ms, so the 90ms fade restarted on every swap and she flickered half-transparent
+        // (Scarlett's "glitch/flash" in the walk). Frames inside the SAME walk state now swap hard; blends only happen at state changes.
+        const sameWalk = (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover' || S.zombieCombatState === 'return' || S.zombieCombatState === 'dozy') && S.zombieLastDrawImg?.state === S.zombieCombatState;
+        const rapidFrameState = (S.zombieCombatState === 'intro' || S.zombieCombatState === 'death') || sameWalk;
         if (!rapidFrameState && S.zombieLastDrawImg && S.zombieLastDrawImg.img !== frame.img && nowMs - S.zombieLastDrawImg.t < 140) {
             S.zombieXfade = { ...S.zombieLastDrawImg, start: nowMs };
         }
@@ -285,7 +288,7 @@ export function createZombieGothFight(S) {
             S.zombieXfade = null;
         }
         drawCombatImage(c, frame.img, enemyX, renderGroundY, renderHeight, face, renderMaxWidth, alpha * (S.zombieXfade ? Math.min(1, xk * 1.5) : 1), offsetX, rotation, sourceFacing, deathFloorOffset + deathSink);
-        S.zombieLastDrawImg = { img: frame.img, groundY: renderGroundY, h: renderHeight, face, offsetX, rotation, t: nowMs };
+        S.zombieLastDrawImg = { img: frame.img, groundY: renderGroundY, h: renderHeight, face, offsetX, rotation, t: nowMs, state: S.zombieCombatState };
         if (dying && frame.nextImg && frame.mix > .02) {
             const nh = (frame.scale && frame.nextImg.naturalHeight) ? Math.round(frame.nextImg.naturalHeight * frame.scale) : renderHeight;
             drawCombatImage(c, frame.nextImg, enemyX, renderGroundY, nh, face, renderMaxWidth, alpha * frame.mix, offsetX, rotation, sourceFacing, deathFloorOffset + deathSink);
@@ -379,7 +382,9 @@ export function createZombieGothFight(S) {
         if (S.zombieIntroActive) {
             if (nowMs >= S.zombieIntroEndAt) {
                 S.zombieIntroActive = false;
-                S.zombieCombatState = 'chase';
+                // V10.96: in the tutorial warm-up she goes straight from the 3-2-1 into her sleepy stance. Before, she was
+                // 'chase' for one frame first, which flashed a walking pose for a split second.
+                S.zombieCombatState = S.combatTutorial?.holdAttacks() ? 'dozy' : 'chase';
                 S.zombieCombatStateStart = nowMs;
                 S.zombieCombatNextDecision = nowMs;
                 S.zombieCombatWalkIndex = 0;
@@ -406,6 +411,17 @@ export function createZombieGothFight(S) {
             return;
         }
 
+        // V10.96: after the warm-up she walks back to her starting spot, then the real 3-2-1 plays.
+        if (S.combatTutorial?.isReturning()) {
+            const home = COMBAT_W - 320, gap = home - S.zombieCombatX;
+            if (S.zombieCombatState !== 'return') { S.zombieCombatState = 'return'; S.zombieCombatStateStart = nowMs; S.enemyAttackPhase = null; }
+            S.zombieReturnDir = gap < 0 ? -1 : 1;
+            if (Math.abs(gap) > 3) {
+                S.zombieCombatX += S.zombieReturnDir * Math.min(Math.abs(gap), 230 * dt);
+                S.zombieCombatWalkIndex += dt * 1000;
+            } else { S.zombieCombatX = home; S.combatTutorial.returnedHome(nowMs); }
+            return;
+        }
         // V10.68: combat tutorial warm-up - she is still waking up and does not attack.
         if (S.combatTutorial?.holdAttacks()) {
             if (S.zombieCombatState !== 'dozy') {
@@ -440,8 +456,8 @@ export function createZombieGothFight(S) {
         if (S.zombieCombatState === 'chase') {
             if (distance > 135) {
                 const desiredX = S.player.x - direction * 100;
-                const targetX = Math.max(280, Math.min(COMBAT_W - 280, desiredX));
-                const step = Math.min(Math.abs(targetX - S.zombieCombatX), 175 * dt);   // V9.28: was 135
+                const targetX = Math.max(170, Math.min(COMBAT_W - 170, desiredX));   // V10.96: was 280 - standing against the left wall put Olly out of her reach for ever, so she never attacked
+                const step = Math.min(Math.abs(targetX - S.zombieCombatX), 230 * dt);   // V9.28: was 135. V10.96: 175 -> 230, she felt too slow
                 S.zombieCombatX += (targetX >= S.zombieCombatX ? 1 : -1) * step;
                 S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX));
                 S.zombieCombatWalkIndex += dt * 1000;
@@ -454,7 +470,7 @@ export function createZombieGothFight(S) {
         }
 
         if (S.zombieCombatState === 'windup') {
-            const windup = S.zombieCombatAttackType === 'heavyKick' ? BITE_WINDUP_MS : 470;   // V9.80: a bit snappier
+            const windup = S.zombieCombatAttackType === 'heavyKick' ? BITE_WINDUP_MS : (S.combatTutorial?.clawWindupMs?.() || 470);   // V9.80: a bit snappier. V10.96: the tutorial gives the pink ring longer so the lesson is doable
             // V9.28: she keeps stalking Olly while she winds up (she used to stand still, so stepping away was free)
             if (distance > 105) {
                 S.zombieCombatX += direction * Math.min(distance - 105, 120 * dt);

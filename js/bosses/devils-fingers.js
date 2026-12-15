@@ -15,7 +15,7 @@ export function preloadDevilsFingers() {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${DIR}/atlas/${name}.webp?v=10940`;   // V10.86: grab clips' cut edges feathered
+            img.src = `${DIR}/atlas/${name}.webp?v=10960`;   // V10.86: grab clips' cut edges feathered
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});

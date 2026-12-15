@@ -4,9 +4,9 @@
 // until Olly has dealt with it twice, then her bite (red ring) joins in.
 // A banner at the top of the screen shows each lesson with the player's own key or button.
 // Remembered with the ring pop-ups, so a new game teaches it again.
-import { gnow, TUTORIAL_KEY, setSlowMo } from './shared.js?v=10940';
-import { hintHTML, isUsingPad } from '../controls.js?v=10940';
-import { playSfx } from '../audio.js?v=10940';
+import { gnow, TUTORIAL_KEY, setSlowMo } from './shared.js?v=10960';
+import { hintHTML, isUsingPad } from '../controls.js?v=10960';
+import { playSfx } from '../audio.js?v=10960';
 
 function seen(k) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[k]; } catch (e) { return false; } }
 function markSeen(k) { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'); o[k] = 1; localStorage.setItem(TUTORIAL_KEY, JSON.stringify(o)); } catch (e) {} }
@@ -31,7 +31,7 @@ const WARMUP = [
 export function createCombatTutorial(S) {
     let active = false, phase = 'off';   // phases: warmup, claw, bite, outro, off
     let step = 0, stepStart = 0;
-    let moveMs = 0, crouchMs = 0, punches = 0, lastEnemyHp = 0;
+    let moveMs = 0, crouchMs = 0, punches = 0, lastEnemyHp = 0, hitsLanded = 0;
     let clawsSeen = 0, clawsHandled = 0, bitesSeen = 0, bitHint = false;
     let clawStep = 'dodge';   // V10.88: 'dodge' (dodge it twice), then 'interrupt' (punch her mid-swipe once)
     let bigWord = null;       // the big centred WARM-UP / FIGHT! title
@@ -91,7 +91,7 @@ export function createCombatTutorial(S) {
     function pips(done, total) { let s = ''; for (let i = 0; i < total; i++) s += i < done ? '● ' : '○ '; return s.trim(); }
 
     function startStep(i, nowMs) {
-        step = i; stepStart = nowMs; moveMs = 0; crouchMs = 0; punches = 0; lastEnemyHp = S.combatHp;
+        step = i; stepStart = nowMs; moveMs = 0; crouchMs = 0; punches = 0; lastEnemyHp = S.combatHp; hitsLanded = 0;
     }
     function startClawLessons(nowMs) {
         phase = 'claw'; clawsSeen = 0; clawsHandled = 0; clawStep = 'dodge';
@@ -170,7 +170,16 @@ export function createCombatTutorial(S) {
     }
 
     // Zombie Goth asks this before choosing her next move.
-    const holdAttacks = () => active && (phase === 'warmup' || phase === 'warmup-pending');
+    const holdAttacks = () => active && (phase === 'warmup' || phase === 'warmup-pending' || phase === 'warmup-done');
+    // V10.96: during the warm-up (and her walk home) her health bar doesn't go down: hits land and she reacts, that's all.
+    const invincible = () => active && (phase === 'warmup' || phase === 'warmup-pending' || phase === 'warmup-done' || phase === 'returning');
+    const noteHit = () => { hitsLanded++; };
+    const isReturning = () => active && phase === 'returning';
+    // She's back at her spot: restart the proper 3-2-1 (level1 draws it), then the claw lessons begin when it ends.
+    function returnedHome(nowMs) { phase = 'claw-pending'; S.restartCountdown?.(nowMs); }
+    // V10.96: the pink ring now stays up long enough to act on (it used to flash for under a second, which made
+    // "punch her to stop the attack" impossible). Dodge step: ~1.1s. Punch-to-interrupt step: ~1.8s.
+    const clawWindupMs = () => (active && phase === 'claw') ? (clawStep === 'interrupt' ? 1800 : 1100) : 0;
     const allowBite = () => !active || phase === 'bite' || phase === 'outro' || phase === 'off';
 
     // Runs every frame of the fight.
@@ -210,7 +219,7 @@ export function createCombatTutorial(S) {
                 crouchMs = S.crouching ? crouchMs + frameMs : 0;
                 done = crouchMs >= CROUCH_NEEDED_MS;
             } else if (lesson.id === 'punch') {
-                if (S.combatHp < lastEnemyHp) punches++;
+                if (hitsLanded > punches) punches = hitsLanded;   // V10.96: she can't be hurt in the warm-up, so landed hits are counted directly
                 // Missed swings still use up the 3-punch combo and start its cooldown. In the lesson,
                 // wave that cooldown off so a few misses don't leave the player stuck waiting.
                 if (punches < PUNCHES_NEEDED && S.attackCooldownUntil > nowMs) { S.attackCooldownUntil = 0; S.comboCount = 0; }
@@ -226,7 +235,7 @@ export function createCombatTutorial(S) {
                     step = -1;   // nothing to check while the praise is up
                 } else {
                     say('WARM-UP COMPLETE', '3 clean hits make a combo. It\'d be lovely if you were invincible, but sadly your stamina isn\'t endless, so you\'ll need a moment to rest.');
-                    say('WARM-UP COMPLETE', 'Hopefully you\'re ready, because she seems to be waking up\u2026 oh dear.', t => { showFightTitle(); startClawLessons(t); });
+                    say('WARM-UP COMPLETE', 'Hopefully you\'re ready, because she seems to be waking up\u2026 oh dear.', t => { phase = 'returning'; hide(); S.ui.combatStatus.textContent = 'She shuffles back to her spot. Here we go.'; });   // V10.96: she walks back, then the real 3-2-1 plays
                     step = -1;
                     phase = 'warmup-done';
                 }
@@ -298,5 +307,5 @@ export function createCombatTutorial(S) {
         }
     }
 
-    return { start, stop, update, holdAttacks, allowBite, skipAll, countdownWord };
+    return { start, stop, update, holdAttacks, allowBite, skipAll, countdownWord, invincible, noteHit, isReturning, returnedHome, clawWindupMs };
 }

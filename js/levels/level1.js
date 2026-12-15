@@ -1,21 +1,21 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10940';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10960';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10940';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10960';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10950';
-import { createLevel2 } from './level2.js?v=10940';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10950';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=10950';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10940';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10940';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10940';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10940';
-import { playTomTalk } from '../engine/tom-talk.js?v=10940';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10940';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10940';
+import { LEVEL2 } from './level2-config.js?v=10960';
+import { createLevel2 } from './level2.js?v=10960';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10960';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=10960';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10960';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10960';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10960';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10960';
+import { playTomTalk } from '../engine/tom-talk.js?v=10960';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10960';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10960';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -53,7 +53,7 @@ const mapBackground = new Image();
 // V10.86: Scarlett's new upscale (14 Dec). It's a redraw, not a pixel-perfect upscale: paths, graves and
 // benches moved a little, so the walk grid below was rebuilt from THIS picture. Shipped at 3x (4608x3072),
 // the same size as Level 2's map: sharp on big screens without the 57 MB of the 4x original.
-mapBackground.src = 'assets/environment/level1-map-bg-3x.webp?v=10940';
+mapBackground.src = 'assets/environment/level1-map-bg-3x.webp?v=10960';
 // V10.82: map pictures are loaded AND decoded once and shared, so a level's map is ready before the
 // level shows (Scarlett saw Olly standing on black + fog while the Level 2 map was still arriving).
 const mapImages = {};
@@ -167,14 +167,14 @@ function makeWalkCycle(folder, prefix, count, v, fps = OLLY_WALK_CYCLE_FPS) {
         return frames[idx];
     };
 }
-const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 10750, OLLY_SIDE_WALK_CYCLE_FPS);
-const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 10750);   // V9.99
-const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 10750);   // V10.0
+const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 10960, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 10960);   // V9.99
+const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 10960);   // V10.0
 // V10.21: Scarlett's crouch-walk Vidu clip, keyed and cropped the same way as the other cycles.
 // Only shot facing one way (image-right), same as the side walk cycle, so it's reused/flipped
 // for both left and right and for up/down too (there's no separate crouch-facing-camera or
 // crouch-facing-away footage yet) - a crouched duck-and-approach reads fine from any angle.
-const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 10750, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 10960, OLLY_SIDE_WALK_CYCLE_FPS);
 // V10.1 (corrected): a combat WALK used only while Olly is actually repositioning in the
 // fight ring. Standing still in combat keeps the original static idle art - this does not
 // replace it. V10.3: Scarlett felt the original braced/fists-up clip read a bit crouched for
@@ -323,10 +323,10 @@ function loadCombatAssets() {
     ollyReactionSprites.hurt.forEach((img, i) => img.src = `assets/characters/combat/olly-hurt-${i + 1}.webp?v=8110`);
     ollyReactionSprites.ko.forEach((img, i) => img.src = `assets/characters/combat/olly-ko-${i + 1}.webp?v=8110`);
     zombieCombatFrames.idle[0].src = 'assets/characters/combat/zombie-ready-crouch.webp?v=9820';
-    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=10940`);   // V10.86: Scarlett's resent walk
+    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=10960`);   // V10.86: Scarlett's resent walk
     zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw-${i + 1}.webp?v=9820`);
     zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=9820`);
-    zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt2-${String(i + 1).padStart(3, '0')}.webp?v=10940`);   // V10.86: Scarlett's resent hurt reaction
+    zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt2-${String(i + 1).padStart(3, '0')}.webp?v=10960`);   // V10.86: Scarlett's resent hurt reaction
     zombieCombatFrames.death.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/death2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
     zombieCombatFrames.intro2.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
     zombieCombatFrames.prep.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
@@ -1048,7 +1048,7 @@ export function createLevel1(ui, opts = {}) {
             y: 904
         },
         boss = {
-            x: 1380,
+            x: 1362,   // V10.96: the new map's gate sits 18px left of the old one, so the lock (drawn at boss.x) is back in the middle
             y: 820
         },
         key = {
@@ -1314,7 +1314,7 @@ export function createLevel1(ui, opts = {}) {
     // ---- V9.21 inventory items: hover text + click for actions (the key has a USE button) ----
     function gateNearPlayer() {
         if (LV) return Math.hypot(x - LV.gateNear.x, y - LV.gateNear.y) < LV.gateNear.r;
-        return Math.hypot(x - 1380, y - 875) < 170;   // the path in front of the gate
+        return Math.hypot(x - 1362, y - 875) < 170;   // the path in front of the gate
     }
     function ensureItemPanel() {
         let panel = document.getElementById('inventory-item-panel');
@@ -1423,7 +1423,7 @@ export function createLevel1(ui, opts = {}) {
         let finished = false;
         let attemptedFallback = false;
         const sources = [
-            'assets/video/level2-gate/level2-gate.mp4?v=10940',
+            'assets/video/level2-gate/level2-gate.mp4?v=10960',
             'assets/video/level2-gate/level2-gate.mov?v=10190'
         ];
 
@@ -3058,7 +3058,7 @@ export function createLevel1(ui, opts = {}) {
             const heavyRing = zombieCombatAttackType === 'heavyKick';
             const ringKind = heavyRing ? 'red' : 'pink', ringR = heavyRing ? 235 : 165, ringY = COMBAT_GROUND_Y + RING_FLOOR_OFFSET;
             if (zombieCombatState === 'windup')
-                drawAttackRing(cctx, enemyX, ringY, ringR, ringKind, (nowMs - zombieCombatStateStart) / (heavyRing ? BITE_WINDUP_MS : 560), false, nowMs, heavyRing ? BITE_WINDUP_MS : 560);
+                drawAttackRing(cctx, enemyX, ringY, ringR, ringKind, (nowMs - zombieCombatStateStart) / (heavyRing ? BITE_WINDUP_MS : (S.combatTutorial?.clawWindupMs?.() || 560)), false, nowMs, heavyRing ? BITE_WINDUP_MS : (S.combatTutorial?.clawWindupMs?.() || 560));   // V10.96: tutorial's pink ring stays up longer
             else if (zombieCombatState === 'claw' || zombieCombatState === 'heavyKick')
                 drawAttackRing(cctx, enemyX, ringY, ringR, ringKind, 1, true, nowMs);
         }
@@ -3302,7 +3302,8 @@ export function createLevel1(ui, opts = {}) {
             const stunBonus = isPatriciaFight() && patStunning;   // V9.99: bonus damage when Patricia is stunned
             const sneakBonus = !stunBonus && crouching;   // V10.46: landed a hit while still crouched (ducked an attack, then countered without standing up first) - per Scarlett, reward that with bonus damage, same idea as the stun bonus
             const damage = stunBonus ? 10 : sneakBonus ? 8 : 5;   // V9.92: punch damage tuning, per Scarlett - was 10; V9.99: double during stun; V10.46: sneak attack +60%
-            combatHp = Math.max(0, combatHp - damage);
+            if (S.combatTutorial?.invincible()) S.combatTutorial.noteHit();   // V10.96: tutorial warm-up - she reacts, her bar doesn't move
+            else combatHp = Math.max(0, combatHp - damage);
             ui.enemyHp.style.width = (combatHp / combatMax * 100) + '%';
             ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`;
             comboCount++;
@@ -3397,7 +3398,8 @@ export function createLevel1(ui, opts = {}) {
         if (distance <= 265 && !patGone() && !patInvuln() && !foe?.untargetable(fnow(nowMs))) {   // V9.80: a touch more reach so a committed heavy really lands
             const heavyStunBonus = isPatriciaFight() && patStunning;   // V9.99: bonus damage when Patricia is stunned
             const damage = heavyStunBonus ? 35 : 20;   // V9.99: 75% bonus during stun (was flat 20)
-            combatHp = Math.max(0, combatHp - damage);
+            if (S.combatTutorial?.invincible()) S.combatTutorial.noteHit();
+            else combatHp = Math.max(0, combatHp - damage);
             ui.enemyHp.style.width = (combatHp / combatMax * 100) + '%';
             ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`;
             playSfx('punch-2', 1); playSfx('olly-hurt-heavy', .5, 1.3);   // a meatier thump so it reads as a big hit
@@ -3989,6 +3991,13 @@ export function createLevel1(ui, opts = {}) {
         }
         if (note) note.textContent = drink ? 'Not now.' : 'It stays in your bag.';
     }
+    // V10.96: the tutorial warm-up is over and she's back in her spot: play the proper 3-2-1 FIGHT! again.
+    function restartZombieCountdown(t) {
+        setZombieIntroNew(true);
+        zombieIntroActive = true; zombieIntroStart = t; zombieIntroEndAt = t + ZOMBIE_INTRO_TOTAL_MS;
+        zombieCombatState = 'intro'; zombieCombatStateStart = t; zombieCombatNextDecision = Infinity; enemyAttackPhase = 'intro';
+        ui.combatStatus.textContent = 'GET READY...';
+    }
     function startPrefightCountdown() {
         const t = gnow();
         prefightHold = false;
@@ -4446,6 +4455,7 @@ export function createLevel1(ui, opts = {}) {
         held, isChainFight, isPatriciaFight, queueRingTutorial, ui, updateChainStunMeter,
     };
     S.combatTutorial = createCombatTutorial(S);   // V10.68
+    S.restartCountdown = restartZombieCountdown;   // V10.96
     const zombieGoth = createZombieGothFight(S);
     Object.assign(S, zombieGoth);
     const { drawZombieCombat, triggerZombieDeath, updateZombieAI } = zombieGoth;
