@@ -26,12 +26,17 @@ const sophiaBowImg = new Image(); sophiaBowImg.src = 'assets/items/sophia-bow.we
 const bowClip = { img: new Image(), data: null, req: false };
 const holdClip = { img: new Image(), data: null, req: false };   // V11.03: Olly pulls the bow off his back and holds it up (Scarlett's frame pack)
 const HOLD_K = .46;
+// V11.03: Scarlett's bow-and-arrow frames (draw from the back = 0-18, aim and pull = 18-46, release = 54-60), built into a sprite sheet
+const shootClip = { img: new Image(), data: null, req: false };
+const SHOOT_READY = 18, SHOOT_FULL = 46, SHOOT_REL0 = 54, SHOOT_REL1 = 60;
+const NOCK = [-32, -224], ARROW_LEN = 129;   // where the arrow sits (px from his feet, world scale) and how far the bow hand is along it
 const ollyBowImg = new Image(); ollyBowImg.src = 'assets/items/olly-bow.webp';
 const BOW_CLIP_K = .40;   // world px per clip px - sizes the clip's Olly to match the fight Olly
 
 export function createBossAftermath(cfg, api) {
     arena.src || (arena.src = 'assets/arenas/cfg-arena.webp');
     if (cfg.tom?.sprite && !tomImg.src) tomImg.src = cfg.tom.sprite;
+    if (cfg.shootClip && !shootClip.req) { shootClip.req = true; shootClip.img.src = cfg.shootClip + '.webp'; fetch(cfg.shootClip + '.json').then(r => r.json()).then(d => { shootClip.data = d; }).catch(() => {}); }
     if (cfg.holdClip && !holdClip.req) { holdClip.req = true; holdClip.img.src = cfg.holdClip + '.webp'; fetch(cfg.holdClip + '.json').then(r => r.json()).then(d => { holdClip.data = d; }).catch(() => {}); }
     if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp'; fetch(cfg.bowClip + '.json').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
     const W = api.W, floorY = api.floorY;
@@ -75,6 +80,9 @@ export function createBossAftermath(cfg, api) {
 
     // -- helpers ------------------------------------------------------------------------------
     const now0 = () => performance.now();
+    const shootOn = () => !!(shootClip.data && shootClip.img.complete && shootClip.data.frames.length > SHOOT_REL1);
+    let shootIntroAt = 0, relAt = -1e9;
+    function nockPoint() { const p = api.player(), dx = aimX >= p.x ? 1 : -1; return { x: p.x + NOCK[0] * dx, y: floorY - 8 + NOCK[1] + (api.jumpOffset() || 0) }; }
     function chest() { const p = api.player(); return { x: p.x, y: floorY - 165 + (api.jumpOffset() || 0) }; }
     function glitter(x, y, n, now, col) {
         for (let i = 0; i < n; i++) {
@@ -90,7 +98,8 @@ export function createBossAftermath(cfg, api) {
     function setPhase(p, now) {
         phase = p; phaseAt = now;
         if (p === 'hold') { holdX = api.player().x; api.status('Olly takes the bow off his back...'); }
-        if (p === 'practice') api.status('Bow practice! Hold right-click (or LT) to draw, aim at a lantern, let go to shoot.');
+        if (p === 'practice') shootIntroAt = now0();
+        if (p === 'practice') api.status('Bow practice! Hold right-click (or LT) to draw, aim at the bullseye on a hanging mushroom, let go to shoot.');
         if (p === 'tom') { tom = { x: W + 90, arrived: false }; api.status('Someone is shuffling over...'); }
     }
     function startDraw() { if (!drawing) { drawing = true; drawStart = now0(); api.sfx('olly-bow-draw', .7); } }
@@ -99,8 +108,10 @@ export function createBossAftermath(cfg, api) {
         drawing = false;
         const pull = Math.min(1, (now0() - drawStart) / 900);
         if (pull < .12) return;   // a tap isn't a shot
-        const o = chest(), ang = Math.atan2(aimY - o.y, aimX - o.x), sp = 900 + 900 * pull;
-        arrows.push({ x: o.x, y: o.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, born: now0() });
+        const o = shootOn() ? nockPoint() : chest(), ang = Math.atan2(aimY - o.y, aimX - o.x), sp = 900 + 900 * pull;
+        relAt = now0();
+        const ox = shootOn() ? o.x + Math.cos(ang) * ARROW_LEN : o.x, oy = shootOn() ? o.y + Math.sin(ang) * ARROW_LEN : o.y;
+        arrows.push({ x: ox, y: oy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, born: now0() });
         api.sfx('olly-arrow-release', .8);
         api.sfx('olly-attack', .5, 1.4);
     }
@@ -185,6 +196,28 @@ export function createBossAftermath(cfg, api) {
         c.beginPath(); c.moveTo(14, 0); c.lineTo(-6, -7); c.lineTo(-2, 0); c.lineTo(-6, 7); c.closePath(); c.fill();
         c.restore();
     }
+    function drawShooter(c) {   // Olly drawn from Scarlett's frames, tipped to follow where he's aiming
+        const D = shootClip.data, p = api.player(), t = now0(), dir = aimX >= p.x ? 1 : -1, k = HOLD_K / D.scale;
+        let fi;
+        if (t - shootIntroAt < SHOOT_READY / 24 * 1000) fi = Math.floor((t - shootIntroAt) / 1000 * 24);      // taking the bow off his back
+        else if (drawing) fi = SHOOT_READY + Math.min(1, (t - drawStart) / 900) * (SHOOT_FULL - SHOOT_READY);   // the string comes back as he holds
+        else if (t - relAt < (SHOOT_REL1 - SHOOT_REL0 + 1) * 50) fi = SHOOT_REL0 + Math.floor((t - relAt) / 50);   // let go
+        else fi = SHOOT_READY;
+        fi = Math.max(0, Math.min(SHOOT_REL1, Math.floor(fi)));
+        const f = D.frames[fi], fx = p.x, fy = floorY - 8 + (api.jumpOffset() || 0);
+        const nx = fx + NOCK[0] * dir, ny = fy + NOCK[1];
+        const th = Math.max(-.28, Math.min(.28, .5 * Math.atan2(aimY - ny, Math.abs(aimX - nx))));   // only a gentle lean - tipping the whole boy further looked odd
+        c.save(); c.translate(nx, ny); c.rotate(dir * th); c.scale(dir, 1); c.translate(-(fx + NOCK[0]), -(fy + NOCK[1]));
+        c.drawImage(shootClip.img, f[0], f[1], f[2], f[3], fx + f[4] * HOLD_K, fy + f[5] * HOLD_K, f[2] * k, f[3] * k);
+        c.restore();
+        if (drawing) {   // a short dotted guide while practising
+            const pull = Math.min(1, (t - drawStart) / 900), sp = 900 + 900 * pull, ang = Math.atan2(aimY - ny, aimX - nx);
+            let px = nx + Math.cos(ang) * ARROW_LEN, py = ny + Math.sin(ang) * ARROW_LEN, vx = Math.cos(ang) * sp, vy = Math.sin(ang) * sp;
+            c.save(); c.fillStyle = 'rgba(255,230,180,.55)';
+            for (let i = 0; i < 12; i++) { const dt = .03; vy += 1100 * dt; px += vx * dt; py += vy * dt; if (i > 2) { c.beginPath(); c.arc(px, py, 3, 0, Math.PI * 2); c.fill(); } }
+            c.restore();
+        }
+    }
     function drawOllyBow(c, now) {   // the bow in Olly's hands, pointed where he's aiming (until his bow animation exists)
         const o = chest(), ang = Math.atan2(aimY - o.y, aimX - o.x);
         const pull = drawing ? Math.min(1, (now0() - drawStart) / 900) : 0;
@@ -235,7 +268,7 @@ export function createBossAftermath(cfg, api) {
     return {
         name: '', hitRange: 0, bodyGap: 0, background: arena, hurtRate: 1,
         passive: true,                          // nothing to punch, dodge-roll is off (right-click is the bow here)
-        hidesOlly: () => !!(bowFx && bowClip.data && bowClip.img.complete) || (phase === 'hold' && !!holdClip.data && holdClip.img.complete),   // the clip has Olly in it
+        hidesOlly: () => !!(bowFx && bowClip.data && bowClip.img.complete) || (phase === 'hold' && !!holdClip.data && holdClip.img.complete) || (phase === 'practice' && shootOn()),   // the clip has Olly in it
         untargetable: () => true,
         consumePunch: () => true,
         onDodge() {}, onHit() {},
@@ -354,7 +387,8 @@ export function createBossAftermath(cfg, api) {
                 for (const t of targets) if (!t.hit || now - t.hitAt < 400) drawLantern(c, t, now);
                 for (const a of arrows) drawArrow(c, a.x, a.y, Math.atan2(a.vy, a.vx));
             }
-            if ((phase === 'practice' || phase === 'tom') && api.player()) drawOllyBow(c, now);
+            if (phase === 'practice' && shootOn() && api.player()) drawShooter(c);
+            else if ((phase === 'practice' || phase === 'tom') && api.player()) drawOllyBow(c, now);
             if (phase === 'tom' && tom && tomImg.complete && tomImg.naturalWidth) {
                 const h = 118, w = h * tomImg.naturalWidth / tomImg.naturalHeight, bob = tom.arrived ? Math.sin(now / 400) * 3 : Math.abs(Math.sin(now / 140)) * -10;
                 c.drawImage(tomImg, tom.x - w / 2, floorY - 10 - h + bob, w, h);
