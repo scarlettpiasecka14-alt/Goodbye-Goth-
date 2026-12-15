@@ -24,14 +24,18 @@ for (const [k, f] of [['bow', 'olly-bow'], ['fairyDust', 'fairy-dust'], ['tea', 
 const sophiaBowImg = new Image(); sophiaBowImg.src = 'assets/items/sophia-bow.webp';   // V11.02: Scarlett's art for the bow lying on the grass
 // V11.02: Scarlett's green-screen clip of Olly picking up the bow and it changing into his (keyed into a sprite sheet)
 const bowClip = { img: new Image(), data: null, req: false };
+const holdClip = { img: new Image(), data: null, req: false };   // V11.03: Olly pulls the bow off his back and holds it up (Scarlett's frame pack)
+const HOLD_K = .46;
+const ollyBowImg = new Image(); ollyBowImg.src = 'assets/items/olly-bow.webp';
 const BOW_CLIP_K = .40;   // world px per clip px - sizes the clip's Olly to match the fight Olly
 
 export function createBossAftermath(cfg, api) {
     arena.src || (arena.src = 'assets/arenas/cfg-arena.webp');
     if (cfg.tom?.sprite && !tomImg.src) tomImg.src = cfg.tom.sprite;
+    if (cfg.holdClip && !holdClip.req) { holdClip.req = true; holdClip.img.src = cfg.holdClip + '.webp'; fetch(cfg.holdClip + '.json').then(r => r.json()).then(d => { holdClip.data = d; }).catch(() => {}); }
     if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp'; fetch(cfg.bowClip + '.json').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
     const W = api.W, floorY = api.floorY;
-    let phase = 'pickups', phaseAt = 0, banner = null, sparks = [], bowFx = null, basketFx = null, ended = false;
+    let holdX = 0, phase = 'pickups', phaseAt = 0, banner = null, sparks = [], bowFx = null, basketFx = null, ended = false;
     const items = (cfg.pickups || []).map((kind, i, all) => ({ kind, x: W * (.5 + .16 * i - .08 * (all.length - 3)), got: false }));
     // bow practice
     const targets = [{ x: W * .58, y: floorY - 360 }, { x: W * .74, y: floorY - 200 }, { x: W * .9, y: floorY - 430 }].map(t => ({ ...t, hit: false, hitAt: 0 }));
@@ -85,6 +89,7 @@ export function createBossAftermath(cfg, api) {
     }
     function setPhase(p, now) {
         phase = p; phaseAt = now;
+        if (p === 'hold') { holdX = api.player().x; api.status('Olly takes the bow off his back...'); }
         if (p === 'practice') api.status('Bow practice! Hold right-click (or LT) to draw, aim at a lantern, let go to shoot.');
         if (p === 'tom') { tom = { x: W + 90, arrived: false }; api.status('Someone is shuffling over...'); }
     }
@@ -184,10 +189,17 @@ export function createBossAftermath(cfg, api) {
         const o = chest(), ang = Math.atan2(aimY - o.y, aimX - o.x);
         const pull = drawing ? Math.min(1, (now0() - drawStart) / 900) : 0;
         c.save(); c.translate(o.x, o.y); c.rotate(ang);
+        if (ollyBowImg.complete && ollyBowImg.naturalWidth) {   // Olly's own bow (Scarlett's art), belly toward the target, string pulled back as he draws
+            c.shadowColor = '#ffb347'; c.shadowBlur = drawing ? 14 : 0;
+            c.save(); c.translate(34, 0); c.scale(-1, 1); c.drawImage(ollyBowImg, -95, -100, 190, 190); c.restore();
+            c.shadowBlur = 0; c.strokeStyle = 'rgba(240,230,210,.9)'; c.lineWidth = 1.5;
+            c.beginPath(); c.moveTo(26, -88); c.lineTo(26 - 40 * pull, 0); c.lineTo(26, 88); c.stroke();
+        } else {
         c.strokeStyle = '#4a2c18'; c.lineWidth = 6; c.lineCap = 'round'; c.shadowColor = '#ffb347'; c.shadowBlur = drawing ? 14 : 6;
         c.beginPath(); c.moveTo(30, -62); c.quadraticCurveTo(62, 0, 30, 62); c.stroke();
         c.shadowBlur = 0; c.strokeStyle = 'rgba(240,230,210,.85)'; c.lineWidth = 1.5;
         c.beginPath(); c.moveTo(30, -62); c.lineTo(30 - 40 * pull, 0); c.lineTo(30, 62); c.stroke();
+        }
         c.restore();
         if (drawing) {
             drawArrow(c, o.x + Math.cos(ang) * (40 - 40 * pull + 60), o.y + Math.sin(ang) * (40 - 40 * pull + 60), ang);
@@ -223,7 +235,7 @@ export function createBossAftermath(cfg, api) {
     return {
         name: '', hitRange: 0, bodyGap: 0, background: arena, hurtRate: 1,
         passive: true,                          // nothing to punch, dodge-roll is off (right-click is the bow here)
-        hidesOlly: () => !!(bowFx && bowClip.data && bowClip.img.complete),   // the clip has Olly in it
+        hidesOlly: () => !!(bowFx && bowClip.data && bowClip.img.complete) || (phase === 'hold' && !!holdClip.data && holdClip.img.complete),   // the clip has Olly in it
         untargetable: () => true,
         consumePunch: () => true,
         onDodge() {}, onHit() {},
@@ -262,7 +274,13 @@ export function createBossAftermath(cfg, api) {
                     else if (it.kind === 'basket') { basketFx = { at: now, x: it.x, stage: 0 }; api.status('You open the basket...'); }
                     else { api.give(it.kind); banner = { at: now, kind: it.kind, title: PICKUPS[it.kind]?.name || it.kind, text: PICKUPS[it.kind]?.quip || '' }; }
                 }
-                if (!bowFx && !basketFx && items.every(it => it.got) && (!banner || now - banner.at > 2600)) setPhase(cfg.practice ? 'practice' : 'tom', now);
+                if (!bowFx && !basketFx && items.every(it => it.got) && (!banner || now - banner.at > 2600)) setPhase(cfg.holdClip && holdClip.data ? 'hold' : cfg.practice ? 'practice' : 'tom', now);
+                return;
+            }
+            if (phase === 'hold') {
+                const D = holdClip.data;
+                api.setPlayerX?.(holdX);
+                if (D && now - phaseAt > D.frames.length / D.fps * 1000 + 900) setPhase(cfg.practice ? 'practice' : 'tom', now);
                 return;
             }
             if (phase === 'practice') {
@@ -327,6 +345,10 @@ export function createBossAftermath(cfg, api) {
                     c.restore();
                     if (t > .9) { c.save(); c.globalAlpha = (1 - t) * 8; c.fillStyle = '#fff'; c.fillRect(0, 0, W, api.H); c.restore(); }
                 }
+            }
+            if (phase === 'hold' && holdClip.data && holdClip.img.complete) {
+                const D = holdClip.data, fi = Math.min(D.frames.length - 1, Math.floor((now - phaseAt) / 1000 * D.fps)), f = D.frames[fi], k = HOLD_K / D.scale;
+                c.drawImage(holdClip.img, f[0], f[1], f[2], f[3], holdX + f[4] * HOLD_K, floorY - 8 + f[5] * HOLD_K, f[2] * k, f[3] * k);
             }
             if (phase === 'practice') {
                 for (const t of targets) if (!t.hit || now - t.hitAt < 400) drawLantern(c, t, now);
