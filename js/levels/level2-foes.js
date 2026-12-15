@@ -78,7 +78,7 @@ export function createFoe(type, api) {
 // - Sounds: her own files are used as soon as they're in assets/audio/sfx/ (names in SOPHIA_SFX);
 //   until then she stays quiet instead of borrowing Zombie Goth's groans.
 const cfgIdleStill = new Image();
-const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-arrow-heavy', 'sophia-lightning-charge', 'sophia-lightning-release',
+const SOPHIA_SFX = ['sophia-no-help', 'sophia-bow-draw', 'sophia-arrow-release', 'sophia-arrow-heavy', 'sophia-lightning-charge', 'sophia-lightning-release',
     'sophia-vanish', 'sophia-appear', 'sophia-storm', 'sophia-hurt-1', 'sophia-hurt-2', 'sophia-hurt-3', 'sophia-hurt-heavy', 'sophia-giggle-1', 'sophia-giggle-2', 'sophia-death'];
 const sophiaSfxHave = {};
 let sophiaSfxChecked = false;
@@ -90,7 +90,7 @@ function checkSophiaSfx() {   // which of her sound files exist yet (checked onc
 // V10.91: Scarlett's recorded lines (assets/audio/sfx/). V10.92: in-fight reactions only, no speech bubbles
 // (same as Patricia's fight lines). text is just a note of what she says.
 const SOPHIA_LINES = {
-    intro: { file: 'sophia-this-is-going-to-be-fun', text: 'This is going to be fun!' },
+    intro: { file: 'sophia-this-is-going-to-be-fun', text: 'This is going to be fun!' },   // V10.95: now said on FIGHT!
     behind: { file: 'sophia-behind-you', text: 'Behind you!' },
     ouch: { file: 'sophia-ouch-that-hurt', text: 'Ouch, that hurt!' },
     unfair: { file: 'sophia-hey-thats-no-fair', text: "Hey! That's no fair!" },
@@ -122,6 +122,8 @@ function createChaosFairy(api) {
     let flinchUntil = 0, flinchHeavy = false, flinchDir = 1, flashUntil = 0, hitStars = [];
     let prevFrame = null, prevAt = -1e9;          // short cross-fade when she changes clip, so clips don't pop
     const seen = {};                              // ring tutorials, once each
+    const INTRO_MS = 3400, INTRO_LINE = "You won't be getting any help from me.";
+    let introAt = -1e9, half = false;
     let speech = null, lastLineAt = -1e9, saidPay = false, dodgeLine = 0, stormHurt = false;
     // V10.91: say one of her lines. Lines don't pile up: at most one every
     // 4 s unless `force`, and a new one cuts off the last.
@@ -303,9 +305,23 @@ function createChaosFairy(api) {
             set('idle', 0); start = now; nextAt = now + 1800; blinkReadyAt = now + 5000; stormReadyAt = now + 7000;
             arrows = []; storm = null; sparks = []; hitStars = []; prevFrame = null;
             api.setX(api.W - 320);
-            api.voice?.(SOPHIA_LINES.intro.file, 1); lastLineAt = now;
+            introAt = -1e9; half = false;
         },
-        ready(now) { set('idle', now); nextAt = now + 1200; blinkReadyAt = now + 5000; stormReadyAt = now + 7000; introLine = { text: introLine?.text || '', until: now + 900 }; },   // the 3-2-1 has ended
+        beginIntro(now) {   // V10.95: called on the fight's first drawn frame - the speech bubble and her pre-fight line
+            introAt = now;
+            if (sophiaSfxHave['sophia-no-help']) api.voice?.('sophia-no-help', 1);   // once Scarlett records it
+        },
+        ready(now) { set('idle', now); nextAt = now + 1200; blinkReadyAt = now + 5000; stormReadyAt = now + 7000; introAt = -1e9; say('intro', now, true); },   // the 3-2-1 has ended: FIGHT!
+        // V10.95: like Patricia - she says her piece (the only speech bubble), THEN the 3-2-1
+        preIntroMs: INTRO_MS,
+        resumeHalf(now) { introAt = -1e9; half = true; saidPay = true; },   // Try Again after half health: no speech, she's already angry
+        onHalf(now) {   // half health (her half-health animation goes here once it exists)
+            half = true; saidPay = true;
+            glitter(api.getX(), api.floorY - 200, 34, now, 90);
+            api.shake?.(.6);
+            say('pay', now, true);
+            api.status("She's furious now - faster attacks, shorter breathers!");
+        },
         die(now) {
             set('death', now); deathStart = now; arrows = []; storm = null;
             glitter(api.getX(), api.floorY - 180, 40, now, 90);
@@ -359,7 +375,7 @@ function createChaosFairy(api) {
                 return;
             }
             if (state === 'appear') {
-                if (elapsed >= APPEAR_MS) { set('idle', now); nextAt = now + 1300; blinkReadyAt = now + BLINK_COOLDOWN; api.status('Dizzy from the twirl - hit her now!'); }
+                if (elapsed >= APPEAR_MS) { set('idle', now); nextAt = now + 1300; blinkReadyAt = now + (half ? BLINK_COOLDOWN - 1200 : BLINK_COOLDOWN); api.status('Dizzy from the twirl - hit her now!'); }
                 return;
             }
             if (state === 'storm') {
@@ -375,7 +391,7 @@ function createChaosFairy(api) {
             const a = ATTACKS[state];
             if (a) {
                 if (!fired && elapsed >= a.fireAt) { fired = true; fireArrow(a, now); if (state === 'electric') boltFlash = now + 140; }
-                if (elapsed >= a.end) { set('idle', now); nextAt = now + 1300; }
+                if (elapsed >= a.end) { set('idle', now); nextAt = now + (half ? 950 : 1300); }
             }
         },
         draw(c, now) {
@@ -448,6 +464,7 @@ function createChaosFairy(api) {
                 c.beginPath(); c.arc(h.x, h.y, r, 0, Math.PI * 2); c.stroke(); c.restore();
                 star(c, h.x, h.y, (h.big ? 26 : 16) * (1 - t * .5), '255,255,255', 1 - t);
             }
+            if (now - introAt < INTRO_MS) drawBubble(c, x, floorY - 420, INTRO_LINE);   // the only speech bubble in her fight
             for (const ar of arrows) drawArrowShape(c, ar.x, floorY - arrowY(ar), Math.sign(ar.vx), ar.id, now, 1, 1.5);
         },
         drawOver(c, now) {   // lightning wind-up: the arena dims and flickers; the bolt flashes white

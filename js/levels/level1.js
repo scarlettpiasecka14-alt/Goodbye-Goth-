@@ -5,9 +5,10 @@ import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10940';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10940';
+import { LEVEL2 } from './level2-config.js?v=10950';
 import { createLevel2 } from './level2.js?v=10940';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10940';   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10950';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=10950';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10940';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10940';
 import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10940';   // V10.75
@@ -88,6 +89,9 @@ const ITEM_INFO = {
     potion: { name: 'Potion', desc: 'Drink to restore to full HP.', tip: 'Drink to restore to full HP.', img: 'assets/items/potion-vial.webp', label: 'POTION' },
     // V9.99f: Patricia's chest reward, shown read-only in the bag (no USE button - it's a quick-deploy
     // panic button during combat, pressed with the veil key, not something you'd click from a paused menu).
+    // V10.95: Sophia's rewards. Picture files are placeholders until Scarlett's art arrives (same file names).
+    bow: { name: "Olly's Bow", desc: "Sophia's bow, now very much yours. Hold right-click (or LT) to draw, aim, and let go to shoot.", tip: "Olly's Bow. Hold right-click (or LT) to draw and aim, let go to shoot.", img: 'assets/items/olly-bow.webp', label: 'BOW' },
+    fairyDust: { name: "Sophia's Essence", desc: 'A pinch of concentrated chaos. Throw it during a fight and your enemy freezes solid for six seconds. One use, so do try to be sensible.', tip: 'Fairy dust. Throw it in a fight to freeze the enemy solid for 6 seconds. One use.', img: 'assets/items/fairy-dust.webp', label: 'FAIRY DUST' },
     veil: { name: 'Moth-Eaten Veil', desc: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed (3 uses).', tip: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed (3 uses).', img: 'assets/items/moth-eaten-veil.webp', label: 'VEIL' }
 };
 // V9.22: Olly's drinking animation (50 frames) used before the Patricia fight.
@@ -1271,6 +1275,8 @@ export function createLevel1(ui, opts = {}) {
         const items = [];
         if (inventory && inventory.key) items.push('key');
         if (inventory && inventory.potion) items.push('potion');
+        if (inventory && inventory.bow) items.push('bow');                 // V10.95: Sophia's rewards
+        if (inventory && inventory.fairyDust) items.push('fairyDust');
         if (veilCharges > 0) items.push('veil');   // V9.99f: Patricia's chest reward - shows while charges remain, gone once spent
         const count = items.length;
         const countText = `${count}/10`;
@@ -1347,6 +1353,7 @@ export function createLevel1(ui, opts = {}) {
             actions.appendChild(b);
         };
         if (item === 'key') addBtn(LV ? 'WEAR' : 'USE', useKeyFromBag);
+        if (item === 'fairyDust') addBtn('THROW', useFairyDust);   // V10.95
         if (item === 'potion') {
             addBtn('DRINK', () => potionChoice(true));
             addBtn('SAVE FOR LATER', () => potionChoice(false), 'inv-secondary');
@@ -2231,7 +2238,7 @@ export function createLevel1(ui, opts = {}) {
 
         if (dx && !(heavyAttackAnimUntil > nowMs)) {
             const airborne = jumping || jumpOffset < -8;
-            const slow = foe?.playerSpeedMul?.(nowMs) ?? 1;   // V10.85: Devil's Fingers' acid leaves him sluggish
+            const slow = foe?.playerSpeedMul?.(fnow(nowMs)) ?? 1;   // V10.85: Devil's Fingers' acid leaves him sluggish
             const nextX = Math.max(playerMinX, Math.min(playerMaxX, player.x + dx * (airborne ? 720 : speed) * slow * dt));   // faster in the air so a jump can clear Chain Goth
             const grounded = !jumping && jumpOffset > -8 && nowMs >= dodgeUntil;
             const gap = 140;   // V10.61: increased from 92 to 140 so Olly can't hide behind Patricia's sprite
@@ -2289,7 +2296,7 @@ export function createLevel1(ui, opts = {}) {
             return;
         if (jumping || jumpOffset < -18 || nowMs < dodgeUntil || heavyAttackAnimUntil > nowMs)
             return;
-        if (foe && (foe.untargetable(nowMs) || zombieDeathStarted)) return;   // V9.96: no body while she's vanished / dying
+        if (foe && (foe.untargetable(fnow(nowMs)) || zombieDeathStarted)) return;   // V9.96: no body while she's vanished / dying
 
         // V9.85: the Zombie Goth's heavy bite only lands once she's physically closed to within 85px of Olly
         // (see updateZombieAI's heavyKick branch, catchDistance <= 85) - but this function was re-pushing him
@@ -2324,7 +2331,7 @@ export function createLevel1(ui, opts = {}) {
         // V10.36: Jump (and its sound) still fired while Olly was caught/thrown by Devil's
         // Fingers' grab - he's visually incapacitated and hidden during grab_qte/grab_fail
         // (foe.untargetable()), so Jump has no business working then either.
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered || jumping || heavyAttackAnimUntil > nowMs || nowMs < zombieBiteHoldUntil || nowMs < playerStunUntil || foe?.untargetable(nowMs))
+        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered || jumping || heavyAttackAnimUntil > nowMs || nowMs < zombieBiteHoldUntil || nowMs < playerStunUntil || foe?.untargetable(fnow(nowMs)))
             return;
         jumping = true;
         lastJumpStart = gnow();
@@ -2509,7 +2516,7 @@ export function createLevel1(ui, opts = {}) {
             return;
         if (isPatriciaFight()) { onPatriciaHit(nowMs, heavy); return; }
         if (foe) {   // V9.96: a flash + a groan (no hurt animation art for these two yet)
-            foe.onHit(nowMs, heavy);
+            foe.onHit(fnow(nowMs), heavy);
             if (foe.hurtSfx) foe.hurtSfx(heavy);   // V10.85: her own voice (Sophia), not Zombie Goth's groans
             else if (heavy) playSfx('goth-pain', .9, foe.hurtRate); else playSfx(GOTH_HURT_SFX[Math.floor(Math.random() * GOTH_HURT_SFX.length)], .7, foe.hurtRate);
             return;
@@ -2741,29 +2748,108 @@ export function createLevel1(ui, opts = {}) {
         shake: k => kickShake(Math.round(14 * k), 260),
         witness: (who, attack) => discover(`atk:${who}:${attack}`)   // V10.65: Tom's Journal - first sighting of an attack adds it to that profile
     };
+    // V10.95: the after-fight scene (pick-ups, bow practice, Tom) gets the fight screen's hooks plus a few of its own
+    const aftermathApi = Object.assign({}, foeApi, {
+        player: () => player,
+        jumpOffset: () => jumpOffset,
+        canvas: () => ui.combatCanvas,
+        give: kind => giveBossReward(kind),
+        cutscene: (src, done) => playTakenCutscene(done, [src]),
+        finish: () => endCombat(true),
+        music: n => playMusic(n)
+    });
+    function giveBossReward(kind) {
+        if (kind === 'bow') inventory.bow = 1;
+        else if (kind === 'fairyDust') inventory.fairyDust = 1;
+        else if (kind === 'tea') { maxHp = Math.max(maxHp, 150); hp = maxHp; }
+        refreshInventoryUI();
+        stats();
+    }
     if (LV) preloadLevel2Foes();   // V10.85: start loading Sophia/Devil's Fingers art with the Level 2 map, so she isn't a see-through blob during the 3-2-1
     function triggerFoeDeath(nowMs) {
         if (!foe || zombieDeathStarted) return;
         zombieDeathStarted = true;
         enemyAttackPhase = null;
+        clearFoeFreeze();
+        // V10.95: a boss with a death cutscene (Sophia) - God of War style, the cutscene starts on the
+        // final hit, then the after-fight scene (pick-ups, bow practice, Tom) if she has one.
+        if (target?.deathCutscene) {
+            foe.die(nowMs);
+            zombieDeathEndAt = Infinity;
+            stopVoiceLine();
+            playTakenCutscene(() => { if (LV?.boss?.aftermath) startBossAftermath(); else endCombat(true); }, [target.deathCutscene]);
+            return;
+        }
         zombieDeathEndAt = nowMs + foe.die(nowMs);
+    }
+    // ---- V10.95: fairy dust (Sophia's essence) freezes a Level 2+ enemy solid for a few seconds ----
+    // The enemy runs on its own clock (fnow); while frozen that clock stops, so her animation, attacks
+    // and arrows all hold exactly where they were, and carry on from there afterwards.
+    const FAIRY_DUST_MS = 6000;
+    let foeFreezeStart = 0, foeFreezeUntil = 0, foeFreezeTotal = 0;
+    function fnow(n) {
+        if (foeFreezeUntil && n >= foeFreezeUntil) { foeFreezeTotal += foeFreezeUntil - foeFreezeStart; foeFreezeUntil = 0; }
+        return foeFreezeUntil ? foeFreezeStart - foeFreezeTotal : n - foeFreezeTotal;
+    }
+    function clearFoeFreeze() { foeFreezeStart = 0; foeFreezeUntil = 0; foeFreezeTotal = 0; }
+    function foeFrozen(n) { return !!foeFreezeUntil && n < foeFreezeUntil; }
+    function drawFoeFrost(c, n) {
+        if (!foe || !foeFrozen(n)) return;
+        const left = (foeFreezeUntil - n) / FAIRY_DUST_MS, fx = zombieCombatX, fy = CHAIN_FLOOR_Y;
+        c.save();
+        const g = c.createRadialGradient(fx, fy - 190, 20, fx, fy - 190, 260);
+        g.addColorStop(0, `rgba(200,235,255,${.38 * Math.min(1, left * 3)})`); g.addColorStop(1, 'rgba(200,235,255,0)');
+        c.fillStyle = g; c.fillRect(fx - 280, fy - 470, 560, 520);
+        for (let i = 0; i < 16; i++) {
+            const a = n / 900 + i * 2.1, r = 90 + (i % 4) * 40;
+            const sx = fx + Math.cos(a) * r, sy = fy - 190 + Math.sin(a * 1.3) * 160;
+            c.globalAlpha = .7 * Math.min(1, left * 3); c.fillStyle = '#eaf8ff';
+            c.beginPath(); c.arc(sx, sy, 3 + (i % 3), 0, Math.PI * 2); c.fill();
+        }
+        c.restore();
+    }
+    function useFairyDust() {
+        const note = document.querySelector('#inventory-item-panel .inv-panel-note');
+        if (mode !== 'combat' || !foe || foe.passive || zombieDeathStarted || zombieIntroActive || playerDeathTriggered) {
+            if (note) note.textContent = mode === 'combat' && !foe ? 'It fizzles. These old Level 1 goths are apparently immune to fairy nonsense.' : 'Save it for a fight.';
+            return;
+        }
+        const n = gnow();
+        fnow(n);
+        foeFreezeStart = n; foeFreezeUntil = n + FAIRY_DUST_MS;
+        inventory.fairyDust = 0;
+        refreshInventoryUI();
+        closeBag();
+        playSfx('pickup', 1, .7);
+        ui.combatStatus.textContent = '❄️ Frozen solid! Six seconds of free hits. Make them count.';
+    }
+    // ---- V10.95: Sophia's half-health checkpoint, same rule as Patricia's ----
+    // Knocked out before she reaches half health: Try Again starts the whole fight again (intro included).
+    // Knocked out after: she comes back on half health (and Olly, as always after a knockout, on half too).
+    let foeHalfCheckpoint = false, foeResumeHalf = false, foeIntroPending = 0;
+    function startBossAftermath() {
+        foe = createBossAftermath(LV.boss.aftermath, aftermathApi);
+        zombieDeathStarted = false; zombieDeathEndAt = 0;
+        target = { ...target, deathCutscene: null };
+        setEnemyHudVisible(false);
+        playMusic('map');
+        foe.start(gnow());
+    }
+    function setEnemyHudVisible(on) {
+        const plate = ui.combatName?.closest('.combat-topline');
+        if (plate) plate.style.visibility = on ? '' : 'hidden';
     }
     function updateFoe(dt, nowMs) {
         if (!foe || mode !== 'combat') return;
         if (zombieIntroActive) {
-            if (nowMs >= zombieIntroEndAt) { zombieIntroActive = false; enemyAttackPhase = null; foe.ready?.(nowMs); ui.combatStatus.textContent = 'FIGHT!'; }
+            if (nowMs >= zombieIntroEndAt) { zombieIntroActive = false; enemyAttackPhase = null; foe.ready?.(fnow(nowMs)); ui.combatStatus.textContent = 'FIGHT!'; }
             return;
         }
-        if (zombieDeathStarted) {
-            if (nowMs >= zombieDeathEndAt) {
-                // V10.91: a boss with a death cutscene (Sophia) plays it first, then the win screen
-                if (target?.deathCutscene) { zombieDeathEndAt = Infinity; playTakenCutscene(() => endCombat(true), [target.deathCutscene]); }
-                else endCombat(true);
-            }
-            return;
-        }
+        if (zombieDeathStarted) { if (nowMs >= zombieDeathEndAt) endCombat(true); return; }
         if (playerDeathTriggered) return;
-        foe.update(dt, nowMs);
+        if (foeFrozen(nowMs)) return;   // V10.95: fairy dust - she's frozen solid
+        foe.update(dt, fnow(nowMs));
+        if (target?.boss && !foeHalfCheckpoint && combatHp > 0 && combatHp <= combatMax / 2) { foeHalfCheckpoint = true; foe.onHalf?.(fnow(nowMs)); }
     }
     let chainStunHits = 0;
     let chainStunLastHit = -1e9;
@@ -2834,6 +2920,11 @@ export function createLevel1(ui, opts = {}) {
     function drawZombieCountdown(c, nowMs) {
         if (prefightHold) return;
         if (!zombieIntroActive) { lastCountPhase = -1; return; }
+        if (foeIntroPending && foe) {   // V10.95: first frame on screen - NOW she starts talking, then the 3-2-1
+            zombieIntroStart = nowMs + foeIntroPending; zombieIntroEndAt = zombieIntroStart + ZOMBIE_INTRO_TOTAL_MS;
+            foeIntroPending = 0; foe.beginIntro?.(fnow(nowMs));
+        }
+        if (nowMs < zombieIntroStart) return;   // V10.95: Sophia is still saying her intro line
         const elapsed = Math.max(0, nowMs - zombieIntroStart);
         const phase = Math.min(3, Math.floor(elapsed / ZOMBIE_COUNTDOWN_PHASE_MS));
         const word = phase === 3 ? S.combatTutorial?.countdownWord?.() : '';   // V10.88: the warm-up ends the count on WARM-UP, not FIGHT
@@ -2971,7 +3062,7 @@ export function createLevel1(ui, opts = {}) {
             else if (zombieCombatState === 'claw' || zombieCombatState === 'heavyKick')
                 drawAttackRing(cctx, enemyX, ringY, ringR, ringKind, 1, true, nowMs);
         }
-        if (foe) { foe.draw(cctx, nowMs); foe.drawOver(cctx, nowMs); }   // V9.96
+        if (foe) { foe.draw(cctx, fnow(nowMs)); drawFoeFrost(cctx, nowMs); foe.drawOver(cctx, fnow(nowMs)); }   // V9.96 (V10.95: fnow = the foe's own clock, which stops while she's frozen by fairy dust)
         // V9.97: zombie goth was drawn earlier (behind Olly); boss/foe draws here (they handle their own layering)
         else if (isBoss) drawZombieCombat(cctx, enemyX, enemyY, nowMs);
         drawZombieCountdown(cctx, nowMs);
@@ -3091,7 +3182,16 @@ export function createLevel1(ui, opts = {}) {
             chainStunHits = 0;
             chainStunLastHit = -1e9;
         }
-        if (foe) foe.start(gnow());
+        if (foe) {
+            foe.start(gnow());
+            clearFoeFreeze(); setEnemyHudVisible(true);
+            // V10.95: a boss with a spoken intro (Sophia) holds the 3-2-1 back until she's said her piece -
+            // except on a half-health retry, which goes straight to the countdown like Patricia's
+            if (foeResumeHalf) foe.resumeHalf?.(gnow());
+            const pre = foeResumeHalf ? 0 : (foe.preIntroMs || 0);
+            foeIntroPending = 0;
+            if (pre) { zombieIntroStart = zombieIntroEndAt = Infinity; foeIntroPending = pre; }   // the clock starts on the first frame actually drawn (her art can take a moment to load)
+        }
         S.combatTutorial.start();   // V10.68: only does anything in the first Zombie Goth fight
         unlockControl('attack', 'dodge');   // V10.70: the first fight introduces punch and dodge (Settings > Controls lists them from now on)
         ui.combatName.textContent = bossFight ? 'PATRICIA • THE CLASSIC GOTH' : target?.name || 'ZOMBIE GOTH';
@@ -3161,7 +3261,7 @@ export function createLevel1(ui, opts = {}) {
     function combatAttack() {
         if (patReward) { patChestInteract(); return; }   // V9.42: after Patricia falls, attack / click = open the chest
         if (pausedAt) return;
-        if (foe && mode === 'combat' && !zombieIntroActive && !playerDeathTriggered && foe.consumePunch(gnow())) return;   // V9.96: mashing out of Devil's Fingers' grab
+        if (foe && mode === 'combat' && !zombieIntroActive && !playerDeathTriggered && foe.consumePunch(fnow(gnow()))) return;   // V9.96: mashing out of Devil's Fingers' grab
         if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
             return;
 
@@ -3195,7 +3295,7 @@ export function createLevel1(ui, opts = {}) {
         const horizontalDistance = Math.abs(dx);
         const verticalDistance = Math.abs(dy);
         const hit = isAIFight()
-            ? horizontalDistance <= (isPatriciaFight() ? 260 : (isChainFight() ? 280 : foe ? foe.hitRange : 205)) && verticalDistance <= 105 && !patGone() && !patInvuln() && !foe?.untargetable(nowMs)
+            ? horizontalDistance <= (isPatriciaFight() ? 260 : (isChainFight() ? 280 : foe ? foe.hitRange : 205)) && verticalDistance <= 105 && !patGone() && !patInvuln() && !foe?.untargetable(fnow(nowMs))
             : Math.hypot(dx, dy) <= 180;
 
         if (hit) {
@@ -3223,7 +3323,7 @@ export function createLevel1(ui, opts = {}) {
             }
             triggerZombieHitReaction(nowMs, false, false);
         } else {
-            ui.combatStatus.textContent = (patInvuln() || foe?.untargetable(nowMs)) ? '🛡️ Untouchable right now. Get out of the way!' : '👊 Too far. Get closer.';
+            ui.combatStatus.textContent = (patInvuln() || foe?.untargetable(fnow(nowMs))) ? '🛡️ Untouchable right now. Get out of the way!' : '👊 Too far. Get closer.';
             if (isPatriciaFight()) patSay('trying-hard', { cd: 12000, chance: .6 });   // V9.31: his punch missed
             comboCount++;   // a miss still uses up a punch, so you can't spam to dodge the cooldown
         }
@@ -3237,6 +3337,7 @@ export function createLevel1(ui, opts = {}) {
     }
 
     function combatHeavyAttack() {
+        if (foe?.passive) return;   // V10.95: the after-fight scene (pick-ups, bow practice) has nothing to hit
         if (patReward) return;
         if (pausedAt) return;
         if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
@@ -3293,7 +3394,7 @@ export function createLevel1(ui, opts = {}) {
             enemyY = COMBAT_GROUND_Y,
             distance = Math.hypot(enemyX - player.x, enemyY - player.y);
 
-        if (distance <= 265 && !patGone() && !patInvuln() && !foe?.untargetable(nowMs)) {   // V9.80: a touch more reach so a committed heavy really lands
+        if (distance <= 265 && !patGone() && !patInvuln() && !foe?.untargetable(fnow(nowMs))) {   // V9.80: a touch more reach so a committed heavy really lands
             const heavyStunBonus = isPatriciaFight() && patStunning;   // V9.99: bonus damage when Patricia is stunned
             const damage = heavyStunBonus ? 35 : 20;   // V9.99: 75% bonus during stun (was flat 20)
             combatHp = Math.max(0, combatHp - damage);
@@ -3324,11 +3425,12 @@ export function createLevel1(ui, opts = {}) {
     }
     function combatDodge() {
         if (patReward) return;
+        if (foe?.passive) return;   // V10.95: right-click draws the bow in the after-fight scene, it doesn't roll
         if (pausedAt) return;
         if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
             return;
         const nowMs = gnow();
-        if (foe?.untargetable(nowMs)) return;   // V10.36: same grab-state input lock as Jump
+        if (foe?.untargetable(fnow(nowMs))) return;   // V10.36: same grab-state input lock as Jump
         if (nowMs < zombieBiteHoldUntil) return;
         if (nowMs < dodgeUntil) {
             ui.combatStatus.textContent = '↪ Dodge is still recovering.';
@@ -3362,7 +3464,7 @@ export function createLevel1(ui, opts = {}) {
         combatAnimationUntil = nowMs + 409; // v6.5.16d: 20% faster dodge animation
         jumpOffset = 0;
         ui.combatStatus.textContent = '↪ DODGE!';
-        foe?.onDodge(nowMs);   // V9.96
+        foe?.onDodge(fnow(nowMs));   // V9.96
     }
     // V9.85: the Moth-Eaten Veil (Patricia's chest reward) - 3 total charges, no recharge, ever. Each press
     // buys 5 real seconds of true invincibility (V9.99f: was 3s, bumped to match Scarlett's item text)
@@ -3585,7 +3687,14 @@ export function createLevel1(ui, opts = {}) {
         // flash. Only go to 'map' when we're actually not restarting combat; otherwise leave mode as
         // it is ('dead') until startCombat flips it straight to 'combat'.
         if (restarting)
-            { retryPending = true; setTimeout(() => { retryPending = false; startCombat(isBoss, isBoss && patCheckpoint); ui.death.classList.add('hidden'); }, 100); }
+            { retryPending = true; setTimeout(() => {
+                retryPending = false;
+                foeResumeHalf = !!(target?.boss && foeHalfCheckpoint);   // V10.95: Sophia's half-health checkpoint
+                startCombat(isBoss, isBoss && patCheckpoint);
+                if (foeResumeHalf) { combatHp = Math.ceil(combatMax / 2); ui.enemyHp.style.width = '50%'; ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`; }
+                foeResumeHalf = false;
+                ui.death.classList.add('hidden');
+            }, 100); }
         else
             mode = 'map';
     }
@@ -3951,6 +4060,7 @@ export function createLevel1(ui, opts = {}) {
     const level2Boss = LV ? { type: LV.boss.fight, foe: LV.boss.fight, boss: true, music: LV.boss.music, deathCutscene: LV.boss.deathCutscene, name: LV.boss.combatName, hp: LV.boss.maxHp, maxHp: LV.boss.maxHp, dead: false } : null;
     function startLevel2Boss() {
         bossIntroPending = false;
+        foeHalfCheckpoint = false;   // V10.95: a fresh fight from the map always starts from the top
         ui.bossIntro.classList.add('hidden');
         isBoss = false;
         target = level2Boss;

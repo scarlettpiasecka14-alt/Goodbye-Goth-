@@ -210,7 +210,12 @@ export const LEVEL2 = {
         text: "Sophia seems... sweet? Somehow, that's far more terrifying. She clearly enjoys games, and she's brought her favourite toy. How lovely.",   // V10.85: one short paragraph (Scarlett: too many line breaks, had to scroll)
         fight: 'cfg',
         music: 'sophia',   // V10.91: her own fight song (assets/audio/music/SophiaFight1.mp3)
-        deathCutscene: 'assets/video/sophia/sophia-death.mp4?v=10940',   // V10.91: plays when you beat her, before the Level 2 complete screen
+        deathCutscene: 'assets/video/sophia/sophia-death.mp4?v=10940',   // V10.91: plays the moment you land the final hit (V10.95)
+        aftermath: {   // V10.95: what happens after her cutscene (js/engine/boss-aftermath.js)
+            pickups: ['bow', 'fairyDust', 'tea'],
+            practice: true,
+            tom: { sprite: 'assets/characters/tom/tom-front.webp', cutscene: 'assets/video/tom/tom-backstory.mp4?v=10950' }
+        },
         combatName: 'SOPHIA • THE CHAOS FAIRY GOTH',
         maxHp: 320   // PROVISIONAL - Patricia (Level 1's boss) is 300, Sophia needs to beat that
     },
