@@ -1,13 +1,13 @@
-import { StoryController } from './story.js?v=11102';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11102';
-import { LEVEL2 } from './levels/level2-config.js?v=11102';   // V9.94: Level 2 runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=11102';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11102';
-import { initSettings, openSettings } from './settings.js?v=11102';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11102';
-import { initCheats, registerCheats } from './cheats.js?v=11102';
-import { initGamepad } from './gamepad.js?v=11102';
-import { createJournal } from './journal.js?v=11102';
+import { StoryController } from './story.js?v=11120';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11120';
+import { LEVEL2 } from './levels/level2-config.js?v=11120';   // V9.94: Level 2 runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11120';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11120';
+import { initSettings, openSettings } from './settings.js?v=11120';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11120';
+import { initCheats, registerCheats } from './cheats.js?v=11120';
+import { initGamepad } from './gamepad.js?v=11120';
+import { createJournal } from './journal.js?v=11120';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
 
 const root = document.getElementById('game-root');
@@ -584,6 +584,8 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       else if(e.key==='ArrowDown') { e.preventDefault(); journal.cycleSection(1); }
       return;
     }
+    // V11.10: Escape closes the backpack, like it already closes Settings and the journal
+    if(e.key==='Escape' && ui.inventory && !ui.inventory.classList.contains('hidden') && !document.querySelector('.gg-settings.open')){ e.preventDefault(); toggleInventory(); return; }
     if(!act) return;
     if(act==='inventory' && !e.repeat){ e.preventDefault(); toggleInventory(); return; }
     if(!ui.inventory?.classList.contains('hidden')) return;

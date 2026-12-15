@@ -8,7 +8,7 @@ const DIR = 'assets/characters/devilsfingers';
 const CLIPS = ['df_disappear', 'df_grab_catch', 'df_grab_struggle', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
 const atlases = {};
 const ACID_ART = {};   // V11.01: bomb + splat pictures cut out of the acid clip (assets/characters/devilsfingers/acid/)
-for (const n of ['bomb1', 'bomb2', 'splat1', 'splat2', 'splat3']) { const im = new Image(); im.src = `${DIR}/acid/${n}.webp?v=11102`; ACID_ART[n] = im; }
+for (const n of ['bomb1', 'bomb2', 'splat1', 'splat2', 'splat3']) { const im = new Image(); im.src = `${DIR}/acid/${n}.webp?v=11120`; ACID_ART[n] = im; }
 let requested = false;
 export function preloadDevilsFingers() {
     if (requested) return;
