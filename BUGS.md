@@ -146,7 +146,7 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   ever shows level2.js's own card. Not fixed yet: needs drawFpEnd()
   removed/suppressed and a FAIL path added that calls
   showCompletionScreen() the same way the PASS path does.
-- 🆕 (Dec 3) Fairness question, not yet resolved either way: single-type
+- 🛠 (Dec 14, V10.70: switching is now its own visible hop, fewer/slower swaps; needs Scarlett's playtest) (Dec 3) Fairness question: single-type
   3-mushroom rounds felt fine, but multi-mushroom and "tall mushroom"
   rounds felt completely unclear/unfair - the princess appeared to switch
   which mushroom she's under with no visible transition at all. Could be

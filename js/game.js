@@ -1,12 +1,13 @@
-import { StoryController } from './story.js?v=9820';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10640';
-import { LEVEL2 } from './levels/level2-config.js?v=10198';   // V9.94: Level 2 runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=9850';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=9820';
-import { initSettings, openSettings } from './settings.js?v=9820';
-import { actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=10500';
-import { initCheats, registerCheats } from './cheats.js?v=9820';
-import { initGamepad } from './gamepad.js?v=10500';
+import { StoryController } from './story.js?v=11210';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11210';
+import { LEVEL2 } from './levels/level2-config.js?v=11210';   // V9.94: Level 2 runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11210';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11210';
+import { initSettings, openSettings } from './settings.js?v=11210';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11210';
+import { initCheats, registerCheats } from './cheats.js?v=11210';
+import { initGamepad } from './gamepad.js?v=11210';
+import { createJournal } from './journal.js?v=11210';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
 
 const root = document.getElementById('game-root');
@@ -15,6 +16,7 @@ function startNewGame(slot){
   setActiveSlot(slot);
   clearSlot(slot);        // only the slot you picked (and confirmed) is wiped
   resetRingTutorials();   // a new game shows the pink / red / yellow ring tutorials again
+  resetUnlocks();         // V10.70: ...and introduces the controls one at a time again
   showIntro();
 }
 
@@ -37,7 +39,7 @@ function showSlotPicker(mode){
   const cards = [];
   for(let n=1;n<=SLOT_COUNT;n++){
     const info = slotSummary(n);
-    const label = info ? `Level ${info.level || 1} · ${info.kills}/2 Goths beaten · ${info.hp}/${info.maxHp} HP${info.when ? ' · ' + info.when : ''}` : 'Empty';
+    const label = info ? `Level ${info.level || 1} · ${info.kills}/2 Goths beaten${info.when ? ' · ' + info.when : ''}` : 'Empty';
     cards.push(`<button type="button" class="slot-card${info?'':' empty'}" data-slot="${n}" ${mode==='load'&&!info?'disabled':''}><span class="slot-n">SLOT ${n}</span><span class="slot-info">${label}</span></button>`);
   }
   box.innerHTML = `<div class="slot-box"><div class="slot-title">${mode==='new'?'♥ NEW GAME — PICK A SLOT ♥':'♥ LOAD GAME ♥'}</div>${cards.join('')}<div class="slot-confirm" hidden></div><button type="button" class="slot-back">BACK</button></div>`;
@@ -253,27 +255,24 @@ function showAbyssObjective(){
 // would otherwise land on this very first screen seeing keyboard keys and think they need to dig
 // into Settings to find controller controls. Defaults to whichever device's already been detected
 // in use so far this session, but either tab is one click away regardless.
+// V10.70: map basics only. Fight controls are taught in the first fight (the Zombie Goth tutorial),
+// and later ones (Heavy, crouch, potion, veil) when the game first needs them.
 function controlsRowsHTML(mode){
   const kb = getBindings(), pad = getPadBindings();
   const rows = mode === 'pad'
     ? [
         ['LEFT STICK', 'Move'],
-        [padLabel(pad.jump), 'Jump / interact'],
-        [padLabel(pad.dodge), 'Dodge'],
-        [padLabel(pad.crouch), 'Crouch (hold, in a fight)'],
-        [padLabel(pad.attack), 'Punch'],
+        [padLabel(pad.jump), 'Interact / select'],
         [padLabel(pad.inventory), 'Open inventory (backpack)'],
-        ['START', 'Settings']
+        ['START', 'Settings'],
+        ['IN SETTINGS', 'Save / quit']
       ]
     : [
         ['WASD / ARROWS', 'Move'],
-        [keyLabel(kb.jump), 'Jump'],
-        [keyLabel(kb.dodge), 'Dodge'],
-        [keyLabel(kb.crouch), 'Crouch (hold, in a fight)'],
-        [keyLabel(kb.attack), 'Punch'],
         ['LEFT CLICK / ENTER', 'Pick up / interact'],
         [keyLabel(kb.inventory), 'Open inventory (backpack)'],
-        ['O', 'Settings (or the ⚙ button)']
+        ['O / ⚙ BUTTON', 'Settings'],
+        ['IN SETTINGS', 'Save / quit']
       ];
   return rows.map(([key, label]) => `<div class="control-item"><span class="control-key">${key}</span><span class="control-action">${label}</span></div>`).join('');
 }
@@ -289,7 +288,6 @@ function showControls(){
           <button id="controls-tab-pad" class="controls-tab" type="button">🎮 CONTROLLER</button>
         </div>
         <div class="controls-list" id="controls-list"></div>
-        <p class="controls-note">Keys and controller buttons can be changed in Settings, under Controls. Saving your game is in Settings too.</p>
         <button id="controls-next" class="controls-next" type="button">CLICK TO CONTINUE →</button>
       </div>
     </section>`;
@@ -321,7 +319,7 @@ function showLevel2Intro(carryOver){
   playMusic('');
   showImageTransitionScreen(
     'assets/story/level2-entrance.webp',
-    'Level 2: The Mystical Forest. Enter if you dare.',
+    'Level 2: The Enchanted Forest. Enter if you dare.',
     () => { playMusic('map'); mountLevel1(false, 2, carryOver); },
     'Level 2 entrance'
   );
@@ -350,7 +348,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
         <div class="player-hud-bar"><div id="player-hp-fill" class="player-hp-fill"></div></div>
         <div id="player-hp-text" class="player-hp-text">100 / 100 HP</div>
         <div class="hud-btn-row">
-          <button id="inventory-button" type="button" style="min-height:34px;padding:6px 10px;font-size:12px;">🎒 BACKPACK <span id="inventory-count">0/10</span></button>
+          <button id="inventory-button" type="button" style="min-height:34px;padding:6px 10px;font-size:12px;">🎒 BACKPACK <span id="inventory-count">0/6</span></button>
           <button id="hud-gear" class="hud-gear" type="button" title="Settings (O)" aria-label="Settings">⚙</button>
         </div>
         <div id="combo-hud" class="combo-hud" style="display:none" aria-label="Punch combo"><span class="combo-pips"><i></i><i></i><i></i></span><span id="combo-text" class="combo-text"></span></div>
@@ -358,7 +356,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       <div class="game-layout">
         <div class="play-column">
           <div class="world-wrap">
-            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? 'Level 2 mystical forest' : 'Level 1 haunted cemetery'}"></canvas>
+            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? 'Level 2 enchanted forest' : 'Level 1 haunted cemetery'}"></canvas>
           </div>
           <div id="dialogue" class="dialogue" aria-live="polite">${L2 ? L2.dialogue.start : 'You wake up somewhere very dark...'}</div>
         </div>
@@ -368,8 +366,8 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
         <div class="overlay-box center inventory-box">
           <div class="story-title">OLLY'S BACKPACK</div>
           <div class="inventory-slots" aria-label="Inventory slots">
-            <div class="inventory-slot">01</div><div class="inventory-slot">02</div><div class="inventory-slot">03</div><div class="inventory-slot">04</div><div class="inventory-slot">05</div>
-            <div class="inventory-slot">06</div><div class="inventory-slot">07</div><div class="inventory-slot">08</div><div class="inventory-slot">09</div><div class="inventory-slot">10</div>
+            <div class="inventory-slot">01</div><div class="inventory-slot">02</div><div class="inventory-slot">03</div>
+            <div class="inventory-slot">04</div><div class="inventory-slot">05</div><div class="inventory-slot">06</div>
           </div>
           <p class="inventory-empty-copy">Nothing in here yet. A suspiciously empty bag.</p>
           <button id="journal-open-button" type="button" class="hidden inventory-journal-button">📖 TOM'S JOURNAL</button>
@@ -377,19 +375,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
         </div>
       </div>
 
-      <div id="journal" class="overlay hidden" style="z-index:40">
-        <div class="overlay-box center journal-box">
-          <div class="story-title">TOM'S JOURNAL</div>
-          <div class="journal-intro">Notes from Tom, reluctant travelling companion and even more reluctant biographer.</div>
-          <div id="journal-list" class="journal-list"></div>
-          <div class="journal-nav">
-            <button id="journal-prev" type="button" class="journal-nav-btn" aria-label="Previous page">‹ PREV</button>
-            <span id="journal-page" class="journal-page-count"></span>
-            <button id="journal-next" type="button" class="journal-nav-btn" aria-label="Next page">NEXT ›</button>
-          </div>
-          <button id="journal-close" type="button" class="primary inventory-close-button">CLOSE</button>
-        </div>
-      </div>
+      <div id="journal" class="overlay hidden tj-overlay" style="z-index:40" aria-hidden="true"></div>   <!-- V10.65: Tom's Journal - js/journal.js builds the book inside this -->
 
       <div id="encounter" class="overlay hidden"><div class="overlay-box center encounter-box">
         <img id="encounter-image" class="encounter-art" alt="Encounter artwork">
@@ -478,7 +464,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   if(L2){   // V9.94: Level 2's boss screen (Sophia) and its end-of-level screen
     const bi = document.getElementById('boss-intro');
     const art = bi?.querySelector('.patricia-art');
-    if(art){ art.src = L2.boss.image; art.alt = L2.boss.name; }
+    if(art){ art.src = L2.boss.image; art.alt = L2.boss.name; art.style.filter = 'saturate(.8)'; }   // V11.02: Scarlett found Sophia's picture slightly over-saturated
     const bt = bi?.querySelector('.patricia-title');
     if(bt) bt.innerHTML = `You've encountered ${L2.boss.name} <span class="patricia-species">(${L2.boss.species})</span>.`;
     const bp = bi?.querySelector('.patricia-card p');
@@ -494,8 +480,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
     canvas:document.getElementById('world'), dialogue:document.getElementById('dialogue'),
     hpEl:document.getElementById('player-hp-text'), hpFill:document.getElementById('player-hp-fill'), gothEl:document.getElementById('goth-count'), relEl:document.getElementById('rel-state'), puzzleEl:document.getElementById('puzzle-state'),
     inventory:document.getElementById('inventory'), inventoryButton:document.getElementById('inventory-button'), inventoryClose:document.getElementById('inventory-close'),
-    journal:document.getElementById('journal'), journalOpenButton:document.getElementById('journal-open-button'), journalClose:document.getElementById('journal-close'), journalList:document.getElementById('journal-list'),
-    journalPrev:document.getElementById('journal-prev'), journalNext:document.getElementById('journal-next'), journalPage:document.getElementById('journal-page'),
+    journal:document.getElementById('journal'), journalOpenButton:document.getElementById('journal-open-button'),
     encounter:document.getElementById('encounter'), encounterImage:document.getElementById('encounter-image'), encounterName:document.getElementById('encounter-name'), encounterSpecies:document.getElementById('encounter-species'), encounterText:document.getElementById('encounter-text'), encounterReady:document.getElementById('encounter-ready'), encounterExplore:document.getElementById('encounter-explore'),
     combat:document.getElementById('combat'), combatCanvas:document.getElementById('combat-canvas'), combatName:document.getElementById('combat-name'), enemyHp:document.getElementById('enemy-hp'), enemyHpText:document.getElementById('enemy-hp-text'), enemyStunWrap:document.getElementById('enemy-stun-wrap'), enemyStun:document.getElementById('enemy-stun'), enemyStunLabel:document.getElementById('enemy-stun-label'), combatStatus:document.getElementById('combat-status'),
     death:document.getElementById('death'), deathText:document.getElementById('death-text'), retryCombat:document.getElementById('retry-combat'), backMap:document.getElementById('back-map'),
@@ -553,73 +538,34 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
     if(open){
       level.setMoveKey?.('w',false); level.setMoveKey?.('a',false); level.setMoveKey?.('s',false); level.setMoveKey?.('d',false);
       ui.inventory.setAttribute('aria-hidden','false');
+      if(isInFight()) level.bagPause?.(true);   // V10.99: the backpack pauses a fight while it's open
     } else {
       ui.inventory.setAttribute('aria-hidden','true');
+      level.bagPause?.(false);
     }
   }
   ui.inventoryButton?.addEventListener('click',()=>toggleInventory(true));
   document.getElementById('hud-gear')?.addEventListener('click',e=>{ e.currentTarget.blur(); openSettings(); });
   ui.inventoryClose?.addEventListener('click',()=>toggleInventory(false));
 
-  // V10.15: Tom's Journal - the in-game compendium, built fresh from L2.journal + level.journalStatus()
-  // every time it opens, so it always reflects what's actually been uncovered/defeated so far.
-  // V10.50: rebuilt from a single scrolling list into a one-entry-per-page book, per Scarlett -
-  // journalPage tracks which entry is showing; turnJournalPage() moves it and re-renders. Not
-  // saved between sessions - it always opens back on page 1, same as the old scroll always
-  // started at the top.
-  let journalPage = 0;
-  function renderJournal(){
-    if(!ui.journalList || !L2?.journal) return;
-    const status = level.journalStatus?.() || {};
-    const entries = L2.journal;
-    journalPage = Math.max(0, Math.min(journalPage, entries.length - 1));
-    const entry = entries[journalPage];
-    const unlocked = !!entry.always || (!entry.future && !!status.seen?.[entry.key]);
-    const defeated = !unlocked ? false
-      : entry.defeated !== undefined ? entry.defeated
-      : entry.key === 'sophia' ? !!status.bossDefeated
-      : entry.enemyType ? !!status.enemyDead?.[entry.enemyType]
-      : false;
-    const img = unlocked && entry.image ? `<img class="journal-entry-img" src="${entry.image}" alt="${entry.name}">` : '<div class="journal-entry-img journal-entry-mystery">❔</div>';
-    const name = unlocked ? entry.name : '???';
-    const species = unlocked && entry.species ? `<div class="journal-entry-species">(${entry.species})</div>` : '';
-    const status2 = unlocked ? `<div class="journal-entry-status">${defeated ? 'DEFEATED' : 'AT LARGE'}</div>` : '';
-    const text = unlocked ? entry.lore : entry.teaser;
-    ui.journalList.innerHTML = `<div class="journal-entry ${unlocked ? 'journal-unlocked' : 'journal-locked'}">${img}<div class="journal-entry-body"><div class="journal-entry-name">${name}</div>${species}${status2}<p class="journal-entry-text">${text}</p></div></div>`;
-    if(ui.journalPage) ui.journalPage.textContent = `${journalPage + 1} / ${entries.length}`;
-    if(ui.journalPrev) ui.journalPrev.disabled = journalPage <= 0;
-    if(ui.journalNext) ui.journalNext.disabled = journalPage >= entries.length - 1;
-  }
-  function turnJournalPage(dir){
-    if(!ui.journal || ui.journal.classList.contains('hidden')) return;
-    const entries = L2?.journal; if(!entries) return;
-    const next = journalPage + dir;
-    if(next < 0 || next >= entries.length) return;   // no wraparound - Prev/Next just stop at the covers
-    journalPage = next;
-    renderJournal();
-  }
-  window.ggTurnJournalPage = turnJournalPage;   // so gamepad.js (LB/RB) can flip pages without importing this module
-  function toggleJournal(forceOpen){
-    if(!ui.journal) return;
-    const willOpen = forceOpen !== undefined ? forceOpen : ui.journal.classList.contains('hidden');
-    if(willOpen){
-      journalPage = 0;
-      renderJournal();
-      level.setMoveKey?.('w',false); level.setMoveKey?.('a',false); level.setMoveKey?.('s',false); level.setMoveKey?.('d',false);
-      ui.journal.classList.remove('hidden');
-      ui.journal.setAttribute('aria-hidden','false');
-    } else {
-      ui.journal.classList.add('hidden');
-      ui.journal.setAttribute('aria-hidden','true');
-    }
-  }
-  // V10.18: Tom's Journal opens from inside the backpack now (a HUD button of its own kept
-  // clipping off the right edge of the screen at common window sizes) - so opening it also
-  // closes the inventory first, rather than stacking the two overlays.
+  // V10.65: Tom's Journal rebuilt to the two-tab design (The Inhabitants / The Goth Abyss) - the
+  // book lives in js/journal.js and its words in js/journal-data.js. It's rebuilt from
+  // level.journalStatus() every time it opens, so it always shows exactly what's been found.
+  // level1.js calls ui.journalNotify(key) the first time something's discovered (once Tom's
+  // handed the journal over) for the small NEW JOURNAL ENTRY / ENTRY UPDATED pop-up.
+  const journal = createJournal({
+    root: ui.journal,
+    getStatus: () => level.journalStatus?.() || {},
+    inFight: () => isInFight(),
+    onOpen: () => { level.setMoveKey?.('w',false); level.setMoveKey?.('a',false); level.setMoveKey?.('s',false); level.setMoveKey?.('d',false); }
+  });
+  ui.journalNotify = key => journal.notify(key);
+  const toggleJournal = open => journal.toggle(open);
+  window.ggTurnJournalPage = dir => journal.turn(dir);   // so gamepad.js (LB/RB) can flip entries without importing this module
+  // V10.18: Tom's Journal opens from inside the backpack (a HUD button of its own kept clipping
+  // off the right edge of the screen) - so opening it also closes the inventory first.
   ui.journalOpenButton?.addEventListener('click',()=>{ toggleInventory(false); toggleJournal(true); });
-  ui.journalClose?.addEventListener('click',()=>toggleJournal(false));
-  ui.journalPrev?.addEventListener('click',()=>turnJournalPage(-1));
-  ui.journalNext?.addEventListener('click',()=>turnJournalPage(1));
+  ui.journal?.addEventListener('click',e=>{ if(e.target.closest('#journal-close')) toggleJournal(false); });
 
   const MOVE_KEY = { up:'w', down:'s', left:'a', right:'d' };
   // V10.50: Punch and Heavy Attack are separate keys now (no more tap-vs-hold on one key) - each
@@ -629,14 +575,19 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey || e.metaKey || e.altKey) return;
     const act = actionForKey(e.key);
-    if(!act) return;
-    if(act==='inventory' && !e.repeat){ e.preventDefault(); toggleInventory(); return; }
-    if(!ui.journal?.classList.contains('hidden')){   // V10.15: Tom's Journal - no map/combat input while it's open
+    if(!ui.journal?.classList.contains('hidden')){   // V10.15: Tom's Journal - no map/combat input while it's open (V10.65: checked before the bound-key filter, so the arrows/Escape always work here)
+      if(act==='inventory' && !e.repeat){ e.preventDefault(); toggleJournal(false); return; }
       if(e.key==='Escape') toggleJournal(false);
-      else if(e.key==='ArrowLeft') turnJournalPage(-1);      // V10.50: page the book with the arrow keys
-      else if(e.key==='ArrowRight') turnJournalPage(1);
+      else if(e.key==='ArrowLeft') journal.turn(-1);      // V10.50: page the book with the arrow keys
+      else if(e.key==='ArrowRight') journal.turn(1);
+      else if(e.key==='ArrowUp') { e.preventDefault(); journal.cycleSection(-1); }   // V10.65: Up/Down flip between the sections
+      else if(e.key==='ArrowDown') { e.preventDefault(); journal.cycleSection(1); }
       return;
     }
+    // V11.10: Escape closes the backpack, like it already closes Settings and the journal
+    if(e.key==='Escape' && ui.inventory && !ui.inventory.classList.contains('hidden') && !document.querySelector('.gg-settings.open')){ e.preventDefault(); toggleInventory(); return; }
+    if(!act) return;
+    if(act==='inventory' && !e.repeat){ e.preventDefault(); toggleInventory(); return; }
     if(!ui.inventory?.classList.contains('hidden')) return;
     const inFight = isInFight();
     if(act==='dodge' && inFight){
@@ -644,7 +595,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       if(!e.repeat) level.combatDodge?.();
       return;
     }
-    if(act==='crouch' && inFight){
+    if((act==='crouch' || (act==='down' && e.isTrusted)) && inFight){   // V10.69: S / Down arrow crouches in a fight too (real keyboard only, so pushing the controller stick down doesn't)
       e.preventDefault();
       if(!e.repeat) level.setCrouch?.(true);
       return;
@@ -659,9 +610,11 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       if(!e.repeat) level.combatHeavyAttack?.();
       return;
     }
-    if(act==='veil' && inFight){
+    // V11.15: these two keys are the QUICK-DEPLOY slots now: 'veil' action = quick slot 1 (K / D-pad up), 'potion' action = quick slot 2 (P / D-pad down).
+    // They use whatever item the player has put in that slot of the backpack (see quickSlotUse in level1.js).
+    if((act==='veil' || act==='potion') && inFight){
       e.preventDefault();
-      if(!e.repeat) level.combatQuickItem?.();   // V10.50: Veil and Potion share this one key - see combatQuickItem()
+      if(!e.repeat) level.quickSlotUse?.(act==='veil' ? 0 : 1);
       return;
     }
     if(MOVE_KEY[act]){ e.preventDefault(); level.setMoveKey?.(MOVE_KEY[act],true); return; }
@@ -672,7 +625,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   window.ggSaveAndQuit = () => { try { level.saveAndQuit(); } catch(e) {} };
   window.addEventListener('keyup',e=>{
     const act = actionForKey(e.key);
-    if(act==='crouch') level.setCrouch?.(false);
+    if(act==='crouch' || act==='down') level.setCrouch?.(false);
     if(MOVE_KEY[act]) level.setMoveKey?.(MOVE_KEY[act],false);
   }, listen);
   // V10.3: "stuck walking in place" bug - if the window/tab loses focus while a direction is
@@ -688,6 +641,9 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   };
   window.addEventListener('blur', clearAllMoveKeys);
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllMoveKeys(); });
+  // V10.70: lets the "sophia" cheat work from Level 1 - drops you straight onto the Level 2 map
+  // (no title card), carrying Olly's stats over, the same way finishing Level 1 would.
+  if(!L2) level.cheat.goToLevel2 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 2, c); return true; };
   registerCheats(level.cheat);
   level.start();
   if(loadSaved){

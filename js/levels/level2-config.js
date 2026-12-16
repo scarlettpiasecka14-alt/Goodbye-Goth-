@@ -1,4 +1,4 @@
-/* Goodbye Goth V9.94 - Level 2 settings: "The Mystical Forest".
+/* Goodbye Goth V9.94 - Level 2 settings: "The Enchanted Forest" (was Mystical Forest until V10.64).
 
    Level 2 runs on the SAME engine as Level 1 (js/levels/level1.js, createLevel1(ui, { level: 2 })),
    so the map, fog, collision, "Are you ready?" screens, Princess Question, saving, knockouts,
@@ -11,17 +11,20 @@
    To check positions against the collision, open the game with ?level=2&walk=1.
 
    PLACEHOLDER ART is marked "placeholder" below - Scarlett is making the real screens. */
-import { LEVEL2_WALK_RLE } from './level2-walk.js?v=10190';
+import { LEVEL2_WALK_RLE } from './level2-walk.js?v=11210';
 
 const ENC = 'assets/encounters/level2/';
 
 export const LEVEL2 = {
     number: 2,
-    name: 'THE MYSTICAL FOREST',
-    mapBg: 'assets/environment/level2-map-bg-5x.webp?v=10460',   // V10.48: Scarlett's free Upscayl 5x pass (same picture, 5x the pixels) - built for the eventual 4K/TV app build
+    name: 'THE ENCHANTED FOREST',
+    mapBg: 'assets/environment/level2-map-bg-3x.webp?v=10830',   // V10.82: Scarlett's 5x Upscayl pass scaled down to 3x. The 5x (7680x5120, ~157MB once decoded) was why the map took so long to appear; 3x is still sharper than the screen can show. The 5x file stays in the repo for a future 4K build.
     walkRle: LEVEL2_WALK_RLE,
     mapZoom: 1.9,              // Scarlett asked for the closer framing on this map
-    ollyMapScale: .92,         // V10.5: matched to Level 1's size, per Scarlett's request
+    // V10.82: .92 was Level 1's number, but this map is drawn zoomed in more (1.9 vs Level 1's 1.5), so he came
+    // out 27% bigger on screen than in Level 1 and oversized next to the forest art. .73 x 1.9 = .92 x 1.5:
+    // the same size on screen as Level 1, and smaller next to the cottages and mushrooms.
+    ollyMapScale: .80,   // V11.00: Scarlett - a bit small, +10% (was .73)
     // V10.4: moved to match Scarlett's hand-drawn X on her latest screenshot - up and left of
     // the old spot, under the big mossy archway near the top of the map.
     // V10.38: nudged down slightly - he was reading as floating above the ground at the start spot.
@@ -32,7 +35,7 @@ export const LEVEL2 = {
     enemies: () => [
         // V10.6: moved to the small stone archway by the moon-banner cabin (bottom-right), per
         // Scarlett's hand-drawn green X on her annotated map screenshot.
-        { x: 920, y: 905, type: 'chain', name: 'CHAIN GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Whip • Chain Slam' },   // V10.12: re-measured - the small stone archway is here (on the open ground just in front of it, since the archway itself is blocked), not at the old (1109,932) which landed in open grass well past it
+        { x: 1293, y: 228, type: 'chain', name: 'CHAIN GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Whip • Chain Slam' },   // V10.12: re-measured - the small stone archway is here (on the open ground just in front of it, since the archway itself is blocked), not at the old (1109,932) which landed in open grass well past it
         // V9.97: moved onto the mushroom waterfall on the right (Scarlett: Olly has to climb/jump
         // the waterfall to reach her). No new climb/jump mechanic exists yet - for now this is a
         // normal walkable point at the foot of the falls; see the chat reply re: scoping that properly.
@@ -40,8 +43,8 @@ export const LEVEL2 = {
     ],
     relationshipChallenge: { x: 610, y: 818 },   // V10.13: nudged onto the exact center of the fairy ring per Scarlett's mark
     princessQuestion: { x: 1020, y: 375 },        // V10.13: nudged to the middle of the gazebo floor per Scarlett's mark
-    key: { x: 1293, y: 228 },                     // V10.6: moved to the triple stone arches' candle-lit ritual circle, per Scarlett's hand-drawn pink X
-    gate: { x: 782, y: 123 },                     // V10.17: measured directly against the baked-in star glow's true bright centre (was 790,120 - a few px right/up of it)
+    key: { x: 1330, y: 560 },   // V11.00: the pendant now drops by the waterfall pool (was the ritual circle, which is Chain Goth's spot now)
+    gate: { x: 786, y: 124 },                     // V10.17: measured directly against the baked-in star glow's true bright centre (was 790,120 - a few px right/up of it)
     gateNear: { x: 790, y: 245, r: 150 },         // where Olly has to stand to use the pendant
     tomJournal: { x: 167, y: 553 },                // V10.4: moved up-left to the lantern-lit hollow, per Scarlett's screenshot X
     tomCutscene: 'assets/video/tom-cutscene/tom-cutscene.mp4',   // V10.29.2: the video is too short to fit the whole exchange - it plays first (Olly picks up the book, Tom's "that's my book, give it back"), then the text dialogue below picks up straight after it, starting from "Olly: Huh? Who are you?"
@@ -49,7 +52,8 @@ export const LEVEL2 = {
 
     // Fog: patches over each objective (the rest of the fog banks are shared with Level 1's layout).
     fogPatches: [
-        { x: 920, y: 905, rx: 175, ry: 125, a: .9, seed: .2 },
+        { x: 1293, y: 228, rx: 175, ry: 125, a: .9, seed: .2 },   // V11.00: Chain Goth now waits at the ritual circle (top right)
+        { x: 1330, y: 560, rx: 120, ry: 90, a: .6, seed: .8 },   // V11.00: the pendant now drops at the foot of the waterfall
         { x: 1335, y: 450, rx: 190, ry: 135, a: .94, seed: 1.7 },
         { x: 610, y: 818, rx: 185, ry: 130, a: .9, seed: 3.1 },
         { x: 1020, y: 375, rx: 160, ry: 115, a: .9, seed: 4.5 },
@@ -74,17 +78,18 @@ export const LEVEL2 = {
     dialogue: {
         walking: 'The forest hums to itself. Something glittery is definitely watching you.',
         start: 'You step out of the trees into a clearing. Somewhere in this forest, a fairy is plotting.',
-        keyAppears: '✨ Something has started glowing among the standing stones. Go and find it.',
-        keyPickup: '✨ A glowing pendant lies on the rune circle. You put it on. Take it to the glowing doorway at the top of the forest: open your backpack ({inv}), select the pendant and press USE.',
-        gateLocked: '🔒 The doorway hums and pushes you back. Open your backpack ({inv}), select the pendant and press USE while standing in front of it.',
-        gateOpened: '✨ The doorway swallows the pendant\'s glow and lets you through...',
+        keyAppears: '✨ Something has started glowing by the waterfall. Go and find it.',
+        keyPickup: '✨ Hmm, a mysterious pendant. Its shape matches the orb glowing in the portal at the top of the forest... surely that means something.',
+        gateLocked: '🔒 The portal hums and politely declines. Perhaps something in your backpack ({inv}) matches that glowing orb.',
+        gateOpened: '✨ The pendant and the orb glow in perfect agreement. The portal lets you through...',
         loaded: '📂 Game loaded. Welcome back to the forest.',
         retreat: 'You retreat into the trees. The forest is still waiting.'
     },
 
-    keyItem: { id: 'key', name: 'Glowing Pendant', label: 'PENDANT', img: 'assets/items/pendant.png',
-        tip: 'A glowing pendant. The doorway at the top of the forest wants it.',
-        desc: 'It hums when you face the glowing doorway at the top of the forest. Stand in front of it and press USE.' },
+    keyItem: { id: 'key', name: 'Glowing Pendant', label: 'PENDANT', img: 'assets/items/pendant-full.webp',   // V11.00: the whole necklace (chain, stones and star), not the cropped inventory picture
+       
+        tip: 'A mysterious pendant. Its shape matches the orb in the portal.',
+        desc: 'Its shape matches the orb glowing in the portal at the top of the forest. It hums a little louder whenever you face it. Stand before the portal and WEAR it.' },
 
     encounters: {
         chainGoth: {
@@ -135,7 +140,7 @@ export const LEVEL2 = {
     // = a tagged line. The last two entries are the item-pickup card, shown with its own look.
     tomDialogue: [
         { speaker: 'Olly', text: 'Huh? Who are you? What are you doing here?' },
-        { speaker: 'Tom', text: "I literally just told you. I'm Tom the Puffle." },
+        { speaker: 'Tom', text: "I literally just told you, I'm Tom, Tom the Puffle, not one Tom but 2." },
         { speaker: 'Olly', text: 'What the hell is a Puffle?' },
         { speaker: 'Tom', text: '...That’s rather rude.' },
         { speaker: 'Olly', text: 'How did you write a book? You have no hands.' },
@@ -147,9 +152,11 @@ export const LEVEL2 = {
         { speaker: 'Olly', text: 'I’m not going to ask.' },
         { speaker: 'Olly', text: 'Right. So where are we? What’s going on?' },
         { speaker: 'Tom', text: 'I really don’t have time to explain that to you. We have to get out of this forest.' },
-        { speaker: 'Olly', text: 'Fine. You can explain along the way.' },
+        { speaker: 'Olly', text: '“We”? Why would I go anywhere with you?' },   // V10.82: why they travel together (approved with Scarlett's wording below, 14 Dec)
+        { speaker: 'Tom', text: 'Well, I’ve been through almost every inch of the Abyss. I know you’re searching for your princess, and… the Goths took something of mine too.' },   // Scarlett's wording, 14 Dec
+        { speaker: 'Olly', text: '...Fine. You can explain along the way.' },
         { speaker: 'Tom', text: 'Fine, I guess you can carry my book. It was getting rather heavy anyway.' },
-        { item: true, title: "NEW ITEM: TOM'S JOURNAL", text: "Tom's notes have been added to your inventory. Read Tom's Journal to learn more about the Goths, enemies and the goth abyss." }
+        { item: true, image: 'assets/icons/tom-journal.webp', title: "NEW ITEM: TOM'S JOURNAL", text: "Tom's notes have been added to your inventory. Read Tom's Journal to learn more about the Goths, enemies and the goth abyss." }
     ],
 
     princessQuestionData: {
@@ -167,6 +174,11 @@ export const LEVEL2 = {
         completedCopy: "Correct. Black roses and a vial of your own blood: the only acceptable offering. The crisps are for aftercare, and the Frankenstein is a date, not a gift. Do keep up."
     },
 
+    findPrincessFailed: {   // V10.85: the fail version of the result screen ({score}/{total} filled in)
+        image: 'assets/journal/places/fairy-ring.webp',
+        title: 'NOT THIS TIME',
+        copy: "You found her {score} out of {total} times. She's still under a mushroom somewhere, looking very pleased with herself. You need 8 to pass."
+    },
     findPrincessCompleted: {
         image: 'assets/minigames/find-the-princess/princess-found-peek.webp?v=2',   // V10.32: Scarlett's real "Challenge Complete!" art
         title: 'CHALLENGE COMPLETE!',
@@ -176,66 +188,44 @@ export const LEVEL2 = {
     defeat: {
         chain: { image: 'assets/encounters/level1/chain-goth-defeated.webp?v=2', title: 'CHAIN GOTH DEFEATED!',
             copy: "Chain Goth number two goes down. Her chain clatters into the moss, and somewhere in the trees you're fairly sure you hear a third one taking notes." },
-        devilsfingers: { image: ENC + 'devils-fingers-placeholder.webp', title: "DEVIL'S FINGERS DEFEATED!",
+        devilsfingers: { image: ENC + 'devils-fingers-defeated.webp', title: "DEVIL'S FINGERS DEFEATED!",
             copy: "Devil's Fingers curls up and sinks back into the earth, leaving nothing but a smell you'll be thinking about for weeks." }
     },
 
-    // V10.15: Tom's Journal - the in-game compendium. "Pick it up" from the hollow, accessible
-    // from the HUD once Tom's with you. Written entirely in Tom's voice (not Olly's, not a narrator's).
-    // Each entry unlocks to its real "lore" once that foe's been encountered (see journalSeen in
-    // level1.js); until then it shows "teaser" instead. "always" entries (Patricia, Zombie Goth) are
-    // unlocked from the start - Tom wasn't there for Level 1, but Olly told him everything, and you
-    // can't be in Level 2 at all without having already beaten them. "defeated" on those is likewise
-    // just stated outright rather than checked live, for the same reason. The last two entries never
-    // unlock on their own ('future' is set) - they're just Tom being ominous about what's still coming.
-    journal: [
-        {
-            key: 'patricia', name: 'PATRICIA, THE CLASSIC GOTH', species: 'Gothicus Tradicionalis',
-            image: 'assets/story/patricia-encounter.webp', always: true, defeated: true,
-            lore: "Tom's notes: Olly won't shut up about her. Called him 'adorable' mid-fight, apparently, which by his account is somehow worse than being hit. She's the whole reason any of us are out here looking for his princess. Make of that what you will."
-        },
-        {
-            key: 'zombieGoth', name: 'ZOMBIE GOTH', species: 'Gothica Putrefacta',
-            image: 'assets/encounters/level1/zombie-goth-encounter.webp', always: true, defeated: true,
-            lore: "Tom's notes: The first one Olly ever fought, by his own account, and reportedly also the one that smelled the worst. Sun-sensitive, allergic to subtlety, moans at length about 'the burning sun.' Already dealt with, thankfully - I can't say I fancied meeting her myself."
-        },
-        {
-            key: 'chainGoth', name: 'CHAIN GOTH', species: 'Gothica Catenata',
-            image: ENC + 'chain-goth-encounter.webp', always: true, enemyType: 'chain',
-            lore: "Tom's notes: Old news to Olly, new problem for us. She followed him out of the cemetery, apparently, and forest air has only improved her mood for revenge. I asked what the bigger chain was for and deeply regret finding out. Don't let her finish her sentences - she gets ideas."
-        },
-        {
-            key: 'devilsFingers', name: "DEVIL'S FINGERS", species: 'Clathrus archeri',
-            image: ENC + 'devils-fingers-encounter.webp', enemyType: 'devilsfingers',
-            teaser: "Tom's notes: There's a smell near the waterfall I don't love. Could be nothing. Probably isn't nothing.",
-            lore: "Tom's notes: It's a mushroom. I want that on record. A mushroom that sprays acid and ruins your whole afternoon. Technically not a Goth at all, but nobody consulted me on the guest list."
-        },
-        {
-            key: 'sophia', name: 'SOPHIA, THE CHAOS FAIRY GOTH', species: 'Gothica Chaotica',
-            image: 'assets/story/sophia-encounter.png',
-            teaser: "Tom's notes: Something's waiting behind that glowing doorway, and it is by all accounts delighted about it. I'd stock up on potions before you knock.",
-            lore: "Tom's notes: She's lovely, in the way a landmine is lovely right before you step on it. Brought her favourite toy, apparently, and smiled the whole time she mentioned it. I've decided not to think about the toy."
-        },
-        {
-            key: 'tease1', name: '???', future: true,
-            teaser: "Tom's notes: There are older pages in this journal than mine. Whoever kept it before me wrote about something past the forest. I haven't got further than the words 'do NOT'. Charming."
-        },
-        {
-            key: 'tease2', name: '???', future: true,
-            teaser: "Tom's notes: Olly, if we ever actually reach the princess, I have a horrible feeling this won't be the last fight. Call it a professional hunch."
-        }
+    // V10.65: Tom's Journal's words moved to js/journal-data.js (two tabs: The Inhabitants / The
+    // Goth Abyss). What stays here is where on THIS map each Place gets "discovered" - walk within
+    // r map pixels of the spot and it's added to The Goth Abyss -> Places.
+    journalPlaces: [
+        { id: 'hollow', x: 167, y: 553, r: 190 },          // Tom's lantern-lit cave (west)
+        { id: 'great-tree', x: 780, y: 560, r: 190 },      // the big tree-house in the middle
+        { id: 'gazebo', x: 1020, y: 375, r: 170 },         // same spot as the Princess Question
+        { id: 'fairy-ring', x: 610, y: 818, r: 170 },      // same spot as Find the Princess
+        { id: 'moon-cottage', x: 1000, y: 820, r: 190 },   // moon-banner cottage + the Chain Goth's archway
+        { id: 'mushroom-falls', x: 1335, y: 450, r: 180 }, // Devil's Fingers' waterfall
+        { id: 'standing-arches', x: 1293, y: 228, r: 170 },// where the pendant appears
+        { id: 'glowing-doorway', x: 790, y: 245, r: 170 }  // the gate (same spot as gateNear)
     ],
 
     boss: {
         name: 'Sophia, The Chaos Fairy Goth', species: 'Gothica Chaotica',
         image: 'assets/story/sophia-encounter.png',   // V10.14: Scarlett's real encounter-screen art
-        text: "Sophia seems... sweet?\n\nAnd somehow, that's all the more terrifying.\n\nYou get the sense she rather enjoys games.\n\nShe also seems to have brought her favourite toy.\n\nHow lovely.",
+        text: "Sophia seems... sweet? Somehow, that's far more terrifying. She clearly enjoys games, and she's brought her favourite toy. How lovely.",   // V10.85: one short paragraph (Scarlett: too many line breaks, had to scroll)
         fight: 'cfg',
+        music: 'sophia',   // V10.91: her own fight song (assets/audio/music/SophiaFight1.mp3)
+        deathCutscene: 'assets/video/sophia/sophia-death.mp4?v=11180',   // V10.91: plays the moment you land the final hit (V10.95)
+        aftermath: {   // V10.95: what happens after her cutscene (js/engine/boss-aftermath.js)
+            pickups: ['bow', 'basket'],   // V11.03: the basket holds Sophia's essence and the tea
+            practice: true,
+            bowClip: 'assets/characters/olly/bow/bow-transform',
+            holdClip: 'assets/characters/olly/bow/bow-hold',
+            shootClip: 'assets/characters/olly/bow/bow-shoot',   // V11.03: bow practice uses Scarlett's draw/aim/release frames   // V11.03: Olly pulls the bow off his back and holds it up, then practice   // V11.02: Olly picks the bow up and it changes into his
+            tom: { sprite: 'assets/characters/tom/tom-front.webp', cutscene: 'assets/video/tom/tom-backstory.mp4?v=11180' }
+        },
         combatName: 'SOPHIA • THE CHAOS FAIRY GOTH',
         maxHp: 320   // PROVISIONAL - Patricia (Level 1's boss) is 300, Sophia needs to beat that
     },
     complete: {
-        image: 'assets/arenas/cfg-arena.webp',   // placeholder
+        image: 'assets/story/level2-complete.webp',   // V11.14: Scarlett's real "Level 2 Complete" art (title is in the picture)
         big: 'Congratulations',
         sub: "You've survived one (1) glittery, barefoot, mushroom-foraging agent of chaos. She's left you her bow, which feels like a trap. The princess is getting closer... probably.",
         ask: 'Level 3 is still being built.'

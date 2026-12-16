@@ -64,7 +64,7 @@ function toggle(force) {
     panel.classList.toggle('open', open); if (open) { sync(); panel.querySelector('#gg-cheat-cmd').focus(); }
 }
 
-const HELP = 'Codes: patricia | patricia skip | patricia win | patricia loss | chain goth | chain win | chain loss | zombie goth | zombie win | zombie loss | win | loss | god | god off | heal | heavy | map | intro new | intro old | intro random (Zombie Goth 3-2-1 version) | level2 (jump to the end-of-Level-1 screen) | Level 2: devils fingers / df (+ win, loss) | sophia (+ win, loss) | find princess (mark the mushroom game done) | mushrooms (play it) | tom | question | pendant (finish everything, get the key/pendant)';
+const HELP = 'Codes: patricia | patricia skip | patricia win | patricia loss | chain goth | chain win | chain loss | zombie goth | zombie win | zombie loss | win | loss | god | god off | heal | heavy | map | tutorial (show the combat tutorial and ring pop-ups again) | intro new | intro old | intro random (Zombie Goth 3-2-1 version) | level2 (jump to the end-of-Level-1 screen) | Level 2: devils fingers / df (+ win, loss) | sophia / sophia skip (works from Level 1 too: jumps to Level 2 first) (+ win, loss) | find princess (mark the mushroom game done) | mushrooms (play it) | tom | question | pendant (finish everything, get the key/pendant)';
 function runCode(raw) {
     if (!hooks) return 'Start a game first.';
     const c = String(raw || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -77,6 +77,7 @@ function runCode(raw) {
     if (c === 'god off') { hooks.setGod(false); return 'No damage: OFF'; }
     if (c === 'heal' || c === 'hp') { hooks.refillHp(); return 'HP refilled.'; }
     if (c === 'heavy') { hooks.unlockHeavy(); return 'Heavy Attack unlocked.'; }
+    if (c === 'tutorial') { try { localStorage.removeItem('goodbyeGothRingTutorial_v1'); } catch (e) {} return 'Tutorials reset. Start the Zombie Goth fight (type zombie goth) to see the combat tutorial again.'; }   // V10.68
     { const im = c.match(/^intro (new|old|random)$/); if (im) { hooks.setIntro?.(im[1]); return 'Zombie Goth 3-2-1: ' + im[1]; } }
     if (c === 'mushrooms' || c === 'mushroom') return hooks.playFindPrincess?.() ? 'Find the Princess started.' : 'Only in Level 2, on the map.';   // V9.94
     if (c === 'tom') return hooks.playTom?.() ? "Tom's journal opened." : 'Only in Level 2, on the map.';
@@ -98,8 +99,14 @@ function runCode(raw) {
     const end = () => result === 'win' ? hooks.winFight() : hooks.loseFight();
     if (!who) return end() ? (result === 'win' ? 'Fight won.' : 'Olly knocked out.') : 'You are not in a fight.';
     if (result && hooks.inFight()) return end() ? (result === 'win' ? 'Fight won.' : 'Olly knocked out.') : 'Could not do that right now.';   // already in a fight: just end it
+    // V10.70: "sophia" / "sophia skip" now work from Level 1 too, like "patricia skip" does from
+    // anywhere on the Level 1 map: it hops you straight onto the Level 2 map first (skipping the
+    // forest, the tasks and the pendant), then starts her fight. goToLevel2 swaps `hooks` over to
+    // Level 2's, so the startFight below is Level 2's.
+    let jumped = false;
+    if (who === 'sophia' && hooks.level?.() === 1 && hooks.mode?.() === 'map') jumped = !!hooks.goToLevel2?.();
     if (!hooks.startFight(who, act === 'skip' || !!result)) return 'Go back to the map first (or type win / loss to end the current fight).';
-    if (!result) return who + ' fight started.';
+    if (!result) return who + ' fight started.' + (jumped ? ' (Jumped to Level 2 first.)' : '');
     setTimeout(() => { end(); }, who === 'patricia' ? 700 : 2500);
     return who + (result === 'win' ? ' fight started, winning it...' : ' fight started, losing it...');
 }
