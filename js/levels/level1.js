@@ -1,21 +1,21 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11140';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11150';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11140';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11150';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11140';
-import { createLevel2 } from './level2.js?v=11140';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11140';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11140';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11140';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11140';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11140';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11140';
-import { playTomTalk } from '../engine/tom-talk.js?v=11140';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11140';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11140';
+import { LEVEL2 } from './level2-config.js?v=11150';
+import { createLevel2 } from './level2.js?v=11150';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11150';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11150';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11150';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11150';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11150';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11150';
+import { playTomTalk } from '../engine/tom-talk.js?v=11150';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11150';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11150';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -92,8 +92,15 @@ const ITEM_INFO = {
     // V10.95: Sophia's rewards. Picture files are placeholders until Scarlett's art arrives (same file names).
     bow: { name: "Olly's Bow", desc: "Sophia's bow, now very much yours. Hold right-click (or LT) to draw, aim, and let go to shoot.", tip: "Olly's Bow. Hold right-click (or LT) to draw and aim, let go to shoot.", img: 'assets/items/olly-bow.webp', label: 'BOW' },
     fairyDust: { name: "Sophia's Essence", desc: 'A pinch of concentrated chaos. Throw it during a fight and your enemy freezes solid for six seconds. One use, so do try to be sensible.', tip: 'Fairy dust. Throw it in a fight to freeze the enemy solid for 6 seconds. One use.', img: 'assets/items/fairy-dust.webp', label: 'FAIRY DUST' },
-    veil: { name: 'Moth-Eaten Veil', desc: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed (3 uses).', tip: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed (3 uses).', img: 'assets/items/moth-eaten-veil.webp', label: 'VEIL' }
+    veil: { name: 'Moth-Eaten Veil', desc: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed. Only 3 uses in total across the whole game, so choose your fights.', tip: 'Veil: 10 seconds of immunity in a fight. 3 uses in total across the whole game.', img: 'assets/items/moth-eaten-veil.webp', label: 'VEIL' }
 };
+// V11.15: backpack rules (Scarlett, 16 Dec): 6 slots. Slots 1 and 2 are the QUICK-DEPLOY slots: slot 1 = K / D-pad up, slot 2 = P / D-pad down.
+// BAG_CAPACITY is a plain number so a later "backpack upgrade" reward can simply raise it (level state: bagCapacity).
+ITEM_INFO.journal = { name: "Tom's Journal", desc: 'A battered notebook full of Tom\'s handwriting, and occasionally his doodles of you. Open it to read what you have found so far.', tip: "Tom's Journal. Everything you have discovered so far.", emoji: '📖', label: 'JOURNAL' };
+const BAG_CAPACITY = 6;
+const QUICK_COUNT = 2;
+const QUICK_ACTIONS = ['veil', 'potion'];   // the two existing control actions, now meaning "quick slot 1" (K / D-pad up) and "quick slot 2" (P / D-pad down)
+const QUICK_USABLE = ['veil', 'potion', 'fairyDust'];   // the only items that DO something when a quick key is pressed in a fight
 // V9.22: Olly's drinking animation (50 frames) used before the Patricia fight.
 // V9.84: this was tuned (V9.36b) against PAT_OLLY_SCALE=0.95 and never retuned when that later changed
 // (0.95 -> 1.12 in V9.82, now 1.0 in V9.84) - so the drink animation drifted out of sync with his actual
@@ -1100,6 +1107,10 @@ export function createLevel1(ui, opts = {}) {
         patriciaDefeated = false,   // V9.90: true once her fight is won - saved, so a reload after "Save and Quit" on the win screen can put the win screen back up instead of just dropping you on a map with nothing left to do
         heavyCdMul = 1,   // V9.42: chest reward can lower this
         veilCharges = 0,   // V9.85: Patricia's "Moth-Eaten Veil" chest reward - 3 total uses, never recharges, gone once spent
+        bagSlots = [],   // V11.15: what sits in each backpack slot (item name or null); slots 0 and 1 are the quick-deploy slots
+        bagCapacity = BAG_CAPACITY,   // V11.15: 6 now; a future backpack upgrade just raises this
+        quickBarEl = null,
+        veilEverGiven = false,   // V11.15: true once the veil has been handed over, so a spent veil is never handed out again
         veilUntil = -1e9,   // purely cosmetic: draws the shimmer while a veil use is active (the actual invincibility is player.invuln, same as dodge)
         keySpawnAnnounced = false,
         inventory = {},
@@ -1194,11 +1205,14 @@ export function createLevel1(ui, opts = {}) {
             hp = maxHp;
             if (Number.isFinite(c.heavyCdMul)) heavyCdMul = c.heavyCdMul;
             if (Number.isFinite(c.veilCharges)) veilCharges = c.veilCharges;
+            if (c.veilEverGiven || veilCharges > 0) veilEverGiven = true;
+            if (Array.isArray(c.bagSlots)) bagSlots = c.bagSlots.slice();   // V11.15: the player's chosen backpack layout carries into the next level
+            if (Number.isFinite(c.bagCapacity)) bagCapacity = Math.max(BAG_CAPACITY, c.bagCapacity);
             if (c.inventory && typeof c.inventory === 'object') inventory = { ...c.inventory, key: 0 };
         }
         // V11.00: Patricia's chest always hands over the Moth-Eaten Veil before Level 2, but a Level 2 that is jumped into
         // (cheat code, test link) skipped that chest, so there was no veil in the backpack and its key did nothing.
-        if (!(veilCharges > 0)) veilCharges = 3;
+        if (!(veilCharges > 0) && !veilEverGiven) { veilCharges = 3; veilEverGiven = true; }   // V11.15: only if it was never handed over - a veil spent down to 0 must NOT come back
         unlockControl('veil');
         tomX = x; tomY = y;
     }
@@ -1278,45 +1292,116 @@ export function createLevel1(ui, opts = {}) {
     function unlockedBoss() {
         return objectivesComplete() && keyCollected && gateOpened
     }
-    function refreshInventoryUI() {
-        initInventoryItems();
+    // V11.15: every item the player currently owns (order here does not matter: bagSlots decides where each one sits)
+    function ownedItems() {
         const items = [];
         if (inventory && inventory.key) items.push('key');
+        if (LV && metTom && ui.journalOpenButton) items.push('journal');   // Tom's Journal now takes a bag slot (it used to be a loose button)
         if (inventory && inventory.potion) items.push('potion');
         if (inventory && inventory.bow) items.push('bow');                 // V10.95: Sophia's rewards
         if (inventory && inventory.fairyDust) items.push('fairyDust');
         if (veilCharges > 0) items.push('veil');   // V9.99f: Patricia's chest reward - shows while charges remain, gone once spent
-        const count = items.length;
-        const countText = `${count}/10`;
+        return items;
+    }
+    // Keeps bagSlots in step with what is owned: spent items leave their slot, new items take a free one.
+    // Veil and potion start in the two quick slots; fairy dust takes a quick slot if one is free; the rest go to the ordinary slots.
+    function syncBag() {
+        if (veilCharges > 0) veilEverGiven = true;
+        const owned = ownedItems();
+        for (let i = 0; i < bagSlots.length; i++) if (bagSlots[i] && !owned.includes(bagSlots[i])) bagSlots[i] = null;
+        const prefer = { veil: [0], potion: [1], fairyDust: [0, 1] };
+        const rank = { veil: 0, potion: 1, fairyDust: 2 };   // the veil and potion claim their quick slots before anything else can
+        owned.sort((p, q) => (rank[p] ?? 9) - (rank[q] ?? 9));
+        for (const item of owned) {
+            if (bagSlots.includes(item)) continue;
+            const size = Math.max(bagCapacity, bagSlots.length);
+            while (bagSlots.length < size) bagSlots.push(null);
+            let at = (prefer[item] || []).find(i => !bagSlots[i]);
+            if (at === undefined) at = bagSlots.findIndex((v, i) => !v && i >= QUICK_COUNT);
+            if (at === -1 || at === undefined) at = bagSlots.findIndex(v => !v);
+            if (at === -1) { bagSlots.push(item); continue; }   // never lose an item: if the bag were ever over-full it grows rather than deleting something
+            bagSlots[at] = item;
+        }
+        while (bagSlots.length > bagCapacity && !bagSlots[bagSlots.length - 1]) bagSlots.pop();
+        while (bagSlots.length < bagCapacity) bagSlots.push(null);
+    }
+    // Swap two slots (drag and drop, or the PUT IN K / P SLOT buttons).
+    function moveBagItem(from, to) {
+        if (from === to || from < 0 || to < 0 || from >= bagSlots.length || to >= bagSlots.length) return;
+        const t = bagSlots[from]; bagSlots[from] = bagSlots[to]; bagSlots[to] = t;
+        invSig = ''; refreshInventoryUI(); playSfx('click', .6);
+    }
+    function refreshInventoryUI() {
+        initInventoryItems();
+        syncBag();
+        const count = bagSlots.filter(Boolean).length;
+        const countText = `${count}/${bagCapacity}`;
         const countEl = document.getElementById('inventory-count');
         const largeCountEl = document.getElementById('inventory-count-large');
         if (countEl) countEl.textContent = countText;
-        if (largeCountEl) largeCountEl.textContent = `${count} / 10 ITEMS`;
-        const sig = items.join(',') + '|' + veilCharges;   // V9.99f: veilCharges folded in so the label updates as charges are spent
+        if (largeCountEl) largeCountEl.textContent = `${count} / ${bagCapacity} ITEMS`;
+        const sig = bagSlots.join(',') + '|' + veilCharges;   // V9.99f: veilCharges folded in so the label updates as charges are spent
+        const slotsBox = document.querySelector('#inventory .inventory-slots');
+        if (slotsBox) {   // V11.15: the slot boxes are built to match bagCapacity (HTML ships with 6; an upgrade adds more)
+            while (slotsBox.children.length < bagSlots.length) { const d = document.createElement('div'); d.className = 'inventory-slot'; slotsBox.appendChild(d); invSig = ''; }
+            while (slotsBox.children.length > bagSlots.length) { slotsBox.lastElementChild.remove(); invSig = ''; }
+        }
         const slots = document.querySelectorAll('#inventory .inventory-slot');
         if (slots.length && sig !== invSig) {
             invSig = sig;
             slots.forEach((slot, i) => {
-                const item = items[i];
+                const item = bagSlots[i];
+                slot.dataset.idx = String(i);
+                slot.classList.toggle('inventory-quick', i < QUICK_COUNT);
                 if (item) {
                     const info = ITEM_INFO[item];
                     const label = item === 'veil' ? `VEIL ×${veilCharges}` : info.label;   // V9.99f: show remaining charges
-                    slot.innerHTML = `<img class="inv-item-img" src="${info.img}?v=9420" alt="${info.name}" draggable="false"><span>${label}</span>`;
+                    const art = info.emoji ? `<span class="inv-emoji">${info.emoji}</span>` : `<img class="inv-item-img" src="${info.img}?v=9420" alt="${info.name}" draggable="false">`;
+                    slot.innerHTML = `${art}<span>${label}</span>`;
                     slot.dataset.item = item;
                     slot.dataset.tip = info.tip;
+                    slot.draggable = true;
                     slot.classList.add('inventory-filled');
                 } else {
                     slot.textContent = String(i + 1).padStart(2, '0');
                     delete slot.dataset.item;
                     delete slot.dataset.tip;
+                    slot.draggable = false;
                     slot.classList.remove('inventory-filled');
                 }
             });
-            if (selectedItem && !items.includes(selectedItem)) hideItemPanel();
+            if (selectedItem && !bagSlots.includes(selectedItem)) hideItemPanel();
         }
+        // The two quick slots wear a badge with the key / button that fires them (follows keyboard vs controller)
+        slots.forEach((slot, i) => {
+            if (i >= QUICK_COUNT) return;
+            let badge = slot.querySelector('.inv-quick-badge');
+            if (!badge) { badge = document.createElement('b'); badge.className = 'inv-quick-badge'; slot.appendChild(badge); }
+            badge.textContent = actionHint(QUICK_ACTIONS[i]);
+        });
+        refreshQuickBar();
         const emptyCopy = document.querySelector('#inventory .inventory-empty-copy');
-        if (emptyCopy) emptyCopy.textContent = count ? 'Click an item to see what you can do with it.' : 'Nothing in here yet. A suspiciously empty bag.';
+        if (emptyCopy) emptyCopy.textContent = count ? 'Click an item to see what you can do with it. Drag items between slots; the two gold slots are your quick-deploy slots.' : 'Nothing in here yet. A suspiciously empty bag.';
         if (!count) hideItemPanel();
+    }
+    // V11.15: a small strip on the fight screen showing what the two quick keys will do (and how many veil uses are left)
+    function refreshQuickBar() {
+        if (!quickBarEl) {
+            quickBarEl = document.getElementById('gg-quickbar');   // a Level 1 strip may still be around when Level 2 mounts: reuse it
+            if (!quickBarEl) { quickBarEl = document.createElement('div'); quickBarEl.id = 'gg-quickbar'; document.body.appendChild(quickBarEl); }
+        }
+        const fighting = mode === 'combat' && !patReward;
+        const parts = [];
+        for (let i = 0; i < QUICK_COUNT; i++) {
+            const item = bagSlots[i];
+            if (!item || !QUICK_USABLE.includes(item)) { parts.push(`<div class="qb-slot qb-empty"><b>${actionHint(QUICK_ACTIONS[i])}</b><span>empty</span></div>`); continue; }
+            const info = ITEM_INFO[item];
+            const lab = item === 'veil' ? `VEIL ×${veilCharges}` : info.label;
+            parts.push(`<div class="qb-slot"><b>${actionHint(QUICK_ACTIONS[i])}</b><img src="${info.img}?v=9420" alt=""><span>${lab}</span></div>`);
+        }
+        const html = parts.join('');
+        if (quickBarEl.dataset.html !== html) { quickBarEl.innerHTML = html; quickBarEl.dataset.html = html; }
+        quickBarEl.style.display = fighting && !ui.combat.classList.contains('hidden') ? 'flex' : 'none';
     }
 
     // ---- V9.21 inventory items: hover text + click for actions (the key has a USE button) ----
@@ -1361,10 +1446,16 @@ export function createLevel1(ui, opts = {}) {
             actions.appendChild(b);
         };
         if (item === 'key') addBtn(LV ? 'WEAR' : 'USE', useKeyFromBag);
+        if (item === 'journal') addBtn('OPEN', () => ui.journalOpenButton?.click());   // V11.15: the journal is a bag item now
         if (item === 'fairyDust') addBtn('THROW', useFairyDust);   // V10.95
         if (item === 'potion') {
             addBtn('DRINK', () => potionChoice(true));
             addBtn('SAVE FOR LATER', () => potionChoice(false), 'inv-secondary');
+        }
+        // V11.15: any item that does something on a quick key can be sent to either quick slot with one click
+        if (QUICK_USABLE.includes(item)) {
+            const at = bagSlots.indexOf(item);
+            for (let q = 0; q < QUICK_COUNT; q++) if (at !== q) addBtn(`PUT IN ${actionHint(QUICK_ACTIONS[q])} SLOT`, () => { moveBagItem(bagSlots.indexOf(item), q); showItemPanel(item); }, 'inv-secondary');
         }
         panel.classList.remove('hidden');
     }
@@ -1517,6 +1608,25 @@ export function createLevel1(ui, opts = {}) {
             const slot = e.target.closest('.inventory-slot');
             if (slot && slot.dataset.item) showItemPanel(slot.dataset.item);
         });
+        // V11.15: drag an item onto another slot to swap them (this is how the player picks what sits in the two quick slots)
+        let dragFrom = -1;
+        slotsBox.addEventListener('dragstart', e => {
+            const slot = e.target.closest('.inventory-slot');
+            if (!slot || !slot.dataset.item) { e.preventDefault(); return; }
+            dragFrom = +slot.dataset.idx; hideInvTip();
+            try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', slot.dataset.item); } catch (err) {}
+        });
+        slotsBox.addEventListener('dragover', e => { if (dragFrom >= 0 && e.target.closest('.inventory-slot')) e.preventDefault(); });
+        slotsBox.addEventListener('drop', e => {
+            const slot = e.target.closest('.inventory-slot');
+            if (!slot || dragFrom < 0) return;
+            e.preventDefault();
+            moveBagItem(dragFrom, +slot.dataset.idx);
+            dragFrom = -1;
+        });
+        slotsBox.addEventListener('dragend', () => { dragFrom = -1; });
+        // the quick-deploy strip only shows during a fight
+        new MutationObserver(() => refreshQuickBar()).observe(ui.combat, { attributes: true, attributeFilter: ['class'] });
         // Whenever the bag closes (button, Y, or Use) reset the panel and tooltip.
         new MutationObserver(() => { if (inv.classList.contains('hidden')) { hideItemPanel(); hideInvTip(); } })
             .observe(inv, { attributes: true, attributeFilter: ['class'] });
@@ -2846,6 +2956,7 @@ export function createLevel1(ui, opts = {}) {
         inventory.fairyDust = 0;
         refreshInventoryUI();
         closeBag();
+        unlockControl('veil', 'potion');
         playSfx('pickup', 1, .7);
         ui.combatStatus.textContent = '❄️ Frozen solid! Six seconds of free hits. Make them count.';
     }
@@ -3543,6 +3654,7 @@ export function createLevel1(ui, opts = {}) {
         if (mode !== 'combat' || (zombieIntroActive && !foe) || patFrozen() || playerDeathTriggered)   // V11.02: Sophia's long intro no longer swallows the key
             return;
         if (!inventory.potion) { ui.combatStatus.textContent = 'No potion to drink.'; return; }
+        if (hp >= maxHp) { ui.combatStatus.textContent = 'Already at full health. The potion stays in your bag.'; return; }   // V11.15: don't waste it
         inventory.potion = 0;
         hp = maxHp;
         refreshInventoryUI();
@@ -3555,7 +3667,7 @@ export function createLevel1(ui, opts = {}) {
         if (pausedAt) return;
         if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
             return;
-        if (veilCharges <= 0) return;   // never had it, or already used all 3 - either way, nothing to do
+        if (veilCharges <= 0) { ui.combatStatus.textContent = 'The veil has no uses left.'; return; }   // V11.15: say so instead of silently doing nothing
         const nowMs = gnow();
         if (nowMs < veilUntil) return;   // already shimmering: can't stack another charge on top
         veilCharges--;
@@ -3563,6 +3675,17 @@ export function createLevel1(ui, opts = {}) {
         player.invuln = nowMs + VEIL_IMMUNITY_MS;
         playSfx('olly-jump', .7);   // V9.85: placeholder sfx - swap for a dedicated veil whoosh once Scarlett has one
         ui.combatStatus.textContent = `🕸️ VEIL! True invincibility - ${VEIL_IMMUNITY_MS / 1000}s. (${veilCharges} use${veilCharges === 1 ? '' : 's'} left)`;
+        refreshInventoryUI();   // V11.15: the "VEIL ×N" label in the bag and the fight strip count down at once
+    }
+    // V11.15: pressing a quick key (K / D-pad up = slot 1, P / D-pad down = slot 2) uses WHATEVER item sits in that slot.
+    // The player chooses the contents by dragging items around the backpack.
+    function quickSlotUse(i) {
+        if (mode !== 'combat' || patReward) return;
+        const item = bagSlots[i];
+        if (item === 'veil') combatVeil();
+        else if (item === 'potion') combatPotionQuick();
+        else if (item === 'fairyDust') { if (!pausedAt && !zombieIntroActive && !playerDeathTriggered) useFairyDust(); }
+        else ui.combatStatus.textContent = item ? 'That item does nothing in a fight.' : 'Nothing in that quick slot. Open your backpack to put something there.';
     }
     // V10.50: Veil and the Potion quick-deploy now share one key (see js/game.js/js/gamepad.js) -
     // per Scarlett, they're "the same thing" (an emergency item used mid-fight), so one press
@@ -3571,11 +3694,7 @@ export function createLevel1(ui, opts = {}) {
     // button); Potion is the fallback. NOTE for Scarlett: if you ever have both at once and want
     // Potion to take priority instead (e.g. so a near-death hit gets healed rather than dodged),
     // flip the order here - this was a judgment call, not something you asked for explicitly.
-    function combatQuickItem() {
-        const hadVeil = veilCharges > 0 && gnow() >= veilUntil;
-        if (hadVeil) { combatVeil(); return; }
-        combatPotionQuick();
-    }
+    function combatQuickItem() { quickSlotUse(0); }   // V11.15: kept for old callers; the quick slots decide now
     function showHeavyAttackReward() {
         heavyUnlocked = true;
         unlockControl('heavy');   // V10.70
@@ -4236,6 +4355,9 @@ export function createLevel1(ui, opts = {}) {
                 maxHp,
                 heavyCdMul,
                 veilCharges,
+                veilEverGiven,
+                bagSlots: bagSlots.slice(),
+                bagCapacity,
                 kills,
                 relationshipDone,
                 puzzleSolved,
@@ -4272,6 +4394,9 @@ export function createLevel1(ui, opts = {}) {
             { const safe = nearestWalkable(x, y); x = safe.x; y = safe.y; }   // V9.23: old saves may be on a spot that is now blocked
             maxHp = Number.isFinite(state.maxHp) ? Math.max(100, state.maxHp) : 100;
             heavyCdMul = Number.isFinite(state.heavyCdMul) ? Math.max(.3, Math.min(1, state.heavyCdMul)) : 1;
+            veilEverGiven = !!state.veilEverGiven;
+            bagSlots = Array.isArray(state.bagSlots) ? state.bagSlots.map(v => (typeof v === 'string' && ITEM_INFO[v] ? v : null)) : [];   // V11.15: older saves have no layout; syncBag fills it in the default order
+            bagCapacity = Number.isFinite(state.bagCapacity) ? Math.max(BAG_CAPACITY, state.bagCapacity) : BAG_CAPACITY;
             veilCharges = state.version >= 6 && Number.isFinite(state.veilCharges) ? Math.max(0, Math.min(3, state.veilCharges)) : 0;   // V9.85: older saves never had the veil - treat as 0, not 3
             if (state.version >= 4) {
                 hp = Number.isFinite(state.hp) ? state.hp : maxHp;
@@ -4577,7 +4702,7 @@ export function createLevel1(ui, opts = {}) {
         inExtraFight,
         levelNumber: LV ? 2 : 1,
         // V9.94: what carries over into the next level
-        carryState: () => ({ maxHp, heavyCdMul, veilCharges, god: cheatGod, inventory: { ...inventory } }),   // V11.10: god = the No Damage cheat survives the jump to Level 2
+        carryState: () => ({ maxHp, heavyCdMul, veilCharges, veilEverGiven, bagSlots: bagSlots.slice(), bagCapacity, god: cheatGod, inventory: { ...inventory } }),   // V11.10: god = the No Damage cheat survives the jump to Level 2
         primaryAction,
         interact,
         confirmEncounter,
@@ -4587,6 +4712,7 @@ export function createLevel1(ui, opts = {}) {
         combatDodge: () => inExtraFight() ? extras.combatDodge() : combatDodge(),
         combatVeil,
         combatPotionQuick,
+        quickSlotUse,
         bagPause,
         combatQuickItem,
         setCrouch,

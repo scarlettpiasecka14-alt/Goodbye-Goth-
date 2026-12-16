@@ -1,13 +1,13 @@
-import { StoryController } from './story.js?v=11140';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11140';
-import { LEVEL2 } from './levels/level2-config.js?v=11140';   // V9.94: Level 2 runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=11140';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11140';
-import { initSettings, openSettings } from './settings.js?v=11140';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11140';
-import { initCheats, registerCheats } from './cheats.js?v=11140';
-import { initGamepad } from './gamepad.js?v=11140';
-import { createJournal } from './journal.js?v=11140';
+import { StoryController } from './story.js?v=11150';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11150';
+import { LEVEL2 } from './levels/level2-config.js?v=11150';   // V9.94: Level 2 runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11150';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11150';
+import { initSettings, openSettings } from './settings.js?v=11150';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11150';
+import { initCheats, registerCheats } from './cheats.js?v=11150';
+import { initGamepad } from './gamepad.js?v=11150';
+import { createJournal } from './journal.js?v=11150';
 import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
 
 const root = document.getElementById('game-root');
@@ -348,7 +348,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
         <div class="player-hud-bar"><div id="player-hp-fill" class="player-hp-fill"></div></div>
         <div id="player-hp-text" class="player-hp-text">100 / 100 HP</div>
         <div class="hud-btn-row">
-          <button id="inventory-button" type="button" style="min-height:34px;padding:6px 10px;font-size:12px;">🎒 BACKPACK <span id="inventory-count">0/10</span></button>
+          <button id="inventory-button" type="button" style="min-height:34px;padding:6px 10px;font-size:12px;">🎒 BACKPACK <span id="inventory-count">0/6</span></button>
           <button id="hud-gear" class="hud-gear" type="button" title="Settings (O)" aria-label="Settings">⚙</button>
         </div>
         <div id="combo-hud" class="combo-hud" style="display:none" aria-label="Punch combo"><span class="combo-pips"><i></i><i></i><i></i></span><span id="combo-text" class="combo-text"></span></div>
@@ -366,8 +366,8 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
         <div class="overlay-box center inventory-box">
           <div class="story-title">OLLY'S BACKPACK</div>
           <div class="inventory-slots" aria-label="Inventory slots">
-            <div class="inventory-slot">01</div><div class="inventory-slot">02</div><div class="inventory-slot">03</div><div class="inventory-slot">04</div><div class="inventory-slot">05</div>
-            <div class="inventory-slot">06</div><div class="inventory-slot">07</div><div class="inventory-slot">08</div><div class="inventory-slot">09</div><div class="inventory-slot">10</div>
+            <div class="inventory-slot">01</div><div class="inventory-slot">02</div><div class="inventory-slot">03</div>
+            <div class="inventory-slot">04</div><div class="inventory-slot">05</div><div class="inventory-slot">06</div>
           </div>
           <p class="inventory-empty-copy">Nothing in here yet. A suspiciously empty bag.</p>
           <button id="journal-open-button" type="button" class="hidden inventory-journal-button">📖 TOM'S JOURNAL</button>
@@ -610,14 +610,11 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       if(!e.repeat) level.combatHeavyAttack?.();
       return;
     }
-    if(act==='potion' && inFight){   // V10.69: Potion and Veil have a key / button each again
+    // V11.15: these two keys are the QUICK-DEPLOY slots now: 'veil' action = quick slot 1 (K / D-pad up), 'potion' action = quick slot 2 (P / D-pad down).
+    // They use whatever item the player has put in that slot of the backpack (see quickSlotUse in level1.js).
+    if((act==='veil' || act==='potion') && inFight){
       e.preventDefault();
-      if(!e.repeat) level.combatPotionQuick?.();
-      return;
-    }
-    if(act==='veil' && inFight){
-      e.preventDefault();
-      if(!e.repeat) level.combatVeil?.();
+      if(!e.repeat) level.quickSlotUse?.(act==='veil' ? 0 : 1);
       return;
     }
     if(MOVE_KEY[act]){ e.preventDefault(); level.setMoveKey?.(MOVE_KEY[act],true); return; }

@@ -4,11 +4,11 @@
 
    Layout (Xbox style), V10.69 (Scarlett's agreed scheme, 14 Dec):  LEFT STICK ONLY = move during play
      A = jump / interact / select      B = dodge / goes back in a menu      X = punch      Y = heavy attack
-     hold LB = crouch      D-pad up = potion      D-pad down = veil / special ability
+     hold LB = crouch      D-pad up = quick slot 1 (veil to start)      D-pad down = quick slot 2 (potion to start)
      Start = Settings      View (Back) = backpack      RB = free in fights
      In menus the D-pad or stick moves the highlight. Tom's Journal: LB previous page / RB next page.
      LT / RT are kept free for the bow (Level 3). */
-import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=11140';
+import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=11150';
 
 const DEAD = 0.5;                 // stick dead zone
 const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
@@ -221,7 +221,7 @@ export function initGamepad() {
     window.addEventListener('gamepadconnected', e => {
         padIndex = e.gamepad ? e.gamepad.index : padIndex;
         if (!rafId) rafId = requestAnimationFrame(frame);
-        toast('🎮 Controller connected<br>A jump / select · B dodge · X punch · Y heavy · hold LB crouch<br>D-pad up potion · D-pad down veil · Start settings · View backpack');
+        toast('🎮 Controller connected<br>A jump / select · B dodge · X punch · Y heavy · hold LB crouch<br>D-pad up quick slot 1 · D-pad down quick slot 2 · Start settings · View backpack');
     });
     window.addEventListener('gamepaddisconnected', e => {
         if (!e.gamepad || e.gamepad.index !== padIndex) return;
