@@ -11,7 +11,7 @@
    To check positions against the collision, open the game with ?level=2&walk=1.
 
    PLACEHOLDER ART is marked "placeholder" below - Scarlett is making the real screens. */
-import { LEVEL2_WALK_RLE } from './level2-walk.js?v=11160';
+import { LEVEL2_WALK_RLE } from './level2-walk.js?v=11170';
 
 const ENC = 'assets/encounters/level2/';
 
@@ -212,14 +212,14 @@ export const LEVEL2 = {
         text: "Sophia seems... sweet? Somehow, that's far more terrifying. She clearly enjoys games, and she's brought her favourite toy. How lovely.",   // V10.85: one short paragraph (Scarlett: too many line breaks, had to scroll)
         fight: 'cfg',
         music: 'sophia',   // V10.91: her own fight song (assets/audio/music/SophiaFight1.mp3)
-        deathCutscene: 'assets/video/sophia/sophia-death.mp4?v=11140',   // V10.91: plays the moment you land the final hit (V10.95)
+        deathCutscene: 'assets/video/sophia/sophia-death.mp4?v=11170',   // V10.91: plays the moment you land the final hit (V10.95)
         aftermath: {   // V10.95: what happens after her cutscene (js/engine/boss-aftermath.js)
             pickups: ['bow', 'basket'],   // V11.03: the basket holds Sophia's essence and the tea
             practice: true,
             bowClip: 'assets/characters/olly/bow/bow-transform',
             holdClip: 'assets/characters/olly/bow/bow-hold',
             shootClip: 'assets/characters/olly/bow/bow-shoot',   // V11.03: bow practice uses Scarlett's draw/aim/release frames   // V11.03: Olly pulls the bow off his back and holds it up, then practice   // V11.02: Olly picks the bow up and it changes into his
-            tom: { sprite: 'assets/characters/tom/tom-front.webp', cutscene: 'assets/video/tom/tom-backstory.mp4?v=11140' }
+            tom: { sprite: 'assets/characters/tom/tom-front.webp', cutscene: 'assets/video/tom/tom-backstory.mp4?v=11170' }
         },
         combatName: 'SOPHIA • THE CHAOS FAIRY GOTH',
         maxHp: 320   // PROVISIONAL - Patricia (Level 1's boss) is 300, Sophia needs to beat that

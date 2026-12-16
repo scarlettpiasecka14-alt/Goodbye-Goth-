@@ -18,13 +18,13 @@ export const ACTIONS = [
     { id: 'crouch', label: 'Crouch (hold, in a fight)' },
     { id: 'attack', label: 'Punch' },
     { id: 'heavy', label: 'Heavy Attack (once earned)' },
-    { id: 'potion', label: 'Potion quick-use (in a fight)' },
-    { id: 'veil', label: 'Moth-Eaten Veil / special ability (if earned, in a fight)' },
+    { id: 'potion', label: 'Quick-deploy slot 2 (in a fight)' },
+    { id: 'veil', label: 'Quick-deploy slot 1 (in a fight)' },
     { id: 'inventory', label: 'Inventory (backpack)' }
 ];
 // V10.69: Scarlett's agreed scheme (14 Dec): Potion and Veil get a key each (1 and 2) instead of sharing K.
 // In a fight, S (Move down) also crouches, as well as C - see js/game.js.
-export const DEFAULTS = { up: 'w', down: 's', left: 'a', right: 'd', jump: ' ', dodge: 'r', crouch: 'c', attack: 'x', heavy: 'z', potion: 'p', veil: '2', inventory: 'y' };
+export const DEFAULTS = { up: 'w', down: 's', left: 'a', right: 'd', jump: ' ', dodge: 'r', crouch: 'c', attack: 'x', heavy: 'z', potion: 'p', veil: 'k', inventory: 'y' };   // V11.15: quick slot 1 = K (veil to start with), quick slot 2 = P (potion to start with); the player moves items between them in the backpack
 const ARROWS = { arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right' };
 const RESERVED = new Set(['o', 'escape', 'tab', 'enter', '`', 'f5', 'f11', 'f12', 'meta', 'control', 'alt', 'shift', 'capslock']);
 
@@ -34,6 +34,7 @@ try {
     if (saved && typeof saved === 'object') {
         const merged = { ...DEFAULTS };
         for (const a of ACTIONS) if (typeof saved[a.id] === 'string' && saved[a.id]) merged[a.id] = saved[a.id];
+        if (merged.veil === '2') merged.veil = DEFAULTS.veil;   // V11.15: the veil key moved from 2 to K (Scarlett)
         if (merged.potion === '1') merged.potion = DEFAULTS.potion;   // V10.88: the potion moved from 1 to P (Scarlett); saved copies of the old default follow it
         // keep only if no key is used twice
         if (new Set(Object.values(merged)).size === ACTIONS.length) map = merged;
@@ -81,7 +82,7 @@ export function keyLabel(key) {
    LT / RT stay free for the bow (Level 3). Start, View and the journal's LB / RB page turning are unchanged. */
 const PAD_KEY = 'goodbyeGothPad_v2';   // V10.69: new name, so everyone starts on the new layout
 export const PAD_ACTIONS = ['jump', 'crouch', 'dodge', 'attack', 'heavy', 'potion', 'veil', 'inventory'];
-export const PAD_DEFAULTS = { jump: 0, dodge: 1, attack: 2, heavy: 3, crouch: 4, potion: 12, veil: 13, inventory: 8 };
+export const PAD_DEFAULTS = { jump: 0, dodge: 1, attack: 2, heavy: 3, crouch: 4, potion: 13, veil: 12, inventory: 8 };   // V11.15: D-pad up = quick slot 1 (veil to start with), D-pad down = quick slot 2 (potion to start with)
 export const PAD_NAMES = { 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'VIEW', 9: 'START', 10: 'L3 (left stick click)', 11: 'R3 (right stick click)', 12: 'D-PAD UP', 13: 'D-PAD DOWN', 14: 'D-PAD LEFT', 15: 'D-PAD RIGHT' };
 export const PAD_ALLOWED = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15];     // Start stays fixed (Settings / skip)
 let padMap = { ...PAD_DEFAULTS };
@@ -90,6 +91,7 @@ try {
     if (saved && typeof saved === 'object') {
         const merged = { ...PAD_DEFAULTS };
         for (const a of PAD_ACTIONS) if (PAD_ALLOWED.includes(saved[a])) merged[a] = saved[a];
+        if (saved.potion === 12 && saved.veil === 13) { merged.potion = PAD_DEFAULTS.potion; merged.veil = PAD_DEFAULTS.veil; }   // V11.15: old default (potion up, veil down) follows the new quick-slot order
         if (new Set(Object.values(merged)).size === PAD_ACTIONS.length) padMap = merged;
     }
 } catch (e) {}
