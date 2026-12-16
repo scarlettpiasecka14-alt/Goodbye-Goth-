@@ -1,21 +1,21 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11220';
-import { activeKey } from '../saves.js?v=11220';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11220';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11230';
+import { activeKey } from '../saves.js?v=11230';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11230';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11220';
-import { createLevel2 } from './level2.js?v=11220';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11220';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11220';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11220';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11220';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11220';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11220';
-import { playTomTalk } from '../engine/tom-talk.js?v=11220';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11220';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11220';
+import { LEVEL2 } from './level2-config.js?v=11230';
+import { createLevel2 } from './level2.js?v=11230';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11230';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11230';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11230';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11230';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11230';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11230';
+import { playTomTalk } from '../engine/tom-talk.js?v=11230';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11230';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11230';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -1114,6 +1114,7 @@ export function createLevel1(ui, opts = {}) {
         veilUntil = -1e9,   // purely cosmetic: draws the shimmer while a veil use is active (the actual invincibility is player.invuln, same as dodge)
         keySpawnAnnounced = false,
         inventory = {},
+        frozenLevels = {},   // V11.23: finished levels' progress, by level number ({1: a full save of Level 1 as Olly left it})
         journalSeen = {},   // V10.15: Tom's Journal - which journal entries (by encounter 'kind') have been uncovered, keyed by name (e.g. journalSeen.chainGoth)
         checkpoint = 'cemetery-entrance',
         target = null,
@@ -1209,6 +1210,7 @@ export function createLevel1(ui, opts = {}) {
             if (Array.isArray(c.bagSlots)) bagSlots = c.bagSlots.slice();   // V11.15: the player's chosen backpack layout carries into the next level
             if (Number.isFinite(c.bagCapacity)) bagCapacity = Math.max(BAG_CAPACITY, c.bagCapacity);
             if (c.inventory && typeof c.inventory === 'object') inventory = { ...c.inventory, key: 0 };
+            if (c.frozen && typeof c.frozen === 'object') frozenLevels = { ...c.frozen };   // V11.23
         }
         // V11.00: Patricia's chest always hands over the Moth-Eaten Veil before Level 2, but a Level 2 that is jumped into
         // (cheat code, test link) skipped that chest, so there was no veil in the backpack and its key did nothing.
@@ -3062,7 +3064,7 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
     }
 
-    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11220';
+    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11230';
     let lastCountPhase = -1;
     function drawZombieCountdown(c, nowMs) {
         if (prefightHold) return;
@@ -4077,6 +4079,8 @@ export function createLevel1(ui, opts = {}) {
         ui.bossIntro.classList.remove('hidden');
     }
     let patResumeFromSave = false;
+    // V11.23: every level frozen so far, plus this one as it stands now (without its own copy of the others, so nothing nests).
+    function freezeThisLevel() { const { frozen, ...snap } = buildState(); return { ...frozenLevels, [LV ? 2 : 1]: snap }; }
     function saveAndQuit() {
         if (isBoss && mode !== 'map') bossIntroPending = true;   // quitting during / after the Patricia fight: Load Game brings you back to her screen
         saveGame(true);
@@ -4352,10 +4356,11 @@ export function createLevel1(ui, opts = {}) {
         video.src = LV.tomCutscene;
         video.load();
     }
-    function saveGame(silent = false) {
-        try {
-            const state = {
-                version: 7,   // V9.90: added patriciaDefeated
+    // V11.23: the save, built as a plain object. saveGame() writes it to the slot; carryState() also uses it to freeze a
+    // level's progress when Olly moves on, so a later version can put him back exactly where he was in that level.
+    function buildState() {
+            return {
+                version: 8,   // V9.90: added patriciaDefeated; V11.23: added frozen (the finished levels' progress)
                 savedAt: new Date().toISOString(),
                 level: LV ? 2 : 1,
                 metTom,   // V9.94 (Level 2)
@@ -4379,12 +4384,17 @@ export function createLevel1(ui, opts = {}) {
                 patriciaDefeated,
                 inventory,
                 journalSeen,   // V10.15: Tom's Journal - which entries have been uncovered
+                frozen: frozenLevels,   // V11.23: the other levels' progress, kept for when Olly can travel back
                 checkpoint,
                 enemies: enemies.map(e => ({
                     dead: e.dead,
                     hp: e.hp
                 }))
             };
+    }
+    function saveGame(silent = false) {
+        try {
+            const state = buildState();
             localStorage.setItem(activeKey(), JSON.stringify(state));
             if (!silent) ui.dialogue.textContent = '💾 Game saved. The Goths will have to wait.';
             return true;
@@ -4395,7 +4405,7 @@ export function createLevel1(ui, opts = {}) {
     }
     function loadGame() {
         const state = safeParseSave();
-        if (!state || ![2, 3, 4, 5, 6, 7].includes(state.version))
+        if (!state || ![2, 3, 4, 5, 6, 7, 8].includes(state.version))
             return false;
         if ((state.level === 2 ? 2 : 1) !== (LV ? 2 : 1)) return false;   // V9.94: a save belongs to one level
         try {
@@ -4422,6 +4432,7 @@ export function createLevel1(ui, opts = {}) {
             gateOpened = !!state.gateOpened;
             keySpawnAnnounced = keyCollected;
             inventory = state.inventory && typeof state.inventory === 'object' ? state.inventory : {};
+            frozenLevels = state.frozen && typeof state.frozen === 'object' ? { ...state.frozen } : {};   // V11.23: older saves have none, and {} is right for them
             journalSeen = state.journalSeen && typeof state.journalSeen === 'object' ? { ...state.journalSeen } : {};   // V10.15: older saves predate this - an empty journal is correct for them
             if (keyCollected && !gateOpened) inventory.key = 1; else inventory.key = 0;   // V9.30: a used key is gone
             checkpoint = state.checkpoint || 'cemetery-entrance';
@@ -4712,7 +4723,7 @@ export function createLevel1(ui, opts = {}) {
         inExtraFight,
         levelNumber: LV ? 2 : 1,
         // V9.94: what carries over into the next level
-        carryState: () => ({ maxHp, heavyCdMul, veilCharges, veilEverGiven, bagSlots: bagSlots.slice(), bagCapacity, god: cheatGod, inventory: { ...inventory } }),   // V11.10: god = the No Damage cheat survives the jump to Level 2
+        carryState: () => ({ maxHp, heavyCdMul, veilCharges, veilEverGiven, bagSlots: bagSlots.slice(), bagCapacity, god: cheatGod, inventory: { ...inventory }, frozen: freezeThisLevel() }),   // V11.10: god = the No Damage cheat survives the jump to Level 2
         primaryAction,
         interact,
         confirmEncounter,
