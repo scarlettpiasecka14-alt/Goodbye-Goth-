@@ -1,21 +1,21 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11200';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11210';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11200';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11210';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11200';
-import { createLevel2 } from './level2.js?v=11200';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11200';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11200';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11200';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11200';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11200';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11200';
-import { playTomTalk } from '../engine/tom-talk.js?v=11200';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11200';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11200';
+import { LEVEL2 } from './level2-config.js?v=11210';
+import { createLevel2 } from './level2.js?v=11210';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11210';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11210';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11210';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11210';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11210';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11210';
+import { playTomTalk } from '../engine/tom-talk.js?v=11210';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11210';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11210';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -90,7 +90,7 @@ const ITEM_INFO = {
     // V9.99f: Patricia's chest reward, shown read-only in the bag (no USE button - it's a quick-deploy
     // panic button during combat, pressed with the veil key, not something you'd click from a paused menu).
     // V10.95: Sophia's rewards. Picture files are placeholders until Scarlett's art arrives (same file names).
-    bow: { name: "Olly's Bow", desc: "Sophia's bow, now very much yours. Hold right-click (or LT) to draw, aim, and let go to shoot.", tip: "Olly's Bow. Hold right-click (or LT) to draw and aim, let go to shoot.", img: 'assets/items/olly-bow.webp', label: 'BOW' },
+    bow: { name: "Olly's Bow", desc: "Sophia's bow, now very much yours. Hold right-click (or LT) to draw, aim, and let go to shoot. It needs no backpack slot and no deploying: it is always ready.", tip: "Olly's Bow. Hold right-click (or LT) to draw and aim, let go to shoot.", img: 'assets/items/olly-bow.webp', label: 'BOW' },
     fairyDust: { name: "Sophia's Essence", desc: 'A pinch of concentrated chaos. Throw it during a fight and your enemy freezes solid for six seconds. One use, so do try to be sensible.', tip: 'Fairy dust. Throw it in a fight to freeze the enemy solid for 6 seconds. One use.', img: 'assets/items/fairy-dust.webp', label: 'FAIRY DUST' },
     veil: { name: 'Moth-Eaten Veil', desc: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed. Only 3 uses in total across the whole game, so choose your fights.', tip: 'Veil: 10 seconds of immunity in a fight. 3 uses in total across the whole game.', img: 'assets/items/moth-eaten-veil.webp', label: 'VEIL' }
 };
@@ -1298,7 +1298,6 @@ export function createLevel1(ui, opts = {}) {
         if (inventory && inventory.key) items.push('key');
         if (LV && metTom && ui.journalOpenButton) items.push('journal');   // Tom's Journal now takes a bag slot (it used to be a loose button)
         if (inventory && inventory.potion) items.push('potion');
-        if (inventory && inventory.bow) items.push('bow');                 // V10.95: Sophia's rewards
         if (inventory && inventory.fairyDust) items.push('fairyDust');
         if (veilCharges > 0) items.push('veil');   // V9.99f: Patricia's chest reward - shows while charges remain, gone once spent
         return items;
@@ -1334,12 +1333,13 @@ export function createLevel1(ui, opts = {}) {
     function refreshInventoryUI() {
         initInventoryItems();
         syncBag();
-        const count = bagSlots.filter(Boolean).length;
-        const countText = `${count}/${bagCapacity}`;
+        const count = bagSlots.filter(Boolean).length + ((inventory && inventory.bow) ? 1 : 0);   // the bow counts as 'something in the bag' for the empty message only
+        const slotCount = bagSlots.filter(Boolean).length;
+        const countText = `${slotCount}/${bagCapacity}`;
         const countEl = document.getElementById('inventory-count');
         const largeCountEl = document.getElementById('inventory-count-large');
         if (countEl) countEl.textContent = countText;
-        if (largeCountEl) largeCountEl.textContent = `${count} / ${bagCapacity} ITEMS`;
+        if (largeCountEl) largeCountEl.textContent = `${slotCount} / ${bagCapacity} ITEMS`;
         const sig = bagSlots.join(',') + '|' + veilCharges;   // V9.99f: veilCharges folded in so the label updates as charges are spent
         const slotsBox = document.querySelector('#inventory .inventory-slots');
         if (slotsBox) {   // V11.15: the slot boxes are built to match bagCapacity (HTML ships with 6; an upgrade adds more)
@@ -1370,7 +1370,7 @@ export function createLevel1(ui, opts = {}) {
                     slot.classList.remove('inventory-filled');
                 }
             });
-            if (selectedItem && !bagSlots.includes(selectedItem)) hideItemPanel();
+            if (selectedItem && selectedItem !== 'bow' && !bagSlots.includes(selectedItem)) hideItemPanel();
         }
         // The two quick slots wear a badge with the key / button that fires them (follows keyboard vs controller)
         slots.forEach((slot, i) => {
@@ -1379,6 +1379,14 @@ export function createLevel1(ui, opts = {}) {
             if (!badge) { badge = document.createElement('b'); badge.className = 'inv-quick-badge'; slot.appendChild(badge); }
             badge.textContent = actionHint(QUICK_ACTIONS[i]);
         });
+        // V11.21: the bow lives in the backpack but takes NO slot and never needs deploying (Scarlett, 16 Dec): it sits on a strip under the slots
+        let gear = document.getElementById('inventory-gear');
+        if (!gear && slotsBox) { gear = document.createElement('div'); gear.id = 'inventory-gear'; slotsBox.insertAdjacentElement('afterend', gear); gear.addEventListener('click', e => { if (e.target.closest('[data-item]')) showItemPanel('bow'); }); }
+        if (gear) {
+            const has = !!(inventory && inventory.bow);
+            gear.style.display = has ? 'flex' : 'none';
+            if (has && !gear.firstChild) gear.innerHTML = `<div class="inv-gear-item" data-item="bow" title="${ITEM_INFO.bow.tip}"><img src="${ITEM_INFO.bow.img}?v=9420" alt="Bow"><span>OLLY'S BOW · always ready, no slot needed</span></div>`;
+        }
         refreshQuickBar();
         const emptyCopy = document.querySelector('#inventory .inventory-empty-copy');
         if (emptyCopy) emptyCopy.textContent = count ? 'Click an item to see what you can do with it. Drag items between slots; the two gold slots are your quick-deploy slots.' : 'Nothing in here yet. A suspiciously empty bag.';
@@ -3054,7 +3062,7 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
     }
 
-    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11200';
+    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11210';
     let lastCountPhase = -1;
     function drawZombieCountdown(c, nowMs) {
         if (prefightHold) return;

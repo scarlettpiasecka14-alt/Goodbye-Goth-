@@ -1100,3 +1100,7 @@ body.gg-calm *, body.gg-calm *::before, body.gg-calm *::after { animation-durati
 #gg-quickbar .qb-slot img { width: 46px; height: 46px; object-fit: contain; }
 #gg-quickbar .qb-slot b { position: absolute; top: 3px; left: 3px; padding: 0 5px; border-radius: 5px; background: #d8b66a; color: #1b1220; font: 700 11px system-ui, sans-serif; }
 #gg-quickbar .qb-empty { opacity: .55; justify-content: center; }
+/* V11.21: the bow sits under the slots, outside the 6-slot limit */
+#inventory-gear { display: none; justify-content: center; margin: -4px auto 10px; }
+#inventory-gear .inv-gear-item { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border: 1px solid #ef8eaa; border-radius: 11px; background: linear-gradient(145deg, #51283f, #2a1a2d); color: #ffe3ee; font: 700 11px Georgia, serif; cursor: pointer; }
+#inventory-gear img { width: 40px; height: 40px; object-fit: contain; }
