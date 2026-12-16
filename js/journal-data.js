@@ -296,7 +296,15 @@ export const JOURNAL = {
 
         // Optional environmental lore (master context v10, s.23.4-23.6). The inspect-and-glow system
         // isn't built yet - entries added here unlock from 'curio:<id>' once it is.
-        curiosities: []
+        curiosities: [
+            {
+                id: 'cemetery-bat', name: 'THE CEMETERY BAT', where: 'Level 1 · The Haunted Cemetery', key: 'curio:cemeteryBat',
+                quip: "Fond of visitors. I have decided not to ask why.",
+                image: 'assets/characters/bat/bat-fly.webp', imageFit: 'contain', unlock: seen('curio:cemeteryBat'),
+                about: "A peculiar little creature found wandering the cemetery. It seems rather fond of visitors, although whether this is friendliness or an indication of something more sinister remains to be seen. It leaves a trail of strange purple particles wherever it goes.",
+                tom: "I suspect magic may be involved. I have not yet investigated. I would like that noted somewhere official."
+            }
+        ]
     },
 
     // Shown when a category has nothing in it at all yet

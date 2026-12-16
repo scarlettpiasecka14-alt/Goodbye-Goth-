@@ -1,21 +1,22 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11240';
-import { activeKey } from '../saves.js?v=11240';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11240';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11250';
+import { activeKey } from '../saves.js?v=11250';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11250';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11240';
-import { createLevel2 } from './level2.js?v=11240';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11240';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11240';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11240';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11240';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11240';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11240';
-import { playTomTalk } from '../engine/tom-talk.js?v=11240';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11240';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11240';
+import { LEVEL2 } from './level2-config.js?v=11250';
+import { createLevel2 } from './level2.js?v=11250';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11250';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11250';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11250';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11250';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11250';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11250';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11250';   // V11.25: the Cemetery Bat
+import { playTomTalk } from '../engine/tom-talk.js?v=11250';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11250';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11250';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -415,6 +416,13 @@ function nearestWalkable(px, py) {
     }
     return ACTIVE_START;
 }
+// V11.25: where the Cemetery Bat likes to perch (map pixels, read off the Level 1 map: gravestones, lamps, the angel's head).
+// Only spots within reach of the cobbled path are used, so Olly can always walk up to him.
+const BAT_PERCHES = [
+    { x: 738, y: 442 }, { x: 815, y: 410 }, { x: 478, y: 288 }, { x: 540, y: 66 }, { x: 1022, y: 30 }, { x: 1182, y: 62 },
+    { x: 1126, y: 108 }, { x: 1245, y: 392 }, { x: 1095, y: 546 }, { x: 393, y: 532 }, { x: 497, y: 616 }, { x: 941, y: 680 },
+    { x: 178, y: 874 }, { x: 628, y: 440 }
+];
 let ACTIVE_START = { x: 240, y: 372 };   // V9.94: per level
 let walkDebugCanvas = null;
 function drawWalkDebug(ctx) {
@@ -1687,6 +1695,19 @@ export function createLevel1(ui, opts = {}) {
         ctx.restore();
     }
     const ICON_K = LV ? .8 : 1;   // V11.00: Level 2's map icons are 20% smaller (they dwarfed Olly once he grew 10%)
+    // V11.25: the Cemetery Bat (Level 1 only). Inspecting him saves 'curio:cemeteryBat' in journalSeen; Level 2's journal reads it.
+    const BAT_KEY = 'curio:cemeteryBat';
+    const bat = LV ? null : createCemeteryBat({
+        perches: (() => { const ok = BAT_PERCHES.filter(p => { const w = nearestWalkable(p.x, p.y); return Math.hypot(w.x - p.x, w.y - p.y) < 150; }); return ok.length >= 3 ? ok : BAT_PERCHES; })(),
+        startAvoid: ACTIVE_START,
+        onDiscover() {
+            discover(BAT_KEY);
+            playSfx('pickup');
+            showSpecialDiscovery({ name: 'THE CEMETERY BAT', line: 'You have nowhere to write this down. A notebook would be useful.' });
+            ui.dialogue.textContent = '🦇 The bat circles Olly once, then settles back down as if nothing happened.';
+            saveGame(true);
+        }
+    });
     function drawWorld(t, dt = 1 / 60) {
         updateMapCursor();
         const vw = ui.canvas.clientWidth || 1000,
@@ -1776,6 +1797,10 @@ export function createLevel1(ui, opts = {}) {
         const mapMoving = mode === 'map' && (held.up || held.down || held.left || held.right);
         if (LV && (metTom || tomTalking)) drawTomFollower(ctx, t / 1000, dt);
         drawOlly(ctx, playerX, playerY, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
+        if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
+            if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
+            bat.draw(ctx, mode === 'map' && bat.canInspect(x, y));
+        }
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
         updateFogParting(t);
@@ -2207,6 +2232,7 @@ export function createLevel1(ui, opts = {}) {
         const pt = canvasPointToWorld(e);
         const near = (px, py, r, pad = 60) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
         return enemies.some(z => !z.dead && near(z.x, z.y, 70))
+            || !!(bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y))   // V11.25
             || (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58))
             || (!relationshipDone && near(relationshipChallenge.x, relationshipChallenge.y, 58))
             || (!puzzleSolved && near(princessQuestion.x, princessQuestion.y, 58))
@@ -2233,6 +2259,7 @@ export function createLevel1(ui, opts = {}) {
         // standing distance gets extra slack on top of that.
         const STAND_PAD = 60;
         const near = (px, py, r, pad = STAND_PAD) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
+        if (bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y)) { bat.inspect(x, y); return; }   // V11.25: click the perched bat
         const enemyHit = enemies.find(z => !z.dead && near(z.x, z.y, 70));
         if (enemyHit) {
             openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : 'chainGoth', enemyHit);
@@ -3069,7 +3096,7 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
     }
 
-    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11240';
+    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11250';
     let lastCountPhase = -1;
     function drawZombieCountdown(c, nowMs) {
         if (prefightHold) return;
