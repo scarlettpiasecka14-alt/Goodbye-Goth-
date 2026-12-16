@@ -1,14 +1,14 @@
-import { StoryController } from './story.js?v=11210';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11210';
-import { LEVEL2 } from './levels/level2-config.js?v=11210';   // V9.94: Level 2 runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=11210';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11210';
-import { initSettings, openSettings } from './settings.js?v=11210';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11210';
-import { initCheats, registerCheats } from './cheats.js?v=11210';
-import { initGamepad } from './gamepad.js?v=11210';
-import { createJournal } from './journal.js?v=11210';
-import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
+import { StoryController } from './story.js?v=11220';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11220';
+import { LEVEL2 } from './levels/level2-config.js?v=11220';   // V9.94: Level 2 runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11220';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11220';
+import { initSettings, openSettings } from './settings.js?v=11220';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11220';
+import { initCheats, registerCheats } from './cheats.js?v=11220';
+import { initGamepad } from './gamepad.js?v=11220';
+import { createJournal } from './journal.js?v=11220';
+import { SLOT_COUNT, MAX_POINTS, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11220';
 
 const root = document.getElementById('game-root');
 
@@ -30,7 +30,14 @@ function loadSavedGame(slot){
   mountLevel1(true, readSlot(slot)?.level === 2 ? 2 : 1);   // V9.94: a slot remembers which level it's on
 }
 
-// V9.31: three save slots. mode 'new' = pick where a new game goes (asks before replacing a save), 'load' = pick a save to continue.
+// V11.22: going back to a save point. The point becomes the slot's latest save (see loadPoint in saves.js), then the
+// slot loads exactly as "Load Game" does.
+function loadSavePoint(slot, id){
+  if(!loadPoint(slot, id)){ showTitleMessage('That save point is gone.'); return; }
+  loadSavedGame(slot);
+}
+
+// V9.31: save slots (five since V11.22). mode 'new' = pick where a new game goes (asks before replacing a save), 'load' = pick a save to continue.
 function showSlotPicker(mode){
   const wrap = root.querySelector('.perfect-title-wrap') || root;
   wrap.querySelector('.slot-picker')?.remove();
@@ -39,7 +46,7 @@ function showSlotPicker(mode){
   const cards = [];
   for(let n=1;n<=SLOT_COUNT;n++){
     const info = slotSummary(n);
-    const label = info ? `Level ${info.level || 1} · ${info.kills}/2 Goths beaten${info.when ? ' · ' + info.when : ''}` : 'Empty';
+    const label = info ? `Level ${info.level || 1} · ${info.kills}/2 Goths beaten${info.points ? ' · ' + info.points + ' save point' + (info.points > 1 ? 's' : '') : ''}${info.when ? ' · ' + info.when : ''}` : 'Empty';
     cards.push(`<button type="button" class="slot-card${info?'':' empty'}" data-slot="${n}" ${mode==='load'&&!info?'disabled':''}><span class="slot-n">SLOT ${n}</span><span class="slot-info">${label}</span></button>`);
   }
   box.innerHTML = `<div class="slot-box"><div class="slot-title">${mode==='new'?'♥ NEW GAME — PICK A SLOT ♥':'♥ LOAD GAME ♥'}</div>${cards.join('')}<div class="slot-confirm" hidden></div><button type="button" class="slot-back">BACK</button></div>`;
@@ -48,7 +55,16 @@ function showSlotPicker(mode){
   box.querySelector('.slot-back').addEventListener('click', () => box.remove());
   box.querySelectorAll('.slot-card').forEach(b => b.addEventListener('click', () => {
     const n = +b.dataset.slot;
-    if(mode==='load'){ box.remove(); loadSavedGame(n); return; }
+    if(mode==='load'){
+      const pts = readPoints(n);
+      if(!pts.length){ box.remove(); loadSavedGame(n); return; }
+      // V11.22: this slot has save points: carry on from the latest, or go back to an earlier one
+      const sb = box.querySelector('.slot-box');
+      sb.innerHTML = `<div class="slot-title">♥ SLOT ${n} ♥</div><div class="slot-points"><button type="button" class="slot-card" data-pt="">CONTINUE<span class="slot-info">${readSlot(n) ? 'Latest · ' + pointLabel({ level: readSlot(n).level, savedAt: readSlot(n).savedAt }) : 'Latest progress'}</span></button>${pts.map(p => `<button type="button" class="slot-card" data-pt="${p.id}">SAVE POINT<span class="slot-info">${pointLabel(p)}</span></button>`).join('')}</div><button type="button" class="slot-back">BACK</button>`;
+      sb.querySelector('.slot-back').addEventListener('click', () => { box.remove(); showSlotPicker('load'); });
+      sb.querySelectorAll('[data-pt]').forEach(pb => pb.addEventListener('click', () => { const id = pb.dataset.pt; box.remove(); if(id) loadSavePoint(n, id); else loadSavedGame(n); }));
+      return;
+    }
     const go = () => { document.getElementById('title-screen')?.classList.add('title-leaving'); box.remove(); setTimeout(() => startNewGame(n), 420); };
     if(!readSlot(n)){ go(); return; }
     confirmBox.hidden = false;
@@ -621,7 +637,11 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
     if(act==='jump'){ e.preventDefault(); if(!e.repeat) level.primaryAction(); return; }
   }, listen);
   // Save lives in Settings now: the Settings window calls this.
-  window.ggSaveGame = () => { try { return !!level.saveGame(); } catch(e) { return false; } };
+  // V11.22: SAVE POINT = a normal save, plus a copy kept as a save point in the slot you are playing in.
+  window.ggSaveGame = () => { try { const ok = !!level.saveGame(); if(ok){ const slot = getActiveSlot(); addPoint(slot, readSlot(slot), 'manual'); } return ok; } catch(e) { return false; } };
+  window.ggListPoints = () => readPoints(getActiveSlot()).map(p => ({ id: p.id, label: pointLabel(p) }));
+  window.ggMaxPoints = MAX_POINTS;
+  window.ggLoadPoint = id => { try { level.stop(); loadSavePoint(getActiveSlot(), id); return true; } catch(e) { return false; } };
   window.ggSaveAndQuit = () => { try { level.saveAndQuit(); } catch(e) {} };
   window.addEventListener('keyup',e=>{
     const act = actionForKey(e.key);

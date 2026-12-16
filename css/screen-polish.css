@@ -751,7 +751,7 @@ body.gg-calm *, body.gg-calm *::before, body.gg-calm *::after { animation-durati
 .would-pips i.now { box-shadow: 0 0 10px rgba(255, 130, 180, .8); }
 .would-pips i.done { background: #ef8eaa; border-color: #ffc7dc; }
 .slot-picker { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(8,4,12,.8); }
-.slot-box { width: min(520px, 92vw); display: flex; flex-direction: column; gap: 10px; padding: 18px; color: #f0dde6; background: #140c18; border: 1px solid #8a4d6c; border-radius: 10px; }
+.slot-box { max-height: 92vh; overflow-y: auto; width: min(520px, 92vw); display: flex; flex-direction: column; gap: 10px; padding: 18px; color: #f0dde6; background: #140c18; border: 1px solid #8a4d6c; border-radius: 10px; }
 .slot-title { text-align: center; font-size: 1.15rem; letter-spacing: .08em; color: #ef87aa; }
 .slot-card { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 14px; border: 1px solid #8a4d6c; border-radius: 8px; background: #231329; color: #f0dde6; font: inherit; cursor: pointer; }
 .slot-card:hover:not(:disabled) { border-color: #ffc7dc; background: #33193a; }
@@ -1104,3 +1104,5 @@ body.gg-calm *, body.gg-calm *::before, body.gg-calm *::after { animation-durati
 #inventory-gear { display: none; justify-content: center; margin: -4px auto 10px; }
 #inventory-gear .inv-gear-item { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border: 1px solid #ef8eaa; border-radius: 11px; background: linear-gradient(145deg, #51283f, #2a1a2d); color: #ffe3ee; font: 700 11px Georgia, serif; cursor: pointer; }
 #inventory-gear img { width: 40px; height: 40px; object-fit: contain; }
+
+.slot-points { display: flex; flex-direction: column; gap: 8px; }   /* V11.22: save points of one slot */

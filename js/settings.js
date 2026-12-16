@@ -1,9 +1,9 @@
 /* Goodbye Goth - settings screen (sound, brightness, fullscreen, controls list).
    Everything is built here and lives on <body>, so it survives the game swapping screens.
    Opened from the title menu (SETTINGS) or by pressing O anywhere outside a fight; closes with O, Esc or CLOSE. */
-import { getVolumes, setVolume } from './audio.js?v=11210';
-import { isUnlocked, ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=11210';
-import { listenForPadButton, padConnected } from './gamepad.js?v=11210';
+import { getVolumes, setVolume } from './audio.js?v=11220';
+import { isUnlocked, ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=11220';
+import { listenForPadButton, padConnected } from './gamepad.js?v=11220';
 
 // V9.30: display / accessibility preferences. Saved in the browser; the game reads window.ggPrefs.
 const PREFS_KEY = 'goodbyeGothPrefs_v1';
@@ -41,6 +41,8 @@ const CSS = `
 .gg-btn{flex:1;min-width:140px;padding:10px 14px;border-radius:10px;border:1px solid rgba(239,183,201,.5);background:#2a1a30;color:#f6eaf0;
   font:700 14px Georgia,serif;letter-spacing:.1em;cursor:pointer}
 .gg-btn:hover,.gg-btn:focus-visible{background:#402040}
+.gg-points{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:220px;overflow:auto}
+.gg-points .gg-btn{flex:none;text-align:left}
 .gg-btn.primary{background:#7a2f55}
 .gg-keys{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:5px 14px;font-size:14px;margin:0}
 .gg-sec{border-top:1px solid rgba(239,183,201,.2);margin:0}
@@ -185,8 +187,9 @@ export function initSettings() {
         <h1>SETTINGS</h1>
         <div class="gg-btns gg-top"><button id="gg-full" class="gg-btn" type="button">⛶ FULLSCREEN</button></div>
         <details class="gg-sec"><summary>GAME</summary><div class="gg-body">
-          <div class="gg-btns"><button id="gg-save" class="gg-btn" type="button">💾 SAVE GAME</button><button id="gg-savequit" class="gg-btn" type="button">💾 SAVE AND QUIT</button></div>
-          <p class="gg-note" id="gg-save-note">The game also saves itself every few seconds. Save and Quit saves and takes you back to the title screen; use LOAD GAME there to come back.</p>
+          <div class="gg-btns"><button id="gg-save" class="gg-btn" type="button">💾 SAVE POINT</button><button id="gg-loadpt" class="gg-btn" type="button">📂 LOAD EARLIER SAVE</button><button id="gg-savequit" class="gg-btn" type="button">💾 SAVE AND QUIT</button></div>
+          <div class="gg-points" id="gg-points" hidden></div>
+          <p class="gg-note" id="gg-save-note">SAVE POINT keeps a copy you can come back to later (the newest 10 are kept for each slot). The game also saves itself every few seconds. Save and Quit takes you back to the title screen; use LOAD GAME there to come back.</p>
         </div></details>
         <details class="gg-sec"><summary>SOUND</summary><div class="gg-body">
           <div class="gg-btns"><button id="gg-sound" class="gg-btn" type="button"></button></div>
@@ -278,10 +281,27 @@ export function initSettings() {
     const saveBtn = overlay.querySelector('#gg-save'), saveNote = overlay.querySelector('#gg-save-note');
     saveBtn.addEventListener('click', () => {
         const ok = typeof window.ggSaveGame === 'function' ? window.ggSaveGame() : null;
-        saveNote.textContent = ok === null ? 'Start a game first, then you can save it here.' : ok ? 'Saved ✓ Your progress is stored in this browser.' : 'Save failed. Your browser may be blocking storage.';
-        saveBtn.textContent = ok ? '💾 SAVED ✓' : '💾 SAVE GAME';
-        setTimeout(() => { saveBtn.textContent = '💾 SAVE GAME'; }, 1800);
+        saveNote.textContent = ok === null ? 'Start a game first, then you can save it here.' : ok ? 'Save point made ✓ Your progress is stored in this browser.' : 'Save failed. Your browser may be blocking storage.';
+        saveBtn.textContent = ok ? '💾 SAVED ✓' : '💾 SAVE POINT';
+        setTimeout(() => { saveBtn.textContent = '💾 SAVE POINT'; }, 1800);
+        if (ok && !pointsBox.hidden) listPoints();
     });
+    // V11.22: LOAD EARLIER SAVE - lists this slot's save points; picking one reloads the game from it.
+    const loadBtn = overlay.querySelector('#gg-loadpt'), pointsBox = overlay.querySelector('#gg-points');
+    function listPoints() {
+        const pts = typeof window.ggListPoints === 'function' ? window.ggListPoints() : null;
+        pointsBox.textContent = '';
+        if (pts === null) { saveNote.textContent = 'Start a game first, then you can go back to an earlier save here.'; pointsBox.hidden = true; return; }
+        if (!pts.length) { saveNote.textContent = 'No save points yet. Press SAVE POINT to make one.'; pointsBox.hidden = true; return; }
+        pts.forEach(p => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'gg-btn'; b.textContent = '↩ ' + p.label;
+            b.addEventListener('click', () => { if (window.ggLoadPoint?.(p.id)) closeSettings(); else saveNote.textContent = 'That save point could not be loaded.'; });
+            pointsBox.appendChild(b);
+        });
+        saveNote.textContent = 'Pick a save point to go back to it. Your latest progress is kept as a save point too, so nothing is lost.';
+        pointsBox.hidden = false;
+    }
+    loadBtn.addEventListener('click', () => { if (!pointsBox.hidden) { pointsBox.hidden = true; return; } listPoints(); });
     overlay.querySelector('#gg-savequit').addEventListener('click', () => {
         if (typeof window.ggSaveAndQuit === 'function') { window.ggSaveAndQuit(); }
         else { saveNote.textContent = 'Start a game first, then you can save and quit.'; }
