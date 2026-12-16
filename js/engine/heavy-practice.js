@@ -1,7 +1,7 @@
 // Goodbye Goth - V10.98: Heavy Attack practice is its own second screen (Scarlett's redesign): black background, Olly walks up
 // to a gravestone drawn in code, you press Heavy, he swings and it cracks, shakes and crumbles into dust. Nothing to do with the real 60 s cooldown: that starts fresh.
-import { actionForKey, hintHTML } from '../controls.js?v=11150';
-import { playSfx } from '../audio.js?v=11150';
+import { actionForKey, hintHTML } from '../controls.js?v=11160';
+import { playSfx } from '../audio.js?v=11160';
 
 export function mountHeavyPractice(box, onDone) {
     box.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;height:100%;';
