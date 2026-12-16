@@ -11,7 +11,7 @@
    To check positions against the collision, open the game with ?level=2&walk=1.
 
    PLACEHOLDER ART is marked "placeholder" below - Scarlett is making the real screens. */
-import { LEVEL2_WALK_RLE } from './level2-walk.js?v=11250';
+import { LEVEL2_WALK_RLE } from './level2-walk.js?v=11260';
 
 const ENC = 'assets/encounters/level2/';
 
@@ -46,6 +46,7 @@ export const LEVEL2 = {
     key: { x: 1330, y: 560 },   // V11.00: the pendant now drops by the waterfall pool (was the ritual circle, which is Chain Goth's spot now)
     gate: { x: 786, y: 124 },                     // V10.17: measured directly against the baked-in star glow's true bright centre (was 790,120 - a few px right/up of it)
     gateNear: { x: 790, y: 245, r: 150 },         // where Olly has to stand to use the pendant
+    boundDagger: { x: 672, y: 618 },               // V11.26: the enchanted fairy dagger lying in the roots of the Great Tree (left of the door steps); special discovery
     tomJournal: { x: 167, y: 553 },                // V10.4: moved up-left to the lantern-lit hollow, per Scarlett's screenshot X
     tomCutscene: 'assets/video/tom-cutscene/tom-cutscene.mp4',   // V10.29.2: the video is too short to fit the whole exchange - it plays first (Olly picks up the book, Tom's "that's my book, give it back"), then the text dialogue below picks up straight after it, starting from "Olly: Huh? Who are you?"
     tomCutscenePlaysFirst: true,

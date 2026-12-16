@@ -303,6 +303,13 @@ export const JOURNAL = {
                 image: 'assets/characters/bat/bat-fly.webp', imageFit: 'contain', unlock: seen('curio:cemeteryBat'),
                 about: "A peculiar little creature found wandering the cemetery. It seems rather fond of visitors, although whether this is friendliness or an indication of something more sinister remains to be seen. It leaves a trail of strange purple particles wherever it goes.",
                 tom: "I suspect magic may be involved. I have not yet investigated. I would like that noted somewhere official."
+            },
+            {
+                id: 'bound-dagger', name: 'THE BOUND DAGGER', where: 'Level 2 · The Great Tree', key: 'curio:boundDagger',
+                quip: "It snapped. I'm told that is normal.",
+                image: 'assets/items/bound-dagger-broken.webp', imageFit: 'contain', unlock: seen('curio:boundDagger'),
+                about: "An unusual fairy blade discovered among the roots of the Great Tree. The dagger appears to be bound to its original owner through an enchantment. When Olly attempted to remove it, the binding reacted, causing the blade to fracture. Such objects cannot simply be claimed by another. The weapon will remain here until its rightful owner returns. Who that owner might be, and what happened to them, remains a mystery.",
+                tom: "Best not to touch strange enchanted weapons. Apparently."
             }
         ]
     },

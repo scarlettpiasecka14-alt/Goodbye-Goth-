@@ -8,8 +8,8 @@
    lines: [{ speaker, text }]  - a spoken line (Tom's and Olly's beeps are pitched differently)
           'text'               - narration, no name, no beeps
           { item, title, text, image } - an item pickup card (shown last) */
-import { actionForKey } from '../controls.js?v=11250';
-import { getVolumes } from '../audio.js?v=11250';
+import { actionForKey } from '../controls.js?v=11260';
+import { getVolumes } from '../audio.js?v=11260';
 
 const CSS = `
 .tt-wrap{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(64px,env(safe-area-inset-bottom,0px));z-index:60;width:min(500px,calc(100vw - 24px));pointer-events:none;font-family:var(--gg-font,'Cormorant Garamond',Georgia,serif)}
