@@ -1111,6 +1111,7 @@ export function createLevel1(ui, opts = {}) {
         bagCapacity = BAG_CAPACITY,   // V11.15: 6 now; a future backpack upgrade just raises this
         quickBarEl = null,
         veilEverGiven = false,   // V11.15: true once the veil has been handed over, so a spent veil is never handed out again
+        veilBeforeFight = null,   // V11.22: the veil count Olly walked into the current fight with; a knock-out puts it back (a win keeps the spent uses)
         veilUntil = -1e9,   // purely cosmetic: draws the shimmer while a veil use is active (the actual invincibility is player.invuln, same as dodge)
         keySpawnAnnounced = false,
         inventory = {},
@@ -3324,6 +3325,7 @@ export function createLevel1(ui, opts = {}) {
         loadCombatAssets();
         playMusic(target?.music || (bossFight || target?.boss ? 'boss' : 'fight'));   // V10.91: a boss with her own song (Sophia) uses it   // V9.30: Patricia gets her own track (PatriciaBoss.mp3); falls back to the fight music until it exists
         preloadSfx(['punch-1', 'punch-2', 'punch-3', 'goth-pain', ...GOTH_HURT_SFX, 'olly-hurt', 'olly-hurt-heavy', 'olly-ko', 'olly-thud', 'olly-attack', 'olly-heavy-attack', 'olly-jump', 'olly-land', 'olly-dodge-grunt', 'chain-clatter', 'chain-drop', 'chain-rattle', 'chain-spin', 'chain-impact', 'chain-impact-spin', 'breath-recovery', 'countdown-tick', 'fight-shout', 'zombie-death', 'pickup', 'interact', 'tutorial', 'olly-ko']);
+        if (!retryingFight) veilBeforeFight = veilCharges;   // V11.22: remember the veil count at the FIRST start of a fight (a Try Again start must not overwrite it)
         isBoss = bossFight;
         mode = 'combat';
         combatMax = bossFight ? PAT_HP : (target?.maxHp || 50);
@@ -3867,6 +3869,11 @@ export function createLevel1(ui, opts = {}) {
         stats();
     }
     let retryPending = false;
+    let retryingFight = false;   // V11.22: true only while Try Again is restarting a fight
+    // V11.22: after a knock-out the veil goes back to what it was before the fight (the player only keeps spent uses if they WIN)
+    function restoreVeilAfterKO() {
+        if (veilBeforeFight !== null) { veilCharges = veilBeforeFight; veilUntil = -1e9; player.invuln = 0; refreshInventoryUI(); }
+    }
     function retryCombat() {
         if (retryPending) return;   // V10.75: the screen stays up 0.1s longer now - don't let a double-click start two fights
         // V10.75: the KNOCKED OUT screen now stays up until the fight screen is back. Hiding it first
@@ -3876,6 +3883,7 @@ export function createLevel1(ui, opts = {}) {
         if (!restarting) ui.death.classList.add('hidden');
         kickAudio();   // V9.80: SFX were vanishing on a retry
         hp = Math.max(1, Math.ceil(maxHp * 0.5));
+        restoreVeilAfterKO();   // V11.22
         stats();
         if (combatCheckpoint) {
             x = combatCheckpoint.x;
@@ -3891,7 +3899,8 @@ export function createLevel1(ui, opts = {}) {
             { retryPending = true; setTimeout(() => {
                 retryPending = false;
                 foeResumeHalf = !!(target?.boss && foeHalfCheckpoint);   // V10.95: Sophia's half-health checkpoint
-                startCombat(isBoss, isBoss && patCheckpoint);
+                retryingFight = true;
+                try { startCombat(isBoss, isBoss && patCheckpoint); } finally { retryingFight = false; }   // V11.22
                 if (isBoss && !LV && !patCheckpoint) beginBossPrefight();   // V10.99: dying before half health = back to the very start: her talk, the potion chance, 3-2-1 (after half health you still resume the second half)
                 if (foeResumeHalf) { combatHp = Math.ceil(combatMax / 2); ui.enemyHp.style.width = '50%'; ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`; }
                 foeResumeHalf = false;
@@ -3905,6 +3914,7 @@ export function createLevel1(ui, opts = {}) {
         kickAudio();
         // Knockout recovery: Olly always re-enters the map at 50 HP.
         hp = Math.max(1, Math.ceil(maxHp * 0.5));
+        restoreVeilAfterKO();   // V11.22: leaving a lost fight also gives the veil uses back
         if (combatCheckpoint) {
             x = combatCheckpoint.x;
             y = combatCheckpoint.y;
