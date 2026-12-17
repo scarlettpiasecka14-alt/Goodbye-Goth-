@@ -353,6 +353,9 @@ const PAT_SPRAY_REHIT_MS = 600, PAT_SPRAY_REHIT_DAMAGE = 5;
 // RETRACT is how fast it collapses back when the attack ends, REACH is how far out it extends from the
 // umbrella tip - comfortably past PAT_JAB_RANGE (340) so it always reaches Olly at any legal engage range.
 const PAT_STREAM_EXTEND_MS = 110, PAT_STREAM_RETRACT_MS = 160, PAT_STREAM_REACH = 820;
+// V11.43: the danger zone runs from 35px before the tip out to the stream's full reach (+35 at the far end). The ring is an oval with that length, centred halfway along it.
+const PAT_JAB_ZONE_START = PAT_JAB_TIP_REACH - 35, PAT_JAB_ZONE_LEN = PAT_STREAM_REACH + 70;
+const patJabZoneX = (x, face) => x + (face === 'left' ? -1 : 1) * (PAT_JAB_ZONE_START + PAT_JAB_ZONE_LEN / 2);
 // V10.58: per Scarlett (Dec 3) - the old post-strike hold (200ms) was "too short" to register as anything
 // happening; she wants Patricia held in the final umbrella-up pose, spray and all, for a lot longer so the
 // player has real time to duck-and-close rather than it being over in a blink. Shared by the firing code
@@ -1381,12 +1384,12 @@ export function createPatriciaFight(S) {
         const ringY = CHAIN_FLOOR_Y + 8, tt = nowMs - S.zombieCombatStateStart;
         if (st === 'lunge') drawAttackRing(c, enemyX, ringY, PAT_LUNGE_RANGE, 'red', tt / PAT_LUNGE_WINDUP_MS, tt >= PAT_LUNGE_WINDUP_MS, nowMs, PAT_LUNGE_WINDUP_MS);
         else if (st === 'jab') {
-            drawAttackRing(c, enemyX, ringY, PAT_JAB_RANGE - 30, 'pink', tt / PAT_JAB_WINDUP_MS, tt >= PAT_JAB_WINDUP_MS, nowMs, PAT_JAB_WINDUP_MS);   // V10.22: reverted to the pink ring per Scarlett
+            drawAttackRing(c, patJabZoneX(enemyX, drawFace), ringY, PAT_JAB_ZONE_LEN / 2, 'pink', tt / PAT_JAB_WINDUP_MS, tt >= PAT_JAB_WINDUP_MS, nowMs, PAT_JAB_WINDUP_MS);   // V11.43: the ring now marks the spray's REAL danger zone (a long flat oval in front of her, from just before the tip outwards), not a circle round her   // V10.22: reverted to the pink ring per Scarlett
             // V10.58: per Scarlett - "when her arm is actually up and the spray is coming out, it's
             // unclear that it's still pink." drawAttackRing stops on its own the instant windup ends, so
             // keep a separate, continuously-pulsing pink ring going under her for as long as the stream
             // itself is actually out.
-            if (patSpark && !patSpark.dead) drawPulseRing(c, enemyX, ringY, PAT_JAB_RANGE - 30, 'pink', nowMs, 380);
+            if (patSpark && !patSpark.dead) drawPulseRing(c, patJabZoneX(enemyX, drawFace), ringY, PAT_JAB_ZONE_LEN / 2, 'pink', nowMs, 380);
         }
         else if (st === 'lightning') drawAttackRing(c, enemyX, ringY, PAT_LIGHT_RANGE, 'yellow', tt / PAT_LIGHT_WINDUP_MS, tt >= PAT_LIGHT_WINDUP_MS, nowMs, PAT_LIGHT_WINDUP_MS);
         else if (st === 'smoke') {
