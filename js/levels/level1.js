@@ -5,7 +5,7 @@ import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11210';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11210';
+import { LEVEL2 } from './level2-config.js?v=11222';
 import { createLevel2 } from './level2.js?v=11210';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11210';
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11210';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
@@ -1683,7 +1683,10 @@ export function createLevel1(ui, opts = {}) {
         }
         ctx.restore();
     }
-    const ICON_K = LV ? .8 : 1;   // V11.00: Level 2's map icons are 20% smaller (they dwarfed Olly once he grew 10%)
+    const ICON_K = LV ? 1 : 1;   // V11.22: Level 2 map icons back to full size (was .8 in V11.00 - Scarlett: 'definitely too small'). To undo, change the first 1 back to .8
+    const OLD_K = LV ? .8 : 1;   // V11.22: the old Level 2 icon size, kept for the pieces that must NOT grow (gate orb, Devil's Fingers)
+    const PQ_BONUS = LV ? 1.05 : 1;   // V11.22: Princess Question icon 5% bigger than the others
+    const CHAIN_K = LV ? .9 : 1;   // V11.22: Chain Goth's map figure 10% smaller on Level 2 (Level 1 unchanged)
     function drawWorld(t, dt = 1 / 60) {
         updateMapCursor();
         const vw = ui.canvas.clientWidth || 1000,
@@ -1740,14 +1743,14 @@ export function createLevel1(ui, opts = {}) {
             if (e.dead) return;
             ctx.save(); ctx.globalAlpha = mistAlpha(e);
             if (e.type === 'devilsfingers') drawDevilsFingersMapMarker(ctx, e.x, e.y, t / 1000);
-            else drawZombieSprite(ctx, e.x, e.y, e.type, e.type === 'shambler' ? .84 : .9594, t / 1000, false);
+            else drawZombieSprite(ctx, e.x, e.y, e.type, e.type === 'shambler' ? .84 : .9594 * (e.type === 'chain' ? CHAIN_K : 1), t / 1000, false);
             ctx.restore();
         });
         if (LV && !metTom && !tomTalking && tomJournalIcon) drawMarker(ctx, tomJournalIcon, LV.tomJournal.x, LV.tomJournal.y, 53 * ICON_K, 53 * ICON_K, '', t / 1000);   // V10.4 made it 50% smaller (was dwarfing Olly); V10.27: Scarlett asked for 50% bigger than that
         if (!relationshipDone)
             drawMarker(ctx, relationshipChallengeIcon, relationshipChallenge.x, relationshipChallenge.y, 90 * ICON_K, 90 * ICON_K, '', t / 1000);
         if (!puzzleSolved)
-            drawMarker(ctx, princessQuestionIcon, princessQuestion.x, princessQuestion.y, 100 * ICON_K, 100 * ICON_K, '', t / 1000);
+            drawMarker(ctx, princessQuestionIcon, princessQuestion.x, princessQuestion.y, 100 * ICON_K * PQ_BONUS, 100 * ICON_K * PQ_BONUS, '', t / 1000);
         if (!keyCollected && objectivesComplete()) {
             ctx.save();
             ctx.translate(key.x, key.y + Math.sin(t / 280) * 4);
@@ -1792,7 +1795,7 @@ export function createLevel1(ui, opts = {}) {
         glow.addColorStop(0, 'rgba(230,80,110,.75)'); glow.addColorStop(1, 'rgba(120,20,60,0)');
         c.fillStyle = glow; c.beginPath(); c.arc(0, 0, 52 * pulse, 0, Math.PI * 2); c.fill();
         if (devilsFingersIcon.complete && devilsFingersIcon.naturalWidth) {
-            const h = 96 * ICON_K, w = h * (devilsFingersIcon.naturalWidth / devilsFingersIcon.naturalHeight);
+            const h = 96 * OLD_K, w = h * (devilsFingersIcon.naturalWidth / devilsFingersIcon.naturalHeight);
             c.drawImage(devilsFingersIcon, -w / 2, -h * .86, w, h);
         } else {
             c.strokeStyle = 'rgba(255,170,190,.9)'; c.lineWidth = 3; c.lineCap = 'round';
@@ -1814,7 +1817,7 @@ export function createLevel1(ui, opts = {}) {
             c.save();
             c.translate(px, py);
             const pulse = 1 + Math.sin(t * 2.4) * .04;
-            const h = 84 * .7 * ICON_K * .9 * pulse, w = h * (gateOrbIcon.naturalWidth / gateOrbIcon.naturalHeight);   // V10.4: 30% smaller. V11.00: all Level 2 icons 20% smaller, the gate orb a further 10%
+            const h = 84 * .7 * OLD_K * .9 * pulse, w = h * (gateOrbIcon.naturalWidth / gateOrbIcon.naturalHeight);   // V10.4: 30% smaller. V11.00: all Level 2 icons 20% smaller, the gate orb a further 10%
             c.drawImage(gateOrbIcon, -w * .4965, -h * .467, w, h);   // V11.00: the star is not in the middle of this picture (its bright centre is at 49.7% across, 46.7% down), so draw it by the star's own centre and it sits exactly on the archway's glow
             c.restore();
         }
