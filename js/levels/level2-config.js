@@ -41,7 +41,7 @@ export const LEVEL2 = {
         // normal walkable point at the foot of the falls; see the chat reply re: scoping that properly.
         { x: 1335, y: 450, type: 'devilsfingers', name: "DEVIL'S FINGERS", hp: 200, maxHp: 200, dead: false, pattern: 'Burrow • Grab • Acid', foe: 'devilsfingers' }   // V9.96: fought on Level 1's fight screen (level2-foes.js) // V10.13: moved onto the falling water itself per Scarlett's mark
     ],
-    relationshipChallenge: { x: 610, y: 818 },   // V10.13: nudged onto the exact center of the fairy ring per Scarlett's mark
+    relationshipChallenge: { x: 650, y: 805 },   // V11.43: moved right to the middle of the fairy ring (Scarlett, 17 Dec; was 610,818)
     princessQuestion: { x: 1020, y: 375 },        // V10.13: nudged to the middle of the gazebo floor per Scarlett's mark
     key: { x: 1330, y: 560 },   // V11.00: the pendant now drops by the waterfall pool (was the ritual circle, which is Chain Goth's spot now)
     gate: { x: 786, y: 124 },                     // V10.17: measured directly against the baked-in star glow's true bright centre (was 790,120 - a few px right/up of it)
