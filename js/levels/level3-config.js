@@ -27,7 +27,7 @@ export const LEVEL3 = {
     mapBg: IMG + 'club.webp?v=11400',   // the first room (the engine's "mapBg" slot); later rooms are loaded when Olly goes there
     walkRle: LEVEL3_WALK_CLUB,
     start: { x: 1160, y: 815 },          // bottom-right corner of the Main Club (Scarlett)
-    combatBackground: IMG + 'club.webp?v=11400',   // placeholder arena: the club floor itself (16:9, same shape as the fight screen)
+    combatBackground: IMG + 'fire-goth-arena.webp?v=11401',   // Scarlett's Fire Goth arena (16:9, same shape as the fight screen)
     worldH: 864,
 
     // ---- the rooms ----------------------------------------------------------------------------
