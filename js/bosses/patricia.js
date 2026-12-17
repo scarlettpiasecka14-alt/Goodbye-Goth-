@@ -56,7 +56,7 @@ const PAT_DESPILL = { jab: true, walk: true, lunge: true, hurtm: true, hurtm2: t
 // drawChainAtlasFrame treat "despill not done yet" the same as "not ready at all" and show the last
 // good frame instead of a green one, closing that window.
 for (const name of Object.keys(PAT_DESPILL)) if (patAtlas[name]) patAtlas[name].needsDespill = true;
-function patDespillCanvas(img) {
+function patDespillCanvas(img, keepBrightEdges = false) {
     const cv = document.createElement('canvas');
     cv.width = img.naturalWidth; cv.height = img.naturalHeight;
     const ctx = cv.getContext('2d');
@@ -174,7 +174,7 @@ function patDespillCanvas(img) {
     for (let y = 0; y < H; y++) dilR(clear, nearClear1, y * W, 1, W);
     for (let x = 0; x < W; x++) dilR(nearClear1, nearClear, x, W, H);
     for (let i = 0, p = 0; i < n; i++, p += 4) {
-        if (!nearClear[i] || d[p + 3] === 0) continue;
+        if (keepBrightEdges || !nearClear[i] || d[p + 3] === 0) continue;   // V11.43: the lightning pack skips this darkening - its thin white bolts are ALL 'edge', so V10.99's pass was turning them black
         const lum = .3 * d[p] + .59 * d[p + 1] + .11 * d[p + 2];
         if (lum <= 45) continue;
         // V10.99: per Scarlett - a grey outline was still left on her hair. Not only green-tinted rim pixels now: any washed-out grey
@@ -236,7 +236,7 @@ function loadPatriciaAssets() {
         const img = a.img;
         img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=${PAT_ATLAS_VER[name] || 10600}`;
         const afterDecode = () => {
-            const src = (PAT_DESPILL[name] && window.CanvasRenderingContext2D) ? patDespillCanvas(img) : img;
+            const src = (PAT_DESPILL[name] && window.CanvasRenderingContext2D) ? patDespillCanvas(img, name === 'lightning') : img;
             if (window.createImageBitmap) createImageBitmap(src).then(bmp => { a.bmp = bmp; startOne(); }).catch(() => startOne());
             else startOne();
         };
@@ -331,6 +331,13 @@ const PAT_LUNGE_STRIKE_DY_NUDGE = 115;   // V10.46: raised from 72 — per Scarl
     const PAT_STEP_DX = 45;         // how far (px) she steps forward as she drops or rises
     const PAT_TRANS_SMOKE_MS = 1200;   // how long each transition puff lasts, start to fully faded (V10.66 was 750 - "slightly jumpy")
 const PAT_JAB_WINDUP_MS = 1000, PAT_JAB_WINDUP_FRAMES = 23, PAT_JAB_STRIKE_FRAMES = 16, PAT_JAB_FRAME_MS = 45, PAT_JAB_HIT_IDX = 3;   // V9.80 umbrella jab
+// V11.43: where the umbrella tip really is in each strike picture of the jab clip (atlas pictures 23-38), [dx, dy] from her feet in the atlas's own units (measured
+// from the art: leftmost opaque pixels). The old spray used picture 26's tip for the whole attack, but she holds a later pose where the tip is ~19 units further out and ~21 units HIGHER
+// - that is why the spray came out "slightly beneath the tip". The spray now follows the tip picture by picture.
+const PAT_JAB_TIPS = [[-378,-176],[-433,-251],[-480,-357],[-493,-377],[-500,-391],[-505,-399],[-510,-401],[-512,-402],[-512,-402],[-513,-401],[-513,-399],[-513,-398],[-512,-398],[-512,-398],[-512,-398],[-512,-398]];
+// V11.43: the spray only hurts from the umbrella tip OUTWARD (the hit zone starts 35px before the tip). At rest the tip is 512 x 1.05 (her sprite is drawn 5% wide) x 0.779 (her screen size) = about 419px in
+// front of her. The old standoff of 280px put Olly BEHIND the tip, under the umbrella, so the spray went over his head. She now stands so Olly is PAT_JAB_STANDOFF_PAST_TIP px beyond the tip.
+const PAT_JAB_TIP_REACH = 512 * 1.05 * 0.66 * 1.18, PAT_JAB_STANDOFF_PAST_TIP = 130;
 const PAT_JAB_DAMAGE = 9, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: damage pass per Scarlett - was 9
 // V10.32: the jab is a SPRAY of several small glass shards leaving the umbrella in a quick burst, not
 // one orb - per Scarlett ("a line of sparks of purple... duck underneath it"). Same speed/height/duck
@@ -350,7 +357,8 @@ const PAT_STREAM_EXTEND_MS = 110, PAT_STREAM_RETRACT_MS = 160, PAT_STREAM_REACH 
 // happening; she wants Patricia held in the final umbrella-up pose, spray and all, for a lot longer so the
 // player has real time to duck-and-close rather than it being over in a blink. Shared by the firing code
 // (streamDurationMs below) and the recovery trigger, so the two always stay in lockstep.
-const PAT_JAB_HOLD_MS = 1700;   // V10.99: spray lasts longer so a crouching Olly has time to walk up the beam
+const PAT_JAB_HOLD_MS = 2200;   // V11.43: +0.5 s per Scarlett (was 1700)
+//   // V10.99: spray lasts longer so a crouching Olly has time to walk up the beam
 const VEIL_IMMUNITY_MS = 10000;   // V10.36: per Scarlett, 5s felt too short to matter - bumped to 10s
 const PAT_SMOKE_FRAME_MS = 125, PAT_SMOKE_FRAMES = 21, PAT_SMOKE_GONE_AT_MS = 560, PAT_SMOKE_REAPPEAR_AT_MS = 1600;   // V9.45: she vanishes twice as fast (was 1120 / 2100)
 const PAT_VSTRIKE_APPEAR_MS = 280, PAT_VSTRIKE_DAMAGE = 21;   // V9.93: damage pass per Scarlett - her signature hit, was 15, now clearly the hardest single hit in the game
@@ -365,7 +373,10 @@ const PAT_LIGHT_RANGE = 620;   // V9.93: bumped from 520 — per Scarlett lightn
 // some frames." Slowed from 50ms/frame to 75ms/frame. The loop duration stays at 1500ms so the
 // attack is active for the same total time (fewer visual cycles but each one reads clearly).
 const PAT_LIGHT_SLAM_MS = 170, PAT_XFADE_LIGHT_MS = 420;   // V10.77: the slam into the ground (4 new full-speed pictures)
-const PAT_LIGHT_PIC_MS = 47, PAT_LIGHT_LOOP_MS = 1900, PAT_LIGHT_SETTLE_MS = 520, PAT_LIGHT_HIT_WINDOW_MS = 620;
+// V11.43: per Scarlett - the clip never comes back down (she was still in mid-air when it ended, then flashed to the floor). So after the lift-off
+// (pictures 30-46) the same pictures now play BACKWARDS, 46 down to 14, so she spins back the other way and lands; then the wind-up (13 down to 0) plays
+// backwards as the settle. 47 -> 40 ms a picture (slightly quicker, as asked). Total = slam 170 + discharge bounce 500 + lift 17x40 + return 33x36.
+const PAT_LIGHT_PIC_MS = 40, PAT_LIGHT_PP_MS = 500, PAT_LIGHT_REV_PIC_MS = 36, PAT_LIGHT_LOOP_MS = 2540, PAT_LIGHT_SETTLE_MS = 520, PAT_LIGHT_HIT_WINDOW_MS = 620;
 // V10.64: settle was 300ms — too fast, looked like she "flashed" back to the ground. 520ms gives
 // each of the 11 reverse frames ~47ms (vs ~27ms before), so the descent reads as a smooth landing.
 // V9.84: a flat tick (same damage anywhere in the ring) read as "standing right in the visible
@@ -824,9 +835,9 @@ export function createPatriciaFight(S) {
                 patFace = S.player.x < S.zombieCombatX ? 'left' : 'right';
                 const g = Math.abs(S.player.x - S.zombieCombatX);
                 // V10.99: she keeps a proper standoff (about 280px) so Olly stands IN the spray, not under the umbrella: closer than that she backs off, further she closes in
-                const want = 280;
-                if (g > want + 20) S.zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - want, 90 * dt);
-                else if (g < want - 20) S.zombieCombatX -= (patFace === 'left' ? -1 : 1) * Math.min(want - g, 150 * dt);
+                const want = PAT_JAB_TIP_REACH + PAT_JAB_STANDOFF_PAST_TIP;   // V11.43: derived from the spray geometry (see PAT_JAB_TIP_REACH), not a guess
+                if (g > want + 60) S.zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - want, 120 * dt);
+                else if (g < want - 40) S.zombieCombatX -= (patFace === 'left' ? -1 : 1) * Math.min(want - g, 320 * dt);   // Olly stepped in: she steps BACK, quickly, to keep him in the spray's path
                 S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX));
             } else if (elapsed < PAT_JAB_WINDUP_MS) {
                 // V10.58: per Scarlett - in the last stretch before she fires, lean in noticeably closer
@@ -834,7 +845,10 @@ export function createPatriciaFight(S) {
                 // firing from a standstill - same tracking, just a tighter final standoff.
                 patFace = S.player.x < S.zombieCombatX ? 'left' : 'right';
                 const g = Math.abs(S.player.x - S.zombieCombatX);
-                if (g > 260) S.zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - 260, 160 * dt);   // V10.99: lean-in stops at 260 (was 130, right on top of him)
+                const wantL = PAT_JAB_TIP_REACH + PAT_JAB_STANDOFF_PAST_TIP;   // V11.43: same standoff as above, and she also keeps stepping back in the final stretch
+                if (g > wantL + 60) S.zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - wantL, 160 * dt);
+                else if (g < wantL - 40) S.zombieCombatX -= (patFace === 'left' ? -1 : 1) * Math.min(wantL - g, 320 * dt);
+                S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX));
             }
             if (patJabChargeSoundAt < S.zombieCombatStateStart) { patJabChargeSoundAt = S.zombieCombatStateStart; playMagicZap('charge', .8); }   // V9.81: rising charge-up zap so the attack is audible from the first instant of the windup
             const t = elapsed - PAT_JAB_WINDUP_MS;
@@ -912,7 +926,7 @@ export function createPatriciaFight(S) {
             // instant you're actually off the ground; land back in the zone and it picks up right where it left off
             // (it used to zero out the moment you jumped, even for a hop that barely left the floor, so "just keep
             // hopping" made the whole attack a non-threat).
-            if (elapsed >= strikeAt && elapsed < strikeAt + PAT_LIGHT_LOOP_MS + PAT_LIGHT_SETTLE_MS) {
+            if (elapsed >= strikeAt && elapsed < strikeAt + PAT_LIGHT_LOOP_MS) {   // V11.43: damage stops when the bolts do (the reversed wind-up settle has none on screen)
                 const airborne = S.jumping || S.jumpOffset < -20;
                 const dist = Math.abs(S.player.x - S.zombieCombatX);
                 const inZone = dist <= PAT_LIGHT_RANGE;
@@ -1093,8 +1107,15 @@ export function createPatriciaFight(S) {
                 // then pictures 30-46 (she lifts out of it) play once at the end, and she dissolves into standing.
                 const first = PAT_LIGHT_WINDUP_FRAMES + 4, loopN = 12, endFrames = patAtlas.lightning.frames.length - (first + loopN);
                 const endMs = endFrames * PAT_LIGHT_PIC_MS, tt = t - PAT_LIGHT_SLAM_MS;
-                if (tt < PAT_LIGHT_LOOP_MS - PAT_LIGHT_SLAM_MS - endMs) return mkPingPong(patAtlas.lightning, tt / PAT_LIGHT_PIC_MS, loopN, first);
-                return mk(patAtlas.lightning, (tt - (PAT_LIGHT_LOOP_MS - PAT_LIGHT_SLAM_MS - endMs)) / PAT_LIGHT_PIC_MS, endFrames, false, first + loopN);
+                if (tt < PAT_LIGHT_PP_MS) return mkPingPong(patAtlas.lightning, tt / PAT_LIGHT_PIC_MS, loopN, first);
+                if (tt < PAT_LIGHT_PP_MS + endMs) return mk(patAtlas.lightning, (tt - PAT_LIGHT_PP_MS) / PAT_LIGHT_PIC_MS, endFrames, false, first + loopN);   // lift-off: pictures 30-46
+                // V11.43: the way back down: pictures 46 -> 14 in reverse, so she lands exactly where the slam started
+                const last = patAtlas.lightning.frames.length - 1, rp = (tt - PAT_LIGHT_PP_MS - endMs) / PAT_LIGHT_REV_PIC_MS, ri = Math.min(last - PAT_LIGHT_WINDUP_FRAMES, Math.floor(rp));
+                return { pack: patAtlas.lightning, index: last - ri, next: Math.max(PAT_LIGHT_WINDUP_FRAMES, last - ri - 1), frac: ri >= last - PAT_LIGHT_WINDUP_FRAMES ? 0 : rp - ri, flipArt: false };
+            }
+            if (t < PAT_LIGHT_LOOP_MS + PAT_LIGHT_SETTLE_MS && patAtlas.lightning?.img?.complete) {   // V11.43: settle = the wind-up played backwards (pictures 13 -> 0): sword lowers, she is on the ground
+                const sp = (t - PAT_LIGHT_LOOP_MS) / (PAT_LIGHT_SETTLE_MS / PAT_LIGHT_WINDUP_FRAMES), si = Math.min(PAT_LIGHT_WINDUP_FRAMES - 1, Math.floor(sp));
+                return { pack: patAtlas.lightning, index: PAT_LIGHT_WINDUP_FRAMES - 1 - si, next: Math.max(0, PAT_LIGHT_WINDUP_FRAMES - 2 - si), frac: si >= PAT_LIGHT_WINDUP_FRAMES - 1 ? 0 : sp - si, flipArt: false };
             }
             return patStand();   // V10.77: settle - the clip-change dissolve (PAT_XFADE_LIGHT_MS) blends her from the lightning pose into standing
         }
@@ -1730,6 +1751,13 @@ export function createPatriciaFight(S) {
         const grp = patSpark;
         const age = nowMs - grp.born;
         if (age >= grp.durationMs) { patSpark = null; return; }
+        {   // V11.43: the spray's start follows the umbrella tip of the picture playing right now (smoothly between pictures), at her real feet/lowered height
+            const pf = Math.max(0, (nowMs - S.zombieCombatStateStart - PAT_JAB_WINDUP_MS) / PAT_JAB_FRAME_MS), i0 = Math.min(PAT_JAB_TIPS.length - 1, Math.floor(pf)), i1 = Math.min(PAT_JAB_TIPS.length - 1, i0 + 1), kk = Math.min(1, pf - i0);
+            const tx = PAT_JAB_TIPS[i0][0] * (1 - kk) + PAT_JAB_TIPS[i1][0] * kk, ty = PAT_JAB_TIPS[i0][1] * (1 - kk) + PAT_JAB_TIPS[i1][1] * kk, jrs = PAT_SCALE * PAT_SIZE_K;
+            grp.tipX = S.zombieCombatX + grp.dir * -tx * jrs * 1.05;
+            grp.nearX = grp.tipX;
+            grp.baseY = CHAIN_FLOOR_Y + ty * jrs + patNudgeNow;
+        }
         const len = patStreamLen(age, grp.durationMs);
         if (len <= 1) return;   // hasn't reached out far enough to threaten anyone yet
         const farX = grp.nearX + grp.dir * len;   // V10.62: nearX is now at the umbrella tip (see makePatSpray) so the hitbox starts there

@@ -346,7 +346,7 @@ function loadCombatAssets() {
     zombieCountdownFrames[2].src = 'assets/characters/combat/zombie-countdown-2.webp?v=9820';
     zombieCountdownFrames[1].src = 'assets/characters/combat/zombie-countdown-1.webp?v=9820';
     zombieCountdownFrames.fight.src = 'assets/characters/combat/zombie-countdown-fight.webp?v=9820';
-    chestPack.img.src = 'assets/environment/chest-open.webp?v=9820';
+    chestPack.img.src = 'assets/environment/chest-open.webp?v=11430';
     for (const [name, a] of Object.entries(chainAtlas)) {
         if (name === 'death' || name === 'deathb' || name === 'deathc') continue;   // V9.80: old death sheets are unused (about 72 MB of decoded pictures)
         const img = a.img;
