@@ -8,7 +8,7 @@ import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11210';
 import { LEVEL2 } from './level2-config.js?v=11210';
 import { createLevel2 } from './level2.js?v=11210';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11210';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11210';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11220';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11210';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11210';
 import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11210';   // V10.75
@@ -3167,7 +3167,7 @@ export function createLevel1(ui, opts = {}) {
                 cctx.save(); cctx.translate(0, CHAIN_FLOOR_Y - 4); cctx.scale(1, .2); cctx.fillStyle = g;
                 cctx.beginPath(); cctx.arc(sx, 0, w, 0, Math.PI * 2); cctx.fill(); cctx.restore();
             };
-            if (!foe?.hidesOlly()) { const up = Math.min(1, Math.abs(jumpOffset) / 220); shadow(player.x, 110 - 40 * up, .75 - .4 * up); }
+            if (!foe?.hidesOlly() || foe?.ollyAlpha?.() > 0) { const up = Math.min(1, Math.abs(jumpOffset) / 220); shadow(player.x, 110 - 40 * up, .75 - .4 * up); }
             if (enemyType === 'chain' && !zombieDeathStarted) shadow(enemyX, 125, .75);
         }
 
@@ -3192,7 +3192,12 @@ export function createLevel1(ui, opts = {}) {
                 drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);
                 cctx.restore();
             }
-            else if (!foe?.hidesOlly()) drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);   // V9.96: hidden while Devil's Fingers' grab clip (which has him in it) plays
+            else if (!foe?.hidesOlly() || foe?.ollyAlpha?.() > 0) {   // V11.22: Sophia's after-fight scene cross-fades Olly between his poses (foe.ollyAlpha 0..1)
+                const oa = foe?.ollyAlpha ? foe.ollyAlpha() : 1;   // 1 = fully drawn, 0 = hidden
+                if (oa < 1) { cctx.save(); cctx.globalAlpha *= oa; }
+                drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);
+                if (oa < 1) cctx.restore();
+            }   // V9.96: hidden while Devil's Fingers' grab clip (which has him in it) plays
         };
         if (!ollyLate) drawOllyNow();
         if (veilOn) cctx.restore();
