@@ -114,6 +114,7 @@ const QUICK_USABLE = ['veil', 'potion', 'fairyDust'];   // the only items that D
 // The gasp starts at about 12.2s (checked on a spectrogram); stop at 11.8s so it never plays.
 const POTION_SFX_MAX_MS = 11800;
 const DRINK_FRAMES = 50, DRINK_FRAME_MS = 50, DRINK_HEAL_FRAME = 28;
+const QUICK_DRINK_FRAME_MS = 20;   // V11.43: the mid-fight quick potion plays the same 50 frames 2.5x faster (about 1 second)
 const DRINK_ART = { w: 369, h: 527, feetY: 524, centerX: 191 };
 const DRINK_DRAW_K = 300 / DRINK_ART.h;   // V10.46: 300 = OLLY_IDLE_HEIGHT's value (hardcoded - that const isn't declared yet at this point in the file)
 const drinkImgs = [];
@@ -3665,12 +3666,16 @@ export function createLevel1(ui, opts = {}) {
             return;
         if (!inventory.potion) { ui.combatStatus.textContent = 'No potion to drink.'; return; }
         if (hp >= maxHp) { ui.combatStatus.textContent = 'Already at full health. The potion stays in your bag.'; return; }   // V11.15: don't waste it
+        // V11.43: per Scarlett - the quick potion now shows Olly actually drinking (his drink animation, sped up 2.5x = about 1 second),
+        // and the whole fight is frozen while he does it (same freeze the backpack uses), so Patricia can't hit him mid-sip.
+        // The animation runs on the real clock (performance.now) because the fight clock (gnow) is the thing that is frozen.
         inventory.potion = 0;
-        hp = maxHp;
         refreshInventoryUI();
-        stats();
+        loadDrinkFrames();
+        drinkAnim = { start: performance.now(), healed: false, quick: true };
+        holdForBag();
         playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS);
-        ui.combatStatus.textContent = '🧪 Potion! Full HP again.';
+        ui.combatStatus.textContent = '🧪 Glug glug...';
     }
     function combatVeil() {
         if (patReward) return;
@@ -4225,6 +4230,12 @@ export function createLevel1(ui, opts = {}) {
         ui.combatStatus.textContent = 'GET READY...';
     }
     function updatePrefight(t) {
+        if (drinkAnim && drinkAnim.quick) {   // V11.43: the mid-fight quick potion (real clock, fight frozen meanwhile)
+            const tr = performance.now(), f = Math.floor((tr - drinkAnim.start) / QUICK_DRINK_FRAME_MS);
+            if (f >= DRINK_HEAL_FRAME && !drinkAnim.healed) { drinkAnim.healed = true; drinkAnim.healT = tr; hp = maxHp; stats(); ui.combatStatus.textContent = '🧪 Potion! Full HP again.'; }
+            if (f >= DRINK_FRAMES) { drinkAnim = null; releaseBagHold(); }
+            return;
+        }
         if (drinkAnim) {
             const f = Math.floor((t - drinkAnim.start) / DRINK_FRAME_MS);
             if (drinkAnim.tea) {   // the reward tea: permanent max HP 150, and no 3-2-1 afterwards
@@ -4242,7 +4253,8 @@ export function createLevel1(ui, opts = {}) {
         }
     }
     function drawOllyDrink(c, px, py, t) {
-        const f = Math.max(0, Math.min(DRINK_FRAMES - 1, Math.floor((t - drinkAnim.start) / DRINK_FRAME_MS)));
+        if (drinkAnim.quick) t = performance.now();   // V11.43: quick potion runs on the real clock
+        const f = Math.max(0, Math.min(DRINK_FRAMES - 1, Math.floor((t - drinkAnim.start) / (drinkAnim.quick ? QUICK_DRINK_FRAME_MS : DRINK_FRAME_MS))));
         const img = drinkImgs[f];
         const k = DRINK_DRAW_K;
         c.save();
