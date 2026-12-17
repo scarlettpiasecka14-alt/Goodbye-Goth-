@@ -7,7 +7,7 @@ import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11210';
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=11210';
 import { createLevel2 } from './level2.js?v=11210';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11210';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11220';
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11210';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11210';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11210';
@@ -3192,7 +3192,13 @@ export function createLevel1(ui, opts = {}) {
                 drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);
                 cctx.restore();
             }
-            else if (!foe?.hidesOlly()) drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);   // V9.96: hidden while Devil's Fingers' grab clip (which has him in it) plays
+            else if (!foe?.hidesOlly()) {   // V9.96: hidden while Devil's Fingers' grab clip (which has him in it) plays
+                // V11.22: right after the grab the real Olly fades in over the clip's last frame (foe.ollyAlpha 0 -> 1) instead of replacing it in one frame
+                const oa = foe?.ollyAlpha ? foe.ollyAlpha(fnow(nowMs)) : 1;
+                if (oa < 1) { cctx.save(); cctx.globalAlpha = oa; }
+                drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);
+                if (oa < 1) cctx.restore();
+            }
         };
         if (!ollyLate) drawOllyNow();
         if (veilOn) cctx.restore();
