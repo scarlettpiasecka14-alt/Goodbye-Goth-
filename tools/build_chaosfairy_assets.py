@@ -13,10 +13,9 @@ Anchor = centre of her boots on frame 0, so every clip's standing feet line up.
 CLIPS: name: (source folder, first frame, last frame, step, keep_main_only)
   keep_main_only drops the loose bow/quiver props that float beside her in Arrowshotattempt1.
 
-usage: build_chaosfairy_assets.py <repo_root> <fairydust_frames_dir>
-  (Raw frame folders were removed from the repo to save space - restore them from the original
-  animation drive, in assets/characters/chaosfairy/<ClipFolder>/frame_####.png, before re-running.)
-  (Fairydust is NOT in the repo - pass the folder that holds its frame_####.png files.)
+usage: build_chaosfairy_assets.py <repo_root> <originals_dir>
+  <originals_dir> = assets/characters/sophia-originals from branch sophia-originals (<ClipFolder>/frame_####.png).
+  Atlases for clips not listed in CLIPS (e.g. cfg_intro) are kept as they are in atlas_data.json.
 """
 import sys, os, json, glob
 import numpy as np
@@ -24,17 +23,18 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 MAX_W = 4096
-PACK_SCALE = 0.5
+PACK_SCALE = 0.75       # V11.31: was 0.5 (why she looked soft). 0.75 keeps her sharp up to 1.25x the fight's drawing size
 REF_FIG_H = 616          # standing figure height in FGarrowattempt2 / Flutter / electricarrow / Fairydust
 ALPHA_T = 12
 
 CLIPS = {
-    'cfg_idle':     ('Flutter',           0, 60, 2, False),   # front-on hover/bob loop
-    'cfg_shot':     ('FGarrowattempt2',   0, 58, 2, False),   # side-on crouch + full draw (basic shot windup)
-    'cfg_heavy':    ('Arrowshotattempt1', 0, 30, 2, True),    # raise + glowing hand (heavy windup); frames 31+ have the broken stretched arrow
-    'cfg_electric': ('electricarrow',     0, 60, 2, False),   # front-on draw to nocked arrow (telegraphed special)
-    'cfg_dust':     ('@fairydust',        0, 60, 2, False),   # twirl in a pool of fairy dust (blink / storm)
+    'cfg_idle': ('Flutter',         0, 60, 2, False),   # front-on hover/bob loop
+    'cfg_shot': ('FGarrowattempt2', 0, 58, 2, False),   # side-on crouch + full draw: now the windup for EVERY arrow (plain, glowing, lightning)
+    'cfg_dust': ('Fairydust',       0, 60, 2, False),   # twirl in a ring of fairy dust (the storm cast)
+    # 'cfg_hurt': ('Hurt', 0, 60, 2, False),            # Scarlett's hurt clip: put frames in <originals>/Hurt/ and uncomment; the game picks it up by name
 }
+# V11.31: Arrowshotattempt1 (cfg_heavy) and electricarrow (cfg_electric) are retired: the first froze on a soft frame with
+# no arrow in it, the second was the glowing lean-and-walk clip. Their raw frames stay on branch sophia-originals.
 
 def main_mask(im, keep_main_only):
     a = np.array(im)[..., 3] > ALPHA_T
@@ -80,12 +80,14 @@ def pack(files, norm, anchor, keep_main_only):
     return atlas, table
 
 if __name__ == '__main__':
-    repo, fd_dir = sys.argv[1], sys.argv[2]
+    repo, orig_dir = sys.argv[1], sys.argv[2]
     base = os.path.join(repo, 'assets/characters/chaosfairy')
     out_dir = os.path.join(base, 'atlas'); os.makedirs(out_dir, exist_ok=True)
-    res = {}
+    jpath = os.path.join(base, 'atlas_data.json')
+    res = json.load(open(jpath)) if os.path.exists(jpath) else {}
+    for k in ('cfg_heavy', 'cfg_electric'): res.pop(k, None)
     for name, (folder, a, b, step, keep) in CLIPS.items():
-        src = fd_dir if folder == '@fairydust' else os.path.join(base, folder)
+        src = os.path.join(orig_dir, folder)
         files = sorted(glob.glob(os.path.join(src, 'frame_*.png')))
         sel = [files[i] for i in range(a, min(b, len(files) - 1) + 1, step)]
         f0 = Image.open(files[0]).convert('RGBA')
@@ -102,5 +104,5 @@ if __name__ == '__main__':
             name, len(sel), norm, anchor[0], anchor[1], atlas.width, atlas.height, os.path.getsize(out) / 1024), file=sys.stderr)
         res[name] = {'size': list(atlas.size), 'scale': PACK_SCALE, 'anchor': [round(anchor[0]), round(anchor[1])],
                      'src_frames': [a, min(b, len(files) - 1), step], 'frames': table}
-    with open(os.path.join(base, 'atlas_data.json'), 'w') as fh:
+    with open(jpath, 'w') as fh:
         json.dump(res, fh, separators=(',', ':'))
