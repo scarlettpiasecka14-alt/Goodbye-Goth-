@@ -179,6 +179,11 @@ function frame(now) {
         if (edgeBtn(pb.heavy)) { const g = document.querySelector('[data-pad-heavy]'); if (g && visible(g)) g.click(); }
         // V10.50: Tom's Journal is a book now - LB/RB turn the page while it's open. Fixed,
         // like Start and the D-pad, not something the player can rebind onto something else.
+        // V11.22: with the bag open, LB / RB put the selected item in quick slot 1 / 2 (a controller cannot drag)
+        if (document.querySelector('#inventory:not(.hidden)')) {
+            if (edgeBtn(BTN.LB)) window.dispatchEvent(new CustomEvent('gg-bag-quick', { detail: 0 }));
+            if (edgeBtn(BTN.RB)) window.dispatchEvent(new CustomEvent('gg-bag-quick', { detail: 1 }));
+        }
         if (document.querySelector('#journal:not(.hidden)')) {
             if (edgeBtn(BTN.LB)) window.ggTurnJournalPage?.(-1);
             if (edgeBtn(BTN.RB)) window.ggTurnJournalPage?.(1);
