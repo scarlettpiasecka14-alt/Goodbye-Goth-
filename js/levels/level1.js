@@ -1,23 +1,24 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11400';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11420';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11400';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11420';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11400';
-import { createLevel2 } from './level2.js?v=11400';
-import { LEVEL3 } from './level3-config.js?v=11400';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
-import { createLevel3 } from './level3.js?v=11400';   // its relationship challenge, Princess Burrito
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11400';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11400';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11400';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11400';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11400';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11400';
-import { playTomTalk } from '../engine/tom-talk.js?v=11400';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11400';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11400';
+import { LEVEL2 } from './level2-config.js?v=11420';
+import { createLevel2 } from './level2.js?v=11420';
+import { LEVEL3 } from './level3-config.js?v=11420';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { createLevel3 } from './level3.js?v=11420';   // its relationship challenge, Princess Burrito
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11420';
+import { preloadFireGoth } from '../bosses/fire-goth.js?v=11420';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11420';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11420';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11420';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11420';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11420';
+import { playTomTalk } from '../engine/tom-talk.js?v=11420';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11420';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11420';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -1757,6 +1758,7 @@ export function createLevel1(ui, opts = {}) {
             if (e.dead || !here(e.room)) return;
             ctx.save(); ctx.globalAlpha = mistAlpha(e);
             if (e.type === 'devilsfingers') drawDevilsFingersMapMarker(ctx, e.x, e.y, t / 1000);
+            else if (e.type === 'firegoth') drawFireGothMapMarker(ctx, e.x, e.y, t / 1000);
             else drawZombieSprite(ctx, e.x, e.y, e.type, e.type === 'shambler' ? .84 : .9594, t / 1000, false);
             ctx.restore();
         });
@@ -1802,6 +1804,17 @@ export function createLevel1(ui, opts = {}) {
     }
     // ---- V9.94 Level 2 map drawing helpers ----
     // V9.97: Devil's Fingers' real marker art, with the old glow kept underneath for atmosphere.
+    // V11.42: Fire Goth's map marker: her picture standing in a pulse of orange glow
+    const fireGothIcon = new Image();
+    if (L3) { fireGothIcon.src = 'assets/characters/firegoth/firegoth-pose.webp?v=11420'; preloadFireGoth(); }
+    function drawFireGothMapMarker(c, px, py, t) {
+        c.save(); c.translate(px, py);
+        const pulse = .8 + .2 * Math.sin(t * 3), glow = c.createRadialGradient(0, -30, 4, 0, -30, 70 * pulse);
+        glow.addColorStop(0, 'rgba(255,120,40,.7)'); glow.addColorStop(1, 'rgba(255,60,20,0)');
+        c.fillStyle = glow; c.beginPath(); c.arc(0, -30, 70 * pulse, 0, Math.PI * 2); c.fill();
+        if (fireGothIcon.complete && fireGothIcon.naturalWidth) { const h = 150, w = h * fireGothIcon.naturalWidth / fireGothIcon.naturalHeight; c.drawImage(fireGothIcon, -w / 2, -h + 8, w, h); }
+        c.restore();
+    }
     function drawDevilsFingersMapMarker(c, px, py, t) {
         c.save();
         const pulse = .8 + .2 * Math.sin(t * 3);
@@ -2001,7 +2014,7 @@ export function createLevel1(ui, opts = {}) {
             startCombat(false);
             return;
         }
-        if (p.kind === 'devilsFingers') { target = p.enemy; mode = 'map'; startCustomFight(p.enemy); return; }   // V9.94
+        if (p.kind === 'devilsFingers' || p.kind === 'fireGoth') { target = p.enemy; mode = 'map'; startCustomFight(p.enemy); return; }   // V9.94
         if (p.kind === 'tomJournal') { mode = 'map'; playTomCutscene(); return; }   // V9.94
         if (p.kind === 'relationshipChallenge') {
             mode = 'map';
@@ -2247,7 +2260,7 @@ export function createLevel1(ui, opts = {}) {
         const near = (px, py, r, pad = STAND_PAD) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
         const enemyHit = enemies.find(z => !z.dead && here(z.room) && near(z.x, z.y, 70));
         if (enemyHit) {
-            openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : 'chainGoth', enemyHit);
+            openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : enemyHit.type === 'firegoth' ? 'fireGoth' : 'chainGoth', enemyHit);
             return;
         }
         if (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58)) { openInteractionEncounter('tomJournal'); return; }   // V9.94
@@ -3288,7 +3301,7 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
     }
 
-    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11400';
+    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11420';
     let lastCountPhase = -1;
     function drawZombieCountdown(c, nowMs) {
         if (prefightHold) return;
@@ -4777,7 +4790,7 @@ export function createLevel1(ui, opts = {}) {
             else if (kind === 'patricia' || kind === 'sophia') { if (!!LV !== (kind === 'sophia')) return false; startBoss(); }
             else {
                 // V9.94: find the enemy by type (Level 2 has no Zombie Goth, and has Devil's Fingers)
-                const want = kind === 'zombie' ? 'shambler' : kind === 'df' ? 'devilsfingers' : 'chain';
+                const want = kind === 'zombie' ? 'shambler' : kind === 'df' ? 'devilsfingers' : (L3 && kind === 'chain') ? 'firegoth' : 'chain';
                 const found = enemies.find(e => e.type === want);
                 if (!found) return false;
                 target = found;

@@ -12,7 +12,8 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11400';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11420';
+import { createFireGoth } from '../bosses/fire-goth.js?v=11420';   // V11.42: Level 3's Fire Goth
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust', 'cfg_intro'];   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
 const atlases = {};
 const requested = {};
@@ -59,7 +60,7 @@ function drawAtlas(c, name, index, x, floorY, face, nativeFace, rs, alpha = 1, f
 
 export function createFoe(type, api) {
     preloadLevel2Foes();
-    return type === 'cfg' ? createChaosFairy(api) : createDevilsFingers(api);
+    return type === 'cfg' ? createChaosFairy(api) : type === 'firegoth' ? createFireGoth(api) : createDevilsFingers(api);
 }
 
 // Devil's Fingers lives in js/bosses/devils-fingers.js (V10.71).

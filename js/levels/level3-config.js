@@ -11,7 +11,7 @@
 
    PLACEHOLDERS (marked "placeholder"): Fire Goth is Chain Goth's fight in disguise until Scarlett's Fire Goth art/animation exists,
    the pin uses the old key picture, the Lost Souls Vault has no art yet, and the Satanist Goth fight is a stand-in screen. */
-import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11400';
+import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11420';
 
 const IMG = 'assets/environment/level3/';
 const ENC = 'assets/encounters/level1/';   // placeholder: Level 1's encounter screens until Level 3's own art exists
@@ -24,7 +24,7 @@ export const LEVEL3 = {
     mapZoom: 1.05,
     ollyMapScale: 1.0,
     startRoom: 'club',
-    mapBg: IMG + 'club.webp?v=11400',   // the first room (the engine's "mapBg" slot); later rooms are loaded when Olly goes there
+    mapBg: IMG + 'club.webp?v=11420',   // the first room (the engine's "mapBg" slot); later rooms are loaded when Olly goes there
     walkRle: LEVEL3_WALK_CLUB,
     start: { x: 1160, y: 815 },          // bottom-right corner of the Main Club (Scarlett)
     combatBackground: IMG + 'fire-goth-arena.webp?v=11401',   // Scarlett's Fire Goth arena (16:9, same shape as the fight screen)
@@ -35,14 +35,14 @@ export const LEVEL3 = {
     // (same bobbing icon + "walk up and click" rule as every other icon in the game).
     rooms: {
         club: {
-            name: 'The Main Club', img: IMG + 'club.webp?v=11400', walk: LEVEL3_WALK_CLUB,
+            name: 'The Main Club', img: IMG + 'club.webp?v=11420', walk: LEVEL3_WALK_CLUB,
             entries: { start: { x: 1160, y: 815 }, fromCorridor: { x: 1452, y: 392 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 1452, y: 365, to: 'corridor', entry: 'fromClub', hint: 'To the Corridor' }
             ]
         },
         corridor: {
-            name: 'The Corridor', img: IMG + 'corridor.webp?v=11400', walk: LEVEL3_WALK_CORRIDOR,
+            name: 'The Corridor', img: IMG + 'corridor.webp?v=11420', walk: LEVEL3_WALK_CORRIDOR,
             entries: { fromClub: { x: 770, y: 735 }, fromRitual: { x: 810, y: 520 }, fromVault: { x: 1370, y: 745 } },
             doors: [
                 { id: 'toClub', kind: 'passage', x: 770, y: 806, to: 'club', entry: 'fromCorridor', hint: 'Back to the Main Club', down: true },
@@ -52,7 +52,7 @@ export const LEVEL3 = {
             ]
         },
         ritual: {
-            name: 'The Ritual Chamber', img: IMG + 'ritual.webp?v=11400', walk: LEVEL3_WALK_RITUAL,
+            name: 'The Ritual Chamber', img: IMG + 'ritual.webp?v=11420', walk: LEVEL3_WALK_RITUAL,
             entries: { fromCorridor: { x: 770, y: 790 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 770, y: 812, to: 'corridor', entry: 'fromRitual', hint: 'Back to the Corridor', down: true }
@@ -69,8 +69,8 @@ export const LEVEL3 = {
 
     // The things Olly interacts with, and the room each lives in (the engine only draws / clicks the ones in the current room).
     enemies: () => [
-        // PLACEHOLDER: "Fire Goth" borrows Chain Goth's fight and picture until her own art and moves exist.
-        { x: 441, y: 643, type: 'chain', name: 'FIRE GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Whip • Chain Slam', room: 'club' }
+        // Fire Goth: her own foe (js/bosses/fire-goth.js)
+        { x: 441, y: 643, type: 'firegoth', name: 'FIRE GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Flame Claw • Ring of Fire', foe: 'firegoth', room: 'club' }
     ],
     relationshipChallenge: { x: 560, y: 700, room: 'corridor' },   // Princess Burrito
     princessQuestion: { x: 781, y: 496, room: 'club' },             // the middle of the club's own pentagram
@@ -101,10 +101,10 @@ export const LEVEL3 = {
         desc: 'A small black enamel pin with an inverted heart. It does not look like much, which is exactly how rituals get you. Stand by the star in the Ritual Chamber and USE it.' },
 
     encounters: {
-        chainGoth: {
-            role: 'chainGoth', name: 'FIRE GOTH', species: 'Gothica Incendia (placeholder)',
-            image: IMG + 'club.webp?v=11400',   // PLACEHOLDER: Scarlett's Fire Goth encounter art goes here
-            text: "Something is on fire, and it is wearing eyeliner. Placeholder Fire Goth: she fights with Chain Goth's moves until her own animation exists. Are you ready?"
+        fireGoth: {
+            role: 'fireGoth', name: 'FIRE GOTH', species: 'Gothica Incendia (placeholder name)',
+            image: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420',   // her picture over the arena (made from Scarlett's art)
+            text: "Something is on fire, and it is wearing eyeliner. She has a ring of flame and a very short temper. Stay out of the yellow ring. Are you ready?"
         },
         relationshipChallenge: {
             role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
@@ -167,7 +167,7 @@ export const LEVEL3 = {
     ],
 
     defeat: {
-        chain: { image: ENC + 'chain-goth-defeated.webp?v=2', title: 'FIRE GOTH DEFEATED!',
+        firegoth: { image: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
             copy: "The Fire Goth goes out with a sulky little hiss. The DJ, to his credit, does not miss a beat." }
     },
 
