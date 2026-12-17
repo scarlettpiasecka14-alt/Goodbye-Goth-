@@ -1296,7 +1296,7 @@ export function createLevel1(ui, opts = {}) {
     function ownedItems() {
         const items = [];
         if (inventory && inventory.key) items.push('key');
-        if (LV && metTom && ui.journalOpenButton) items.push('journal');   // Tom's Journal now takes a bag slot (it used to be a loose button)
+        // V11.22: Tom's Journal no longer takes a bag slot - it lives only on the TOM'S JOURNAL bar under the slots (old saves drop it from their layout automatically in syncBag)
         if (inventory && inventory.potion) items.push('potion');
         if (inventory && inventory.fairyDust) items.push('fairyDust');
         if (veilCharges > 0) items.push('veil');   // V9.99f: Patricia's chest reward - shows while charges remain, gone once spent

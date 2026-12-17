@@ -370,7 +370,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
             <div class="inventory-slot">04</div><div class="inventory-slot">05</div><div class="inventory-slot">06</div>
           </div>
           <p class="inventory-empty-copy">Nothing in here yet. A suspiciously empty bag.</p>
-          <button id="journal-open-button" type="button" class="hidden inventory-journal-button">📖 TOM'S JOURNAL</button>
+          <button id="journal-open-button" type="button" class="hidden inventory-journal-button"><img src="assets/icons/tom-journal.webp" alt="" draggable="false"><span>TOM'S JOURNAL</span></button>
           <button id="inventory-close" type="button" class="primary inventory-close-button">CLOSE</button>
         </div>
       </div>

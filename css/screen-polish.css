@@ -1073,7 +1073,10 @@ body.gg-calm *, body.gg-calm *::before, body.gg-calm *::after { animation-durati
 #pat-reward-overlay .inventory-slots.gg-reward-slots { gap: 14px !important; padding: 30px 18px 20px !important; }
 #pat-reward-overlay .gg-reward { aspect-ratio: auto !important; min-height: 120px !important; }
 #pat-reward-overlay .inventory-close-button, #pat-reward-overlay .gg-reward-done { margin: 6px 8px 0 !important; }
-.inventory-journal-button { width: 100%; margin: 10px 0 14px; } /* V10.18: Tom's Journal, opened from inside the backpack instead of its own HUD button */
+.inventory-journal-button { width: 100%; margin: 10px 0 14px; }
+.inventory-journal-button { display: flex; align-items: center; justify-content: center; gap: 12px; } /* V11.22: real journal art beside the label */
+.inventory-journal-button img { height: 44px; width: auto; object-fit: contain; }
+.inventory-journal-button.hidden { display: none; } /* V10.18: Tom's Journal, opened from inside the backpack instead of its own HUD button */
 
 /* V11.15: six-slot backpack (3 x 2). The first two slots are the gold QUICK-DEPLOY slots, wearing the key / button that fires them. */
 #inventory .inventory-slots {
