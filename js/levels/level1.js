@@ -1,21 +1,21 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11210';
+import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11220';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11210';
+import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11220';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11210';
-import { createLevel2 } from './level2.js?v=11210';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11210';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11210';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11210';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11210';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11210';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11210';
-import { playTomTalk } from '../engine/tom-talk.js?v=11210';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11210';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11210';
+import { LEVEL2 } from './level2-config.js?v=11220';
+import { createLevel2 } from './level2.js?v=11220';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11220';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11220';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11220';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11220';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11220';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11220';
+import { playTomTalk } from '../engine/tom-talk.js?v=11220';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11220';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11220';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -398,7 +398,10 @@ function walkAt(px, py) {
     const gx = Math.floor(px / WALK_CELL), gy = Math.floor(py / WALK_CELL);
     return gx >= 0 && gy >= 0 && gx < WALK_COLS && gy < WALK_ROWS && ACTIVE_WALK[gy * WALK_COLS + gx] === 1;
 }
+// V11.43: set only while Olly is chatting with Tom (level2-config tomBounds); stops him wandering off.
+let TALK_BOUNDS = null;
 function blockedWorld(px, py, r=0) {
+    if (TALK_BOUNDS && (px < TALK_BOUNDS.minX || px > TALK_BOUNDS.maxX || py < TALK_BOUNDS.minY || py > TALK_BOUNDS.maxY)) return true;
     // Olly's feet must be on the path, and so must a point 8px to each side (so his body never overlaps a hedge).
     if (px < 36 || py < 36 || px > WORLD_W - 36 || py > WORLD_H - 36)
         return true;
@@ -3062,7 +3065,7 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
     }
 
-    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11210';
+    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11220';
     let lastCountPhase = -1;
     function drawZombieCountdown(c, nowMs) {
         if (prefightHold) return;
@@ -4316,14 +4319,16 @@ export function createLevel1(ui, opts = {}) {
             if (started) return; started = true;
             mode = 'map';
             tomTalking = true;
+            TALK_BOUNDS = LV.tomBounds || null;
             tomX = LV.tomJournal.x + 34; tomY = LV.tomJournal.y + 22;   // he's standing by his hollow
             playMusic('tom', 1200);   // V11.00: the map song fades out and Tom's own song fades in
             playTomTalk({
                 lines: LV.tomDialogue,
-                portrait: 'assets/characters/tom/tom-front.webp',
+                portraits: { Tom: 'assets/characters/tom/tom-front.webp', Olly: 'assets/characters/olly-portrait.webp' },   // V11.43: the corner picture follows who is speaking
                 onDone: () => {
                     playMusic('map', 1200);   // V11.00: and back to the map song
                     tomTalking = false;
+                    TALK_BOUNDS = null;
                     metTom = true;
                     stats();
                     ui.dialogue.textContent = 'Tom the Puffle hops along beside you, journal tucked under one arm.';

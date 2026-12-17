@@ -8,14 +8,13 @@
    lines: [{ speaker, text }]  - a spoken line (Tom's and Olly's beeps are pitched differently)
           'text'               - narration, no name, no beeps
           { item, title, text, image } - an item pickup card (shown last) */
-import { actionForKey } from '../controls.js?v=11210';
-import { getVolumes } from '../audio.js?v=11210';
+import { actionForKey } from '../controls.js?v=11220';
+import { getVolumes } from '../audio.js?v=11220';
 
 const CSS = `
 .tt-wrap{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(64px,env(safe-area-inset-bottom,0px));z-index:60;width:min(500px,calc(100vw - 24px));pointer-events:none;font-family:var(--gg-font,'Cormorant Garamond',Georgia,serif)}
 .tt-portrait{flex:none;width:clamp(70px,8vw,100px);margin:0 0 -4px 8px;align-self:flex-end;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));transition:filter .2s, transform .2s;transform-origin:50% 100%}
 .tt-portrait img{display:block;width:100%;height:auto;animation:ttBob 2.4s ease-in-out infinite}
-.tt-wrap.tt-olly .tt-portrait{filter:drop-shadow(0 4px 8px rgba(0,0,0,.6)) brightness(.6);transform:scale(.94)}
 .tt-main{flex:1;min-width:0}
 .tt-box{position:relative;display:flex;align-items:flex-end;pointer-events:auto;padding:14px 14px 10px 20px;min-height:96px;border-radius:14px;
   background:linear-gradient(rgba(30,14,34,.96),rgba(18,9,21,.96));border:2px solid rgba(236,110,170,.65);
@@ -63,7 +62,8 @@ function blip(pitch) {
 }
 const PITCH = { Tom: 760, Olly: 330 };
 
-export function playTomTalk({ lines, portrait, onDone }) {
+export function playTomTalk({ lines, portraits, portrait, onDone }) {
+    portraits = portraits || { Tom: portrait };
     if (!styled) { styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
     const wrap = document.createElement('div');
     wrap.className = 'tt-wrap';
@@ -74,9 +74,10 @@ export function playTomTalk({ lines, portrait, onDone }) {
           <div class="tt-text"></div>
           <div class="tt-row"><button type="button" class="tt-skip">Skip</button><button type="button" class="tt-next" id="tom-talk-next">NEXT</button></div>
         </div>
-        <div class="tt-portrait"><img src="${portrait}" alt="Tom the Puffle" draggable="false"></div>
+        <div class="tt-portrait"><img src="${portraits.Tom || portrait}" alt="" draggable="false"></div>
       </div>`;
     document.body.appendChild(wrap);
+    const portraitEl = wrap.querySelector('.tt-portrait img');
     const nameEl = wrap.querySelector('.tt-name'), textEl = wrap.querySelector('.tt-text'), nextBtn = wrap.querySelector('.tt-next');
 
     let i = 0, full = '', shown = 0, timer = 0, finished = false;
@@ -96,6 +97,8 @@ export function playTomTalk({ lines, portrait, onDone }) {
             const speaker = typeof e === 'string' ? '' : e.speaker;
             if (!speaker) wrap.classList.add('tt-narration');
             if (speaker === 'Olly') wrap.classList.add('tt-olly');
+            const pic = portraits[speaker] || portraits.Tom;   // Olly's face when Olly talks, Tom's when Tom talks
+            if (pic && !portraitEl.src.endsWith(pic)) portraitEl.src = pic;
             nameEl.textContent = speaker;
             full = typeof e === 'string' ? e : e.text;
             shown = 0; textEl.textContent = '';
