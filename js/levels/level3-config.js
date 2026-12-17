@@ -1,0 +1,190 @@
+/* Goodbye Goth V11.40 - Level 3 settings: "The Lost Souls Club".
+
+   Level 3 runs on the SAME engine as Levels 1 and 2 (js/levels/level1.js, createLevel1(ui, { level: 3 })), so walking, the
+   Princess Question, fights, the backpack, the journal, saving and the interaction icons all behave exactly as before.
+   The one new idea is ROOMS: this level is four rooms that each have their own picture and walk grid, and Olly passes
+   between them through doors with a short fade. The engine keeps one set of progress flags for the whole level, so nothing
+   resets when he changes room (see "enterRoom" / "changeRoom" in level1.js).
+
+   All coordinates are WORLD pixels on a 1536 x 864 room (the art is 1672 x 941, scaled by 0.9187).
+   To see where Olly can walk, open the game with ?level=3&walk=1 (green = walkable).
+
+   PLACEHOLDERS (marked "placeholder"): Fire Goth is Chain Goth's fight in disguise until Scarlett's Fire Goth art/animation exists,
+   the pin uses the old key picture, the Lost Souls Vault has no art yet, and the Satanist Goth fight is a stand-in screen. */
+import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11400';
+
+const IMG = 'assets/environment/level3/';
+const ENC = 'assets/encounters/level1/';   // placeholder: Level 1's encounter screens until Level 3's own art exists
+
+export const LEVEL3 = {
+    number: 3,
+    name: 'THE LOST SOULS CLUB',
+    rooms3: true,            // tells the engine this level is made of rooms
+    noFog: true,             // an indoor level: no cemetery mist
+    mapZoom: 1.05,
+    ollyMapScale: 1.0,
+    startRoom: 'club',
+    mapBg: IMG + 'club.webp?v=11400',   // the first room (the engine's "mapBg" slot); later rooms are loaded when Olly goes there
+    walkRle: LEVEL3_WALK_CLUB,
+    start: { x: 1160, y: 815 },          // bottom-right corner of the Main Club (Scarlett)
+    combatBackground: IMG + 'club.webp?v=11400',   // placeholder arena: the club floor itself (16:9, same shape as the fight screen)
+    worldH: 864,
+
+    // ---- the rooms ----------------------------------------------------------------------------
+    // entries = where Olly appears when he arrives from somewhere. doors = clickable things on the room's map
+    // (same bobbing icon + "walk up and click" rule as every other icon in the game).
+    rooms: {
+        club: {
+            name: 'The Main Club', img: IMG + 'club.webp?v=11400', walk: LEVEL3_WALK_CLUB,
+            entries: { start: { x: 1160, y: 815 }, fromCorridor: { x: 1452, y: 392 } },
+            doors: [
+                { id: 'toCorridor', kind: 'passage', x: 1452, y: 365, to: 'corridor', entry: 'fromClub', hint: 'To the Corridor' }
+            ]
+        },
+        corridor: {
+            name: 'The Corridor', img: IMG + 'corridor.webp?v=11400', walk: LEVEL3_WALK_CORRIDOR,
+            entries: { fromClub: { x: 770, y: 735 }, fromRitual: { x: 810, y: 520 }, fromVault: { x: 1370, y: 745 } },
+            doors: [
+                { id: 'toClub', kind: 'passage', x: 770, y: 806, to: 'club', entry: 'fromCorridor', hint: 'Back to the Main Club', down: true },
+                { id: 'toRitual', kind: 'passage', x: 810, y: 468, to: 'ritual', entry: 'fromCorridor', hint: 'To the Ritual Chamber' },
+                { id: 'whipping', kind: 'whipping', x: 222, y: 648, hint: 'The Whipping Room' },
+                { id: 'toVault', kind: 'vaultDoor', x: 1392, y: 690, to: 'vault', entry: 'fromCorridor', hint: 'The Lost Souls Vault' }
+            ]
+        },
+        ritual: {
+            name: 'The Ritual Chamber', img: IMG + 'ritual.webp?v=11400', walk: LEVEL3_WALK_RITUAL,
+            entries: { fromCorridor: { x: 770, y: 790 } },
+            doors: [
+                { id: 'toCorridor', kind: 'passage', x: 770, y: 812, to: 'corridor', entry: 'fromRitual', hint: 'Back to the Corridor', down: true }
+            ]
+        },
+        vault: {   // placeholder room: no picture yet (Scarlett to supply), so the engine paints a plain dark stone floor
+            name: 'The Lost Souls Vault', img: null, walk: LEVEL3_WALK_VAULT,
+            entries: { fromCorridor: { x: 770, y: 780 } },
+            doors: [
+                { id: 'toCorridor', kind: 'passage', x: 770, y: 812, to: 'corridor', entry: 'fromVault', hint: 'Back to the Corridor', down: true }
+            ]
+        }
+    },
+
+    // The things Olly interacts with, and the room each lives in (the engine only draws / clicks the ones in the current room).
+    enemies: () => [
+        // PLACEHOLDER: "Fire Goth" borrows Chain Goth's fight and picture until her own art and moves exist.
+        { x: 441, y: 643, type: 'chain', name: 'FIRE GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Whip • Chain Slam', room: 'club' }
+    ],
+    relationshipChallenge: { x: 560, y: 700, room: 'corridor' },   // Princess Burrito
+    princessQuestion: { x: 781, y: 496, room: 'club' },             // the middle of the club's own pentagram
+    key: { x: 770, y: 600, room: 'corridor' },                      // the pin drops on the corridor rug once the Princess Question is answered
+    gate: { x: 770, y: 610, room: 'ritual' },                       // the occult star in the Ritual Chamber ("boss" in the engine's words)
+    gateNear: { x: 770, y: 650, r: 230 },
+    sealedGate: { x: 770, y: 330, room: 'ritual' },                 // the big gate at the far end; opens when the ritual is done
+    vault: { x: 770, y: 560, room: 'vault' },                       // PLACEHOLDER spot in the vault for the side quest
+    // The star's glow is drawn by code over the picture: five points of the pentagram (world px) and its circle.
+    star: { cx: 770, cy: 608, circle: { rx: 455, ry: 160 },
+        pts: [[770, 482], [1042, 524], [1034, 690], [502, 688], [503, 524]] },   // top, upper-right, lower-right, lower-left, upper-left
+
+    chainHard: { speed: 1.15, damage: 1.15, recover: .8, windup: .95, followUp: .3, pattern: ['swipe', 'slam', 'swipe', 'swipe', 'slam'] },
+
+    dialogue: {
+        walking: 'The bass is doing something unpleasant to your ribcage. Nobody here seems to mind.',
+        start: 'You come to in the corner of a goth club. The DJ has not acknowledged you. The souls in the cages have, but only to sigh.',
+        keyAppears: '📍 Something has clattered onto the corridor rug. Go and have a look.',
+        keyPickup: '📍 A pin. Black enamel, tiny inverted heart. It looks like the sort of thing a ritual would be missing. Keep it in your backpack ({inv}).',
+        gateLocked: 'The star waits. Perhaps something in your backpack ({inv}) belongs in it.',
+        gateOpened: 'The star blazes red and the sealed gate swings open. Something inside is expecting you.',
+        loaded: '📂 Game loaded. The club is exactly as loud as you left it.',
+        retreat: 'You retreat to the dance floor. The Goths are still waiting.'
+    },
+
+    keyItem: { id: 'key', name: 'The Pin', label: 'PIN', img: 'assets/items/golden-key.webp',   // PLACEHOLDER picture: Scarlett to draw the pin
+        tip: 'A small enamel pin. It looks like it belongs in something.',
+        desc: 'A small black enamel pin with an inverted heart. It does not look like much, which is exactly how rituals get you. Stand by the star in the Ritual Chamber and USE it.' },
+
+    encounters: {
+        chainGoth: {
+            role: 'chainGoth', name: 'FIRE GOTH', species: 'Gothica Incendia (placeholder)',
+            image: IMG + 'club.webp?v=11400',   // PLACEHOLDER: Scarlett's Fire Goth encounter art goes here
+            text: "Something is on fire, and it is wearing eyeliner. Placeholder Fire Goth: she fights with Chain Goth's moves until her own animation exists. Are you ready?"
+        },
+        relationshipChallenge: {
+            role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
+            image: ENC + 'relationship-challenge-encounter.webp',   // PLACEHOLDER art
+            text: "Princess Burrito: orders come in, then the order is hidden. Build each burrito from memory before the timer runs out. It's a test of love, listening, and how much sour cream the Princess can legally have. Are you ready?"
+        },
+        princessQuestion: {
+            role: 'princessQuestion', name: 'PRINCESS QUESTION',
+            image: ENC + 'princess-question-encounter.webp',
+            text: 'Answer it correctly or the pin stays wherever pins go to be mysterious. Are you ready?'
+        },
+        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: ENC + 'gate-interaction.webp', text: 'The gate is sealed.' }
+    },
+
+    // Placeholder question (Scarlett to replace with her own).
+    princessQuestionData: {
+        image: ENC + 'princess-question-art.webp?v=501',
+        question: 'According to The Goth Girl Guide™, what is the correct way to behave when entering a goth club for the first time?',
+        answers: [
+            { text: 'Loudly ask where the vegan options are', correct: false },
+            { text: 'Stand quietly near the wall and look like you are judging the music', correct: true },
+            { text: 'Request something from the DJ by waving a lanyard', correct: false },
+            { text: 'Tell everyone you saw the band before they were famous (they are not famous)', correct: false }
+        ],
+        completedTitle: 'CONGRATULATIONS!',
+        completedCopy: "Correct. Stand by the wall, look disdainful, and let the room come to you. Meanwhile, something has hit the corridor floor with a small, significant clink."
+    },
+    relationshipCompleted: {
+        image: ENC + 'relationship-challenge-completed.webp',
+        title: 'CHALLENGE COMPLETE!',
+        copy: "Every burrito served, every order remembered. The Princess would be proud, and slightly full."
+    },
+    relationshipFailed: {
+        image: ENC + 'relationship-challenge-encounter.webp',
+        title: 'NOT THIS TIME',
+        copy: "You served {score} of {total} orders correctly. The queue is restless and one customer is crying quietly into a tortilla. You need {need} to pass."
+    },
+    burritoPass: 6,
+
+    starMissingTalk: [
+        { speaker: 'Olly', text: 'Right. A big glowing star on the floor. That cannot be good.' },
+        { speaker: 'Tom', text: 'It is not glowing. It is waiting. Look: there is a tiny hollow right in the middle. Something small is meant to go there.' },
+        { speaker: 'Olly', text: 'Something small. Brilliant. That narrows it down to every object in the building.' },
+        { speaker: 'Tom', text: 'Then I suggest we find out what the club has been dropping.' }
+    ],
+    // The cages in the Vault (placeholder until the Vault's puzzles, challenges and Zombie Goth are built).
+    vaultTalk: [
+        { speaker: 'Tom', text: 'This is where the Vault puzzles will go. For now it is a very dark, very empty room.' },
+        { speaker: 'Olly', text: 'Placeholder, then.' },
+        { speaker: 'Tom', text: 'Do not say that too loudly. Everything in here is already sad enough.' }
+    ],
+
+    // Whipping Room: not a room, just a conversation (placeholder wording - Scarlett's real script goes here).
+    whippingTalk: [
+        { speaker: 'Olly', text: 'Right. "Whipping Room." Well, that\'s clear enough.' },
+        { speaker: 'Tom', text: 'Absolutely not. We are not going in there.' },
+        { speaker: 'Olly', text: 'I was only going to look.' },
+        { speaker: 'Tom', text: 'That is what everyone says, and then there is a very long silence, and the book gets a new chapter.' },
+        { speaker: 'Olly', text: '...Fair. Moving on.' }
+    ],
+
+    defeat: {
+        chain: { image: ENC + 'chain-goth-defeated.webp?v=2', title: 'FIRE GOTH DEFEATED!',
+            copy: "The Fire Goth goes out with a sulky little hiss. The DJ, to his credit, does not miss a beat." }
+    },
+
+    fogPatches: [],
+    journalPlaces: [],
+
+    boss: {
+        name: 'The Satanist Goth', species: 'Gothicus Infernum666',
+        image: ENC + 'gate-interaction.webp',   // PLACEHOLDER encounter art
+        text: "Behind the gate it is very warm and very red. Someone has put a lot of thought into the candles. (Placeholder: the Satanist Goth fight is built in her own thread.)",
+        fight: 'satanist', music: 'map', deathCutscene: null, aftermath: null,
+        combatName: 'THE SATANIST GOTH', maxHp: 360
+    },
+    complete: {
+        image: 'assets/story/level2-complete.webp',
+        big: 'Congratulations',
+        sub: 'The ritual is done and the gate is open. The Satanist Goth fight arrives in the next build.',
+        ask: 'Level 3.5 is still being built.'
+    }
+};

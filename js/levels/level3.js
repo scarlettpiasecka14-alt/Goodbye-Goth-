@@ -13,7 +13,7 @@
    Reuses the same canvas-sizing approach as level1.js/level2.js, and is a fully separate
    module - no shared state with either. */
 
-import { playSfx } from '../audio.js?v=11210';
+import { playSfx } from '../audio.js?v=11400';
 
 // --- Princess Burrito minigame data (unchanged from level2.js) --------------------
 const INGREDIENTS = [
@@ -39,7 +39,11 @@ const ROUND_TIMING = { 1: { reveal: 4, assemble: 9 }, 2: { reveal: 3, assemble: 
 
 const SH = a => `rgba(0,0,0,${a})`;
 
-export function createLevel3(ui) {
+export function createLevel3(ui, hostOpts = null) {
+    // V11.40: hostOpts = { hosted: true } when Level 3 (the room-based level in level1.js) borrows this module for its relationship
+    // challenge, Princess Burrito: runBurrito() shows it full screen and hands the result back through a callback.
+    const hosted = !!hostOpts?.hosted;
+    let hostB = null;   // { overlay, onDone, pass }
     const ctx = ui.canvas.getContext('2d');
 
     let raf = 0, lastT = 0;
@@ -208,7 +212,7 @@ export function createLevel3(ui) {
         ctx.fillStyle = 'rgba(255,255,255,.1)';
         roundRect(exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8); ctx.fill();
         ctx.fillStyle = '#f3dce8'; ctx.font = '600 13px Georgia'; ctx.textAlign = 'center';
-        ctx.fillText('‹ Exit Preview', exitRect.x + exitRect.w / 2, exitRect.y + exitRect.h / 2 + 4);
+        ctx.fillText(hosted ? '‹ Leave the kitchen' : '‹ Exit Preview', exitRect.x + exitRect.w / 2, exitRect.y + exitRect.h / 2 + 4);
 
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f3dce8';
@@ -222,7 +226,7 @@ export function createLevel3(ui) {
             ctx.font = '600 17px Georgia';
             ctx.fillText(`You got ${bgScore} / ${BURRITO_ORDERS.length} orders right.`, vw / 2, vh * .4 + 36);
             ctx.font = '600 13px Georgia'; ctx.fillStyle = '#c9a3b8';
-            ctx.fillText('Click anywhere to run another shift, or Exit Preview to leave.', vw / 2, vh * .4 + 64);
+            ctx.fillText(hosted ? 'Click anywhere to carry on.' : 'Click anywhere to run another shift, or Exit Preview to leave.', vw / 2, vh * .4 + 64);
             ctx.restore();
             return;
         }
@@ -296,8 +300,8 @@ export function createLevel3(ui) {
         const wrap = ui.canvas.parentElement;
         const vh = (wrap && wrap.clientHeight) || ui.canvas.clientHeight || 600;
         const { tray, scarlettChip, exitRect } = burritoLayout(vw, vh);
-        if (pointInRect(p, exitRect)) { ui.onExit?.(); return; }
-        if (bgPhase === 'gameEnd') { restartGame(); return; }
+        if (pointInRect(p, exitRect)) { if (hostB) finishBurrito(false); else ui.onExit?.(); return; }
+        if (bgPhase === 'gameEnd') { if (hostB) finishBurrito(true); else restartGame(); return; }
         if (pointInRect(p, scarlettChip.rect)) { placeBurritoItem('scarlett'); return; }
         for (const c of tray) if (pointInRect(p, c.rect)) { placeBurritoItem(c.id); return; }
     }
@@ -313,6 +317,28 @@ export function createLevel3(ui) {
         raf = requestAnimationFrame(loop);
     }
 
+    // --- V11.40: hosted use by Level 3 -------------------------------------------------------------
+    function finishBurrito(finished) {
+        if (!hostB) return;
+        const { overlay, onDone, pass } = hostB;
+        hostB = null;
+        if (raf) cancelAnimationFrame(raf); raf = 0;
+        ui.canvas.removeEventListener('pointerdown', handleClick);
+        overlay.style.display = 'none';
+        onDone?.({ finished, passed: finished && bgScore >= pass, score: bgScore, total: BURRITO_ORDERS.length });
+    }
+    function runBurrito(onDone, opts = {}) {
+        const overlay = document.getElementById('burrito-overlay') || Object.assign(document.createElement('div'), { id: 'burrito-overlay' });
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:10020;background:#0a0710;display:block;overflow:hidden;';
+        if (!overlay.parentElement) document.body.appendChild(overlay);
+        ui.canvas.style.cssText = 'display:block;width:100%;height:100%;';
+        if (ui.canvas.parentElement !== overlay) overlay.appendChild(ui.canvas);
+        hostB = { overlay, onDone, pass: opts.pass || 6 };
+        ui.canvas.addEventListener('pointerdown', handleClick);
+        lastT = 0;
+        restartGame();
+        if (!raf) raf = requestAnimationFrame(loop);
+    }
     function start() {
         restartGame();
         raf = requestAnimationFrame(loop);
@@ -321,6 +347,7 @@ export function createLevel3(ui) {
 
     return {
         cheat: () => {},
+        runBurrito,
         start, stop,
         move: () => {},
         setMoveKey: () => {},
