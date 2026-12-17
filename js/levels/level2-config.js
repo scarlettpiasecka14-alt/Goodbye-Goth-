@@ -44,7 +44,7 @@ export const LEVEL2 = {
     ],
     relationshipChallenge: { x: 610, y: 818 },   // V10.13: nudged onto the exact center of the fairy ring per Scarlett's mark
     princessQuestion: { x: 1020, y: 375 },        // V10.13: nudged to the middle of the gazebo floor per Scarlett's mark
-    key: { x: 1330, y: 560 },   // V11.00: the pendant now drops by the waterfall pool (was the ritual circle, which is Chain Goth's spot now)
+    key: { x: 270, y: 790 },   // V11.00: the pendant now drops by the waterfall pool (was the ritual circle, which is Chain Goth's spot now)
     gate: { x: 786, y: 124 },                     // V10.17: measured directly against the baked-in star glow's true bright centre (was 790,120 - a few px right/up of it)
     gateNear: { x: 790, y: 245, r: 150 },         // where Olly has to stand to use the pendant
     tomJournal: { x: 167, y: 553 },                // V10.4: moved up-left to the lantern-lit hollow, per Scarlett's screenshot X
@@ -54,7 +54,7 @@ export const LEVEL2 = {
     // Fog: patches over each objective (the rest of the fog banks are shared with Level 1's layout).
     fogPatches: [
         { x: 1293, y: 228, rx: 175, ry: 125, a: .9, seed: .2 },   // V11.00: Chain Goth now waits at the ritual circle (top right)
-        { x: 1330, y: 560, rx: 120, ry: 90, a: .6, seed: .8 },   // V11.00: the pendant now drops at the foot of the waterfall
+        { x: 270, y: 790, rx: 120, ry: 90, a: .6, seed: .8 },   // V11.00: the pendant now drops at the foot of the waterfall
         { x: 1215, y: 778, rx: 170, ry: 120, a: .94, seed: 1.7 },   // V11.22: Devil's Fingers moved between the two cottages (was the waterfall at 1335,450)
         { x: 610, y: 818, rx: 185, ry: 130, a: .9, seed: 3.1 },
         { x: 1020, y: 375, rx: 160, ry: 115, a: .9, seed: 4.5 },

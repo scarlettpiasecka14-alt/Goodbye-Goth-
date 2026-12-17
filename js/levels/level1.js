@@ -5,7 +5,7 @@ import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11210';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11222';
+import { LEVEL2 } from './level2-config.js?v=11223';
 import { createLevel2 } from './level2.js?v=11210';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11210';
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11210';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
@@ -1758,7 +1758,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.shadowBlur = 22;
             if (LV) ctx.shadowColor = '#7fe6ff';
             if (keySprite.complete && keySprite.naturalWidth) {
-                const ks = (LV ? 96 * ICON_K : 88) / Math.max(keySprite.naturalWidth, keySprite.naturalHeight);
+                const ks = (LV ? 34 : 88) / Math.max(keySprite.naturalWidth, keySprite.naturalHeight);
                 ctx.drawImage(keySprite, -keySprite.naturalWidth * ks / 2, -keySprite.naturalHeight * ks / 2, keySprite.naturalWidth * ks, keySprite.naturalHeight * ks);
             }
             ctx.restore();
