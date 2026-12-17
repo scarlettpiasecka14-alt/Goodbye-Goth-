@@ -1,5 +1,6 @@
-/* Goodbye Goth - Level 3 scaffolding (theme TBD).
-   V9.85-preview: this is the "Princess Burrito" minigame, relocated here wholesale from
+/* Goodbye Goth - Level 3 "Princess Burrito" relationship challenge (optional for progress).
+   V11.42: customers rewritten as Lost Souls Club regulars; optional art drop-in (assets/minigames/burrito/).
+   History: V9.85-preview: this is the "Princess Burrito" minigame, relocated here wholesale from
    level2.js. It was built as part of the Level 2 scaffolding before Scarlett remembered
    Level 2 is actually the Mystical Forest (mushroom-themed) - Princess Burrito doesn't
    fit there, so rather than throw the work away it's parked here until Level 3 gets a
@@ -25,16 +26,27 @@ const INGREDIENTS = [
 const SCARLETT_CHIP = { id: 'scarlett', label: 'SCARLETT', color: '#caa6ff' };
 
 const BURRITO_ORDERS = [
-    { round: 1, customer: 'Hungry Customer', line: "One Scarlett... with cheese. Make it quick.", items: ['scarlett', 'cheese'] },
-    { round: 2, customer: 'Picky Customer', line: "Scarlett, sour cream, no tomato. I'm watching my figure.", items: ['scarlett', 'sourcream'] },
-    { round: 2, customer: 'Polite Customer', line: "Scarlett and tomato, please. Can't skip my veg.", items: ['scarlett', 'tomato'] },
-    { round: 2, customer: 'Demanding Customer', line: "Surprise me. Cheese AND sour cream. Don't disappoint me.", items: ['scarlett', 'cheese', 'sourcream'] },
-    { round: 3, customer: 'Sentimental Customer', line: "Cheese, tomato, extra love. I'm feeling sentimental.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
-    { round: 3, customer: 'Hopeless Romantic', line: "Just love. Hold everything else.", items: ['scarlett', 'love'] },
-    { round: 3, customer: 'Fussy Customer', line: "Everything except sour cream - I'm lactose intolerant, apparently.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
-    { round: 3, customer: 'Big Spender', line: "All four. Impress me.", items: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love'] },
-    { round: 3, customer: 'Mysterious Customer', line: "Just Scarlett. I don't share.", items: ['scarlett'] }
+    { round: 1, customer: 'Bored Bouncer', line: "One Scarlett with cheese. I'm on a break, so make it quick.", items: ['scarlett', 'cheese'] },
+    { round: 2, customer: 'Moody Vampire', line: "Scarlett and sour cream. Nothing red. I'm trying to be good.", items: ['scarlett', 'sourcream'] },
+    { round: 2, customer: 'Lost Soul', line: "Scarlett and tomato, please. I used to eat vegetables. I miss them.", items: ['scarlett', 'tomato'] },
+    { round: 2, customer: 'Satanist on Her Lunch', line: "Cheese AND sour cream. Do not disappoint the Dark Lord. Or me.", items: ['scarlett', 'cheese', 'sourcream'] },
+    { round: 3, customer: 'Sentimental Goth', line: "Cheese, tomato, extra love. The playlist has made me soft.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
+    { round: 3, customer: 'Hopeless Romantic', line: "Just love. Hold everything else. Yes, I am crying, it is the eyeliner.", items: ['scarlett', 'love'] },
+    { round: 3, customer: 'Fussy Poser', line: "Everything except sour cream. I read it was 'problematic' online.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
+    { round: 3, customer: 'Big Spender', line: "All four. I have a lot of cash and no impulse control.", items: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love'] },
+    { round: 3, customer: 'Mysterious Stranger', line: "Just Scarlett. I don't share. Do not ask me why.", items: ['scarlett'] }
 ];
+// OPTIONAL ART (drop-in): if a PNG with these names exists in assets/minigames/burrito/ it is drawn instead of the
+// placeholder coloured chip. Missing files are fine: the game just keeps the chip.
+const ART_DIR = 'assets/minigames/burrito/';
+const ART_FILES = { bg: 'kitchen-bg.png', tortilla: 'tortilla.png', cheese: 'cheese.png', sourcream: 'sourcream.png',
+    tomato: 'tomato.png', love: 'love.png', scarlett: 'scarlett.png' };
+const ART = {};
+for (const k in ART_FILES) {
+    const im = new Image();
+    im.onload = () => { ART[k] = im; };
+    im.src = ART_DIR + ART_FILES[k];
+}
 const ROUND_TIMING = { 1: { reveal: 4, assemble: 9 }, 2: { reveal: 3, assemble: 7.5 }, 3: { reveal: 2, assemble: 6.5 } };
 
 const SH = a => `rgba(0,0,0,${a})`;
@@ -156,6 +168,7 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.fillStyle = chip.color;
         roundRect(r.x, r.y, r.w, r.h, 10);
         ctx.fill();
+        if (ART[chip.id]) { const im = ART[chip.id]; const k = Math.min(r.w / im.width, r.h / im.height); ctx.drawImage(im, r.x + (r.w - im.width * k) / 2, r.y + (r.h - im.height * k) / 2, im.width * k, im.height * k); }
         if (state === 'placed') {
             ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
             roundRect(r.x, r.y, r.w, r.h, 10);
@@ -179,9 +192,12 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.globalAlpha = alpha;
         ctx.rotate(rot);
         ctx.scale(scale, scale);
-        ctx.fillStyle = '#e8c383';
-        ctx.beginPath(); ctx.ellipse(0, 0, 80, 46, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#c79b52'; ctx.lineWidth = 3; ctx.stroke();
+        if (ART.tortilla) ctx.drawImage(ART.tortilla, -80, -46, 160, 92);
+        else {
+            ctx.fillStyle = '#e8c383';
+            ctx.beginPath(); ctx.ellipse(0, 0, 80, 46, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#c79b52'; ctx.lineWidth = 3; ctx.stroke();
+        }
         bgPlaced.forEach((id, i) => {
             const ing = id === 'scarlett' ? SCARLETT_CHIP : INGREDIENTS.find(ii => ii.id === id);
             ctx.fillStyle = ing.color;
@@ -206,13 +222,14 @@ export function createLevel3(ui, hostOpts = null) {
 
         ctx.fillStyle = '#271822';
         ctx.fillRect(0, 0, vw, vh);
+        if (ART.bg) ctx.drawImage(ART.bg, 0, 0, vw, vh);
 
         const { tray, scarlettChip, exitRect } = burritoLayout(vw, vh);
 
         ctx.fillStyle = 'rgba(255,255,255,.1)';
         roundRect(exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8); ctx.fill();
         ctx.fillStyle = '#f3dce8'; ctx.font = '600 13px Georgia'; ctx.textAlign = 'center';
-        ctx.fillText(hosted ? '‹ Leave the kitchen' : '‹ Exit Preview', exitRect.x + exitRect.w / 2, exitRect.y + exitRect.h / 2 + 4);
+        ctx.fillText(hosted ? '‹ Leave the kitchen hatch' : '‹ Exit Preview', exitRect.x + exitRect.w / 2, exitRect.y + exitRect.h / 2 + 4);
 
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f3dce8';
