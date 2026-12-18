@@ -119,18 +119,22 @@ export const LEVEL3 = {
         lockedGate: { role: 'lockedGate', name: 'THE GATE', image: ENC + 'gate-interaction.webp', text: 'The gate is sealed.' }
     },
 
-    // Placeholder question (Scarlett to replace with her own).
+    // V11.61: the final Princess Question (Scarlett's wording and answers; reactions are in the Goth Girl Guide voice).
+    // 'reaction' is the cheeky line shown under the question when that wrong answer is clicked.
     princessQuestionData: {
         image: ENC + 'princess-question-art.webp?v=501',
-        question: 'According to The Goth Girl Guide™, what is the correct way to behave when entering a goth club for the first time?',
+        question: 'Select the best chocolate, and remember: princesses are never wrong.',
         answers: [
-            { text: 'Loudly ask where the vegan options are', correct: false },
-            { text: 'Stand quietly near the wall and look like you are judging the music', correct: true },
-            { text: 'Request something from the DJ by waving a lanyard', correct: false },
-            { text: 'Tell everyone you saw the band before they were famous (they are not famous)', correct: false }
+            { text: 'Galaxy Ripple', correct: false,
+              reaction: "Galaxy Ripple. A bold choice, in the sense that it has already been eaten by someone else on the way here. The Princess is unmoved." },
+            { text: 'Bounty', correct: false,
+              reaction: "Bounty. Coconut. The Goth Girl Guide lists this under 'things that should have stayed in the Christmas tin'. Incorrect." },
+            { text: 'Dairy Milk', correct: false,
+              reaction: "Dairy Milk. Perfectly respectable, which is exactly the problem. The Princess did not ask for respectable." },
+            { text: 'Milk Chocolate Lindor', correct: true }
         ],
         completedTitle: 'CONGRATULATIONS!',
-        completedCopy: "Correct. Stand by the wall, look disdainful, and let the room come to you. Meanwhile, something has hit the corridor floor with a small, significant clink."
+        completedCopy: "Milk Chocolate Lindor. Correct, obviously. The Princess is never wrong, and today she was merely early. Meanwhile, something has hit the corridor floor with a small, significant clink."
     },
     relationshipCompleted: {
         image: ENC + 'relationship-challenge-completed.webp',
