@@ -13,6 +13,7 @@ import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS,
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11210';
 import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11210';   // V10.75
 import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11210';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11210';   // V11.25: the Cemetery Bat
 import { playTomTalk } from '../engine/tom-talk.js?v=11210';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
 import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11210';
 import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11210';
@@ -419,6 +420,13 @@ function nearestWalkable(px, py) {
     }
     return ACTIVE_START;
 }
+// V11.25: where the Cemetery Bat likes to perch (map pixels, read off the Level 1 map: gravestones, lamps, the angel's head).
+// Only spots within reach of the cobbled path are used, so Olly can always walk up to him.
+const BAT_PERCHES = [
+    { x: 738, y: 442 }, { x: 815, y: 410 }, { x: 478, y: 288 }, { x: 540, y: 66 }, { x: 1022, y: 30 }, { x: 1182, y: 62 },
+    { x: 1126, y: 108 }, { x: 1245, y: 392 }, { x: 1095, y: 546 }, { x: 393, y: 532 }, { x: 497, y: 616 }, { x: 941, y: 680 },
+    { x: 178, y: 874 }, { x: 628, y: 440 }
+];
 let ACTIVE_START = { x: 240, y: 372 };   // V9.94: per level
 let walkDebugCanvas = null;
 function drawWalkDebug(ctx) {
@@ -1209,6 +1217,7 @@ export function createLevel1(ui, opts = {}) {
             if (Number.isFinite(c.maxHp)) maxHp = Math.max(100, c.maxHp);
             hp = maxHp;
             if (Number.isFinite(c.heavyCdMul)) heavyCdMul = c.heavyCdMul;
+            if (c.journalSeen && typeof c.journalSeen === 'object') journalSeen = { ...c.journalSeen };   // V11.24: what Olly discovered in Level 1 comes with him
             if (Number.isFinite(c.veilCharges)) veilCharges = c.veilCharges;
             if (c.veilEverGiven || veilCharges > 0) veilEverGiven = true;
             if (Array.isArray(c.bagSlots)) bagSlots = c.bagSlots.slice();   // V11.15: the player's chosen backpack layout carries into the next level
@@ -1705,6 +1714,19 @@ export function createLevel1(ui, opts = {}) {
     const OLD_K = LV ? .8 : 1;   // V11.22: the old Level 2 icon size, kept for the pieces that must NOT grow (gate orb, Devil's Fingers)
     const PQ_BONUS = LV ? 1.05 : 1;   // V11.22: Princess Question icon 5% bigger than the others
     const CHAIN_K = LV ? .9 : 1;   // V11.22: Chain Goth's map figure 10% smaller on Level 2 (Level 1 unchanged)
+    // V11.25: the Cemetery Bat (Level 1 only). Inspecting him saves 'curio:cemeteryBat' in journalSeen; Level 2's journal reads it.
+    const BAT_KEY = 'curio:cemeteryBat';
+    const bat = LV ? null : createCemeteryBat({
+        perches: (() => { const ok = BAT_PERCHES.filter(p => { const w = nearestWalkable(p.x, p.y); return Math.hypot(w.x - p.x, w.y - p.y) < 150; }); return ok.length >= 3 ? ok : BAT_PERCHES; })(),
+        startAvoid: ACTIVE_START,
+        onDiscover() {
+            discover(BAT_KEY);
+            playSfx('pickup');
+            showSpecialDiscovery({ name: 'THE CEMETERY BAT', line: 'You have nowhere to write this down. A notebook would be useful.' });
+            ui.dialogue.textContent = '🦇 The bat circles Olly once, then settles back down as if nothing happened.';
+            saveGame(true);
+        }
+    });
     function drawWorld(t, dt = 1 / 60) {
         updateMapCursor();
         const vw = ui.canvas.clientWidth || 1000,
@@ -1796,6 +1818,10 @@ export function createLevel1(ui, opts = {}) {
         if (tomOn && mapMoving) drawTomFollower(ctx, t / 1000, dt, true);   // walking: Tom hops close behind, Olly drawn over him
         drawOlly(ctx, playerX, playerY, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
         if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
+        if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
+            if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
+            bat.draw(ctx, mode === 'map' && bat.canInspect(x, y));
+        }
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
         updateFogParting(t);
@@ -1903,9 +1929,13 @@ export function createLevel1(ui, opts = {}) {
     // Keys: encounter kinds ('devilsFingers', 'sophia'...), 'place:<id>', 'item:<id>',
     // 'atk:<who>:<attack>'. See js/journal-data.js for which entry each one unlocks.
     function discover(key) {
-        if (!LV || !key || journalSeen[key]) return false;
+        if (!key || journalSeen[key]) return false;
+        // V11.24: Level 1 has no journal yet, but lore discoveries ('curio:...', like the Cemetery Bat) found there are
+        // still remembered, saved and carried into Level 2 so they appear when Tom hands the journal over. Everything
+        // else is only recorded in Level 2, exactly as before.
+        if (!LV && !key.startsWith('curio:')) return false;
         journalSeen[key] = true;
-        if (metTom) ui.journalNotify?.(key);
+        if (LV && metTom) ui.journalNotify?.(key);
         return true;
     }
     // Things the journal can work out from Olly's state rather than an event (rewards carried over
@@ -2224,6 +2254,7 @@ export function createLevel1(ui, opts = {}) {
         const pt = canvasPointToWorld(e);
         const near = (px, py, r, pad = 60) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
         return enemies.some(z => !z.dead && near(z.x, z.y, 70))
+            || !!(bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y))   // V11.25
             || (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58))
             || (!relationshipDone && near(relationshipChallenge.x, relationshipChallenge.y, 58))
             || (!puzzleSolved && near(princessQuestion.x, princessQuestion.y, 58))
@@ -2250,6 +2281,7 @@ export function createLevel1(ui, opts = {}) {
         // standing distance gets extra slack on top of that.
         const STAND_PAD = 60;
         const near = (px, py, r, pad = STAND_PAD) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
+        if (bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y)) { bat.inspect(x, y); return; }   // V11.25: click the perched bat
         const enemyHit = enemies.find(z => !z.dead && near(z.x, z.y, 70));
         if (enemyHit) {
             openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : 'chainGoth', enemyHit);
@@ -4763,7 +4795,7 @@ export function createLevel1(ui, opts = {}) {
         inExtraFight,
         levelNumber: LV ? 2 : 1,
         // V9.94: what carries over into the next level
-        carryState: () => ({ maxHp, heavyCdMul, veilCharges, veilEverGiven, bagSlots: bagSlots.slice(), bagCapacity, god: cheatGod, inventory: { ...inventory } }),   // V11.10: god = the No Damage cheat survives the jump to Level 2
+        carryState: () => ({ maxHp, heavyCdMul, veilCharges, veilEverGiven, bagSlots: bagSlots.slice(), bagCapacity, god: cheatGod, inventory: { ...inventory }, journalSeen: { ...journalSeen } }),   // V11.10: god = the No Damage cheat survives the jump to Level 2
         primaryAction,
         interact,
         confirmEncounter,
