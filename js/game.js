@@ -1,14 +1,14 @@
-import { StoryController } from './story.js?v=11310';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11310';
-import { LEVEL2 } from './levels/level2-config.js?v=11310';   // V9.94: Level 2 runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=11310';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11310';
-import { initSettings, openSettings } from './settings.js?v=11310';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11310';
-import { initCheats, registerCheats } from './cheats.js?v=11310';
-import { initGamepad } from './gamepad.js?v=11310';
-import { createJournal } from './journal.js?v=11310';
-import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
+import { StoryController } from './story.js?v=11210';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11210';
+import { LEVEL2 } from './levels/level2-config.js?v=11210';   // V9.94: Level 2 runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11210';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11210';
+import { initSettings, openSettings } from './settings.js?v=11210';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11210';
+import { initCheats, registerCheats } from './cheats.js?v=11210';
+import { initGamepad } from './gamepad.js?v=11210';
+import { createJournal } from './journal.js?v=11210';
+import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=11210';
 
 const root = document.getElementById('game-root');
 
