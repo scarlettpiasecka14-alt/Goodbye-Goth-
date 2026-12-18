@@ -3086,7 +3086,7 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
     }
 
-    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11220';
+    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11310';
     let lastCountPhase = -1;
     function drawZombieCountdown(c, nowMs) {
         if (prefightHold) return;

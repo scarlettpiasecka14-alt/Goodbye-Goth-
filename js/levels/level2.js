@@ -228,7 +228,7 @@ function drawDFAtlasFrame(c, pack, index, x, floorY, face, renderScale = 1, alph
 // Atlases built by tools/build_chaosfairy_assets.py. Every CFG clip is normalised so her
 // standing figure is the same size, offsets are in normalised source px, scale is 0.5, and
 // the art is drawn facing RIGHT natively (opposite of Devil's Fingers).
-const CFG_CLIP_NAMES = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust'];
+const CFG_CLIP_NAMES = ['cfg_idle', 'cfg_shot', 'cfg_dust'];
 const cfgAtlas = {};
 let cfgAssetsRequested = false;
 const cfgArenaBg = new Image();
@@ -606,8 +606,8 @@ export function createLevel2(ui, hostOpts = null) {
     function cfgCurrentFrame() {
         const elapsed = dfNowMs - dfStateStart;
         if (dfState === 'shot') return { clip: 'cfg_shot', idx: Math.min(29, elapsed / CFG_MS) };
-        if (dfState === 'heavy') return { clip: 'cfg_heavy', idx: Math.min(15, elapsed / CFG_MS) };
-        if (dfState === 'electric') return { clip: 'cfg_electric', idx: Math.min(30, elapsed / CFG_MS) };
+        if (dfState === 'heavy') return { clip: 'cfg_shot', idx: Math.min(29, elapsed / CFG_MS) };
+        if (dfState === 'electric') return { clip: 'cfg_shot', idx: Math.min(29, elapsed / CFG_MS) };
         if (dfState === 'blink') return { clip: 'cfg_dust', idx: Math.min(30, elapsed / (CFG_BLINK_END / 31)) };
         return { clip: 'cfg_idle', idx: (dfNowMs / CFG_MS) % 31 };
     }
