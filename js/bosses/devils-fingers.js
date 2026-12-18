@@ -7,7 +7,7 @@ const DIR = 'assets/characters/devilsfingers';
 const TK_REF = 76.5;   // V11.54: the size her pale trunk should have on screen in every frame of every clip (sqrt of its pixel area; measured in tools/build_df_anchors.py)
 const REF_CX = -16;   // V11.22: where her base sits in the standing pose (frame 0 of the crawl clip, screen px at her atlas scale); every clip is slid to put its base here
 
-const CLIPS = ['df_disappear', 'df_grab', 'df_hurt', 'df_death', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
+const CLIPS = ['df_disappear', 'df_grab', 'df_hurt', 'df_death', 'df_intro', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
 const atlases = {};
 const ACID_ART = {};   // V11.01: bomb + splat pictures cut out of the acid clip (assets/characters/devilsfingers/acid/)
 for (const n of ['bomb1', 'bomb2', 'splat1', 'splat2', 'splat3']) { const im = new Image(); im.src = `${DIR}/acid/${n}.webp?v=11180`; ACID_ART[n] = im; }
@@ -17,12 +17,12 @@ export function preloadDevilsFingers() {
     requested = true;
     // V11.22: anchors.json says where her mossy base sits in every frame (tools/build_df_anchors.py), so each clip can be
     // slid back onto her real position. Without it she still draws (just with the old drift), so a failed load isn't fatal.
-    Promise.all([fetch(`${DIR}/atlas_data.json`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11550`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
+    Promise.all([fetch(`${DIR}/atlas_data.json`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11560`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
         for (const name of CLIPS) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${DIR}/atlas/${name}.webp?v=11550`;   // V11.51: new one-piece grab + hurt clips
+            img.src = `${DIR}/atlas/${name}.webp?v=11560`;   // V11.51: new one-piece grab + hurt clips
             atlases[name] = { img, frames: d.frames, scale: d.scale, anchor: anchors[name]?.cx, tk: anchors[name]?.tk };
         }
     }).catch(() => {});
@@ -59,10 +59,11 @@ function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '', 
 
 export function createDevilsFingers(api) {
     preloadDevilsFingers();
+    api.preload?.(['devils-fingers-321']);   // V11.56: the countdown clip's own sound
     // V10.85: Scarlett found her too slow, so every attack clip plays SPD times faster (the grab clips keep their speed).
     const SPD = 1.6;   // V11.01: 1.3 -> 1.6, still a bit slow (Scarlett, 15 Dec)
-    const MS = { df_disappear: 125 / SPD, df_grab: 1000 / 12, df_hurt: 55, df_death: 1000 / 12, df_creepycrawl: 1000 / 12 / SPD, df_dfcrawl: 1000 / 12 / SPD, df_flick: 1000 / 12 / SPD, df_acidtrip: 1000 / 12 / SPD };
-    const COUNT = { df_disappear: 65, df_grab: 73, df_hurt: 20, df_death: 40, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
+    const MS = { df_disappear: 125 / SPD, df_grab: 1000 / 12, df_hurt: 55, df_death: 1000 / 12, df_intro: 1000 / 12, df_creepycrawl: 1000 / 12 / SPD, df_dfcrawl: 1000 / 12 / SPD, df_flick: 1000 / 12 / SPD, df_acidtrip: 1000 / 12 / SPD };
+    const COUNT = { df_disappear: 65, df_grab: 73, df_hurt: 20, df_death: 40, df_intro: 37, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
     const RS = .5;               // her size next to Level 1's Olly
     // V11.01: "she keeps changing size". Each clip was filmed at a slightly different zoom - her mossy base is 367px wide in the
     // tentacle swipe but only 274-285px in the burrow and acid clips (measured on the pictures), so she visibly grew and shrank
@@ -73,7 +74,7 @@ export function createDevilsFingers(api) {
     // V11.51: the NEW one-piece grab clip (Scarlett's replacement) was filmed with Olly 530-556px tall in the 1280x720 video, so GK is picked to make
     // HER trunk the same size as in every other clip (V11.54: it was 1.105 = Olly 300px but her trunk 9% too big; 1.02 makes her match and Olly ~278px, the cross-fade hides the 7% difference). df_hurt: her base is 333px wide in that clip, so .93 brings it to 310px.
     const GK = 1.02;
-    const SIZE = { df_flick: .845, df_acidtrip: 1.09, df_disappear: 1.13, df_creepycrawl: .97, df_dfcrawl: 1.03, df_grab: GK, df_hurt: .93, df_death: .925 };   // V11.52: death clip base is 335px wide -> .925 gives 310px
+    const SIZE = { df_flick: .845, df_acidtrip: 1.09, df_disappear: 1.13, df_creepycrawl: .97, df_dfcrawl: 1.03, df_grab: GK, df_hurt: .93, df_death: .925, df_intro: .985 };   // V11.52: death clip base is 335px wide -> .925 gives 310px
     const REACH = 300;           // how far her attacks reach from her middle (acid has its own, longer reach)
     const ATTACKS = {            // hitMs = when it lands (PROVISIONAL)
         // V10.71: Burrowing now lands the moment she bursts back out of the ground (frame 42),
@@ -117,6 +118,11 @@ export function createDevilsFingers(api) {
     const COCOON_IDX = 31;          // a frame in the middle of the sealed cocoon (28-35): held still while he mashes
     const RELEASE_FROM = 36;        // df_grab frame where the cocoon opens and spits him out (36-72 = spit, land, sit up, stand)
     const DEATH_MS = 39 * 1000 / 12;   // V11.52: the death clip's moving part (39 of its 40 packed frames; the 40th is the final held still)
+    // V11.56: her 3-2-1 (devilsfingers321.mp4, 3.04s, with its own sound). The clip plays in real time from the moment the fight starts; level1.js
+    // shows the numbers on the beats below (ms from the start of the clip): 3 right away, 2 and 1 on the even beats, FIGHT! on the loudest sound in the clip
+    // (2.05s - she spreads her tentacles wide and the roar hits), and the clip's last second plays out under FIGHT!.
+    const INTRO_MS = 3040;
+    let introAt = 0;
     const HURT_CLIP_MS = 20 * 55;   // V11.51: length of the hurt-reaction clip
 
     // ---- Burrowing ----
@@ -251,8 +257,9 @@ export function createDevilsFingers(api) {
             if (at && at.ring === 'pink' && !hitDone && now - start < at.hitMs) { api.status('Interrupted!'); toIdle(now, 1100); return; }
             if (state === 'idle') { nextAt = Math.max(nextAt, now + 450); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
         },
-        start(now) { toIdle(now, 1000); api.setX(api.W - 320); },
-        ready(now) { toIdle(now, 600); },   // called when the 3-2-1 ends
+        countdownBeats: [0, 680, 1360, 2050], countdownTotalMs: INTRO_MS,   // V11.56: when 3, 2, 1, FIGHT! appear and when the countdown ends (read by level1.js)
+        start(now) { toIdle(now, 1000); api.setX(api.W - 320); introAt = now; api.sfx('devils-fingers-321', .9); },
+        ready(now) { introAt = 0; toIdle(now, 600); },   // called when the 3-2-1 ends
         die(now) { set('death', now); deathStart = now; api.status("Devil's Fingers thrashes, droops and turns to stone."); return DEATH_MS + 600; },   // V11.52: Scarlett's death clip (thrash, droop, turn to grey stone); the last frame is held for 0.6s
         update(dt, now) {
             const x = api.getX(), px = api.playerX(), elapsed = now - start;
@@ -381,6 +388,7 @@ export function createDevilsFingers(api) {
             else if (state === 'grab_catch') { clip = 'df_grab'; idx = elapsed / MS.df_grab; }
             else if (state === 'grab_qte') { clip = 'df_grab'; idx = COCOON_IDX; }   // the sealed cocoon
             else if (state === 'grab_escape' || state === 'grab_fail') { clip = 'df_grab'; idx = RELEASE_FROM + elapsed / MS.df_grab; }
+            else if (state === 'idle' && introAt && now - introAt < INTRO_MS + 80) { clip = 'df_intro'; idx = (now - introAt) / MS.df_intro; }   // V11.56: the 3-2-1 clip
             else if (state === 'idle' && hurtAt && now - hurtAt < HURT_CLIP_MS && atlases.df_hurt?.img?.complete) { clip = 'df_hurt'; idx = (now - hurtAt) / MS.df_hurt; }   // V11.51: she flinches (only while idle; mid-attack she keeps the squash below)
             else if (state === 'creepycrawl') { clip = 'df_creepycrawl'; idx = elapsed / MS.df_creepycrawl; }
             else if (state === 'death') { clip = 'df_death'; idx = (now - deathStart) / MS.df_death; }   // V11.52: plays once and holds the final stone frame (no fade)
@@ -388,7 +396,7 @@ export function createDevilsFingers(api) {
             if (grabStates[state]) { at = grabAnchor; f = grabDir < 0 ? 'left' : 'right'; }
             // the cocoon wobbles harder the more he mashes
             const shake = state === 'grab_qte' ? Math.sin(now / 35) * Math.min(10, 2 + mash * 1.2) : 0;
-            const bob = state === 'idle' ? Math.sin(now / 380) * 3 : 0;
+            const bob = state === 'idle' && clip !== 'df_intro' ? Math.sin(now / 380) * 3 : 0;
             // V11.01: hurt reaction - jolts away from Olly and squashes, then settles back (about a third of a second)
             const hp_ = Math.max(0, Math.min(1, (now - hurtAt) / 340)), hurtOn = hurtAt && hp_ < 1 && !grabStates[state] && state !== 'death' && clip !== 'df_hurt';
             const away = x >= api.playerX() ? 1 : -1;
