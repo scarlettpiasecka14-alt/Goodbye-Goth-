@@ -125,11 +125,11 @@ export const LEVEL3 = {
         image: ENC + 'princess-question-art.webp?v=501',
         question: 'Select the best chocolate, and remember: princesses are never wrong.',
         answers: [
-            { text: 'Galaxy Ripple', correct: false,
+            { text: 'Galaxy Ripple', correct: false, voice: 'princess-q-wrong-1',
               reaction: "Galaxy Ripple. A bold choice, in the sense that it has already been eaten by someone else on the way here. The Princess is unmoved." },
-            { text: 'Bounty', correct: false,
+            { text: 'Bounty', correct: false, voice: 'princess-q-wrong-2',
               reaction: "Bounty. Coconut. The Goth Girl Guide lists this under 'things that should have stayed in the Christmas tin'. Incorrect." },
-            { text: 'Dairy Milk', correct: false,
+            { text: 'Dairy Milk', correct: false, voice: 'princess-q-wrong-3',
               reaction: "Dairy Milk. Perfectly respectable, which is exactly the problem. The Princess did not ask for respectable." },
             { text: 'Milk Chocolate Lindor', correct: true }
         ],

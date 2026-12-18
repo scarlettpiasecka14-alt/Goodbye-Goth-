@@ -7,7 +7,7 @@ import { actionHint, hintHTML, unlockControl, isUsingPad } from '../controls.js?
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=11600';
 import { createLevel2 } from './level2.js?v=11600';
-import { LEVEL3 } from './level3-config.js?v=11610';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { LEVEL3 } from './level3-config.js?v=11620';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11610';   // its relationship challenge, Princess Burrito
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11600';   // V11.30: glow, particles, vignette, reflections, optional darkness
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11600';
@@ -4421,7 +4421,8 @@ export function createLevel1(ui, opts = {}) {
             // V9.85: 'slot' is which of the (up to 3) wrong buttons was actually clicked, 0-indexed in
             // DOM order - falls back to a plain random pick if it's missing for any reason.
             const pool = princessWrongShuffle || PRINCESS_Q_WRONG_LINES;
-            const line = Number.isInteger(slot) ? pool[slot % pool.length] : pool[Math.floor(Math.random() * pool.length)];
+            const fixed = LV && Number.isInteger(slot) ? LV.princessQuestionData.answers.filter(a => !a.correct)[slot]?.voice : null;   // V11.62: Level 3 ties each wrong answer to one audio file
+            const line = fixed ? fixed : Number.isInteger(slot) ? pool[slot % pool.length] : pool[Math.floor(Math.random() * pool.length)];
             playVoiceLine(line, 1.1);
             // V11.61: Level 3 has its own cheeky reaction per wrong answer (wrong buttons keep their config order, so slot = which one).
             const wrongData = LV ? LV.princessQuestionData.answers.filter(a => !a.correct) : null;
