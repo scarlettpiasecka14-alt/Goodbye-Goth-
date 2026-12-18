@@ -10,7 +10,7 @@
    It plugs into level1.js's fight screen as a "foe" that can't be hit (passive), so Olly keeps all
    his normal walking and jumping. cfg = LEVEL2.boss.aftermath (level2-config.js). */
 
-import { showRewardPopup } from './reward-chest.js?v=11600';
+import { showRewardPopup } from './reward-chest.js?v=11610';
 
 const PICKUPS = {
     bow: { name: "Sophia's Bow", quip: "It hums, flickers, and quietly decides it belongs to you now. Fairies are like that." },

@@ -268,6 +268,7 @@ const MUSIC = {
     map: ['BackgroundMusicTrack1.mp3', 'BackgroundTrack2.mp3', 'BackgroundTrack3.mp3', 'BackgroundTrack4.mp3'],
     fight: ['FightMusic1.mp3', 'FightMusic2.mp3'],
     boss: ['BossFight1.mp3', 'FightMusic1.mp3', 'FightMusic2.mp3'],   // V9.34: Patricia's fight starts with BossFight1, then alternates the two fight tracks
+    club: [],   // V11.61: the Level 3 DJ booth's chosen playlist (see setClubPlaylist below); empty until the player asks the DJ for something
     tom: ['TomTalk.mp3'],   // V11.00: plays under the conversation with Tom (the map song fades out and back in around it)
     sophia: ['SophiaFight1.mp3'],   // V10.91: each boss gets her own song(s). Add 'SophiaFight2.mp3' here when it exists and they'll take turns.
     disclaimer: ['Disclaimer.mp3']   // V9.84: vintage-jazz bed under the disclaimer screen (Scarlett's own reading plays over it as a voice line)
@@ -301,13 +302,25 @@ function startTrack(name, token, list, i) {
     if (startOffset > 0) { const off = startOffset; startOffset = 0; el.addEventListener('loadedmetadata', () => { try { el.currentTime = off; } catch (e) {} }, { once: true }); }
     el.loop = list.length === 1; el.volume = 0; el.preload = 'auto';
     el.addEventListener('ended', () => { if (token === musicToken && list.length > 1) { musicEl = null; startTrack(name, token, list, nextIdx(name, list, i)); } });
-    el.addEventListener('error', () => { if (token === musicToken && list.length > 1) startTrack(name, token, list, nextIdx(name, list, i)); });
+    el.addEventListener('error', () => {
+        if (token !== musicToken) return;
+        if (name === 'club' && list === MUSIC.club) { startTrack(name, token, MUSIC.map, clubFallback % MUSIC.map.length); return; }   // V11.61: the DJ's MP3 does not exist yet -> a normal map song stands in for it
+        if (list.length > 1) startTrack(name, token, list, nextIdx(name, list, i));
+    });
     _allMusicEls.add(el);   // V10.64: track it so playMusic can kill orphans
     el.play().then(() => { musicBusy = false; if (token !== musicToken) { el.pause(); _allMusicEls.delete(el); return; } musicEl = el; musicName = name; fadeTo(el, musicTarget(), 900); if (list.length > 1) preloadTrack(list[nextIdx(name, list, i)]); }).catch(() => { musicBusy = false; _allMusicEls.delete(el); });
 }
 /* playMusic('menu' | 'map' | 'fight' | '') - '' stops the music. Browsers only allow sound after a click/tap, so this retries on the next one. */
 export function playMusicFrom(name, seconds, fadeMs = 300) { startOffset = seconds; playMusic(name, fadeMs); }
+// V11.61: the Level 3 DJ booth. While the "club" alias is on, the map song IS the DJ's chosen playlist (if one has been chosen).
+let clubAlias = false, clubFallback = 0;
+export function setClubAlias(on) { clubAlias = !!on; if (!clubAlias) MUSIC.club = []; }
+export function setClubPlaylist(file, fallbackIdx = 0) {   // file: path inside assets/audio/music/ (or '' to go back to the normal map songs)
+    MUSIC.club = file ? [file] : []; clubFallback = fallbackIdx;
+    if (wantMusic === 'club' || wantMusic === 'map') { musicName = ''; playMusic('map', 700); }   // restart the map song so the new playlist starts straight away
+}
 export function playMusic(name, fadeMs = 500) {
+    if (name === 'map' && clubAlias && MUSIC.club.length) name = 'club';
     wantMusic = name;
     if (name === musicName && musicEl && !musicEl.paused) return;
     const token = ++musicToken;
