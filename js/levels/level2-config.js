@@ -49,6 +49,7 @@ export const LEVEL2 = {
     gateNear: { x: 790, y: 245, r: 150 },         // where Olly has to stand to use the pendant
     // V11.43: while Olly chats with Tom he can only roam this small patch (Scarlett): top = the treehouse above the stone ring, right = just past the ring's edge, bottom = above the waterfall pool. Left is the map edge.
     tomBounds: { minX: 36, maxX: 555, minY: 305, maxY: 610 },
+    boundDagger: { x: 672, y: 618 },               // V11.26: the enchanted fairy dagger lying in the roots of the Great Tree (left of the door steps); special discovery
     tomJournal: { x: 167, y: 553 },                // V10.4: moved up-left to the lantern-lit hollow, per Scarlett's screenshot X
     tomCutscene: 'assets/video/tom-cutscene/tom-cutscene.mp4',   // V10.29.2: the video is too short to fit the whole exchange - it plays first (Olly picks up the book, Tom's "that's my book, give it back"), then the text dialogue below picks up straight after it, starting from "Olly: Huh? Who are you?"
     tomCutscenePlaysFirst: true,

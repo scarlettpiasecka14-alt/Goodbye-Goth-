@@ -25,6 +25,17 @@ const rand = (a, b) => a + Math.random() * (b - a);
 function loadImg(src) { const im = new Image(); im.src = src; return im; }
 const ready = im => im.complete && im.naturalWidth > 0;
 
+// The little "INSPECT" label that floats over anything Olly can look at (shared with the Bound Dagger).
+export function drawInspectPill(ctx, px, py) {
+    const bob = Math.sin(performance.now() / 260) * 2;
+    ctx.save(); ctx.font = '700 13px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const label = 'INSPECT', tw = ctx.measureText(label).width + 18; py += bob;
+    ctx.fillStyle = 'rgba(24,10,34,.88)'; ctx.strokeStyle = '#ef87aa'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(px - tw / 2, py - 11, tw, 22, 11); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd2e2'; ctx.fillText(label, px, py + 1);
+    ctx.restore();
+}
+
 export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
     const fly = loadImg(FLY_SRC), perched = loadImg(PERCH_SRC);
     const sparks = [];
@@ -141,15 +152,7 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
         }
         ctx.restore();
         // the INSPECT prompt
-        if (canInspectNow) {
-            const bob = Math.sin(performance.now() / 260) * 2;
-            ctx.save(); ctx.font = '700 13px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            const label = 'INSPECT', tw = ctx.measureText(label).width + 18, px = B.x, py = B.y - DRAW_H - 18 + bob;
-            ctx.fillStyle = 'rgba(24,10,34,.88)'; ctx.strokeStyle = '#ef87aa'; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.roundRect(px - tw / 2, py - 11, tw, 22, 11); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#ffd2e2'; ctx.fillText(label, px, py + 1);
-            ctx.restore();
-        }
+        if (canInspectNow) drawInspectPill(ctx, B.x, B.y - DRAW_H - 18);
     }
 
     // ---- what level1.js asks ----------------------------------------------------------------

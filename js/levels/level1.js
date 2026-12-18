@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11210';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11210';
 import { activeKey } from '../saves.js?v=11210';
 import { actionHint, hintHTML, unlockControl, isUsingPad } from '../controls.js?v=11210';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -17,7 +17,8 @@ import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS,
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11210';
 import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11210';   // V10.75
 import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11210';
-import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11210';   // V11.25: the Cemetery Bat
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11210';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11210';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
 import { playTomTalk } from '../engine/tom-talk.js?v=11210';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
 import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11210';
 import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11210';
@@ -1143,6 +1144,7 @@ export function createLevel1(ui, opts = {}) {
         veilUntil = -1e9,   // purely cosmetic: draws the shimmer while a veil use is active (the actual invincibility is player.invuln, same as dodge)
         keySpawnAnnounced = false,
         inventory = {},
+        frozenLevels = {},   // V11.23: finished levels' progress, by level number ({1: a full save of Level 1 as Olly left it})
         journalSeen = {},   // V10.15: Tom's Journal - which journal entries (by encounter 'kind') have been uncovered, keyed by name (e.g. journalSeen.chainGoth)
         checkpoint = 'cemetery-entrance',
         target = null,
@@ -1239,6 +1241,8 @@ export function createLevel1(ui, opts = {}) {
             if (Array.isArray(c.bagSlots)) bagSlots = c.bagSlots.slice();   // V11.15: the player's chosen backpack layout carries into the next level
             if (Number.isFinite(c.bagCapacity)) bagCapacity = Math.max(BAG_CAPACITY, c.bagCapacity);
             if (c.inventory && typeof c.inventory === 'object') inventory = { ...c.inventory, key: 0 };
+            if (c.frozen && typeof c.frozen === 'object') frozenLevels = { ...c.frozen };   // V11.23
+            if (c.journalSeen && typeof c.journalSeen === 'object') journalSeen = { ...c.journalSeen };   // V11.24: what Olly discovered in Level 1 comes with him
         }
         // V11.00: Patricia's chest always hands over the Moth-Eaten Veil before Level 2, but a Level 2 that is jumped into
         // (cheat code, test link) skipped that chest, so there was no veil in the backpack and its key did nothing.
@@ -1746,6 +1750,19 @@ export function createLevel1(ui, opts = {}) {
             saveGame(true);
         }
     });
+    // V11.26: the Bound Dagger (Level 2 only, at the Great Tree). Inspecting it saves 'curio:boundDagger'; the journal reads it.
+    const DAGGER_KEY = 'curio:boundDagger';
+    const dagger = LV?.boundDagger ? createBoundDagger({
+        ...LV.boundDagger,
+        onCrack() { playMagicZap('launch', .9); },
+        onDiscover() {
+            discover(DAGGER_KEY);
+            playSfx('pickup');
+            showSpecialDiscovery({ kicker: 'SPECIAL DISCOVERY · LEVEL 2', name: 'THE BOUND DAGGER', line: metTom ? "Added to Tom's Journal." : 'You have nowhere to write this down. A notebook would be useful.' });
+            ui.dialogue.textContent = '🗡️ The blade snaps in two. Olly decides that is quite enough touching for one day.';
+            saveGame(true);
+        }
+    }) : null;
     function drawWorld(t, dt = 1 / 60) {
         updateMapCursor();
         const vw = ui.canvas.clientWidth || 1000,
@@ -1835,10 +1852,15 @@ export function createLevel1(ui, opts = {}) {
             ctx.drawImage(gateLockSprite, -gateLockSprite.naturalWidth * gs / 2, -gateLockSprite.naturalHeight * gs / 2, gateLockSprite.naturalWidth * gs, gateLockSprite.naturalHeight * gs);
             ctx.restore();
         }
+        if (dagger) {   // V11.26: on the ground, so it is drawn before Olly
+            if (mode === 'map') { dagger.setDiscovered(!!journalSeen[DAGGER_KEY]); dagger.update(dt); }
+            dagger.draw(ctx, mode === 'map' && dagger.canInspect(x, y));
+        }
         const mapMoving = mode === 'map' && (held.up || held.down || held.left || held.right);
         const tomOn = LV && (metTom || tomTalking);
         if (tomOn && mapMoving) drawTomFollower(ctx, t / 1000, dt, true);   // walking: Tom hops close behind, Olly drawn over him
-        drawOlly(ctx, playerX, playerY, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
+        const nud = dagger ? dagger.nudge() : { x: 0, y: 0 };   // V11.26: Olly leans toward the dagger, then flinches back
+        drawOlly(ctx, playerX + nud.x, playerY + nud.y, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
         if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
         if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
             if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
@@ -2292,6 +2314,7 @@ export function createLevel1(ui, opts = {}) {
         if (L3 && l3Busy) return false;
         return enemies.some(z => !z.dead && here(z.room) && near(z.x, z.y, 70))
             || !!(bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y))   // V11.25
+            || !!(dagger && dagger.canInspect(x, y) && dagger.hit(pt.x, pt.y))   // V11.26
             || (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58))
             || (!relationshipDone && here(relationshipChallenge.room) && near(relationshipChallenge.x, relationshipChallenge.y, 58))
             || (!puzzleSolved && here(princessQuestion.room) && near(princessQuestion.x, princessQuestion.y, 58))
@@ -2319,6 +2342,7 @@ export function createLevel1(ui, opts = {}) {
         const STAND_PAD = 60;
         const near = (px, py, r, pad = STAND_PAD) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
         if (bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y)) { bat.inspect(x, y); return; }   // V11.25: click the perched bat
+        if (dagger && dagger.canInspect(x, y) && dagger.hit(pt.x, pt.y)) { if (dagger.inspect(x, y)) playMagicZap('charge', .7); return; }   // V11.26: click the dagger
         const enemyHit = enemies.find(z => !z.dead && here(z.room) && near(z.x, z.y, 70));
         if (enemyHit) {
             openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : enemyHit.type === 'firegoth' ? 'fireGoth' : 'chainGoth', enemyHit);
@@ -4405,6 +4429,8 @@ export function createLevel1(ui, opts = {}) {
         ui.bossIntro.classList.remove('hidden');
     }
     let patResumeFromSave = false;
+    // V11.23: every level frozen so far, plus this one as it stands now (without its own copy of the others, so nothing nests).
+    function freezeThisLevel() { const { frozen, ...snap } = buildState(); return { ...frozenLevels, [LV ? 2 : 1]: snap }; }
     function saveAndQuit() {
         if (isBoss && mode !== 'map') bossIntroPending = true;   // quitting during / after the Patricia fight: Load Game brings you back to her screen
         saveGame(true);
@@ -4691,10 +4717,11 @@ export function createLevel1(ui, opts = {}) {
         video.src = LV.tomCutscene;
         video.load();
     }
-    function saveGame(silent = false) {
-        try {
-            const state = {
-                version: 7,   // V9.90: added patriciaDefeated
+    // V11.23: the save, built as a plain object. saveGame() writes it to the slot; carryState() also uses it to freeze a
+    // level's progress when Olly moves on, so a later version can put him back exactly where he was in that level.
+    function buildState() {
+            return {
+                version: 8,   // V9.90: added patriciaDefeated; V11.23: added frozen (the finished levels' progress)
                 savedAt: new Date().toISOString(),
                 level: LV ? LV.number : 1,
                 room: currentRoom,   // V11.40: Level 3 - which room Olly is in
@@ -4720,12 +4747,17 @@ export function createLevel1(ui, opts = {}) {
                 patriciaDefeated,
                 inventory,
                 journalSeen,   // V10.15: Tom's Journal - which entries have been uncovered
+                frozen: frozenLevels,   // V11.23: the other levels' progress, kept for when Olly can travel back
                 checkpoint,
                 enemies: enemies.map(e => ({
                     dead: e.dead,
                     hp: e.hp
                 }))
             };
+    }
+    function saveGame(silent = false) {
+        try {
+            const state = buildState();
             localStorage.setItem(activeKey(), JSON.stringify(state));
             if (!silent) ui.dialogue.textContent = '💾 Game saved. The Goths will have to wait.';
             return true;
@@ -4736,7 +4768,7 @@ export function createLevel1(ui, opts = {}) {
     }
     function loadGame() {
         const state = safeParseSave();
-        if (!state || ![2, 3, 4, 5, 6, 7].includes(state.version))
+        if (!state || ![2, 3, 4, 5, 6, 7, 8].includes(state.version))
             return false;
         if (lvOf(state) !== (LV ? LV.number : 1)) return false;   // V9.94: a save belongs to one level
         try {
@@ -4765,6 +4797,7 @@ export function createLevel1(ui, opts = {}) {
             gateOpened = !!state.gateOpened;
             keySpawnAnnounced = keyCollected;
             inventory = state.inventory && typeof state.inventory === 'object' ? state.inventory : {};
+            frozenLevels = state.frozen && typeof state.frozen === 'object' ? { ...state.frozen } : {};   // V11.23: older saves have none, and {} is right for them
             journalSeen = state.journalSeen && typeof state.journalSeen === 'object' ? { ...state.journalSeen } : {};   // V10.15: older saves predate this - an empty journal is correct for them
             if (keyCollected && !gateOpened) inventory.key = 1; else inventory.key = 0;   // V9.30: a used key is gone
             checkpoint = state.checkpoint || 'cemetery-entrance';
@@ -5055,7 +5088,7 @@ export function createLevel1(ui, opts = {}) {
         inExtraFight,
         levelNumber: LV ? LV.number : 1,
         // V9.94: what carries over into the next level
-        carryState: () => ({ maxHp, heavyCdMul, veilCharges, veilEverGiven, bagSlots: bagSlots.slice(), bagCapacity, god: cheatGod, inventory: { ...inventory }, journalSeen: { ...journalSeen } }),   // V11.10: god = the No Damage cheat survives the jump to Level 2
+        carryState: () => ({ maxHp, heavyCdMul, veilCharges, veilEverGiven, bagSlots: bagSlots.slice(), bagCapacity, god: cheatGod, inventory: { ...inventory }, frozen: freezeThisLevel(), journalSeen: { ...journalSeen } }),   // V11.10: god = the No Damage cheat survives the jump to Level 2
         primaryAction,
         interact,
         confirmEncounter,
