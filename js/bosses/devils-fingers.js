@@ -6,7 +6,7 @@
 const DIR = 'assets/characters/devilsfingers';
 const REF_CX = -16;   // V11.22: where her base sits in the standing pose (frame 0 of the crawl clip, screen px at her atlas scale); every clip is slid to put its base here
 
-const CLIPS = ['df_disappear', 'df_grab_catch', 'df_grab_struggle', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
+const CLIPS = ['df_disappear', 'df_grab', 'df_hurt', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
 const atlases = {};
 const ACID_ART = {};   // V11.01: bomb + splat pictures cut out of the acid clip (assets/characters/devilsfingers/acid/)
 for (const n of ['bomb1', 'bomb2', 'splat1', 'splat2', 'splat3']) { const im = new Image(); im.src = `${DIR}/acid/${n}.webp?v=11180`; ACID_ART[n] = im; }
@@ -21,7 +21,7 @@ export function preloadDevilsFingers() {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${DIR}/atlas/${name}.webp?v=10960`;   // V10.86: grab clips' cut edges feathered
+            img.src = `${DIR}/atlas/${name}.webp?v=11510`;   // V11.51: new one-piece grab + hurt clips
             atlases[name] = { img, frames: d.frames, scale: d.scale, anchor: anchors[name]?.cx };
         }
     }).catch(() => {});
@@ -51,8 +51,8 @@ export function createDevilsFingers(api) {
     preloadDevilsFingers();
     // V10.85: Scarlett found her too slow, so every attack clip plays SPD times faster (the grab clips keep their speed).
     const SPD = 1.6;   // V11.01: 1.3 -> 1.6, still a bit slow (Scarlett, 15 Dec)
-    const MS = { df_disappear: 125 / SPD, df_grab_catch: 80, df_grab_struggle: 95, df_creepycrawl: 1000 / 12 / SPD, df_dfcrawl: 1000 / 12 / SPD, df_flick: 1000 / 12 / SPD, df_acidtrip: 1000 / 12 / SPD };
-    const COUNT = { df_disappear: 65, df_grab_catch: 29, df_grab_struggle: 53, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
+    const MS = { df_disappear: 125 / SPD, df_grab: 1000 / 12, df_hurt: 55, df_creepycrawl: 1000 / 12 / SPD, df_dfcrawl: 1000 / 12 / SPD, df_flick: 1000 / 12 / SPD, df_acidtrip: 1000 / 12 / SPD };
+    const COUNT = { df_disappear: 65, df_grab: 73, df_hurt: 20, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
     const RS = .5;               // her size next to Level 1's Olly
     // V11.01: "she keeps changing size". Each clip was filmed at a slightly different zoom - her mossy base is 367px wide in the
     // tentacle swipe but only 274-285px in the burrow and acid clips (measured on the pictures), so she visibly grew and shrank
@@ -60,8 +60,11 @@ export function createDevilsFingers(api) {
     // because their numbers are measured against Olly's own picture in the clip.
     // V11.22: the grab clips' base is 324px wide, so they get .957 too (this also shrinks the Olly drawn in them from 321px to 307px tall, much closer to the 300px
     // Olly of the fight screen, so the hand-over at the end of the grab doesn't make him jump in size). The distances measured below are scaled by the same factor.
-    const GK = .957;
-    const SIZE = { df_flick: .845, df_acidtrip: 1.09, df_disappear: 1.13, df_creepycrawl: .97, df_dfcrawl: 1.03, df_grab_catch: GK, df_grab_struggle: GK };
+    // V11.51: the NEW one-piece grab clip (Scarlett's replacement) was filmed with Olly 530-556px tall in the 1280x720 video, so GK is picked to make
+    // him ~300px on screen (RS * GK = .5525 screen px per video px), the same as the fight-screen Olly. Her base comes out ~345px wide during the grab
+    // (it's a lunge, so a little bigger than her 310px standing size reads fine). df_hurt: her base is 333px wide in that clip, so .93 brings it to 310px.
+    const GK = 1.105;
+    const SIZE = { df_flick: .845, df_acidtrip: 1.09, df_disappear: 1.13, df_creepycrawl: .97, df_dfcrawl: 1.03, df_grab: GK, df_hurt: .93 };
     const REACH = 300;           // how far her attacks reach from her middle (acid has its own, longer reach)
     const ATTACKS = {            // hitMs = when it lands (PROVISIONAL)
         // V10.71: Burrowing now lands the moment she bursts back out of the ground (frame 42),
@@ -89,13 +92,18 @@ export function createDevilsFingers(api) {
     // 4. Broke free -> he's thrown to the floor (small damage). Didn't -> swallowed and spat out (big damage).
     const GRAB_WARN_MS = 1900;   // V10.85: longer coil-up so there's time to dodge, jump or run
     const GRAB_QTE_MS = 2500, MASH_NEEDED = 13, ESCAPE_DMG = 8, FAIL_DMG = 25;
-    // Measured from the clips (screen px at RS, art facing left, relative to where the clip is drawn):
-    const GRAB_OLLY_START = -242 * GK;   // the Olly drawn in the catch clip's first frame
-    const GRAB_OLLY_END = -202 * GK;     // where he's standing when the struggle clip ends
-    const GRAB_PLANT = 158 * GK;         // the middle of her stalk in both grab clips
-    const GRAB_DIST = GRAB_PLANT - GRAB_OLLY_START;   // 400: how far she sits from Olly when she grabs
+    // V11.51: ONE grab clip now (df_grab, 73 packed frames at 12 fps). Measured on the video (px of the 1280x720 frame, relative to the clip's anchor
+    // x = 640, art facing left), then converted to screen px by VID = RS * GK (screen px per video px):
+    const VID = RS * GK;
+    const GRAB_OLLY_START = -374.5 * VID;   // the Olly drawn in the clip's first frame (his middle)
+    const GRAB_OLLY_END = -372.5 * VID;     // where he's standing when the clip ends
+    const GRAB_PLANT = 246 * VID;           // the middle of her stalk
+    const GRAB_DIST = GRAB_PLANT - GRAB_OLLY_START;   // ~343: how far she sits from Olly when she grabs
     const OLLY_FADE_MS = 260;       // V11.22: length of the cross-fade between the clip's Olly and the real Olly after the drop
-    const ESCAPE_FROM = 16;         // struggle clip: frame where he's flung out (the "broke free" version starts here)
+    const CATCH_END = 28;           // df_grab frame where the cocoon has just closed (frames 0-27 = the catch)
+    const COCOON_IDX = 31;          // a frame in the middle of the sealed cocoon (28-35): held still while he mashes
+    const RELEASE_FROM = 36;        // df_grab frame where the cocoon opens and spits him out (36-72 = spit, land, sit up, stand)
+    const HURT_CLIP_MS = 20 * 55;   // V11.51: length of the hurt-reaction clip
 
     // ---- Burrowing ----
     const GONE_AT = 20 * 125 / SPD;       // fully underground
@@ -267,7 +275,7 @@ export function createDevilsFingers(api) {
             }
             if (state === 'grab_catch') {
                 api.placePlayer(ollyInClip(GRAB_OLLY_START));   // keep the hidden Olly pinned to the one in the clip
-                if (elapsed >= COUNT.df_grab_catch * MS.df_grab_catch) {
+                if (elapsed >= CATCH_END * MS.df_grab) {
                     set('grab_qte', now); qteUntil = now + GRAB_QTE_MS; mash = 0;
                     api.status('MASH PUNCH to break free!');
                 }
@@ -281,8 +289,7 @@ export function createDevilsFingers(api) {
                 return;
             }
             if (state === 'grab_escape' || state === 'grab_fail') {
-                const from = state === 'grab_escape' ? ESCAPE_FROM : 0;
-                if (elapsed >= (COUNT.df_grab_struggle - from) * MS.df_grab_struggle) releaseOlly(now);
+                if (elapsed >= (COUNT.df_grab - RELEASE_FROM) * MS.df_grab) releaseOlly(now);   // the same release (spit out, land, stand up) whether he broke free or not
                 return;
             }
             if (state === 'creepycrawl') {
@@ -354,10 +361,10 @@ export function createDevilsFingers(api) {
             }
             let clip = 'df_creepycrawl', idx = 0, alpha = 1, at = x, f = face;
             if (state === 'grab_warn') { clip = 'df_flick'; idx = Math.min(12, elapsed / 110); }
-            else if (state === 'grab_catch') { clip = 'df_grab_catch'; idx = elapsed / MS.df_grab_catch; }
-            else if (state === 'grab_qte') { clip = 'df_grab_catch'; idx = COUNT.df_grab_catch - 1; }   // the sealed cocoon
-            else if (state === 'grab_escape') { clip = 'df_grab_struggle'; idx = ESCAPE_FROM + elapsed / MS.df_grab_struggle; }
-            else if (state === 'grab_fail') { clip = 'df_grab_struggle'; idx = elapsed / MS.df_grab_struggle; }
+            else if (state === 'grab_catch') { clip = 'df_grab'; idx = elapsed / MS.df_grab; }
+            else if (state === 'grab_qte') { clip = 'df_grab'; idx = COCOON_IDX; }   // the sealed cocoon
+            else if (state === 'grab_escape' || state === 'grab_fail') { clip = 'df_grab'; idx = RELEASE_FROM + elapsed / MS.df_grab; }
+            else if (state === 'idle' && hurtAt && now - hurtAt < HURT_CLIP_MS && atlases.df_hurt?.img?.complete) { clip = 'df_hurt'; idx = (now - hurtAt) / MS.df_hurt; }   // V11.51: she flinches (only while idle; mid-attack she keeps the squash below)
             else if (state === 'creepycrawl') { clip = 'df_creepycrawl'; idx = elapsed / MS.df_creepycrawl; }
             else if (state === 'death') { clip = 'df_disappear'; idx = (now - deathStart) / (MS.df_disappear / 2.2); alpha = 1 - Math.max(0, (now - deathStart - 1400) / 1000); }
             else if (ATTACKS[state]) { clip = ATTACKS[state].clip; idx = elapsed / MS[clip]; }
@@ -366,7 +373,7 @@ export function createDevilsFingers(api) {
             const shake = state === 'grab_qte' ? Math.sin(now / 35) * Math.min(10, 2 + mash * 1.2) : 0;
             const bob = state === 'idle' ? Math.sin(now / 380) * 3 : 0;
             // V11.01: hurt reaction - jolts away from Olly and squashes, then settles back (about a third of a second)
-            const hp_ = Math.max(0, Math.min(1, (now - hurtAt) / 340)), hurtOn = hurtAt && hp_ < 1 && !grabStates[state] && state !== 'death';
+            const hp_ = Math.max(0, Math.min(1, (now - hurtAt) / 340)), hurtOn = hurtAt && hp_ < 1 && !grabStates[state] && state !== 'death' && clip !== 'df_hurt';
             const away = x >= api.playerX() ? 1 : -1;
             const jolt = hurtOn ? away * 16 * Math.pow(1 - hp_, 2) : 0;
             const sqx = hurtOn ? 1 + .09 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1, sqy = hurtOn ? 1 - .1 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1;
@@ -375,7 +382,7 @@ export function createDevilsFingers(api) {
             // between clips (attack -> standing, flick -> grab, grab -> idle...) used to be a one-frame pop because the clips don't start
             // and end in exactly the same pose.
             const rsNow = RS * (SIZE[clip] || 1), key = clip + f;
-            if (state !== 'death' && drawn && drawn.key !== key) ghost = { ...drawn, start: now, dur: drawn.clip === 'df_grab_struggle' ? OLLY_FADE_MS : 150 };
+            if (state !== 'death' && drawn && drawn.key !== key) ghost = { ...drawn, start: now, dur: drawn.clip === 'df_grab' ? OLLY_FADE_MS : 150 };
             drawn = { key, clip, idx: Math.min(idx, COUNT[clip] - 1), at: at + shake + jolt, y: floorY + bob, f, rs: rsNow };
             let mainAlpha = alpha;
             if (ghost) {

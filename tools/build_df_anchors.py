@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 D = 'assets/characters/devilsfingers/'
 data = json.load(open(D + 'atlas_data.json'))
-GRAB = ('df_grab_catch', 'df_grab_struggle')
+GRAB = ('df_grab',)
 
 def med(a, r=2):
     n = len(a); out = a.copy()
