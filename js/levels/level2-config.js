@@ -20,7 +20,8 @@ export const LEVEL2 = {
     name: 'THE ENCHANTED FOREST',
     mapBg: 'assets/environment/level2-map-bg-3x.webp?v=10830',   // V10.82: Scarlett's 5x Upscayl pass scaled down to 3x. The 5x (7680x5120, ~157MB once decoded) was why the map took so long to appear; 3x is still sharper than the screen can show. The 5x file stays in the repo for a future 4K build.
     walkRle: LEVEL2_WALK_RLE,
-    mapZoom: 1.9,              // Scarlett asked for the closer framing on this map
+    mapZoom: 2.05,   // V11.22: slightly closer (was 1.9 - to undo, change this one number back)
+    // mapZoom: 1.9,              // Scarlett asked for the closer framing on this map
     // V10.82: .92 was Level 1's number, but this map is drawn zoomed in more (1.9 vs Level 1's 1.5), so he came
     // out 27% bigger on screen than in Level 1 and oversized next to the forest art. .73 x 1.9 = .92 x 1.5:
     // the same size on screen as Level 1, and smaller next to the cottages and mushrooms.
@@ -39,11 +40,11 @@ export const LEVEL2 = {
         // V9.97: moved onto the mushroom waterfall on the right (Scarlett: Olly has to climb/jump
         // the waterfall to reach her). No new climb/jump mechanic exists yet - for now this is a
         // normal walkable point at the foot of the falls; see the chat reply re: scoping that properly.
-        { x: 1335, y: 450, type: 'devilsfingers', name: "DEVIL'S FINGERS", hp: 200, maxHp: 200, dead: false, pattern: 'Burrow • Grab • Acid', foe: 'devilsfingers' }   // V9.96: fought on Level 1's fight screen (level2-foes.js) // V10.13: moved onto the falling water itself per Scarlett's mark
+        { x: 1215, y: 778, type: 'devilsfingers', name: "DEVIL'S FINGERS", hp: 200, maxHp: 200, dead: false, pattern: 'Burrow • Grab • Acid', foe: 'devilsfingers' }   // V9.96: fought on Level 1's fight screen (level2-foes.js) // V10.13: moved onto the falling water itself per Scarlett's mark
     ],
     relationshipChallenge: { x: 610, y: 818 },   // V10.13: nudged onto the exact center of the fairy ring per Scarlett's mark
     princessQuestion: { x: 1020, y: 375 },        // V10.13: nudged to the middle of the gazebo floor per Scarlett's mark
-    key: { x: 1330, y: 560 },   // V11.00: the pendant now drops by the waterfall pool (was the ritual circle, which is Chain Goth's spot now)
+    key: { x: 270, y: 790 },   // V11.00: the pendant now drops by the waterfall pool (was the ritual circle, which is Chain Goth's spot now)
     gate: { x: 786, y: 124 },                     // V10.17: measured directly against the baked-in star glow's true bright centre (was 790,120 - a few px right/up of it)
     gateNear: { x: 790, y: 245, r: 150 },         // where Olly has to stand to use the pendant
     tomJournal: { x: 167, y: 553 },                // V10.4: moved up-left to the lantern-lit hollow, per Scarlett's screenshot X
@@ -53,8 +54,8 @@ export const LEVEL2 = {
     // Fog: patches over each objective (the rest of the fog banks are shared with Level 1's layout).
     fogPatches: [
         { x: 1293, y: 228, rx: 175, ry: 125, a: .9, seed: .2 },   // V11.00: Chain Goth now waits at the ritual circle (top right)
-        { x: 1330, y: 560, rx: 120, ry: 90, a: .6, seed: .8 },   // V11.00: the pendant now drops at the foot of the waterfall
-        { x: 1335, y: 450, rx: 190, ry: 135, a: .94, seed: 1.7 },
+        { x: 270, y: 790, rx: 120, ry: 90, a: .6, seed: .8 },   // V11.00: the pendant now drops at the foot of the waterfall
+        { x: 1215, y: 778, rx: 170, ry: 120, a: .94, seed: 1.7 },   // V11.22: Devil's Fingers moved between the two cottages (was the waterfall at 1335,450)
         { x: 610, y: 818, rx: 185, ry: 130, a: .9, seed: 3.1 },
         { x: 1020, y: 375, rx: 160, ry: 115, a: .9, seed: 4.5 },
         { x: 167, y: 553, rx: 170, ry: 125, a: .92, seed: 5.2 },
