@@ -84,7 +84,9 @@ export function createFoe(type, api) {
 //   until then she stays quiet instead of borrowing Zombie Goth's groans.
 const cfgIdleStill = new Image();
 const lightningImg = new Image(); lightningImg.src = 'assets/items/sophia-arrow-lightning.webp';   // V11.05: Scarlett's lightning arrow
+const glowArrowImg = new Image(); glowArrowImg.src = 'assets/items/sophia-arrow-glowing.webp?v=11530';   // V11.53: Scarlett's pink glowing arrow (Magenta Mist Enchanted Arrow), keyed + red fringe fixed
 const arrowImg = new Image(); arrowImg.src = 'assets/items/sophia-arrow.webp';   // V11.02: the arrow from Scarlett's archery-set art
+const GLOW_ARROW_W = 280;   // V11.53: width of the pink glowing arrow before the 1.5x scale (change this to make it bigger or smaller)
 const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-arrow-heavy', 'sophia-lightning-charge', 'sophia-lightning-release',
     'sophia-vanish', 'sophia-appear', 'sophia-storm', 'sophia-hurt-1', 'sophia-hurt-2', 'sophia-hurt-3', 'sophia-hurt-heavy', 'sophia-giggle-1', 'sophia-giggle-2', 'sophia-death'];
 const sophiaSfxHave = {};
@@ -245,6 +247,11 @@ function createChaosFairy(api) {
             for (let i = 1; i <= 6; i++) c.lineTo(-170 + i * 28, (i === 6 ? 0 : (Math.random() - .5) * 14));
             c.stroke();
             c.fillStyle = '#eaf8ff'; c.beginPath(); c.moveTo(10, 0); c.lineTo(-14, -9); c.lineTo(-8, 0); c.lineTo(-14, 9); c.closePath(); c.fill();
+            c.restore(); return;
+        }
+        if (kind === 'heavy' && glowArrowImg.complete && glowArrowImg.naturalWidth) {   // V11.53: the glowing arrow now has its own art (points right; the tip sits at +16 like the others)
+            const w = GLOW_ARROW_W, h = w * glowArrowImg.naturalHeight / glowArrowImg.naturalWidth;   // drawn at 1.5x by the callers, so ~420px long on screen
+            c.drawImage(glowArrowImg, 16 - w, -h / 2, w, h);
             c.restore(); return;
         }
         if (arrowImg.complete && arrowImg.naturalWidth) {   // her own arrow art; the heavy one is the same arrow, bigger and glowing amber (until its own art exists)
