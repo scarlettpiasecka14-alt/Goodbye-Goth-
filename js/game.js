@@ -7,7 +7,7 @@ import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoi
 import { initSettings, openSettings } from './settings.js?v=11610';
 import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11610';
 import { initCheats, registerCheats } from './cheats.js?v=11610';
-import { initGamepad } from './gamepad.js?v=11610';
+import { initGamepad } from './gamepad.js?v=11611';
 import { createJournal } from './journal.js?v=11610';
 import { SLOT_COUNT, MAX_POINTS, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11610';
 
