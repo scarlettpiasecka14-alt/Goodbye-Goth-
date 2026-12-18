@@ -4,6 +4,7 @@
 // (positions, damage, rings, sounds) and she does the rest.
 
 const DIR = 'assets/characters/devilsfingers';
+const TK_REF = 76.5;   // V11.54: the size her pale trunk should have on screen in every frame of every clip (sqrt of its pixel area; measured in tools/build_df_anchors.py)
 const REF_CX = -16;   // V11.22: where her base sits in the standing pose (frame 0 of the crawl clip, screen px at her atlas scale); every clip is slid to put its base here
 
 const CLIPS = ['df_disappear', 'df_grab', 'df_hurt', 'df_death', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
@@ -16,13 +17,13 @@ export function preloadDevilsFingers() {
     requested = true;
     // V11.22: anchors.json says where her mossy base sits in every frame (tools/build_df_anchors.py), so each clip can be
     // slid back onto her real position. Without it she still draws (just with the old drift), so a failed load isn't fatal.
-    Promise.all([fetch(`${DIR}/atlas_data.json`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11220`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
+    Promise.all([fetch(`${DIR}/atlas_data.json`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11540`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
         for (const name of CLIPS) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${DIR}/atlas/${name}.webp?v=11520`;   // V11.51: new one-piece grab + hurt clips
-            atlases[name] = { img, frames: d.frames, scale: d.scale, anchor: anchors[name]?.cx };
+            img.src = `${DIR}/atlas/${name}.webp?v=11540`;   // V11.51: new one-piece grab + hurt clips
+            atlases[name] = { img, frames: d.frames, scale: d.scale, anchor: anchors[name]?.cx, tk: anchors[name]?.tk };
         }
     }).catch(() => {});
 }
@@ -36,13 +37,22 @@ function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '', 
     // (the charge clip slides her 270px sideways, the burrow clip 130px) which looked like she teleported when a clip ended.
     let slide = 0;
     if (pack.anchor) { const a0 = pack.anchor[Math.floor(fi)], a1 = pack.anchor[Math.min(n - 1, Math.floor(fi) + 1)]; slide = (a0 + (a1 - a0) * (fi - Math.floor(fi)) - REF_CX) * (rs / .5); }
+    // V11.54: per-frame size lock. anchors.json 'tk' says how big her trunk is in this frame; scale the frame so the trunk comes out TK_REF, around her base
+    // (the point she stands on), so she never grows or shrinks between frames or clips. 0 = unmeasurable frame (underground, acid glow, stone): left alone.
+    let sc = 1, bx = 0;
+    if (pack.tk) {
+        const i0 = Math.floor(fi), t0 = pack.tk[i0], t1 = pack.tk[Math.min(n - 1, i0 + 1)];
+        const t = t0 && t1 ? t0 + (t1 - t0) * (fi - i0) : t0 || t1;
+        if (t) sc = Math.max(.9, Math.min(1.1, TK_REF / (t * (rs / .5))));
+        bx = REF_CX * (rs / .5);   // her base centre after the slide above
+    }
     c.save();
     c.globalAlpha = Math.max(0, Math.min(1, alpha));
     if (filter) c.filter = filter;
     c.translate(Math.round(x), Math.round(floorY));
     c.scale((face === 'left' ? 1 : -1) * sx, sy);   // V11.01: sx/sy squash her for the hurt reaction
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.drawImage(pack.img, f[0], f[1], f[2], f[3], Math.round(f[4] * rs - slide), Math.round(f[5] * rs), Math.round(f[2] * k), Math.round(f[3] * k));
+    c.drawImage(pack.img, f[0], f[1], f[2], f[3], Math.round(bx + (f[4] * rs - slide - bx) * sc), Math.round(f[5] * rs * sc), Math.round(f[2] * k * sc), Math.round(f[3] * k * sc));
     c.restore();
     return true;
 }
@@ -61,9 +71,8 @@ export function createDevilsFingers(api) {
     // V11.22: the grab clips' base is 324px wide, so they get .957 too (this also shrinks the Olly drawn in them from 321px to 307px tall, much closer to the 300px
     // Olly of the fight screen, so the hand-over at the end of the grab doesn't make him jump in size). The distances measured below are scaled by the same factor.
     // V11.51: the NEW one-piece grab clip (Scarlett's replacement) was filmed with Olly 530-556px tall in the 1280x720 video, so GK is picked to make
-    // him ~300px on screen (RS * GK = .5525 screen px per video px), the same as the fight-screen Olly. Her base comes out ~345px wide during the grab
-    // (it's a lunge, so a little bigger than her 310px standing size reads fine). df_hurt: her base is 333px wide in that clip, so .93 brings it to 310px.
-    const GK = 1.105;
+    // HER trunk the same size as in every other clip (V11.54: it was 1.105 = Olly 300px but her trunk 9% too big; 1.02 makes her match and Olly ~278px, the cross-fade hides the 7% difference). df_hurt: her base is 333px wide in that clip, so .93 brings it to 310px.
+    const GK = 1.02;
     const SIZE = { df_flick: .845, df_acidtrip: 1.09, df_disappear: 1.13, df_creepycrawl: .97, df_dfcrawl: 1.03, df_grab: GK, df_hurt: .93, df_death: .925 };   // V11.52: death clip base is 335px wide -> .925 gives 310px
     const REACH = 300;           // how far her attacks reach from her middle (acid has its own, longer reach)
     const ATTACKS = {            // hitMs = when it lands (PROVISIONAL)

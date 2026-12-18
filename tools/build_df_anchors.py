@@ -9,6 +9,7 @@ from PIL import Image
 D = 'assets/characters/devilsfingers/'
 data = json.load(open(D + 'atlas_data.json'))
 GRAB = ('df_grab',)
+NO_TK = ('df_acidtrip', 'df_death')   # acid glow brightens the trunk (unreliable); the death clip turns grey
 
 def med(a, r=2):
     n = len(a); out = a.copy()
@@ -44,6 +45,19 @@ for name, d in data.items():
     if name in GRAB: continue   # the grab clips have Olly in them and are cropped: they get re-rendered, not anchored
     cxi = interp_missing(cx); bwi = interp_missing(bw)
     out[name] = {'cx': [round(x, 1) for x in med(cxi, 3)], 'bw': [round(x, 1) for x in med(bwi, 3)]}
+    # V11.54: 'tk' = size of her pale TRUNK per frame (square root of its pixel area, in the same screen px at rs=.5 as cx/bw). The trunk is a far better
+    # size gauge than the base width (dirt trails and moss spreading fool the width): it doesn't change when the tentacles move. The game uses it to
+    # scale every frame so the trunk is the same size in all clips. 0 = this frame can't be measured (underground, acid glow, grey stone): no correction.
+    if name in NO_TK: out[name]['tk'] = [0.0] * len(cx); continue
+    tk = []
+    for ax, ay, w, h, ox, oy in d['frames']:
+        t = im[ay:ay + h, ax:ax + w].astype(int)
+        pale = (t[..., 3] > 200) & (t[..., 0] > 205) & (t[..., 1] > 120) & (t[..., 2] > 105) & (t[..., 1] - t[..., 2] < 70)
+        tk.append(float(np.sqrt(pale.sum())) * (0.5 / s))
+    tk = np.array(tk); mdn = np.median(tk[tk > 0]) if (tk > 0).any() else 0
+    good = (tk > mdn * .85) & (tk < mdn * 1.15)
+    sm = med([float(x) if g else mdn for x, g in zip(tk, good)], 2)
+    out[name]['tk'] = [round(float(v), 1) if g else 0.0 for v, g in zip(sm, good)]
 json.dump(out, open(D + 'anchors.json', 'w'), separators=(',', ':'))
 for n, v in out.items():
     c = v['cx']; b = v['bw']

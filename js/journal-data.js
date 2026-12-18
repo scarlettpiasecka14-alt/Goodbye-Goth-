@@ -158,7 +158,7 @@ export const JOURNAL = {
         },
         {
             id: 'sophia', name: 'SOPHIA, THE CHAOS FAIRY GOTH', type: 'Gothica chaotica', key: 'sophia', quip: "Oh no. She's smiling.",
-            image: 'assets/encounters/level2/sophia-encounter.webp?v=11520', imagePos: '50% 30%', unlock: seen('sophia'),
+            image: 'assets/encounters/level2/sophia-encounter.webp?v=11540', imagePos: '50% 30%', unlock: seen('sophia'),
             status: s => s.bossDefeated ? 'DEFEATED' : 'AT LARGE',
             about: "Queen Goth of the forest, waiting behind the glowing doorway. Floaty dress, glitter, questionable footwear, a bow and a quiver. Forages for mushrooms, knows six types of hex, will braid your hair and then emotionally devastate you. Approach with caution. And snacks.",
             abilities: [
