@@ -1,7 +1,7 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
 import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11210';
 import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11210';
+import { actionHint, hintHTML, unlockControl, isUsingPad } from '../controls.js?v=11210';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
@@ -1297,7 +1297,7 @@ export function createLevel1(ui, opts = {}) {
     function ownedItems() {
         const items = [];
         if (inventory && inventory.key) items.push('key');
-        if (LV && metTom && ui.journalOpenButton) items.push('journal');   // Tom's Journal now takes a bag slot (it used to be a loose button)
+        // V11.22: Tom's Journal no longer takes a bag slot - it lives only on the TOM'S JOURNAL bar under the slots (old saves drop it from their layout automatically in syncBag)
         if (inventory && inventory.potion) items.push('potion');
         if (inventory && inventory.fairyDust) items.push('fairyDust');
         if (veilCharges > 0) items.push('veil');   // V9.99f: Patricia's chest reward - shows while charges remain, gone once spent
@@ -1325,7 +1325,10 @@ export function createLevel1(ui, opts = {}) {
         while (bagSlots.length > bagCapacity && !bagSlots[bagSlots.length - 1]) bagSlots.pop();
         while (bagSlots.length < bagCapacity) bagSlots.push(null);
     }
-    // Swap two slots (drag and drop, or the PUT IN K / P SLOT buttons).
+    // V11.22: how many times the bag has been opened, kept in the same saved-flags box as the ring tutorials (so a New Game resets it)
+    function bagHintOpens() { try { return +(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}').bagHint) || 0; } catch (e) { return 0; } }
+    function countBagOpen() { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'); o.bagHint = (+o.bagHint || 0) + 1; localStorage.setItem(TUTORIAL_KEY, JSON.stringify(o)); } catch (e) {} }
+    // Swap two slots (drag and drop, or LB / RB on a controller).
     function moveBagItem(from, to) {
         if (from === to || from < 0 || to < 0 || from >= bagSlots.length || to >= bagSlots.length) return;
         const t = bagSlots[from]; bagSlots[from] = bagSlots[to]; bagSlots[to] = t;
@@ -1390,7 +1393,11 @@ export function createLevel1(ui, opts = {}) {
         }
         refreshQuickBar();
         const emptyCopy = document.querySelector('#inventory .inventory-empty-copy');
-        if (emptyCopy) emptyCopy.textContent = count ? 'Click an item to see what you can do with it. Drag items between slots; the two gold slots are your quick-deploy slots.' : 'Nothing in here yet. A suspiciously empty bag.';
+        // V11.22: the how-to line only shows for the first two times the bag is opened (see bagHintOpens), then it is gone for good
+        if (emptyCopy) {
+            emptyCopy.textContent = count ? 'Click an item to see what you can do with it. Drag items between slots; the two gold slots are your quick-deploy slots.' : 'Nothing in here yet. A suspiciously empty bag.';
+            emptyCopy.style.display = (count && bagHintOpens() > 2) ? 'none' : '';
+        }
         if (!count) hideItemPanel();
     }
     // V11.15: a small strip on the fight screen showing what the two quick keys will do (and how many veil uses are left)
@@ -1461,11 +1468,8 @@ export function createLevel1(ui, opts = {}) {
             addBtn('DRINK', () => potionChoice(true));
             addBtn('SAVE FOR LATER', () => potionChoice(false), 'inv-secondary');
         }
-        // V11.15: any item that does something on a quick key can be sent to either quick slot with one click
-        if (QUICK_USABLE.includes(item)) {
-            const at = bagSlots.indexOf(item);
-            for (let q = 0; q < QUICK_COUNT; q++) if (at !== q) addBtn(`PUT IN ${actionHint(QUICK_ACTIONS[q])} SLOT`, () => { moveBagItem(bagSlots.indexOf(item), q); showItemPanel(item); }, 'inv-secondary');
-        }
+        // V11.22: no more PUT IN SLOT buttons. Mouse players drag; controller players press LB / RB (see the 'gg-bag-quick' listener).
+        if (QUICK_USABLE.includes(item) && isUsingPad()) panel.querySelector('.inv-panel-note').textContent = 'LB: put in quick slot 1 · RB: put in quick slot 2';
         panel.classList.remove('hidden');
     }
     function useKeyFromBag() {
@@ -1637,6 +1641,15 @@ export function createLevel1(ui, opts = {}) {
         // the quick-deploy strip only shows during a fight
         new MutationObserver(() => refreshQuickBar()).observe(ui.combat, { attributes: true, attributeFilter: ['class'] });
         // Whenever the bag closes (button, Y, or Use) reset the panel and tooltip.
+        // V11.22: controller players cannot drag, so gamepad.js sends LB (slot 0) / RB (slot 1) while the bag is open
+        window.addEventListener('gg-bag-quick', e => {
+            if (inv.classList.contains('hidden') || !selectedItem || !QUICK_USABLE.includes(selectedItem)) return;
+            const q = e.detail, at = bagSlots.indexOf(selectedItem);
+            if (at === q) return;
+            moveBagItem(at, q); showItemPanel(selectedItem);
+        });
+        new MutationObserver(() => { if (!inv.classList.contains('hidden')) { countBagOpen(); invSig = ''; refreshInventoryUI(); } })
+            .observe(inv, { attributes: true, attributeFilter: ['class'] });
         new MutationObserver(() => { if (inv.classList.contains('hidden')) { hideItemPanel(); hideInvTip(); } })
             .observe(inv, { attributes: true, attributeFilter: ['class'] });
     }
