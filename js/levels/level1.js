@@ -3388,19 +3388,24 @@ export function createLevel1(ui, opts = {}) {
 
     const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11420';
     let lastCountPhase = -1;
+    // V11.55: how long the 3-2-1-FIGHT lasts. Normally four 1.5 s beats; Sophia has her own countdown clip, so she supplies her own length (foe.countdownMs)
+    // and the times the 3, 2, 1 and FIGHT appear (foe.countdownBeats, ms from the start of the count).
+    function introTotalMs() { return foe?.countdownMs || ZOMBIE_INTRO_TOTAL_MS; }
     function drawZombieCountdown(c, nowMs) {
         if (prefightHold) return;
         if (!zombieIntroActive) { lastCountPhase = -1; return; }
         if (foeIntroPending && foe) {   // V10.95: first frame on screen - NOW she starts talking, then the 3-2-1
-            zombieIntroStart = nowMs + foeIntroPending; zombieIntroEndAt = zombieIntroStart + ZOMBIE_INTRO_TOTAL_MS;
+            zombieIntroStart = nowMs + foeIntroPending; zombieIntroEndAt = zombieIntroStart + introTotalMs();
             foeIntroPending = 0; foe.beginIntro?.(fnow(nowMs));
         }
         if (nowMs < zombieIntroStart) return;   // V10.95: Sophia is still saying her intro line
         const elapsed = Math.max(0, nowMs - zombieIntroStart);
-        const phase = Math.min(3, Math.floor(elapsed / ZOMBIE_COUNTDOWN_PHASE_MS));
+        foe?.countdownTick?.(fnow(nowMs), elapsed);   // V11.55: Sophia's clip follows the count
+        const beats = foe?.countdownBeats;
+        const phase = beats ? Math.min(3, beats.filter(b => elapsed >= b).length - 1) : Math.min(3, Math.floor(elapsed / ZOMBIE_COUNTDOWN_PHASE_MS));
         const word = phase === 3 ? S.combatTutorial?.countdownWord?.() : '';   // V10.88: the warm-up ends the count on WARM-UP, not FIGHT
         if (phase !== lastCountPhase) { lastCountPhase = phase; playSfx(phase === 3 ? (word ? 'pickup' : 'fight-shout') : 'countdown-tick', .9); }   // one tick per number, a shout on FIGHT
-        const phaseT = (elapsed % ZOMBIE_COUNTDOWN_PHASE_MS) / ZOMBIE_COUNTDOWN_PHASE_MS;
+        const phaseT = beats ? Math.min(1, (elapsed - beats[phase]) / (((beats[phase + 1] ?? foe.countdownMs)) - beats[phase])) : (elapsed % ZOMBIE_COUNTDOWN_PHASE_MS) / ZOMBIE_COUNTDOWN_PHASE_MS;
         const img = phase === 0 ? zombieCountdownFrames[3]
             : phase === 1 ? zombieCountdownFrames[2]
             : phase === 2 ? zombieCountdownFrames[1]
@@ -3675,7 +3680,7 @@ export function createLevel1(ui, opts = {}) {
             zombieCombatX = COMBAT_W - 320;
             zombieIntroActive = true;
             zombieIntroStart = introStart;
-            zombieIntroEndAt = introStart + ZOMBIE_INTRO_TOTAL_MS;
+            zombieIntroEndAt = introStart + introTotalMs();
             zombieCombatState = 'intro';
             zombieCombatStateStart = introStart;
             zombieCombatNextDecision = Infinity;
@@ -4568,7 +4573,7 @@ export function createLevel1(ui, opts = {}) {
     // V10.96: the tutorial warm-up is over and she's back in her spot: play the proper 3-2-1 FIGHT! again.
     function restartZombieCountdown(t) {
         setZombieIntroNew(true);
-        zombieIntroActive = true; zombieIntroStart = t; zombieIntroEndAt = t + ZOMBIE_INTRO_TOTAL_MS;
+        zombieIntroActive = true; zombieIntroStart = t; zombieIntroEndAt = t + introTotalMs();
         zombieCombatState = 'intro'; zombieCombatStateStart = t; zombieCombatNextDecision = Infinity; enemyAttackPhase = 'intro';
         ui.combatStatus.textContent = 'GET READY...';
     }
@@ -4576,7 +4581,7 @@ export function createLevel1(ui, opts = {}) {
         const t = gnow();
         prefightHold = false;
         zombieIntroStart = t;
-        zombieIntroEndAt = t + ZOMBIE_INTRO_TOTAL_MS;
+        zombieIntroEndAt = t + introTotalMs();
         ui.combatStatus.textContent = 'GET READY...';
     }
     function updatePrefight(t) {

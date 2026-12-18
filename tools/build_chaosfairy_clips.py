@@ -1,23 +1,34 @@
 #!/usr/bin/env python3
-"""Goodbye Goth - Sophia's flying clip (CFfly.mp4, Vidu, 1280x720 green screen) -> atlas cfg_fly.
+"""Goodbye Goth - Sophia's Vidu green-screen clips -> atlases in assets/characters/chaosfairy/atlas.
 
-Steps (all done here, once, before the game ships; the mp4 itself is not in the repo):
- 1. every 2nd frame of the clip's first 2.5 s (31 frames, the same 12 fps pacing as her other clips) is cut to a box round her
+Clips (name: source mp4, box round her, source frames kept, step):
+  cfg_fly          CFfly.mp4                    1280x720  her flight on vanish / reappear
+  cfg_hurt         sophia lightly hurt.mp4      1920x1080 light hit stagger
+  cfg_hurt_heavy   CFhurtreactionheavy.mp4      1920x1080 heavy hit stagger
+  cfg_321          sophia321fight.mp4           1920x1080 her fight countdown (giggle + fairy-dust flick)
+
+Steps (all done here, once, before the game ships; the mp4s themselves are not in the repo):
+ 1. the chosen frames are cut to a box round her
     (the Vidu logo sits bottom-right, outside the box, so it never reaches the game);
  2. OPTIONAL AI upscale x4 with Real-ESRGAN's small "realesr-animevideov3" network (--sr weights.pth, needs torch).
-    This is what sharpens the clip: Vidu's 720p video is soft and blocky from video compression;
+    This is what sharpens the 720p clip (cfg_fly). The 1080p clips already have more pixels than the game can show, so they skip it;
  3. chroma key on the sharpened frame (green screen -> transparent, edge green removed);
  4. the frames are normalised to the same size as her idle clip, packed into one WebP atlas and written into atlas_data.json
     under 'cfg_fly' (same [x, y, w, h, offX, offY] table as her other clips, anchored on her boots).
 
-usage: build_chaosfairy_fly.py <repo_root> <CFfly.mp4> [--sr /path/realesr-animevideov3.pth]
+usage: build_chaosfairy_clips.py <repo_root> <clip name> <mp4> [--sr /path/realesr-animevideov3.pth]   e.g. ... . cfg_hurt "sophia lightly hurt.mp4"
 """
 import sys, os, json, subprocess, tempfile, glob
 import numpy as np
 from PIL import Image
 
-BOX = (230, 0, 980, 700)       # x0, y0, x1, y1 round her in the 1280x720 frame
-STEP, LAST = 2, 60              # source frames 0,2,...,60 = 31 frames
+# name: (box x0,y0,x1,y1 round her, first source frame, last source frame, step, how the size is matched to her idle clip)
+CLIPS = {
+    'cfg_fly':        ((230, 0, 980, 700),  0, 60, 2, 'median'),    # 31 frames at 12 fps
+    'cfg_hurt':       ((320, 0, 1620, 1080), 0, 36, 3, 'first'),    # 13 frames, played at 12 fps = 1.5x speed (a brisk flinch)
+    'cfg_hurt_heavy': ((320, 0, 1620, 1080), 0, 54, 3, 'first'),    # 19 frames
+    'cfg_321':        ((480, 0, 1720, 1080), 0, 82, 2, 'first'),    # 42 frames = 3.4 s real time
+}
 IDLE_FIG_H = 643                # median height of her idle clip's frames in normalised px (see atlas_data.json)
 PACK_SCALE = 1.0                # atlas pixels per normalised px. Her idle atlas uses 0.75; this one is sharper since the source is upscaled
 ALPHA_T = 12
@@ -54,12 +65,13 @@ def key(img):
     return Image.fromarray(np.dstack([out, (alpha * 255).astype(np.uint8)]), 'RGBA')
 
 def main():
-    repo, mp4 = sys.argv[1], sys.argv[2]
+    repo, name, mp4 = sys.argv[1], sys.argv[2], sys.argv[3]
+    BOX, FIRST, LAST, STEP, MATCH = CLIPS[name]
     sr = sr_model(sys.argv[sys.argv.index('--sr') + 1]) if '--sr' in sys.argv else None
     tmp = tempfile.mkdtemp()
     subprocess.run(['ffmpeg', '-v', 'error', '-i', mp4, os.path.join(tmp, 'f_%03d.png')], check=True)
     files = sorted(glob.glob(os.path.join(tmp, 'f_*.png')))
-    sel = files[0:LAST + 1:STEP]
+    sel = files[FIRST:LAST + 1:STEP]
     k = 4 if sr else 1
     frames = []
     for f in sel:
@@ -70,7 +82,7 @@ def main():
     for im in frames:
         bb = im.getchannel('A').point(lambda v: 255 if v > ALPHA_T * 4 else 0).getbbox()
         boxes.append(bb)
-    figh = float(np.median([(bb[3] - bb[1]) / k for bb in boxes]))
+    figh = float(np.median([(bb[3] - bb[1]) / k for bb in boxes])) if MATCH == 'median' else (boxes[0][3] - boxes[0][1]) / k
     norm = IDLE_FIG_H / figh                                  # so she is the same size as in her idle clip
     # anchor = middle of her boots on frame 0 (lowest 45 source px of the figure), in normalised px
     a0 = np.array(frames[0].getchannel('A')) > ALPHA_T * 4
@@ -91,10 +103,10 @@ def main():
         atlas.paste(c, (px, py))
         table.append([px, py, c.width, c.height, round(((bb[0] / k + BOX[0]) * norm) - anchor[0], 2), round(((bb[1] / k + BOX[1]) * norm) - anchor[1], 2)])
     base = os.path.join(repo, 'assets/characters/chaosfairy'); os.makedirs(os.path.join(base, 'atlas'), exist_ok=True)
-    out = os.path.join(base, 'atlas', 'cfg_fly.webp'); atlas.save(out, 'WEBP', quality=88, alpha_quality=100, method=4)
+    out = os.path.join(base, 'atlas', name + '.webp'); atlas.save(out, 'WEBP', quality=88, alpha_quality=100, method=4)
     jp = os.path.join(base, 'atlas_data.json'); res = json.load(open(jp))
-    res['cfg_fly'] = {'size': list(atlas.size), 'scale': PACK_SCALE, 'anchor': [round(anchor[0]), round(anchor[1])], 'src_frames': [0, LAST, STEP], 'frames': table}
+    res[name] = {'size': list(atlas.size), 'scale': PACK_SCALE, 'anchor': [round(anchor[0]), round(anchor[1])], 'src_frames': [0, LAST, STEP], 'frames': table}
     json.dump(res, open(jp, 'w'), separators=(',', ':'))
-    print('cfg_fly: %d frames, norm %.3f, atlas %dx%d, %.0f KB' % (len(tiles), norm, atlas.width, atlas.height, os.path.getsize(out) / 1024), file=sys.stderr)
+    print('%s: %d frames, norm %.3f, atlas %dx%d, %.0f KB' % (name, len(tiles), norm, atlas.width, atlas.height, os.path.getsize(out) / 1024), file=sys.stderr)
 
 main()
