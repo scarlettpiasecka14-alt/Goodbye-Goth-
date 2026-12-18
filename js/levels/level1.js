@@ -399,7 +399,10 @@ function walkAt(px, py) {
     const gx = Math.floor(px / WALK_CELL), gy = Math.floor(py / WALK_CELL);
     return gx >= 0 && gy >= 0 && gx < WALK_COLS && gy < WALK_ROWS && ACTIVE_WALK[gy * WALK_COLS + gx] === 1;
 }
+// V11.43: set only while Olly is chatting with Tom (level2-config tomBounds); stops him wandering off.
+let TALK_BOUNDS = null;
 function blockedWorld(px, py, r=0) {
+    if (TALK_BOUNDS && (px < TALK_BOUNDS.minX || px > TALK_BOUNDS.maxX || py < TALK_BOUNDS.minY || py > TALK_BOUNDS.maxY)) return true;
     // Olly's feet must be on the path, and so must a point 8px to each side (so his body never overlaps a hedge).
     if (px < 36 || py < 36 || px > WORLD_W - 36 || py > WORLD_H - 36)
         return true;
@@ -1789,8 +1792,10 @@ export function createLevel1(ui, opts = {}) {
             ctx.restore();
         }
         const mapMoving = mode === 'map' && (held.up || held.down || held.left || held.right);
-        if (LV && (metTom || tomTalking)) drawTomFollower(ctx, t / 1000, dt);
+        const tomOn = LV && (metTom || tomTalking);
+        if (tomOn && mapMoving) drawTomFollower(ctx, t / 1000, dt, true);   // walking: Tom hops close behind, Olly drawn over him
         drawOlly(ctx, playerX, playerY, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
+        if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
         updateFogParting(t);
@@ -1839,8 +1844,9 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
     }
     // Tom hops along behind Olly once he's been met (front-on art only for now).
-    function drawTomFollower(c, t, dt) {
-        const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' ? -32 : 32), targetY = tomTalking ? LV.tomJournal.y + 22 : y + 18;   // V10.82: waits by the hollow while you're chatting
+    function drawTomFollower(c, t, dt, walking) {
+        const side = walking ? 32 : 66;   // V11.22: close while walking, further out when Olly stops (clear of his shoes)
+        const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' ? -side : side), targetY = tomTalking ? LV.tomJournal.y + 22 : y + (walking ? 18 : 8);   // V10.82: waits by the hollow while you're chatting
         const k = 1 - Math.exp(-12 * Math.min(dt || .016, .05));   // V11.00: was 5 - at Olly's speed that left Tom ~100px behind; 12 keeps him close
         tomX += (targetX - tomX) * k;
         tomY += (targetY - tomY) * k;
@@ -4359,14 +4365,16 @@ export function createLevel1(ui, opts = {}) {
             if (started) return; started = true;
             mode = 'map';
             tomTalking = true;
+            TALK_BOUNDS = LV.tomBounds || null;
             tomX = LV.tomJournal.x + 34; tomY = LV.tomJournal.y + 22;   // he's standing by his hollow
             playMusic('tom', 1200);   // V11.00: the map song fades out and Tom's own song fades in
             playTomTalk({
                 lines: LV.tomDialogue,
-                portrait: 'assets/characters/tom/tom-front.webp',
+                portraits: { Tom: 'assets/characters/tom/tom-front.webp', Olly: 'assets/characters/olly-portrait.webp' },   // V11.43: the corner picture follows who is speaking
                 onDone: () => {
                     playMusic('map', 1200);   // V11.00: and back to the map song
                     tomTalking = false;
+                    TALK_BOUNDS = null;
                     metTom = true;
                     stats();
                     ui.dialogue.textContent = 'Tom the Puffle hops along beside you, journal tucked under one arm.';

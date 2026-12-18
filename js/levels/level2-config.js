@@ -47,6 +47,8 @@ export const LEVEL2 = {
     key: { x: 270, y: 790 },   // V11.00: the pendant now drops by the waterfall pool (was the ritual circle, which is Chain Goth's spot now)
     gate: { x: 786, y: 124 },                     // V10.17: measured directly against the baked-in star glow's true bright centre (was 790,120 - a few px right/up of it)
     gateNear: { x: 790, y: 245, r: 150 },         // where Olly has to stand to use the pendant
+    // V11.43: while Olly chats with Tom he can only roam this small patch (Scarlett): top = the treehouse above the stone ring, right = just past the ring's edge, bottom = above the waterfall pool. Left is the map edge.
+    tomBounds: { minX: 36, maxX: 555, minY: 305, maxY: 610 },
     tomJournal: { x: 167, y: 553 },                // V10.4: moved up-left to the lantern-lit hollow, per Scarlett's screenshot X
     tomCutscene: 'assets/video/tom-cutscene/tom-cutscene.mp4',   // V10.29.2: the video is too short to fit the whole exchange - it plays first (Olly picks up the book, Tom's "that's my book, give it back"), then the text dialogue below picks up straight after it, starting from "Olly: Huh? Who are you?"
     tomCutscenePlaysFirst: true,
@@ -141,10 +143,10 @@ export const LEVEL2 = {
     // = a tagged line. The last two entries are the item-pickup card, shown with its own look.
     tomDialogue: [
         { speaker: 'Olly', text: 'Huh? Who are you? What are you doing here?' },
-        { speaker: 'Tom', text: "I literally just told you, I'm Tom, Tom the Puffle, not one Tom but 2." },
+        { speaker: 'Tom', text: "I literally just told you I'm Tom the Puffle." },
         { speaker: 'Olly', text: 'What the hell is a Puffle?' },
-        { speaker: 'Tom', text: '...That’s rather rude.' },
-        { speaker: 'Olly', text: 'How did you write a book? You have no hands.' },
+        { speaker: 'Tom', text: 'That’s rather rude. Now give me back my book.' },
+        { speaker: 'Olly', text: 'No, I’m keeping it. How did you write a book anyway? You don’t have any hands.' },
         { speaker: 'Tom', text: 'I have hands!' },
         { speaker: 'Olly', text: 'I’m looking at you. You have no hands.' },
         { speaker: 'Tom', text: 'They’re just under all my fluff. Do you want to see?' },
