@@ -12,8 +12,8 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11420';
-import { createFireGoth } from '../bosses/fire-goth.js?v=11420';   // V11.42: Level 3's Fire Goth
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11210';
+import { createFireGoth } from '../bosses/fire-goth.js?v=11210';   // V11.42: Level 3's Fire Goth
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust', 'cfg_intro'];   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
 const atlases = {};
 const requested = {};
