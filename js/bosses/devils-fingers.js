@@ -17,12 +17,12 @@ export function preloadDevilsFingers() {
     requested = true;
     // V11.22: anchors.json says where her mossy base sits in every frame (tools/build_df_anchors.py), so each clip can be
     // slid back onto her real position. Without it she still draws (just with the old drift), so a failed load isn't fatal.
-    Promise.all([fetch(`${DIR}/atlas_data.json`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11540`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
+    Promise.all([fetch(`${DIR}/atlas_data.json`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11550`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
         for (const name of CLIPS) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${DIR}/atlas/${name}.webp?v=11540`;   // V11.51: new one-piece grab + hurt clips
+            img.src = `${DIR}/atlas/${name}.webp?v=11550`;   // V11.51: new one-piece grab + hurt clips
             atlases[name] = { img, frames: d.frames, scale: d.scale, anchor: anchors[name]?.cx, tk: anchors[name]?.tk };
         }
     }).catch(() => {});
@@ -108,6 +108,10 @@ export function createDevilsFingers(api) {
     const GRAB_OLLY_END = -372.5 * VID;     // where he's standing when the clip ends
     const GRAB_PLANT = 246 * VID;           // the middle of her stalk
     const GRAB_DIST = GRAB_PLANT - GRAB_OLLY_START;   // ~343: how far she sits from Olly when she grabs
+    // V11.55: the Olly drawn inside the grab clip is ~7% smaller than the real Olly (the clip is sized so HER trunk matches her other clips). The two can't be
+    // drawn as separate layers (the tentacle wraps him, he's slammed into her and spat out across her), so instead the REAL Olly is shrunk to the clip's size
+    // while the two swap places: he fades out at 93% size as the clip fades in, and grows back to 100% as he fades back in after the grab.
+    const CLIP_OLLY_K = .93, CATCH_BLEND_MS = 160, OLLY_GROW_MS = 450;
     const OLLY_FADE_MS = 260;       // V11.22: length of the cross-fade between the clip's Olly and the real Olly after the drop
     const CATCH_END = 28;           // df_grab frame where the cocoon has just closed (frames 0-27 = the catch)
     const COCOON_IDX = 31;          // a frame in the middle of the sealed cocoon (28-35): held still while he mashes
@@ -224,7 +228,10 @@ export function createDevilsFingers(api) {
         background: null,   // Level 2's own fight background
         hurtRate: .62,      // her groans are the Goth ones, pitched way down
         hidesOlly: () => !!grabStates[state],
-        ollyAlpha: now => grabStates[state] ? 0 : ollyFadeAt ? Math.max(0, Math.min(1, (now - ollyFadeAt) / OLLY_FADE_MS)) : 1,   // V11.22: 0 -> 1 right after the grab; level1.js draws Olly with this alpha
+        ollyScale: now => state === 'grab_catch' ? 1 - (1 - CLIP_OLLY_K) * Math.min(1, (now - start) / CATCH_BLEND_MS)
+            : grabStates[state] ? CLIP_OLLY_K
+            : ollyFadeAt && now - ollyFadeAt < OLLY_GROW_MS ? CLIP_OLLY_K + (1 - CLIP_OLLY_K) * (1 - Math.pow(1 - (now - ollyFadeAt) / OLLY_GROW_MS, 2)) : 1,   // V11.55: level1.js scales the real Olly around his feet by this
+        ollyAlpha: now => state === 'grab_catch' ? Math.max(0, 1 - (now - start) / CATCH_BLEND_MS) : grabStates[state] ? 0 : ollyFadeAt ? Math.max(0, Math.min(1, (now - ollyFadeAt) / OLLY_FADE_MS)) : 1,   // V11.22: 0 -> 1 right after the grab; level1.js draws Olly with this alpha
         untargetable: () => !!grabStates[state] || state === 'death',
         consumePunch(now) {   // mash the punch key to break free of the grab
             if (state !== 'grab_qte') return false;

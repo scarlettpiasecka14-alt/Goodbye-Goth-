@@ -11,7 +11,7 @@
    To check positions against the collision, open the game with ?level=2&walk=1.
 
    PLACEHOLDER ART is marked "placeholder" below - Scarlett is making the real screens. */
-import { LEVEL2_WALK_RLE } from './level2-walk.js?v=11540';
+import { LEVEL2_WALK_RLE } from './level2-walk.js?v=11550';
 
 const ENC = 'assets/encounters/level2/';
 
@@ -212,7 +212,7 @@ export const LEVEL2 = {
 
     boss: {
         name: 'Sophia, The Chaos Fairy Goth', species: 'Gothica Chaotica',
-        image: 'assets/encounters/level2/sophia-encounter.webp?v=11540',   // V11.51: Scarlett's replacement encounter art (a more accurate Sophia)
+        image: 'assets/encounters/level2/sophia-encounter.webp?v=11550',   // V11.51: Scarlett's replacement encounter art (a more accurate Sophia)
         text: "Sophia seems... sweet? Somehow, that's far more terrifying. She clearly enjoys games, and she's brought her favourite toy. How lovely.",   // V10.85: one short paragraph (Scarlett: too many line breaks, had to scroll)
         fight: 'cfg',
         music: 'sophia',   // V10.91: her own fight song (assets/audio/music/SophiaFight1.mp3)
