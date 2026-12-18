@@ -3185,7 +3185,7 @@ export function createLevel1(ui, opts = {}) {
                 cctx.save(); cctx.translate(0, CHAIN_FLOOR_Y - 4); cctx.scale(1, .2); cctx.fillStyle = g;
                 cctx.beginPath(); cctx.arc(sx, 0, w, 0, Math.PI * 2); cctx.fill(); cctx.restore();
             };
-            if (!foe?.hidesOlly() || foe?.ollyAlpha?.() > 0) { const up = Math.min(1, Math.abs(jumpOffset) / 220); shadow(player.x, 110 - 40 * up, .75 - .4 * up); }
+            if (!foe?.hidesOlly() || foe?.ollyAlpha?.(fnow(nowMs)) > 0) { const up = Math.min(1, Math.abs(jumpOffset) / 220); shadow(player.x, 110 - 40 * up, .75 - .4 * up); }
             if (enemyType === 'chain' && !zombieDeathStarted) shadow(enemyX, 125, .75);
         }
 
@@ -3210,8 +3210,8 @@ export function createLevel1(ui, opts = {}) {
                 drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);
                 cctx.restore();
             }
-            else if (!foe?.hidesOlly() || foe?.ollyAlpha?.() > 0) {   // V11.22: Sophia's after-fight scene cross-fades Olly between his poses (foe.ollyAlpha 0..1)
-                const oa = foe?.ollyAlpha ? foe.ollyAlpha() : 1;   // 1 = fully drawn, 0 = hidden
+            else if (!foe?.hidesOlly() || foe?.ollyAlpha?.(fnow(nowMs)) > 0) {   // V11.22: Sophia's after-fight scene cross-fades Olly between his poses (foe.ollyAlpha 0..1)
+                const oa = foe?.ollyAlpha ? foe.ollyAlpha(fnow(nowMs)) : 1;   // 1 = fully drawn, 0 = hidden
                 if (oa < 1) { cctx.save(); cctx.globalAlpha *= oa; }
                 drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);
                 if (oa < 1) cctx.restore();

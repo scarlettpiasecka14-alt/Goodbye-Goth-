@@ -4,6 +4,7 @@
 // (positions, damage, rings, sounds) and she does the rest.
 
 const DIR = 'assets/characters/devilsfingers';
+const REF_CX = -16;   // V11.22: where her base sits in the standing pose (frame 0 of the crawl clip, screen px at her atlas scale); every clip is slid to put its base here
 
 const CLIPS = ['df_disappear', 'df_grab_catch', 'df_grab_struggle', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
 const atlases = {};
@@ -13,13 +14,15 @@ let requested = false;
 export function preloadDevilsFingers() {
     if (requested) return;
     requested = true;
-    fetch(`${DIR}/atlas_data.json`).then(r => r.json()).then(data => {
+    // V11.22: anchors.json says where her mossy base sits in every frame (tools/build_df_anchors.py), so each clip can be
+    // slid back onto her real position. Without it she still draws (just with the old drift), so a failed load isn't fatal.
+    Promise.all([fetch(`${DIR}/atlas_data.json`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11220`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
         for (const name of CLIPS) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
             img.src = `${DIR}/atlas/${name}.webp?v=10960`;   // V10.86: grab clips' cut edges feathered
-            atlases[name] = { img, frames: d.frames, scale: d.scale };
+            atlases[name] = { img, frames: d.frames, scale: d.scale, anchor: anchors[name]?.cx };
         }
     }).catch(() => {});
 }
@@ -27,15 +30,19 @@ export function preloadDevilsFingers() {
 function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '', sx = 1, sy = 1) {
     const pack = atlases[name];
     if (!pack?.img?.complete || !pack.img.naturalWidth || !pack.frames?.length) return false;
-    const n = pack.frames.length, f = pack.frames[Math.max(0, Math.min(n - 1, Math.floor(index)))];
+    const n = pack.frames.length, fi = Math.max(0, Math.min(n - 1, index)), f = pack.frames[Math.floor(fi)];
     const k = rs / pack.scale;
+    // V11.22: slide the picture so her base stays on her real position. The clips were filmed with a drifting camera
+    // (the charge clip slides her 270px sideways, the burrow clip 130px) which looked like she teleported when a clip ended.
+    let slide = 0;
+    if (pack.anchor) { const a0 = pack.anchor[Math.floor(fi)], a1 = pack.anchor[Math.min(n - 1, Math.floor(fi) + 1)]; slide = (a0 + (a1 - a0) * (fi - Math.floor(fi)) - REF_CX) * (rs / .5); }
     c.save();
     c.globalAlpha = Math.max(0, Math.min(1, alpha));
     if (filter) c.filter = filter;
     c.translate(Math.round(x), Math.round(floorY));
     c.scale((face === 'left' ? 1 : -1) * sx, sy);   // V11.01: sx/sy squash her for the hurt reaction
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.drawImage(pack.img, f[0], f[1], f[2], f[3], Math.round(f[4] * rs), Math.round(f[5] * rs), Math.round(f[2] * k), Math.round(f[3] * k));
+    c.drawImage(pack.img, f[0], f[1], f[2], f[3], Math.round(f[4] * rs - slide), Math.round(f[5] * rs), Math.round(f[2] * k), Math.round(f[3] * k));
     c.restore();
     return true;
 }
@@ -51,7 +58,10 @@ export function createDevilsFingers(api) {
     // tentacle swipe but only 274-285px in the burrow and acid clips (measured on the pictures), so she visibly grew and shrank
     // between attacks. These per-clip factors bring every clip to the same base width (310px). The grab clips stay as they are
     // because their numbers are measured against Olly's own picture in the clip.
-    const SIZE = { df_flick: .845, df_acidtrip: 1.09, df_disappear: 1.13, df_creepycrawl: .97, df_dfcrawl: 1.03 };
+    // V11.22: the grab clips' base is 324px wide, so they get .957 too (this also shrinks the Olly drawn in them from 321px to 307px tall, much closer to the 300px
+    // Olly of the fight screen, so the hand-over at the end of the grab doesn't make him jump in size). The distances measured below are scaled by the same factor.
+    const GK = .957;
+    const SIZE = { df_flick: .845, df_acidtrip: 1.09, df_disappear: 1.13, df_creepycrawl: .97, df_dfcrawl: 1.03, df_grab_catch: GK, df_grab_struggle: GK };
     const REACH = 300;           // how far her attacks reach from her middle (acid has its own, longer reach)
     const ATTACKS = {            // hitMs = when it lands (PROVISIONAL)
         // V10.71: Burrowing now lands the moment she bursts back out of the ground (frame 42),
@@ -80,10 +90,11 @@ export function createDevilsFingers(api) {
     const GRAB_WARN_MS = 1900;   // V10.85: longer coil-up so there's time to dodge, jump or run
     const GRAB_QTE_MS = 2500, MASH_NEEDED = 13, ESCAPE_DMG = 8, FAIL_DMG = 25;
     // Measured from the clips (screen px at RS, art facing left, relative to where the clip is drawn):
-    const GRAB_OLLY_START = -242;   // the Olly drawn in the catch clip's first frame
-    const GRAB_OLLY_END = -202;     // where he's standing when the struggle clip ends
-    const GRAB_PLANT = 158;         // the middle of her stalk in both grab clips
+    const GRAB_OLLY_START = -242 * GK;   // the Olly drawn in the catch clip's first frame
+    const GRAB_OLLY_END = -202 * GK;     // where he's standing when the struggle clip ends
+    const GRAB_PLANT = 158 * GK;         // the middle of her stalk in both grab clips
     const GRAB_DIST = GRAB_PLANT - GRAB_OLLY_START;   // 400: how far she sits from Olly when she grabs
+    const OLLY_FADE_MS = 260;       // V11.22: length of the cross-fade between the clip's Olly and the real Olly after the drop
     const ESCAPE_FROM = 16;         // struggle clip: frame where he's flung out (the "broke free" version starts here)
 
     // ---- Burrowing ----
@@ -96,7 +107,8 @@ export function createDevilsFingers(api) {
     const askedRing = {};
     let purpleAsked = false, hurtAt = 0, trail = [];
     let grabDir = -1, grabAnchor = 0;         // grabDir: -1 = Olly is on her left
-    let burrowFrom = 0, burrowTo = 0, dirt = [];
+    let burrowFrom = 0, burrowTo = 0, burrowSide = 0, dirt = [], faceAt = 0;
+    let ghost = null, drawn = null, ollyFadeAt = 0;   // V11.22: cross-fade bookkeeping (see draw)
 
     function set(s, now) { state = s; start = now; hitDone = false; }
     function toIdle(now, wait = 750) { set('idle', now); nextAt = now + wait; }
@@ -113,7 +125,7 @@ export function createDevilsFingers(api) {
         last = id;
         return id;
     }
-    function begin(id, now) {
+    function begin(id, now) {   // (V11.22: burrowSide below)
         api.witness?.('devilsFingers', DF_JOURNAL[id] || id);   // V10.65: Tom's Journal notes each attack the first time Olly sees it
         if (id === 'grab') {
             if (!purpleAsked) { purpleAsked = true; api.queueRingTutorial('purple'); }
@@ -125,7 +137,7 @@ export function createDevilsFingers(api) {
         else if (ATTACKS[id]?.ring && !askedRing[ATTACKS[id].ring]) { askedRing[ATTACKS[id].ring] = true; api.queueRingTutorial(ATTACKS[id].ring); }
         set(id, now);
         if (id === 'acidtrip') { volleysDone = 0; bombs = []; }
-        if (id === 'disappear') { burrowFrom = api.getX(); dirt = []; }
+        if (id === 'disappear') { burrowFrom = api.getX(); dirt = []; burrowSide = 0; }
         api.status(id === 'creepycrawl' ? 'She starts to crawl towards you...' : id === 'disappear' ? 'She sinks into the ground... watch the dirt!'
             : id === 'acidtrip' ? 'Acid bombs! Watch the yellow rings on the floor!' : 'Her tentacles coil back. DODGE!');
     }
@@ -141,6 +153,7 @@ export function createDevilsFingers(api) {
     }
     const ollyInClip = off => grabAnchor - grabDir * off;   // a measured Olly x from the clip (art facing left) -> arena x
     function releaseOlly(now) {
+        ollyFadeAt = now;   // V11.22: the real Olly fades in over the clip's Olly (ollyAlpha below) instead of replacing him in one frame
         api.placePlayer(Math.max(140, Math.min(api.W - 140, ollyInClip(GRAB_OLLY_END))));
         toIdle(now, 1400);   // a proper breather after the grab so he can get back on his feet
     }
@@ -187,11 +200,13 @@ export function createDevilsFingers(api) {
 
     return {
         name: "DEVIL'S FINGERS",
+        debugState: () => ({ state, face }),   // V11.22: lets the headless test log what she's doing each frame
         hitRange: 340,
         bodyGap: 150,
         background: null,   // Level 2's own fight background
         hurtRate: .62,      // her groans are the Goth ones, pitched way down
         hidesOlly: () => !!grabStates[state],
+        ollyAlpha: now => grabStates[state] ? 0 : ollyFadeAt ? Math.max(0, Math.min(1, (now - ollyFadeAt) / OLLY_FADE_MS)) : 1,   // V11.22: 0 -> 1 right after the grab; level1.js draws Olly with this alpha
         untargetable: () => !!grabStates[state] || state === 'death',
         consumePunch(now) {   // mash the punch key to break free of the grab
             if (state !== 'grab_qte') return false;
@@ -216,7 +231,10 @@ export function createDevilsFingers(api) {
         die(now) { set('death', now); deathStart = now; api.status("Devil's Fingers curls up and sinks back into the earth!"); return 2400; },
         update(dt, now) {
             const x = api.getX(), px = api.playerX(), elapsed = now - start;
-            if (!grabStates[state]) face = px < x ? 'left' : 'right';
+            // V11.22: she only turns to face Olly while she's idle (and only if he's clearly on the other side, after a short pause).
+            // Before, she re-aimed every frame, so if Olly ran past her mid-attack the whole picture mirrored in place - a jump of up
+            // to 570px in one frame. Now she commits to a direction when an attack starts, like a real wind-up.
+            if (state === 'idle' && Math.abs(px - x) > 40 && now - faceAt > 300) { const want = px < x ? 'left' : 'right'; if (want !== face) { face = want; faceAt = now; } }
             dirt = dirt.filter(p => now - p.born < p.life);
             for (const p of dirt) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; }
             tickBombs(now);
@@ -226,7 +244,9 @@ export function createDevilsFingers(api) {
             if (state === 'idle') {
                 // she creeps in to striking distance (220-290px) - you can't just hide at the far wall
                 const d = px - x, want = Math.abs(d) > 290 ? Math.sign(d) : Math.abs(d) < 220 ? -Math.sign(d) : 0;
-                api.setX(clampX(x + want * (Math.abs(d) > 500 ? 240 : 170) * dt));
+                // V11.22: if she was left outside the arena edge (the grab spot can be), she glides back in instead of snapping
+                const nx = clampX(x + want * (Math.abs(d) > 500 ? 240 : 170) * dt);
+                api.setX(x + Math.max(-420 * dt, Math.min(420 * dt, nx - x)));
                 // attack once she's in range (or after 2.5s anyway, so running away doesn't stall the fight)
                 if (now >= nextAt && (Math.abs(d) <= 320 || now >= nextAt + 1500)) begin(pick(), now);
                 return;
@@ -234,7 +254,10 @@ export function createDevilsFingers(api) {
             if (state === 'grab_warn') {
                 // she backs off to grabbing distance while she coils up
                 const want = clampX(px + (x >= px ? 1 : -1) * GRAB_DIST);
-                api.setX(x + Math.sign(want - x) * Math.min(Math.abs(want - x), 260 * dt));   // V10.85: a bit slower, so running away can outpace her
+                // V10.85: a bit slower, so running away can outpace her. V11.22: but she speeds up if she's still far from the grab spot
+                // as the warning runs out, so the catch no longer teleports her the last 100-160px.
+                const left = Math.max(.25, (GRAB_WARN_MS - elapsed) / 1000 - .1);
+                api.setX(x + Math.sign(want - x) * Math.min(Math.abs(want - x), Math.min(700, Math.max(260, Math.abs(want - x) / left)) * dt));
                 if (elapsed >= GRAB_WARN_MS) {
                     // V10.85: three ways out - dodge, be in the air, or have run out of her reach
                     if (Math.abs(px - x) > GRAB_DIST + 60 || api.isDodging(now) || api.isAirborne?.()) { toIdle(now, 1000); api.status('The grab misses!'); }
@@ -273,12 +296,15 @@ export function createDevilsFingers(api) {
                 // V10.71: she travels while she's actually underground (a mound of dirt shows where she is),
                 // homing in on Olly until her tips peek out, then bursts up there.
                 if (elapsed >= GONE_AT && elapsed < LOCK_AT) {
-                    burrowTo = clampX(px + (px < api.W / 2 ? 1 : -1) * 250);   // pops up right next to him, still in reach
+                    // V11.22: the side she'll pop up on is chosen ONCE (it used to be re-chosen every frame, so when Olly crossed the middle of the
+                    // arena her target flipped ~500px and the dirt mound jumped across the screen)
+                    if (!burrowSide) burrowSide = px < api.W / 2 ? 1 : -1;
+                    burrowTo = clampX(px + burrowSide * 250);   // pops up right next to him, still in reach
                     const t = (elapsed - GONE_AT) / (LOCK_AT - GONE_AT);
                     const k = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
                     const nx = burrowFrom + (burrowTo - burrowFrom) * k;
                     if (Math.random() < dt * 40) dirt.push({ x: nx + (Math.random() - .5) * 60, y: api.floorY - 6, vx: (Math.random() - .5) * 160, vy: -160 - Math.random() * 220, born: now, life: 500 + Math.random() * 300, r: 3 + Math.random() * 4 });
-                    api.setX(nx);
+                    api.setX(x + Math.max(-1800 * dt, Math.min(1800 * dt, nx - x)));   // V11.22: and she can't cover more than 1800px/s, so a sudden change of target slides instead of teleporting
                 }
                 if (elapsed >= UP_AT && elapsed < UP_AT + 120 && dirt.length < 60) {
                     for (let i = 0; i < 24; i++) dirt.push({ x: x + (Math.random() - .5) * 140, y: api.floorY - 6, vx: (Math.random() - .5) * 420, vy: -260 - Math.random() * 380, born: now, life: 600 + Math.random() * 400, r: 3 + Math.random() * 5 });
@@ -344,7 +370,20 @@ export function createDevilsFingers(api) {
             const away = x >= api.playerX() ? 1 : -1;
             const jolt = hurtOn ? away * 16 * Math.pow(1 - hp_, 2) : 0;
             const sqx = hurtOn ? 1 + .09 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1, sqy = hurtOn ? 1 - .1 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1;
-            const ok = drawAtlas(c, clip, idx, at + shake + jolt, floorY + bob, f, RS * (SIZE[clip] || 1), alpha, now < flashUntil ? 'brightness(1.9) saturate(.6)' : (hurtOn ? 'brightness(1.25)' : ''), sqx, sqy);
+            // V11.22: CROSS-FADE between pictures. Whenever she switches to a different clip (or turns round), the picture she was drawing a
+            // moment ago is kept as a "ghost" at full strength underneath, and the new picture fades in on top over ~0.15s. Every hard cut
+            // between clips (attack -> standing, flick -> grab, grab -> idle...) used to be a one-frame pop because the clips don't start
+            // and end in exactly the same pose.
+            const rsNow = RS * (SIZE[clip] || 1), key = clip + f;
+            if (state !== 'death' && drawn && drawn.key !== key) ghost = { ...drawn, start: now, dur: drawn.clip === 'df_grab_struggle' ? OLLY_FADE_MS : 150 };
+            drawn = { key, clip, idx: Math.min(idx, COUNT[clip] - 1), at: at + shake + jolt, y: floorY + bob, f, rs: rsNow };
+            let mainAlpha = alpha;
+            if (ghost) {
+                const gt = (now - ghost.start) / ghost.dur;
+                if (gt >= 1 || gt < 0) ghost = null;
+                else { drawAtlas(c, ghost.clip, ghost.idx, ghost.at, ghost.y, ghost.f, ghost.rs, alpha); mainAlpha = alpha * gt; }
+            }
+            const ok = drawAtlas(c, clip, idx, at + shake + jolt, floorY + bob, f, rsNow, mainAlpha, now < flashUntil ? 'brightness(1.9) saturate(.6)' : (hurtOn ? 'brightness(1.25)' : ''), sqx, sqy);
             if (!ok && state !== 'death') {   // still loading
                 c.fillStyle = 'rgba(160,60,90,.5)';
                 c.beginPath(); c.ellipse(x, floorY - 150, 110, 170, 0, 0, Math.PI * 2); c.fill();
