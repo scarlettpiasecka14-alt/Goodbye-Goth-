@@ -16,18 +16,18 @@ import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fing
 import { createFireGoth } from '../bosses/fire-goth.js?v=11520';   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
-const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_dust', 'cfg_intro', 'cfg_hurt'];   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
+const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_dust', 'cfg_intro', 'cfg_hurt', 'cfg_fly'];   // V11.54: cfg_fly = Scarlett's CFfly clip (upscaled), her vanish / reappear flight   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
 const atlases = {};
 const requested = {};
 function loadAtlasSet(dir, names) {
     if (requested[dir]) return;
     requested[dir] = true;
-    fetch(`${dir}/atlas_data.json?v=11310`).then(r => r.json()).then(data => {
+    fetch(`${dir}/atlas_data.json?v=11540`).then(r => r.json()).then(data => {
         for (const name of names) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${dir}/atlas/${name}.webp?v=11310`;
+            img.src = `${dir}/atlas/${name}.webp?v=11540`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -203,11 +203,14 @@ function createChaosFairy(api) {
         if (state === 'storm') return ['cfg_dust', Math.min(30, e / (STORM_CAST_END / 31))];   // her fairy-dust twirl plays all the way through while she calls the storm (V11.31: slowed to about 7 frames a second so the dust can be seen)
         if (state === 'hurt' && hasHurtClip()) return ['cfg_hurt', Math.min(atlases.cfg_hurt.frames.length - 1, e / MS)];
         if (state === 'death') return ['cfg_dust', Math.min(30, (now - deathStart) / 55)];
+        if (hasFlyClip() && state === 'vanish') return ['cfg_fly', Math.min(30, e / MS)];                        // V11.54: she flies up and away on her own clip (plays forward as she vanishes)
+        if (hasFlyClip() && state === 'appear') return ['cfg_fly', Math.max(0, Math.min(30, (APPEAR_MS - e) / MS))];   // ...and the same clip backwards as she flies back in, settling onto her idle
         if (now - introAt < INTRO_MS && atlases.cfg_intro?.img?.complete && atlases.cfg_intro.img.naturalWidth)   // V10.96: her intro line plays over the hover clip (4 s clip stretched/squeezed to the line's length)
             return ['cfg_intro', Math.min(atlases.cfg_intro.frames.length - 1, (now - introAt) / INTRO_MS * atlases.cfg_intro.frames.length)];
         const pp = (now / MS) % 60;   // forward then back, so the flutter never jumps back to frame 0
         return ['cfg_idle', pp < 30 ? pp : 60 - pp];
     }
+    function hasFlyClip() { return !!(atlases.cfg_fly?.img?.complete && atlases.cfg_fly.img.naturalWidth && atlases.cfg_fly.frames?.length); }
     function hasHurtClip() { return !!(atlases.cfg_hurt?.img?.complete && atlases.cfg_hurt.img.naturalWidth && atlases.cfg_hurt.frames?.length); }
     function alphaNow(now) {
         const e = now - start;
@@ -525,6 +528,7 @@ function createChaosFairy(api) {
             let vanishDust = 0, vx = x;   // strength of the dust column round her: builds while she vanishes, fades as she reappears
             if (state === 'vanish') vanishDust = Math.min(1, elapsed / 500) * (elapsed > VANISH_MS - 300 ? Math.max(0, (VANISH_MS - elapsed) / 300) : 1);
             else if (state === 'appear') vanishDust = Math.max(0, 1 - elapsed / APPEAR_MS);
+            if (hasFlyClip()) vanishDust *= .25;   // V11.54: the flying clip does the vanishing now, so the code dust column is only a faint hint (set to 0 to remove it, 1 for the old look)
             const filter = now < flashUntil ? 'brightness(2.1) saturate(.6)' : now < flinchUntil ? 'brightness(1.15) sepia(.35) saturate(1.8) hue-rotate(-25deg)' : '';
             c.save();
             if (vanishDust > 0) drawDustSwirl(c, vx, floorY, now, vanishDust, 95, 330, 'back');   // V11.31: the dust she vanishes into / appears out of, behind her...

@@ -7,12 +7,14 @@
    - flapping = the picture is squeezed and stretched sideways about nine times a second, with a little rocking,
    - swooping = a curved path with a height above the ground (a soft shadow stays on the ground),
    - perching = the wings fold in (the picture narrows). When Scarlett's "arms folded, eyes closed" picture
-     (bat-perched.webp) exists, it fades in instead; until then the narrowed flying picture stands in for it,
+     (bat-perched.webp, plus bat-perched-open.webp for the heart eyes) fades in instead; if they fail to load, the narrowed flying picture stands in for it,
    - sparkles = small stars that drift down and fade.
    level1.js owns the saved flag; this file only moves and draws the bat and tells level1.js when to record it. */
 
 const FLY_SRC = 'assets/characters/bat/bat-fly.webp?v=11270';
-const PERCH_SRC = 'assets/characters/bat/bat-perched.webp?v=11270';   // Scarlett's still (not delivered yet: the code copes without it)
+const PERCH_SRC = 'assets/characters/bat/bat-perched.webp?v=11540';        // V11.54: Scarlett's sleepy picture: wings folded, eyes closed and smiling
+const PERCH_OPEN_SRC = 'assets/characters/bat/bat-perched-open.webp?v=11540';   // V11.54: the same pose with wide heart eyes (he looks up when Olly comes near)
+const PERCH_H = 56;                // map pixels tall when perched (a touch smaller than the flying picture)
 const DRAW_H = 62;                 // map pixels tall, flying
 const NOTICE_R = 170;              // Olly must be this close to a perched bat to inspect him
 const FLAP_HZ = 9;
@@ -37,7 +39,8 @@ export function drawInspectPill(ctx, px, py) {
 }
 
 export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
-    const fly = loadImg(FLY_SRC), perched = loadImg(PERCH_SRC);
+    const fly = loadImg(FLY_SRC), perched = loadImg(PERCH_SRC), perchedOpen = loadImg(PERCH_OPEN_SRC);
+    let eyes = 0;   // 0 = eyes closed (asleep), 1 = heart eyes open; eases towards whichever Olly's distance asks for
     const sparks = [];
     let spots = perches.slice();
     let at = spots[Math.floor(Math.random() * spots.length)];
@@ -130,6 +133,8 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
         for (const s of sparks) { const k = 1 - s.life / s.max; ctx.globalAlpha = Math.max(0, k) * .95; ctx.fillStyle = s.c; star(ctx, s.x, s.y, s.size * (.5 + k)); }
         ctx.restore();
         // the bat himself
+        // eyes: open while Olly is close enough to inspect him (or while he is greeting), closed again when he nods off
+        eyes += ((canInspectNow || B.state === 'greet' ? 1 : 0) - eyes) * .12;
         const flap = Math.sin(B.flapT * Math.PI * 2 * FLAP_HZ);
         const flying = f < 1;
         const sx = flying ? (1 + .17 * flap) * (1 - .5 * f) : 1 + .012 * Math.sin(B.clock * 2.2);
@@ -143,7 +148,11 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
         const dw = W, dh = DRAW_H;
         if (ready(perched)) {
             ctx.globalAlpha = 1 - f; if (f < 1) ctx.drawImage(fly, -dw / 2, -dh, dw, dh);
-            ctx.globalAlpha = f; if (f > 0) { const pw = DRAW_H * (perched.naturalWidth / perched.naturalHeight); ctx.drawImage(perched, -pw / 2, -DRAW_H, pw, DRAW_H); }
+            if (f > 0) {   // folded: the sleepy picture, with the heart-eyes picture faded in over it while he is awake to Olly
+                const pw = PERCH_H * (perched.naturalWidth / perched.naturalHeight);
+                ctx.globalAlpha = f; ctx.drawImage(perched, -pw / 2, -PERCH_H, pw, PERCH_H);
+                if (eyes > 0.01 && ready(perchedOpen)) { ctx.globalAlpha = f * eyes; ctx.drawImage(perchedOpen, -pw / 2, -PERCH_H, pw, PERCH_H); }
+            }
         } else {
             // stand-in perched look: the flying picture, narrowed and a little darker
             ctx.scale(1 - .55 * f, 1 + .08 * f);
