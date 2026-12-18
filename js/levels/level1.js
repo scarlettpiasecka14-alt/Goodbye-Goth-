@@ -9,6 +9,7 @@ import { LEVEL2 } from './level2-config.js?v=11210';
 import { createLevel2 } from './level2.js?v=11210';
 import { LEVEL3 } from './level3-config.js?v=11210';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11210';   // its relationship challenge, Princess Burrito
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11210';   // V11.30: glow, particles, vignette, reflections, optional darkness
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11210';
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11210';
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11210';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
@@ -544,6 +545,7 @@ export function createLevel1(ui, opts = {}) {
     // offset (first pass, tuned against Scarlett's annotated screenshot) for the rest of this
     // function, so Level 1's Patricia/Zombie Goth/Chain Goth fights are completely untouched.
     const CHAIN_FLOOR_Y = LV ? 535 + 100 : 535;
+    const fx = createFx(LV ? 2 : 1);   // V11.30: one effects painter for this level (map + fights)
     MAP_ZOOM = LV ? LV.mapZoom : 1.5;
     WORLD_H = L3 ? LV.worldH : 1024;
     ACTIVE_ROWS = L3 ? WORLD_H / WALK_CELL : WALK_ROWS;
@@ -1845,10 +1847,13 @@ export function createLevel1(ui, opts = {}) {
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
         updateFogParting(t);
+        fx.mapWorld(ctx, t / 1000, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });   // V11.30: lantern/candle glow + drifting particles, under the fog
         if (!L3 && prefOn('fog')) {
             ctx.drawImage(fogCanvas, 0, 0, WORLD_W, WORLD_H);
             drawAnimatedMist(t);
         }
+        // V11.30: vignette + optional darkness, drawn last in screen pixels (toScr turns a map point into a canvas pixel)
+        fx.mapScreen(ctx, ui.canvas.width, ui.canvas.height, (wx, wy) => [((wx - camX) * zoom + vw / 2) * sx, ((wy - camY) * zoom + vh / 2) * sy], zoom * sx, playerX, playerY, t / 1000);
         ctx.restore();
     }
     // ---- V9.94 Level 2 map drawing helpers ----
@@ -3425,6 +3430,10 @@ export function createLevel1(ui, opts = {}) {
             cctx.restore();
         } else drawCombatInner();
         if (zoomed) cctx.restore();
+        {   // V11.30: effects on top of the finished arena
+            const nowFx = gnow(), fy = CHAIN_FLOOR_Y + (isBoss ? PAT_FLOOR_SHIFT : 0);
+            fx.combat(cctx, { now: nowFx, floorY: fy, reflect: !LV, hurtUntil: playerHurtUntil, lights: [[player.x, fy - 130, 420, 1], [zombieCombatX, fy - 130, 420, 1]] });
+        }
     }
     function drawCombatInner() {
         if (isBoss) { cctx.save(); cctx.translate(0, PAT_FLOOR_SHIFT); }
@@ -3455,6 +3464,10 @@ export function createLevel1(ui, opts = {}) {
         // V10.71: Level 2 only - a soft shadow on the grass under Olly and the Chain Goth. The forest
         // floor has no hard edges to "stand" on (Level 1 has its stone tiles), so without one they read
         // as floating and flat against the busy background.
+        if (!LV && !isBoss && fxOn()) {   // V11.30: Level 1 stones get soft shadows too
+            if (!foe?.hidesOlly()) { const up = Math.min(1, Math.abs(jumpOffset) / 220); groundShadow(cctx, player.x, CHAIN_FLOOR_Y - 4, 105 - 40 * up, .6 - .35 * up); }
+            if (!zombieDeathStarted) groundShadow(cctx, enemyX, CHAIN_FLOOR_Y - 4, 120, .6);
+        }
         if (LV && !isBoss) {
             const shadow = (sx, w, a) => {
                 const g = cctx.createRadialGradient(sx, 0, 0, sx, 0, w);
@@ -3777,6 +3790,7 @@ export function createLevel1(ui, opts = {}) {
             const damage = stunBonus ? 10 : sneakBonus ? 8 : 5;   // V9.92: punch damage tuning, per Scarlett - was 10; V9.99: double during stun; V10.46: sneak attack +60%
             if (S.combatTutorial?.invincible()) S.combatTutorial.noteHit();   // V10.96: tutorial warm-up - she reacts, her bar doesn't move
             else combatHp = Math.max(0, combatHp - damage);
+            fx.hit(enemyX, enemyY - 230, damage >= 10);   // V11.30
             ui.enemyHp.style.width = (combatHp / combatMax * 100) + '%';
             ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`;
             comboCount++;
@@ -3873,6 +3887,7 @@ export function createLevel1(ui, opts = {}) {
             const damage = heavyStunBonus ? 35 : 20;   // V9.99: 75% bonus during stun (was flat 20)
             if (S.combatTutorial?.invincible()) S.combatTutorial.noteHit();
             else combatHp = Math.max(0, combatHp - damage);
+            fx.hit(enemyX, enemyY - 230, damage >= 10);   // V11.30
             ui.enemyHp.style.width = (combatHp / combatMax * 100) + '%';
             ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`;
             playSfx('punch-2', 1); playSfx('olly-hurt-heavy', .5, 1.3);   // a meatier thump so it reads as a big hit
