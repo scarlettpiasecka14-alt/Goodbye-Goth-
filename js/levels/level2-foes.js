@@ -104,7 +104,7 @@ const SOPHIA_LINES = {
     behindAgain: { file: 'sophia-oops-behind-you-again-haha', text: 'Oops, behind you again, haha!' },   // V11.10: for the second and later times she lands behind Olly
     ouch: { file: 'sophia-ouch-that-hurt', text: 'Ouch, that hurt!' },
     unfair: { file: 'sophia-hey-thats-no-fair', text: "Hey! That's no fair!" },
-    pay: { file: 'sophia-youll-pay-for-that', text: "You'll pay for that!" },   // V11.56: in Scarlett's set but NOT used by Sophia any more (it is Patricia's line); kept so the file stays loaded if she wants it back
+    pay: { file: 'sophia-youll-pay-for-that', text: "You'll pay for that!" },   // V11.57: one of her hurt-reaction lines (not her half-health line any more)
     trouble: { file: 'sophia-youre-in-trouble-now', text: "You're in trouble now!" },   // V11.56: her half-health line
     badBoy: { file: 'sophia-oh-youre-a-bad-boy', text: "Oh, you're a bad boy!" },
     whatever: { file: 'sophia-ugh-whatever', text: 'Ugh, whatever.' }
@@ -391,8 +391,8 @@ function createChaosFairy(api) {
             } else if (heavy && state === 'idle') nextAt = Math.max(nextAt, now + 600);
             // hpFrac is read before this hit's damage is fully shown, so check a touch under half
             if (!saidPay && (api.hpFrac?.() ?? 1) <= .52) { saidPay = true; say('trouble', now, true); }   // V11.56: half health = "You're in trouble now!"
-            else if (heavy) say(Math.random() < .5 ? 'badBoy' : 'ouch', now);
-            else if (Math.random() < .6) say('ouch', now);
+            else if (heavy) say(['badBoy', 'ouch', 'pay'][Math.floor(Math.random() * 3)], now);   // V11.57: "You'll pay for that" is back as one of her hurt reactions
+            else if (Math.random() < .6) say(Math.random() < .7 ? 'ouch' : 'pay', now);
         },
         start(now) {
             set('idle', 0); start = now; nextAt = now + 1800; blinkReadyAt = now + 5000; stormReadyAt = now + 7000;
