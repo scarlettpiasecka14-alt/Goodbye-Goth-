@@ -28,7 +28,9 @@ CLIPS = {
     'cfg_hurt':       ((320, 0, 1620, 1080), 0, 36, 3, 'first'),    # 13 frames, played at 12 fps = 1.5x speed (a brisk flinch)
     'cfg_hurt_heavy': ((320, 0, 1620, 1080), 0, 54, 3, 'first'),    # 19 frames
     'cfg_321':        ((480, 0, 1720, 1080), 0, 82, 2, 'first'),    # 42 frames = 3.4 s real time
+    'cfg_half':       ((640, 0, 1800, 1080), 0, 120, 2, 'first'),   # 61 frames = 5.1 s real time: her half-health moment (her voice line starts 1.85 s in)
 }
+LOGO = (1640, 980, 1920, 1080)   # where the Vidu logo sits in the 1920x1080 clips; this block is made transparent after keying so it can never show
 IDLE_FIG_H = 643                # median height of her idle clip's frames in normalised px (see atlas_data.json)
 PACK_SCALE = 1.0                # atlas pixels per normalised px. Her idle atlas uses 0.75; this one is sharper since the source is upscaled
 ALPHA_T = 12
@@ -77,7 +79,11 @@ def main():
     for f in sel:
         im = Image.open(f).convert('RGB').crop(BOX)
         if sr: im = sr(im)
-        frames.append(key(im))
+        kf = key(im)
+        if im.width // k > 1500 or (BOX[2] - BOX[0]) // 1 > 1000:   # 1080p clips: blank the Vidu logo (it overlaps the box on the right clips)
+            ax = np.array(kf); x0, y0 = (LOGO[0] - BOX[0]) * k, (LOGO[1] - BOX[1]) * k
+            ax[max(0, y0):, max(0, x0):, 3] = 0; kf = Image.fromarray(ax, 'RGBA')
+        frames.append(kf)
     boxes = []
     for im in frames:
         bb = im.getchannel('A').point(lambda v: 255 if v > ALPHA_T * 4 else 0).getbbox()

@@ -16,18 +16,18 @@ import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fing
 import { createFireGoth } from '../bosses/fire-goth.js?v=11520';   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
-const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_dust', 'cfg_intro', 'cfg_hurt', 'cfg_fly', 'cfg_hurt_heavy', 'cfg_321'];   // V11.55: cfg_hurt = light hit, cfg_hurt_heavy = heavy hit, cfg_321 = her fight countdown   // V11.54: cfg_fly = Scarlett's CFfly clip (upscaled), her vanish / reappear flight   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
+const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_dust', 'cfg_intro', 'cfg_hurt', 'cfg_fly', 'cfg_hurt_heavy', 'cfg_321', 'cfg_half'];   // V11.55: cfg_hurt = light hit, cfg_hurt_heavy = heavy hit, cfg_321 = her fight countdown   // V11.54: cfg_fly = Scarlett's CFfly clip (upscaled), her vanish / reappear flight   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
 const atlases = {};
 const requested = {};
 function loadAtlasSet(dir, names) {
     if (requested[dir]) return;
     requested[dir] = true;
-    fetch(`${dir}/atlas_data.json?v=11550`).then(r => r.json()).then(data => {
+    fetch(`${dir}/atlas_data.json?v=11580`).then(r => r.json()).then(data => {
         for (const name of names) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${dir}/atlas/${name}.webp?v=11550`;
+            img.src = `${dir}/atlas/${name}.webp?v=11580`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -124,6 +124,7 @@ function createChaosFairy(api) {
         electric: { dmg: 18, fireAt: 3000, end: 3500, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
     };
     const WARN_MS = 1500;                 // how long the lane marker + ring show before an arrow flies
+    const HALF_MS = 5080, HALF_VOICE_AT = 1850;   // V11.58: length of her half-health clip (61 frames at 12 fps); where her line starts in it (the clip's own audio starts speaking at about 1.85 s)
     const VANISH_MS = 1600, GONE_MS = 1400, APPEAR_MS = 1200, BLINK_COOLDOWN = 5500;
     const STORM_WARN = 2900, STORM_CAST_END = 4400, STORM_LIFE = 3600, STORM_R = 115, STORM_TICK = 500, STORM_DMG = 5, STORM_CHASE = 70;
     let state = 'idle', start = 0, nextAt = 0, fired = false, last = null, lane = 'high', laneRun = 0;
@@ -132,6 +133,7 @@ function createChaosFairy(api) {
     let boltFlash = 0;
     const HURT_LIGHT = 420, HURT_HEAVY = 700;   // V11.31: how long a stagger lasts (a real hurt clip sets its own length)
     let hurtDur = 0, staggerReadyAt = 0, hurtClip = 'cfg_hurt';   // hurtClip = which of her two hurt clips this stagger plays
+    let halfSaid = false;   // V11.58: has her half-health line been said yet in this half-health moment
     let cdElapsed = -1, cdSeen = -1e9;   // V11.55: where the 3-2-1 countdown is (ms), told to her by the fight screen every frame it runs
     let flinchUntil = 0, flinchHeavy = false, flinchDir = 1, flashUntil = 0, hitStars = [];
     let prevFrame = null, prevAt = -1e9;          // short cross-fade when she changes clip, so clips don't pop
@@ -203,6 +205,7 @@ function createChaosFairy(api) {
         const e = now - start;
         if (state === 'shot' || state === 'heavy' || state === 'electric') return ['cfg_shot', Math.min(29, e / MS)];   // V11.31: one windup for every arrow; she holds the full draw until she lets go
         if (state === 'storm') return ['cfg_dust', Math.min(30, e / (STORM_CAST_END / 31))];   // her fairy-dust twirl plays all the way through while she calls the storm (V11.31: slowed to about 7 frames a second so the dust can be seen)
+        if (state === 'half' && hasClip('cfg_half')) return ['cfg_half', Math.min(atlases.cfg_half.frames.length - 1, e / MS)];   // V11.58: her half-health clip, in real time
         if (state === 'hurt' && hasClip(hurtClip)) return [hurtClip, Math.min(atlases[hurtClip].frames.length - 1, e / MS)];
         if (now - cdSeen < 150 && hasClip('cfg_321')) return ['cfg_321', Math.min(atlases.cfg_321.frames.length - 1, cdElapsed / MS)];   // V11.55: during the 3-2-1 she plays her giggle + fairy-dust flick clip in real time
         if (state === 'death') return ['cfg_dust', Math.min(30, (now - deathStart) / 55)];
@@ -214,7 +217,7 @@ function createChaosFairy(api) {
         return ['cfg_idle', pp < 30 ? pp : 60 - pp];
     }
     function hasFlyClip() { return !!(atlases.cfg_fly?.img?.complete && atlases.cfg_fly.img.naturalWidth && atlases.cfg_fly.frames?.length); }
-    function clipFace(n) { return n === 'cfg_321' ? 'left' : 'right'; }   // V11.55: her countdown clip is drawn facing screen-left (the way she flicks the dust), so it is the one clip that is mirrored the other way round
+    function clipFace(n) { return n === 'cfg_321' || n === 'cfg_half' ? 'left' : 'right'; }   // V11.55: her countdown clip is drawn facing screen-left (the way she flicks the dust), so it is the one clip that is mirrored the other way round
     function hasClip(n) { return !!(atlases[n]?.img?.complete && atlases[n].img.naturalWidth && atlases[n].frames?.length); }
     function hasHurtClip() { return hasClip('cfg_hurt'); }
     function alphaNow(now) {
@@ -369,7 +372,7 @@ function createChaosFairy(api) {
             else { const n = 'sophia-hurt-' + (1 + Math.floor(Math.random() * 3)); sfx(n, .75); }
         },
         hidesOlly: () => false,
-        untargetable: now => state === 'death' || state === 'gone' || (state === 'vanish' && now - start > VANISH_MS - 300) || (state === 'appear' && now - start < APPEAR_MS * .4),
+        untargetable: now => state === 'half' || state === 'death' || state === 'gone' || (state === 'vanish' && now - start > VANISH_MS - 300) || (state === 'appear' && now - start < APPEAR_MS * .4),
         consumePunch: () => false,
         onDodge() {},
         onHit(now, heavy) {
@@ -416,7 +419,8 @@ function createChaosFairy(api) {
             half = true; saidPay = true;
             glitter(api.getX(), api.floorY - 200, 34, now, 90);
             api.shake?.(.6);
-            say('trouble', now, true);
+            if (hasClip('cfg_half')) { storm = null; halfSaid = false; set('half', now); }   // V11.58: her own half-health clip; the voice line is said 1.85 s in (see update)
+            else say('trouble', now, true);   // clip not loaded: the old glitter + shout
             api.status("She's furious now - faster attacks, shorter breathers!");
         },
         die(now) {
@@ -456,6 +460,11 @@ function createChaosFairy(api) {
             }
             if (state === 'idle') {
                 if (now >= nextAt && now >= flinchUntil) begin(pick(now), now);
+                return;
+            }
+            if (state === 'half') {   // V11.58: her half-health moment: she can't be hit while it plays; the voice line lands on the clip's own beat; then the fight carries on
+                if (!halfSaid && elapsed >= HALF_VOICE_AT) { halfSaid = true; say('trouble', now, true); }
+                if (elapsed >= HALF_MS) { set('idle', now); nextAt = now + 900; blinkReadyAt = now + 2500; stormReadyAt = now + 4000; }
                 return;
             }
             if (state === 'hurt') {
