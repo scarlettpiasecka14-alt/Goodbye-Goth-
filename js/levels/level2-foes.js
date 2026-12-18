@@ -12,22 +12,22 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11560';
-import { createFireGoth } from '../bosses/fire-goth.js?v=11560';   // V11.42: Level 3's Fire Goth
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11600';
+import { createFireGoth } from '../bosses/fire-goth.js?v=11600';   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
-const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_dust', 'cfg_intro', 'cfg_hurt'];   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
+const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_dust', 'cfg_intro', 'cfg_hurt', 'cfg_fly', 'cfg_hurt_heavy', 'cfg_321', 'cfg_half'];   // V11.55: cfg_hurt = light hit, cfg_hurt_heavy = heavy hit, cfg_321 = her fight countdown   // V11.54: cfg_fly = Scarlett's CFfly clip (upscaled), her vanish / reappear flight   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
 const atlases = {};
 const requested = {};
 function loadAtlasSet(dir, names) {
     if (requested[dir]) return;
     requested[dir] = true;
-    fetch(`${dir}/atlas_data.json?v=11310`).then(r => r.json()).then(data => {
+    fetch(`${dir}/atlas_data.json?v=11580`).then(r => r.json()).then(data => {
         for (const name of names) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${dir}/atlas/${name}.webp?v=11310`;
+            img.src = `${dir}/atlas/${name}.webp?v=11580`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -104,7 +104,8 @@ const SOPHIA_LINES = {
     behindAgain: { file: 'sophia-oops-behind-you-again-haha', text: 'Oops, behind you again, haha!' },   // V11.10: for the second and later times she lands behind Olly
     ouch: { file: 'sophia-ouch-that-hurt', text: 'Ouch, that hurt!' },
     unfair: { file: 'sophia-hey-thats-no-fair', text: "Hey! That's no fair!" },
-    pay: { file: 'sophia-youll-pay-for-that', text: "You'll pay for that!" },
+    pay: { file: 'sophia-youll-pay-for-that', text: "You'll pay for that!" },   // V11.57: one of her hurt-reaction lines (not her half-health line any more)
+    trouble: { file: 'sophia-youre-in-trouble-now', text: "You're in trouble now!" },   // V11.56: her half-health line
     badBoy: { file: 'sophia-oh-youre-a-bad-boy', text: "Oh, you're a bad boy!" },
     whatever: { file: 'sophia-ugh-whatever', text: 'Ugh, whatever.' }
 };
@@ -123,6 +124,13 @@ function createChaosFairy(api) {
         electric: { dmg: 18, fireAt: 3000, end: 3500, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
     };
     const WARN_MS = 1500;                 // how long the lane marker + ring show before an arrow flies
+    // V11.59: her half-health clip is re-timed so her mouth moves for the WHOLE voice line. The clip's own mouth movement only lasts about 1.4 s
+    // (its mouth first opens at 3.6 s) but the recorded line is 2.4 s of speech, so: the flinch plays normally, the still standing part is sped up x2,
+    // and the talking part is slowed to 1/1.7 speed. Each entry is [source start ms, source end ms, speed]. Change the speeds to re-time it.
+    const HALF_SEGS = [[0, 1500, 1], [1500, 3400, 2], [3400, 5083, 1 / 1.7]];
+    const HALF_MS = Math.round(HALF_SEGS.reduce((t, [a, b, v]) => t + (b - a) / v, 0)) + 40;   // about 5.3 s in all
+    const HALF_VOICE_AT = 2450;   // when the line starts. Her mouth first opens at source 3.6 s = 2.45 + 0.2 x 1.7 = about 2.8 s here; the recording's first sound is 0.32 s into the file
+    function halfSrcMs(e) { let t = 0; for (const [a, b, v] of HALF_SEGS) { const len = (b - a) / v; if (e < t + len) return a + (e - t) * v; t += len; } return 5083; }
     const VANISH_MS = 1600, GONE_MS = 1400, APPEAR_MS = 1200, BLINK_COOLDOWN = 5500;
     const STORM_WARN = 2900, STORM_CAST_END = 4400, STORM_LIFE = 3600, STORM_R = 115, STORM_TICK = 500, STORM_DMG = 5, STORM_CHASE = 70;
     let state = 'idle', start = 0, nextAt = 0, fired = false, last = null, lane = 'high', laneRun = 0;
@@ -130,7 +138,9 @@ function createChaosFairy(api) {
     let arrows = [], storm = null, stormMark = 0, sparks = [], deathStart = 0, introLine = null;
     let boltFlash = 0;
     const HURT_LIGHT = 420, HURT_HEAVY = 700;   // V11.31: how long a stagger lasts (a real hurt clip sets its own length)
-    let hurtDur = 0, staggerReadyAt = 0;
+    let hurtDur = 0, staggerReadyAt = 0, hurtClip = 'cfg_hurt';   // hurtClip = which of her two hurt clips this stagger plays
+    let halfSaid = false;   // V11.58: has her half-health line been said yet in this half-health moment
+    let cdElapsed = -1, cdSeen = -1e9;   // V11.55: where the 3-2-1 countdown is (ms), told to her by the fight screen every frame it runs
     let flinchUntil = 0, flinchHeavy = false, flinchDir = 1, flashUntil = 0, hitStars = [];
     let prevFrame = null, prevAt = -1e9;          // short cross-fade when she changes clip, so clips don't pop
     const seen = {};                              // ring tutorials, once each
@@ -201,14 +211,21 @@ function createChaosFairy(api) {
         const e = now - start;
         if (state === 'shot' || state === 'heavy' || state === 'electric') return ['cfg_shot', Math.min(29, e / MS)];   // V11.31: one windup for every arrow; she holds the full draw until she lets go
         if (state === 'storm') return ['cfg_dust', Math.min(30, e / (STORM_CAST_END / 31))];   // her fairy-dust twirl plays all the way through while she calls the storm (V11.31: slowed to about 7 frames a second so the dust can be seen)
-        if (state === 'hurt' && hasHurtClip()) return ['cfg_hurt', Math.min(atlases.cfg_hurt.frames.length - 1, e / MS)];
+        if (state === 'half' && hasClip('cfg_half')) return ['cfg_half', Math.min(atlases.cfg_half.frames.length - 1, halfSrcMs(e) / MS)];   // V11.58: her half-health clip, in real time
+        if (state === 'hurt' && hasClip(hurtClip)) return [hurtClip, Math.min(atlases[hurtClip].frames.length - 1, e / MS)];
+        if (now - cdSeen < 150 && hasClip('cfg_321')) return ['cfg_321', Math.min(atlases.cfg_321.frames.length - 1, cdElapsed / MS)];   // V11.55: during the 3-2-1 she plays her giggle + fairy-dust flick clip in real time
         if (state === 'death') return ['cfg_dust', Math.min(30, (now - deathStart) / 55)];
+        if (hasFlyClip() && state === 'vanish') return ['cfg_fly', Math.min(30, e / MS)];                        // V11.54: she flies up and away on her own clip (plays forward as she vanishes)
+        if (hasFlyClip() && state === 'appear') return ['cfg_fly', Math.max(0, Math.min(30, (APPEAR_MS - e) / MS))];   // ...and the same clip backwards as she flies back in, settling onto her idle
         if (now - introAt < INTRO_MS && atlases.cfg_intro?.img?.complete && atlases.cfg_intro.img.naturalWidth)   // V10.96: her intro line plays over the hover clip (4 s clip stretched/squeezed to the line's length)
             return ['cfg_intro', Math.min(atlases.cfg_intro.frames.length - 1, (now - introAt) / INTRO_MS * atlases.cfg_intro.frames.length)];
         const pp = (now / MS) % 60;   // forward then back, so the flutter never jumps back to frame 0
         return ['cfg_idle', pp < 30 ? pp : 60 - pp];
     }
-    function hasHurtClip() { return !!(atlases.cfg_hurt?.img?.complete && atlases.cfg_hurt.img.naturalWidth && atlases.cfg_hurt.frames?.length); }
+    function hasFlyClip() { return !!(atlases.cfg_fly?.img?.complete && atlases.cfg_fly.img.naturalWidth && atlases.cfg_fly.frames?.length); }
+    function clipFace(n) { return n === 'cfg_321' || n === 'cfg_half' ? 'left' : 'right'; }   // V11.55: her countdown clip is drawn facing screen-left (the way she flicks the dust), so it is the one clip that is mirrored the other way round
+    function hasClip(n) { return !!(atlases[n]?.img?.complete && atlases[n].img.naturalWidth && atlases[n].frames?.length); }
+    function hasHurtClip() { return hasClip('cfg_hurt'); }
     function alphaNow(now) {
         const e = now - start;
         if (state === 'vanish') return e < 700 ? 1 : Math.max(0, (VANISH_MS - 300 - e) / (VANISH_MS - 1000));   // V11.31: she stays standing while the dust gathers (first 0.7 s), then dissolves into it
@@ -361,7 +378,7 @@ function createChaosFairy(api) {
             else { const n = 'sophia-hurt-' + (1 + Math.floor(Math.random() * 3)); sfx(n, .75); }
         },
         hidesOlly: () => false,
-        untargetable: now => state === 'death' || state === 'gone' || (state === 'vanish' && now - start > VANISH_MS - 300) || (state === 'appear' && now - start < APPEAR_MS * .4),
+        untargetable: now => state === 'half' || state === 'death' || state === 'gone' || (state === 'vanish' && now - start > VANISH_MS - 300) || (state === 'appear' && now - start < APPEAR_MS * .4),
         consumePunch: () => false,
         onDodge() {},
         onHit(now, heavy) {
@@ -377,13 +394,14 @@ function createChaosFairy(api) {
             if (state === 'shot' && !fired && canStagger) { interrupted = true; api.status('You knocked her off her aim!'); say('unfair', now, true); }
             if (canStagger) {
                 set('hurt', now);
-                hurtDur = hasHurtClip() ? atlases.cfg_hurt.frames.length * MS : (heavy ? HURT_HEAVY : HURT_LIGHT);
+                hurtClip = heavy && hasClip('cfg_hurt_heavy') ? 'cfg_hurt_heavy' : 'cfg_hurt';   // V11.55: big hits get the big reaction
+                hurtDur = hasClip(hurtClip) ? atlases[hurtClip].frames.length * MS : (heavy ? HURT_HEAVY : HURT_LIGHT);
                 staggerReadyAt = now + hurtDur + 1200; nextAt = now + hurtDur + 700;
             } else if (heavy && state === 'idle') nextAt = Math.max(nextAt, now + 600);
             // hpFrac is read before this hit's damage is fully shown, so check a touch under half
-            if (!saidPay && (api.hpFrac?.() ?? 1) <= .52) { saidPay = true; say('pay', now, true); }
-            else if (heavy) say(Math.random() < .5 ? 'pay' : 'ouch', now);
-            else if (Math.random() < .6) say('ouch', now);
+            if (!saidPay && (api.hpFrac?.() ?? 1) <= .52) { saidPay = true; say('trouble', now, true); }   // V11.56: half health = "You're in trouble now!"
+            else if (heavy) say(['badBoy', 'ouch', 'pay'][Math.floor(Math.random() * 3)], now);   // V11.57: "You'll pay for that" is back as one of her hurt reactions
+            else if (Math.random() < .6) say(Math.random() < .7 ? 'ouch' : 'pay', now);
         },
         start(now) {
             set('idle', 0); start = now; nextAt = now + 1800; blinkReadyAt = now + 5000; stormReadyAt = now + 7000;
@@ -397,12 +415,18 @@ function createChaosFairy(api) {
         ready(now) { set('idle', now); nextAt = now + 1200; blinkReadyAt = now + 5000; stormReadyAt = now + 7000; introAt = -1e9; },   // the 3-2-1 has ended: FIGHT!
         // V10.95: like Patricia - she says her piece (the only speech bubble), THEN the 3-2-1
         preIntroMs: INTRO_MS,
+        // V11.55: her countdown is her own clip (giggle, then a flick of fairy dust). The fight screen asks for these:
+        // countdownBeats = when (ms into the clip) the big 3, 2, 1 and FIGHT appear, pinned to the clip: 3 as she starts, 2 after the first giggle,
+        // 1 as her arm comes up, FIGHT the instant the dust bursts out of her hand (about 2.15 s). countdownMs = how long the whole countdown lasts.
+        countdownBeats: [0, 1000, 1700, 2150], countdownMs: 3400,
+        countdownTick(now, elapsedMs) { cdSeen = now; cdElapsed = elapsedMs; },
         resumeHalf(now) { introAt = -1e9; half = true; saidPay = true; },   // Try Again after half health: no speech, she's already angry
         onHalf(now) {   // half health (her half-health animation goes here once it exists)
             half = true; saidPay = true;
             glitter(api.getX(), api.floorY - 200, 34, now, 90);
             api.shake?.(.6);
-            say('pay', now, true);
+            if (hasClip('cfg_half')) { storm = null; halfSaid = false; set('half', now); }   // V11.58: her own half-health clip; the voice line is said 1.85 s in (see update)
+            else say('trouble', now, true);   // clip not loaded: the old glitter + shout
             api.status("She's furious now - faster attacks, shorter breathers!");
         },
         die(now) {
@@ -442,6 +466,11 @@ function createChaosFairy(api) {
             }
             if (state === 'idle') {
                 if (now >= nextAt && now >= flinchUntil) begin(pick(now), now);
+                return;
+            }
+            if (state === 'half') {   // V11.58: her half-health moment: she can't be hit while it plays; the voice line lands on the clip's own beat; then the fight carries on
+                if (!halfSaid && elapsed >= HALF_VOICE_AT) { halfSaid = true; say('trouble', now, true); }
+                if (elapsed >= HALF_MS) { set('idle', now); nextAt = now + 900; blinkReadyAt = now + 2500; stormReadyAt = now + 4000; }
                 return;
             }
             if (state === 'hurt') {
@@ -525,6 +554,7 @@ function createChaosFairy(api) {
             let vanishDust = 0, vx = x;   // strength of the dust column round her: builds while she vanishes, fades as she reappears
             if (state === 'vanish') vanishDust = Math.min(1, elapsed / 500) * (elapsed > VANISH_MS - 300 ? Math.max(0, (VANISH_MS - elapsed) / 300) : 1);
             else if (state === 'appear') vanishDust = Math.max(0, 1 - elapsed / APPEAR_MS);
+            if (hasFlyClip()) vanishDust *= .25;   // V11.54: the flying clip does the vanishing now, so the code dust column is only a faint hint (set to 0 to remove it, 1 for the old look)
             const filter = now < flashUntil ? 'brightness(2.1) saturate(.6)' : now < flinchUntil ? 'brightness(1.15) sepia(.35) saturate(1.8) hue-rotate(-25deg)' : '';
             c.save();
             if (vanishDust > 0) drawDustSwirl(c, vx, floorY, now, vanishDust, 95, 330, 'back');   // V11.31: the dust she vanishes into / appears out of, behind her...
@@ -537,8 +567,8 @@ function createChaosFairy(api) {
                 c.translate(-x, -(floorY - 20));
             }
             const xf = Math.min(1, (now - prevAt) / 140);
-            if (prevFrame && xf < 1 && prevFrame[0] !== clip) drawAtlas(c, prevFrame[0], prevFrame[1], x + ox, floorY - 20, faceRight ? 'right' : 'left', 'right', RS, alpha * (1 - xf), filter, null);
-            const ok = alpha > 0 && drawAtlas(c, clip, idx, x + ox, floorY - 20, faceRight ? 'right' : 'left', 'right', RS, alpha * (prevFrame && prevFrame[0] !== clip ? xf : 1), filter, null);
+            if (prevFrame && xf < 1 && prevFrame[0] !== clip) drawAtlas(c, prevFrame[0], prevFrame[1], x + ox, floorY - 20, faceRight ? 'right' : 'left', clipFace(prevFrame[0]), RS, alpha * (1 - xf), filter, null);
+            const ok = alpha > 0 && drawAtlas(c, clip, idx, x + ox, floorY - 20, faceRight ? 'right' : 'left', clipFace(clip), RS, alpha * (prevFrame && prevFrame[0] !== clip ? xf : 1), filter, null);
             if (!ok && alpha > 0 && state !== 'death' && cfgIdleStill.complete && cfgIdleStill.naturalWidth) {   // atlas still loading: her still picture, never a blob
                 const h = 380, w = h * cfgIdleStill.naturalWidth / cfgIdleStill.naturalHeight;
                 c.save(); c.globalAlpha = alpha; if (!faceRight) { c.translate(x * 2, 0); c.scale(-1, 1); }
