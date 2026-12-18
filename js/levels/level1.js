@@ -1,11 +1,11 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
 import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11210';
-import { activeKey } from '../saves.js?v=9820';
+import { activeKey } from '../saves.js?v=11210';
 import { actionHint, hintHTML, unlockControl } from '../controls.js?v=11210';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11223';
+import { LEVEL2 } from './level2-config.js?v=11210';
 import { createLevel2 } from './level2.js?v=11210';
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11210';
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11210';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
