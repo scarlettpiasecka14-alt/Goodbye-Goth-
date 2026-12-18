@@ -1,27 +1,27 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11600';
-import { activeKey } from '../saves.js?v=11600';
-import { actionHint, hintHTML, unlockControl, isUsingPad } from '../controls.js?v=11600';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11610';
+import { activeKey } from '../saves.js?v=11610';
+import { actionHint, hintHTML, unlockControl, isUsingPad } from '../controls.js?v=11610';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11600';
-import { createLevel2 } from './level2.js?v=11600';
-import { LEVEL3 } from './level3-config.js?v=11600';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
-import { createLevel3 } from './level3.js?v=11600';   // its relationship challenge, Princess Burrito
-import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11600';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11600';
-import { preloadFireGoth } from '../bosses/fire-goth.js?v=11600';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11600';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11600';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11600';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11600';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11600';
-import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11600';
-import { createBoundDagger } from '../engine/bound-dagger.js?v=11600';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
-import { playTomTalk } from '../engine/tom-talk.js?v=11600';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11600';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11600';
+import { LEVEL2 } from './level2-config.js?v=11610';
+import { createLevel2 } from './level2.js?v=11610';
+import { LEVEL3 } from './level3-config.js?v=11610';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { createLevel3 } from './level3.js?v=11610';   // its relationship challenge, Princess Burrito
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11610';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11610';
+import { preloadFireGoth } from '../bosses/fire-goth.js?v=11610';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11610';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11610';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11610';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11610';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11610';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11610';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11610';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { playTomTalk } from '../engine/tom-talk.js?v=11610';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11610';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11610';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -2941,9 +2941,19 @@ export function createLevel1(ui, opts = {}) {
         };
     }
 
-    function drawCombatImage(c, img, x, groundY, targetHeight, face, maxWidth = 270, alpha = 1, offsetX = 0, rotation = 0, sourceFacing = 'right', offsetY = 0) {
+    function drawCombatImage(c, img, x, groundY, targetHeight, face, maxWidth = 270, alpha = 1, offsetX = 0, rotation = 0, sourceFacing = 'right', offsetY = 0, tint = 0) {
         if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight)
             return;
+        // V11.61: tint > 0 = hit flash. The picture is copied to a scratch canvas, washed pink INSIDE her outline only (source-atop), and that copy is drawn instead.
+        if (tint > 0) {
+            const sc = drawCombatImage._tintCv || (drawCombatImage._tintCv = document.createElement('canvas'));
+            if (sc.width !== img.naturalWidth || sc.height !== img.naturalHeight) { sc.width = img.naturalWidth; sc.height = img.naturalHeight; }
+            const t = sc.getContext('2d');
+            t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, sc.width, sc.height); t.drawImage(img, 0, 0);
+            t.globalCompositeOperation = 'source-atop'; t.fillStyle = `rgba(255,110,160,${tint})`; t.fillRect(0, 0, sc.width, sc.height);
+            t.globalCompositeOperation = 'source-over';
+            img = sc;
+        }
         const naturalScale = targetHeight / img.naturalHeight;
         let drawW = img.naturalWidth * naturalScale;
         let drawH = targetHeight;

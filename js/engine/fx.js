@@ -1,7 +1,7 @@
 /* Goodbye Goth - atmosphere effects (V11.30).
    Everything here is "paint on top" decoration: nothing in this file changes how the game plays.
    - vignette (dark soft edges), candle + lantern glow with flicker, drifting particles
-     (embers / petals / dust in the cemetery, fireflies / pollen in the forest), a glow burst when a punch lands,
+     (embers / petals / dust in the cemetery, fireflies / pollen in the forest), (the punch glow burst was removed in V11.61),
      a red edge flash when Olly is hit, soft ground shadows, wet-floor reflections,
    - and an OPTIONAL "darkness with light pools" look (off by default, Settings > Effects).
    Settings: window.ggPrefs.lowGfx = true switches ALL of this off (for slower computers);
@@ -106,7 +106,6 @@ export function createFx(theme = 1) {
     const map = makeField(theme, 1536, 1024, 1);
     const arena = makeField(theme, 1440, 810, 1.1);
     let lastT = 0;
-    const burst = [];            // glow bursts from landed punches
     let hurtSeen = 0;
     const dark = makeCanvas(2, 2), dcx = dark.getContext('2d');
     const refl = makeCanvas(2, 2), rcx = refl.getContext('2d');
@@ -192,14 +191,9 @@ export function createFx(theme = 1) {
             }
             stepField(arena, dt, t);
             drawField(c, arena, t, .9);
-            // glow bursts where punches land
-            for (let i = burst.length - 1; i >= 0; i--) {
-                const b = burst[i], age = (o.now - b.at) / 380;
-                if (age >= 1) { burst.splice(i, 1); continue; }
-                const r = (b.big ? 190 : 120) * (.5 + .7 * age);
-                c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - age) * (calm() ? .35 : .8);
-                c.drawImage(S.white, b.x - r, b.y - r, r * 2, r * 2); c.restore();
-            }
+            // V11.61: the white "glow burst" where a punch lands is GONE. Its timer used the real clock while the fight uses the game clock
+            // (which stops while the game is paused), so after any pause the burst looked billions of ms "in the future", grew enormous and
+            // covered the whole arena in white. Enemies now flash by tinting their own sprite instead (see drawCombatImage in level1.js).
             // Olly hit: the edges of the screen flash red, then fade
             if (o.hurtUntil > o.now && !calm()) {
                 if (o.hurtUntil !== hurtSeen) hurtSeen = o.hurtUntil;
@@ -211,7 +205,7 @@ export function createFx(theme = 1) {
             if (darknessOn()) darkness(c, c.canvas.width, c.canvas.height, o.lights.map(([x, y, r, a]) => [x * k, y * k, r * k, a]), .62);
             c.save(); c.globalAlpha = .62; c.drawImage(S.vig, 0, 0, W, H); c.restore();
         },
-        hit(x, y, big) { if (fxOn()) burst.push({ x, y, at: performance.now(), big }); },
+        hit() { /* V11.61: kept so old callers still work; hit feedback is now the enemy's own sprite flashing */ },
     };
 }
 
