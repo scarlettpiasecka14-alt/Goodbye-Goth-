@@ -1,27 +1,27 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11600';
-import { activeKey } from '../saves.js?v=11600';
-import { actionHint, hintHTML, unlockControl, isUsingPad } from '../controls.js?v=11600';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11610';
+import { activeKey } from '../saves.js?v=11610';
+import { actionHint, hintHTML, unlockControl, isUsingPad } from '../controls.js?v=11610';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11600';
-import { createLevel2 } from './level2.js?v=11600';
-import { LEVEL3 } from './level3-config.js?v=11600';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
-import { createLevel3 } from './level3.js?v=11600';   // its relationship challenge, Princess Burrito
-import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11600';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11600';
-import { preloadFireGoth } from '../bosses/fire-goth.js?v=11600';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11600';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11600';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11600';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11600';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11600';
-import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11600';
-import { createBoundDagger } from '../engine/bound-dagger.js?v=11600';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
-import { playTomTalk } from '../engine/tom-talk.js?v=11600';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11600';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11600';
+import { LEVEL2 } from './level2-config.js?v=11610';
+import { createLevel2 } from './level2.js?v=11610';
+import { LEVEL3 } from './level3-config.js?v=11610';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { createLevel3 } from './level3.js?v=11610';   // its relationship challenge, Princess Burrito
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11610';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11610';
+import { preloadFireGoth } from '../bosses/fire-goth.js?v=11610';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11610';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11610';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11610';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11610';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11610';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11610';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11610';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { playTomTalk } from '../engine/tom-talk.js?v=11610';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11610';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11610';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -150,8 +150,8 @@ const ollyMapWalkSprites = {
     left: new Image(),
     right: new Image()
 };
-ollyMapWalkSprites.front.src = 'assets/characters/map/olly-walk-front.webp?v=7700';
-ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=7700';
+ollyMapWalkSprites.front.src = 'assets/characters/map/olly-walk-front.webp?v=11610';
+ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=11610';
 // V9.83: these two files were assigned to the direction matching their filename, but the actual art
 // is a single 3/4 combat-ready pose mirrored into a pair - "olly-walk-right.webp" leans/looks toward
 // image-LEFT, and "olly-walk-left.webp" (its mirror) leans/looks toward image-RIGHT. Used by filename
@@ -159,8 +159,8 @@ ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=7700'
 // left, and vice versa) - the "backwards" walk reported. Swap which file each direction loads so his
 // lean matches the way he's actually moving; the shirt text reading backwards in the mirror is not
 // noticeable at map-sprite size.
-ollyMapWalkSprites.left.src = 'assets/characters/map/olly-walk-right.webp?v=7700';
-ollyMapWalkSprites.right.src = 'assets/characters/map/olly-walk-left.webp?v=7700';
+ollyMapWalkSprites.left.src = 'assets/characters/map/olly-walk-right.webp?v=11610';
+ollyMapWalkSprites.right.src = 'assets/characters/map/olly-walk-left.webp?v=11610';
 
 // V9.97-V10.0: real stride cycles, keyed and cropped from Scarlett's green-screen videos.
 // left/right share one left-facing cycle (flipped for right); 'up' (away from camera) and
@@ -185,14 +185,14 @@ function makeWalkCycle(folder, prefix, count, v, fps = OLLY_WALK_CYCLE_FPS) {
         return frames[idx];
     };
 }
-const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 10960, OLLY_SIDE_WALK_CYCLE_FPS);
-const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 10960);   // V9.99
-const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 10960);   // V10.0
+const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 11610, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 11610);   // V9.99
+const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 11610);   // V10.0
 // V10.21: Scarlett's crouch-walk Vidu clip, keyed and cropped the same way as the other cycles.
 // Only shot facing one way (image-right), same as the side walk cycle, so it's reused/flipped
 // for both left and right and for up/down too (there's no separate crouch-facing-camera or
 // crouch-facing-away footage yet) - a crouched duck-and-approach reads fine from any angle.
-const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 10960, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 11610, OLLY_SIDE_WALK_CYCLE_FPS);
 // V10.1 (corrected): a combat WALK used only while Olly is actually repositioning in the
 // fight ring. Standing still in combat keeps the original static idle art - this does not
 // replace it. V10.3: Scarlett felt the original braced/fists-up clip read a bit crouched for
@@ -602,10 +602,12 @@ export function createLevel1(ui, opts = {}) {
     mistCanvas.height = Math.floor(WORLD_H / 3);
     const mistCtx = mistCanvas.getContext('2d');
 
-    const FOG_REVEAL_RADIUS = 128;
-    const FOG_START_RADIUS = 225;
-    const FOG_DENSITY = .84;   // V9.27: slightly thinner, mauve-tinted fog (was a hard white-grey)
-    const FOG_PATH_WIDTH = 104;
+    // V11.61: Level 1 fog is thicker, clears slower and opens a smaller hole around Olly, so things feel properly hidden (Level 2 keeps the old numbers).
+    const L1_FOG = !LV && !L3;
+    const FOG_REVEAL_RADIUS = L1_FOG ? 100 : 128;   // how far around Olly the fog is wiped as he walks (was 128)
+    const FOG_START_RADIUS = L1_FOG ? 120 : 225;    // the hole around him at the very start (was 225)
+    const FOG_DENSITY = L1_FOG ? 1.4 : .84;         // V9.27 was .84; 1.4 makes every cloud about two thirds more opaque
+    const FOG_PATH_WIDTH = L1_FOG ? 84 : 104;       // the trail wiped behind him as he walks (was 104)
     let lastFogRevealX = null,
         lastFogRevealY = null;
 
@@ -700,7 +702,9 @@ export function createLevel1(ui, opts = {}) {
         { x: 1180, y: 980, rx: 125, ry: 78, a: .20, seed: 36.0, edge: true }
     ];
     // V9.94: Level 2 has its own patches over its objectives; the general fog banks are shared.
-    const FOG_PATCHES = L3 ? [] : LV ? LV.fogPatches.concat(FOG_PATCHES_L1.slice(10)) : FOG_PATCHES_L1.concat([{ x: 565, y: 402, rx: 125, ry: 90, a: 1, seed: 77.7 }, { x: 540, y: 380, rx: 110, ry: 80, a: 1, seed: 78.3 }]);   // V11.15: two extra dense banks right on Zombie Goth's spot (Level 1 only), so the fog really hides her now she no longer fades
+    const FOG_PATCHES = L3 ? [] : LV ? LV.fogPatches.concat(FOG_PATCHES_L1.slice(10)) : FOG_PATCHES_L1.concat([{ x: 565, y: 402, rx: 125, ry: 90, a: 1, seed: 77.7 }, { x: 540, y: 380, rx: 110, ry: 80, a: 1, seed: 78.3 },
+        // V11.61: thick banks ringing the start (Olly begins at 240,372) so the opening feels hemmed in by fog
+        { x: 410, y: 340, rx: 95, ry: 80, a: 1, seed: 90.1 }, { x: 255, y: 215, rx: 105, ry: 70, a: 1, seed: 90.8 }, { x: 105, y: 500, rx: 100, ry: 75, a: 1, seed: 91.5 }, { x: 340, y: 520, rx: 105, ry: 70, a: 1, seed: 92.2 }, { x: 95, y: 330, rx: 75, ry: 70, a: .9, seed: 92.9 }]);   // V11.15: two extra dense banks right on Zombie Goth's spot (Level 1 only), so the fog really hides her now she no longer fades
 
     // v6.5.21: each fog patch is a broad, overlapping cloud bank rather than
     // a collection of isolated white blobs.  A patch fades away as soon as
@@ -709,7 +713,7 @@ export function createLevel1(ui, opts = {}) {
     const fogPatchFade = FOG_PATCHES.map(() => 0);
     const fogPatchClearing = FOG_PATCHES.map(() => null);
     const fogPatchApplied = FOG_PATCHES.map(() => 0);
-    const FOG_CLEAR_MS = 1500;
+    const FOG_CLEAR_MS = L1_FOG ? 4200 : 1500;   // V11.61: a fog bank melts away over 4.2 s on Level 1 (was 1.5 s)
     const FOG_PARTING_MS = 760;
     const fogPartingBursts = [];
 
@@ -1745,7 +1749,7 @@ export function createLevel1(ui, opts = {}) {
         onDiscover() {
             discover(BAT_KEY);
             playSfx('pickup');
-            showSpecialDiscovery({ name: 'THE CEMETERY BAT', line: 'You have nowhere to write this down. A notebook would be useful.' });
+            showSpecialDiscovery({ name: 'THE CEMETERY BAT', line: 'If only you had somewhere to write this down, a notebook could come in handy.' });
             ui.dialogue.textContent = '🦇 The bat circles Olly once, then settles back down as if nothing happened.';
             saveGame(true);
         }
@@ -1758,7 +1762,7 @@ export function createLevel1(ui, opts = {}) {
         onDiscover() {
             discover(DAGGER_KEY);
             playSfx('pickup');
-            showSpecialDiscovery({ kicker: 'SPECIAL DISCOVERY · LEVEL 2', name: 'THE BOUND DAGGER', line: metTom ? "Added to Tom's Journal." : 'You have nowhere to write this down. A notebook would be useful.' });
+            showSpecialDiscovery({ kicker: 'SPECIAL DISCOVERY · LEVEL 2', name: 'THE BOUND DAGGER', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
             ui.dialogue.textContent = '🗡️ The blade snaps in two. Olly decides that is quite enough touching for one day.';
             saveGame(true);
         }
