@@ -124,7 +124,13 @@ function createChaosFairy(api) {
         electric: { dmg: 18, fireAt: 3000, end: 3500, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
     };
     const WARN_MS = 1500;                 // how long the lane marker + ring show before an arrow flies
-    const HALF_MS = 5080, HALF_VOICE_AT = 1850;   // V11.58: length of her half-health clip (61 frames at 12 fps); where her line starts in it (the clip's own audio starts speaking at about 1.85 s)
+    // V11.59: her half-health clip is re-timed so her mouth moves for the WHOLE voice line. The clip's own mouth movement only lasts about 1.4 s
+    // (its mouth first opens at 3.6 s) but the recorded line is 2.4 s of speech, so: the flinch plays normally, the still standing part is sped up x2,
+    // and the talking part is slowed to 1/1.7 speed. Each entry is [source start ms, source end ms, speed]. Change the speeds to re-time it.
+    const HALF_SEGS = [[0, 1500, 1], [1500, 3400, 2], [3400, 5083, 1 / 1.7]];
+    const HALF_MS = Math.round(HALF_SEGS.reduce((t, [a, b, v]) => t + (b - a) / v, 0)) + 40;   // about 5.3 s in all
+    const HALF_VOICE_AT = 2450;   // when the line starts. Her mouth first opens at source 3.6 s = 2.45 + 0.2 x 1.7 = about 2.8 s here; the recording's first sound is 0.32 s into the file
+    function halfSrcMs(e) { let t = 0; for (const [a, b, v] of HALF_SEGS) { const len = (b - a) / v; if (e < t + len) return a + (e - t) * v; t += len; } return 5083; }
     const VANISH_MS = 1600, GONE_MS = 1400, APPEAR_MS = 1200, BLINK_COOLDOWN = 5500;
     const STORM_WARN = 2900, STORM_CAST_END = 4400, STORM_LIFE = 3600, STORM_R = 115, STORM_TICK = 500, STORM_DMG = 5, STORM_CHASE = 70;
     let state = 'idle', start = 0, nextAt = 0, fired = false, last = null, lane = 'high', laneRun = 0;
@@ -205,7 +211,7 @@ function createChaosFairy(api) {
         const e = now - start;
         if (state === 'shot' || state === 'heavy' || state === 'electric') return ['cfg_shot', Math.min(29, e / MS)];   // V11.31: one windup for every arrow; she holds the full draw until she lets go
         if (state === 'storm') return ['cfg_dust', Math.min(30, e / (STORM_CAST_END / 31))];   // her fairy-dust twirl plays all the way through while she calls the storm (V11.31: slowed to about 7 frames a second so the dust can be seen)
-        if (state === 'half' && hasClip('cfg_half')) return ['cfg_half', Math.min(atlases.cfg_half.frames.length - 1, e / MS)];   // V11.58: her half-health clip, in real time
+        if (state === 'half' && hasClip('cfg_half')) return ['cfg_half', Math.min(atlases.cfg_half.frames.length - 1, halfSrcMs(e) / MS)];   // V11.58: her half-health clip, in real time
         if (state === 'hurt' && hasClip(hurtClip)) return [hurtClip, Math.min(atlases[hurtClip].frames.length - 1, e / MS)];
         if (now - cdSeen < 150 && hasClip('cfg_321')) return ['cfg_321', Math.min(atlases.cfg_321.frames.length - 1, cdElapsed / MS)];   // V11.55: during the 3-2-1 she plays her giggle + fairy-dust flick clip in real time
         if (state === 'death') return ['cfg_dust', Math.min(30, (now - deathStart) / 55)];
