@@ -64,7 +64,7 @@ function toggle(force) {
     panel.classList.toggle('open', open); if (open) { sync(); panel.querySelector('#gg-cheat-cmd').focus(); }
 }
 
-const HELP = 'Codes: patricia | patricia skip | patricia win | patricia loss | chain goth | chain win | chain loss | zombie goth | zombie win | zombie loss | win | loss | god | god off | heal | heavy | map | tutorial (show the combat tutorial and ring pop-ups again) | intro new | intro old | intro random (Zombie Goth 3-2-1 version) | level2 (jump to the end-of-Level-1 screen) | Level 2: devils fingers / df (+ win, loss) | sophia / sophia skip (works from Level 1 too: jumps to Level 2 first) (+ win, loss) | find princess (mark the mushroom game done) | mushrooms (play it) | tom | question | pendant (finish everything, get the key/pendant)';
+const HELP = 'Codes: club (Level 3) | patricia | patricia skip | patricia win | patricia loss | chain goth | chain win | chain loss | zombie goth | zombie win | zombie loss | win | loss | god | god off | heal | heavy | map | tutorial (show the combat tutorial and ring pop-ups again) | intro new | intro old | intro random (Zombie Goth 3-2-1 version) | level2 (jump to the end-of-Level-1 screen) | Level 2: devils fingers / df (+ win, loss) | sophia / sophia skip (works from Level 1 too: jumps to Level 2 first) (+ win, loss) | find princess (mark the mushroom game done) | mushrooms (play it) | tom | question | pendant (finish everything, get the key/pendant)';
 function runCode(raw) {
     if (!hooks) return 'Start a game first.';
     const c = String(raw || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -73,6 +73,7 @@ function runCode(raw) {
     // V9.84-preview: types as "level2", but the digit gets stripped by the sanitiser
     // above (same as every other code here), so it lands here as "level".
     if (c === 'level' || c === 'level2') { return hooks.showWinScreen?.() ? 'Jumped to the end-of-Level-1 screen.' : 'Could not do that right now.'; }
+    if (c === 'club' || c === 'lost souls club') return hooks.goToLevel3?.() ? 'Jumped to Level 3: The Lost Souls Club.' : 'Already in Level 3 (or not on a level map).';   // V11.40
     if (c === 'god' || c === 'god on') { hooks.setGod(true); return 'No damage: ON'; }
     if (c === 'god off') { hooks.setGod(false); return 'No damage: OFF'; }
     if (c === 'heal' || c === 'hp') { hooks.refillHp(); return 'HP refilled.'; }

@@ -1,6 +1,7 @@
 import { StoryController } from './story.js?v=11210';
 import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11210';
 import { LEVEL2 } from './levels/level2-config.js?v=11210';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL3 } from './levels/level3-config.js?v=11210';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
 import { createLevel3 } from './levels/level3.js?v=11210';
 import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11210';
 import { initSettings, openSettings } from './settings.js?v=11210';
@@ -27,7 +28,7 @@ function loadSavedGame(slot){
   }
   setActiveSlot(slot);
   setLoopSfx('ambience', false);
-  mountLevel1(true, readSlot(slot)?.level === 2 ? 2 : 1);   // V9.94: a slot remembers which level it's on
+  mountLevel1(true, readSlot(slot)?.level === 3 ? 3 : readSlot(slot)?.level === 2 ? 2 : 1);   // V9.94: a slot remembers which level it's on
 }
 
 // V9.31: three save slots. mode 'new' = pick where a new game goes (asks before replacing a save), 'load' = pick a save to continue.
@@ -331,11 +332,11 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   levelListeners?.abort();
   levelListeners = new AbortController();
   const listen = { signal: levelListeners.signal };
-  const L2 = levelNum === 2 ? LEVEL2 : null;
+  const L2 = levelNum === 3 ? LEVEL3 : levelNum === 2 ? LEVEL2 : null;   // V11.40: (named L2 for history: it is whichever of Levels 2/3 this is)
   root.innerHTML = `
     <section class="panel game-screen" style="position:relative">
       <div class="game-head">
-        <div><strong>LEVEL ${L2 ? 2 : 1}</strong><div class="small">${L2 ? L2.name : 'THE HAUNTED CEMETERY'}</div></div>
+        <div><strong>LEVEL ${L2 ? L2.number : 1}</strong><div class="small">${L2 ? L2.name : 'THE HAUNTED CEMETERY'}</div></div>
         <div class="stats">
           <span class="pill">🧟 <span id="goth-count">0/2</span></span>
           <span class="pill">🧩 <span id="rel-state">Locked</span></span>
@@ -356,7 +357,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       <div class="game-layout">
         <div class="play-column">
           <div class="world-wrap">
-            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? 'Level 2 enchanted forest' : 'Level 1 haunted cemetery'}"></canvas>
+            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? (L2.number === 3 ? 'Level 3 the Lost Souls Club' : 'Level 2 enchanted forest') : 'Level 1 haunted cemetery'}"></canvas>
           </div>
           <div id="dialogue" class="dialogue" aria-live="polite">${L2 ? L2.dialogue.start : 'You wake up somewhere very dark...'}</div>
         </div>
@@ -471,7 +472,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
     if(bp) bp.innerHTML = L2.boss.text.split('\n\n').map(line => line.replace(/\n/g, '<br>')).join('<br><br>');
     const win = document.getElementById('win');
     const wa = win?.querySelector('.level-complete-art');
-    if(wa){ wa.src = L2.complete.image; wa.alt = 'Level 2 complete'; }
+    if(wa){ wa.src = L2.complete.image; wa.alt = `Level ${L2.number} complete`; }
     const set = (sel, txt) => { const el = win?.querySelector(sel); if(el) el.textContent = txt; };
     set('.lc-big', L2.complete.big); set('.lc-sub', L2.complete.sub); set('.lc-ask', L2.complete.ask);
   }
@@ -510,7 +511,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   // V9.94: Level 1's Ready goes into the real Level 2 (same engine), carrying Olly's rewards over.
   // Level 2's Ready: Level 3 isn't built yet.
   document.getElementById('win-ready')?.addEventListener('click',()=>{
-    if(L2){ const a = document.querySelector('#win .lc-ask'); if(a) a.textContent = 'Level 3 is still being built. Save and Quit for now - your progress is kept.'; return; }
+    if(L2){ const a = document.querySelector('#win .lc-ask'); if(a) a.textContent = `Level ${L2.number + 1} is still being built. Save and Quit for now - your progress is kept.`; return; }
     const carryOver = level.carryState?.();
     level.stop();
     showLevel2Intro(carryOver);   // V9.96: title card plays before the Level 2 map mounts
@@ -644,6 +645,8 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   // V10.70: lets the "sophia" cheat work from Level 1 - drops you straight onto the Level 2 map
   // (no title card), carrying Olly's stats over, the same way finishing Level 1 would.
   if(!L2) level.cheat.goToLevel2 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 2, c); return true; };
+  // V11.40: the "club" cheat code drops you into Level 3 (The Lost Souls Club), carrying Olly's stats over
+  if(levelNum !== 3) level.cheat.goToLevel3 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 3, c); return true; };
   registerCheats(level.cheat);
   level.start();
   if(loadSaved){
@@ -718,7 +721,9 @@ if (audioNeedsClick()) {
 // to be the real handoff target.
 {
   const debugLevel = new URLSearchParams(location.search).get('level');
-  if (debugLevel === '2') { playMusic('map'); mountLevel1(false, 2); }   // V9.94: straight into the real Level 2 (for testing)
-  else if (debugLevel === '3') { playMusic('menu'); mountLevel3(); }
+  if (debugLevel === '1') { playMusic('map'); mountLevel1(false, 1); }   // V11.40: straight into Level 1 (for testing)
+  else if (debugLevel === '2') { playMusic('map'); mountLevel1(false, 2); }   // V9.94: straight into the real Level 2 (for testing)
+  else if (debugLevel === '3') { playMusic('map'); mountLevel1(false, 3); }   // V11.40: the real Level 3 (The Lost Souls Club)
+  else if (debugLevel === 'burrito') { playMusic('menu'); mountLevel3(); }   // the old stand-alone Princess Burrito preview
   else showBoot();   // V9.80: loading bat -> disclaimer (own music) -> title
 }
