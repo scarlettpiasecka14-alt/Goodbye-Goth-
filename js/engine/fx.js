@@ -54,13 +54,13 @@ export const L1_LIGHTS = [
 function spawn(kind, W, H, rnd = Math.random, anywhere = true) {
     const p = { kind, x: rnd() * W, y: anywhere ? rnd() * H : (kind === 'petal' ? -10 : H + 10), ph: rnd() * 6.28, s: .6 + rnd() * .8 };
     if (kind === 'ember') { p.vy = -(14 + rnd() * 22); p.vx = (rnd() - .5) * 10; }
-    else if (kind === 'petal') { p.vy = 16 + rnd() * 18; p.vx = (rnd() - .5) * 14; }
+    else if (kind === 'petal') { p.vy = 12 + rnd() * 14; p.vx = (rnd() - .5) * 14; p.big = .75 + rnd() * .7; }
     else if (kind === 'fly') { p.vy = 0; p.vx = 0; }
     else { p.vy = -(3 + rnd() * 6); p.vx = (rnd() - .2) * 8; }
     return p;
 }
 function makeField(theme, W, H, scale) {
-    const mix = theme === 2 ? [['fly', 22], ['pollen', 28]] : [['ember', 16], ['petal', 14], ['dust', 26]];
+    const mix = theme === 2 ? [['fly', 22], ['pollen', 28]] : [['ember', 16], ['petal', 18], ['dust', 26]];
     const list = [];
     mix.forEach(([k, n]) => { for (let i = 0; i < Math.round(n * scale); i++) list.push(spawn(k, W, H)); });
     return { W, H, list };
@@ -91,14 +91,61 @@ function drawField(c, f, t, k) {   // k = how big a particle is in these units (
         c.globalAlpha = a; c.drawImage(spr, p.x - r, p.y - r, r * 2, r * 2);
     }
     c.restore();
-    c.save();   // petals are solid little pink shapes, so they use normal blending
+    // V11.61: petals are real petal shapes now (teardrop with a notch, soft shading, a midrib and side veins), in four colours,
+    // that tumble: the petal turns over as it falls, so you see its pale underside half the time, and it tilts with the sway.
+    const PS = getPetals();
+    c.save();
     for (const p of f.list) {
         if (p.kind !== 'petal') continue;
-        c.globalAlpha = .75; c.fillStyle = (p.ph > 3.1) ? '#e0527f' : '#f48fb1';
-        c.save(); c.translate(p.x, p.y); c.rotate(t * 1.2 + p.ph * 3); c.scale(1, .55 + .45 * Math.sin(t * 2.6 + p.ph));
-        c.beginPath(); c.ellipse(0, 0, 5.5 * p.s * k, 3.2 * p.s * k, 0, 0, 6.283); c.fill(); c.restore();
+        const turn = Math.cos(t * (1.1 + p.s * .5) + p.ph * 2);                 // -1..1: face-on, edge-on, then showing its back
+        const v = PS[Math.floor(p.ph * 10) % PS.length];
+        const img = turn >= 0 ? v.front : v.back;
+        const sz = 18 * k * Math.min(1.5, Math.max(.8, p.s * (p.big || 1)));        // petal length in map pixels (about 22-40 on the map; was 15*, tiny)
+        c.globalAlpha = .95;
+        c.save(); c.translate(p.x, p.y);
+        c.rotate(Math.sin(t * .9 + p.ph) * .7 + p.ph * 5 + Math.sin(t * .4 + p.ph * 2) * .5);           // slow tumble plus a side-to-side flutter
+        c.scale(.5 + .5 * Math.abs(turn), 1);                                   // narrower when turning over, but never a thin sliver
+        c.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+        c.restore();
     }
     c.restore();
+}
+
+let petalSprites = null;
+function getPetals() {
+    if (petalSprites) return petalSprites;
+    // V11.63: a proper rose petal: broad and rounded at the top with a clear notch, narrowing to a pointed base, with a slight sideways curve,
+    // a curled lip along one edge, soft light from the top-left, a midrib and fine veins. Drawn at 128px so it stays crisp when shrunk on the map.
+    const mk = (base, light, dark, vein, back, flip) => {
+        const S = 128, c = makeCanvas(S, S), g = c.getContext('2d');
+        g.translate(S / 2, S / 2 + 4); g.scale(flip, 1);
+        const shape = () => { g.beginPath(); g.moveTo(4, 56);                                   // pointed base, nudged right
+            g.bezierCurveTo(-22, 44, -50, 14, -44, -22); g.bezierCurveTo(-41, -42, -22, -56, -7, -46);   // left shoulder up to the notch
+            g.quadraticCurveTo(-1, -40, 3, -47);                                               // the little notch at the top
+            g.bezierCurveTo(18, -58, 44, -46, 47, -22); g.bezierCurveTo(52, 10, 26, 42, 4, 56); g.closePath(); };
+        const gr = g.createLinearGradient(0, 56, 0, -52); gr.addColorStop(0, dark); gr.addColorStop(.5, base); gr.addColorStop(1, light);
+        shape(); g.fillStyle = gr; g.fill();
+        g.save(); shape(); g.clip();
+        const hi = g.createRadialGradient(-18, -24, 2, -18, -24, 52); hi.addColorStop(0, 'rgba(255,255,255,.42)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = hi; g.fillRect(-64, -64, 128, 128);                                      // soft highlight
+        g.strokeStyle = vein; g.lineCap = 'round'; g.globalAlpha = .3;
+        g.lineWidth = 2; g.beginPath(); g.moveTo(4, 52); g.quadraticCurveTo(0, 10, -2, -36); g.stroke();   // midrib
+        g.lineWidth = 1.3;
+        for (let i = 0; i < 4; i++) { const y = 38 - i * 17, d = 1 - i * .12;
+            g.beginPath(); g.moveTo(3 - i * .6, y); g.quadraticCurveTo(-14 * d, y - 8, -30 * d, y - 20); g.moveTo(3 - i * .6, y); g.quadraticCurveTo(16 * d, y - 8, 34 * d, y - 20); g.stroke(); }
+        g.globalAlpha = 1;
+        const lip = g.createLinearGradient(20, -30, 52, 20); lip.addColorStop(0, 'rgba(255,255,255,0)'); lip.addColorStop(1, 'rgba(255,235,240,.38)');   // curled lip catching the light on the right edge
+        g.fillStyle = lip; g.fillRect(-64, -64, 128, 128);
+        const sh = g.createLinearGradient(-50, 0, -20, 0); sh.addColorStop(0, 'rgba(30,0,12,.35)'); sh.addColorStop(1, 'rgba(30,0,12,0)');   // shade on the left
+        g.fillStyle = sh; g.fillRect(-64, -64, 128, 128);
+        g.restore();
+        shape(); g.strokeStyle = 'rgba(50,6,26,.75)'; g.lineWidth = 3; g.stroke();
+        if (back) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,225,235,.16)'; g.fillRect(-64, -64, 128, 128); }
+        return c;
+    };
+    const pair = (base, light, dark, vein, flip) => ({ front: mk(base, light, dark, vein, false, flip), back: mk(dark, base, '#5a1030', vein, true, -flip) });
+    petalSprites = [pair('#e0527f', '#ff9db9', '#8e1f48', '#6a1230', 1), pair('#f48fb1', '#ffd0df', '#b4476f', '#8a2a50', -1), pair('#b5294f', '#ef6f93', '#5e0f2a', '#3d0a1c', 1), pair('#f6b8cb', '#fff0f5', '#c97392', '#9c4a68', -1), pair('#c93d68', '#ff86a8', '#7a1840', '#5a0f2c', -1)];
+    return petalSprites;
 }
 
 export function createFx(theme = 1) {

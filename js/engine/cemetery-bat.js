@@ -14,10 +14,11 @@
 const FLY_SRC = 'assets/characters/bat/bat-fly.webp?v=11270';
 const PERCH_SRC = 'assets/characters/bat/bat-perched.webp?v=11540';        // V11.54: Scarlett's sleepy picture: wings folded, eyes closed and smiling
 const PERCH_OPEN_SRC = 'assets/characters/bat/bat-perched-open.webp?v=11540';   // V11.54: the same pose with wide heart eyes (he looks up when Olly comes near)
-const PERCH_H = 56;                // map pixels tall when perched (a touch smaller than the flying picture)
-const DRAW_H = 62;                 // map pixels tall, flying
-const NOTICE_R = 170;              // Olly must be this close to a perched bat to inspect him
-const FLAP_HZ = 9;
+const PERCH_H = 100;               // V11.61: was 56, which made him a dark speck on the dark cobbles
+const DRAW_H = 96;                 // map pixels tall, flying
+const NOTICE_R = 190;              // Olly must be this close to a perched bat to inspect him
+const GREET_WAKE = 1.0, GREET_LOOP = 3.6;   // seconds: waking hop, then the circle (was .6 and 1.8)
+const FLAP_HZ = 4.5;   // V11.61: was 9, which looked frantic
 const SPARK_COLOURS = ['#e3b8ff', '#c98bff', '#ff9be0', '#ffffff'];
 
 const ease = u => .5 - .5 * Math.cos(Math.PI * Math.min(1, Math.max(0, u)));   // slow-fast-slow
@@ -53,7 +54,7 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
     function startSwoop(from, to, speed = 250, lift = 0) {
         const dist = Math.hypot(to.x - from.x, to.y - from.y);
         const side = Math.random() < .5 ? -1 : 1;
-        const bend = Math.min(150, dist * .35) * side;   // how far the path bows sideways
+        const bend = Math.min(110, dist * .28) * side;   // how far the path bows sideways
         const mx = (from.x + to.x) / 2, my = (from.y + to.y) / 2;
         const nx = -(to.y - from.y) / (dist || 1), ny = (to.x - from.x) / (dist || 1);
         B.move = { from: { x: from.x, y: from.y, h: lift }, to, cx: mx + nx * bend, cy: my + ny * bend, t: 0, dur: Math.max(1.3, dist / speed), hmax: 34 + dist * .09 };
@@ -93,18 +94,18 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
             if (u >= 1) { B.state = 'perched'; B.x = m.to.x; B.y = m.to.y; B.h = 0; B.clock = 0; B.landed = 0; B.rest = rand(5, 10); }
         } else if (B.state === 'greet') {
             const g = B.greet; g.t += dt;
-            if (g.t < .6) {                                   // waking: a little hop, wings open
-                B.h = 12 * Math.sin(Math.PI * g.t / .6);
-            } else if (g.t < 2.4) {                           // one circle around Olly
-                const u = (g.t - .6) / 1.8, ang = g.a0 + u * Math.PI * 2;
-                B.x = ollyX + Math.cos(ang) * 82; B.y = ollyY + Math.sin(ang) * 30;
-                B.h = 50 + 16 * Math.sin(u * Math.PI * 4);
+            if (g.t < GREET_WAKE) {                           // waking: a little hop, wings open
+                B.h = 12 * Math.sin(Math.PI * g.t / GREET_WAKE);
+            } else if (g.t < GREET_WAKE + GREET_LOOP) {       // one slow circle around Olly
+                const u = ease((g.t - GREET_WAKE) / GREET_LOOP) * .35 + ((g.t - GREET_WAKE) / GREET_LOOP) * .65, ang = g.a0 + u * Math.PI * 2;
+                B.x = ollyX + Math.cos(ang) * 105; B.y = ollyY + Math.sin(ang) * 38;
+                B.h = 70 + 12 * Math.sin(u * Math.PI * 2);
                 B.face = -Math.sin(ang) >= 0 ? 1 : -1;
-                B.sparkT += dt; if (B.sparkT > .02) { B.sparkT = 0; emit(B.x, bodyY(), 2); }
+                B.sparkT += dt; if (B.sparkT > .045) { B.sparkT = 0; emit(B.x, bodyY(), 2); }
             } else {                                          // circle done: record the discovery, then settle on the nearest perch
                 if (!g.done) { g.done = true; onDiscover?.(); }
                 const home = nearestSpot(ollyX, ollyY);
-                startSwoop({ x: B.x, y: B.y }, home, 190, B.h);
+                startSwoop({ x: B.x, y: B.y }, home, 130, B.h);
                 B.greet = null;
             }
         }
@@ -113,7 +114,7 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
     // ---- drawing ----------------------------------------------------------------------------
     function fold() {
         if (B.state === 'perched') return 1;
-        if (B.state === 'greet') return 1 - smooth(0, .5, B.greet.t);
+        if (B.state === 'greet') return 1 - smooth(0, .9, B.greet.t);
         const m = B.move, u = Math.min(1, m.t / m.dur);
         if (m.from.h > 1) return smooth(.84, 1, u);                    // leaving mid-air (after the circle): wings stay open
         return Math.max(1 - smooth(0, .12, u), smooth(.84, 1, u));   // folded at both ends of a swoop
@@ -137,12 +138,19 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
         eyes += ((canInspectNow || B.state === 'greet' ? 1 : 0) - eyes) * .12;
         const flap = Math.sin(B.flapT * Math.PI * 2 * FLAP_HZ);
         const flying = f < 1;
-        const sx = flying ? (1 + .17 * flap) * (1 - .5 * f) : 1 + .012 * Math.sin(B.clock * 2.2);
-        const sy = flying ? 1 - .10 * flap : 1 + .02 * Math.sin(B.clock * 2.2);
+        // V11.61: the pictures keep their true proportions now (no sideways squeeze, which made him look squashed); the flap is a gentle bob + tilt
+        const sx = 1, sy = 1;
         let hop = 0; if (B.state === 'perched' && B.landed < .3) hop = -Math.sin(Math.PI * B.landed / .3) * 5 * (1 - B.landed / .3);   // small bounce on landing
-        const rock = flying ? .07 * flap + .05 * Math.sin(B.clock * 3) : 0;
+        const rock = flying ? .05 * flap + .03 * Math.sin(B.clock * 2) : 0;
+        const bobY = flying ? -3.5 * flap : 0;
+        // V11.61: a soft violet halo behind him so he reads against the dark cobbles and the fog
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const hy = B.y - B.h - (f < 1 ? DRAW_H : PERCH_H) * .5, hr = DRAW_H * .95;
+        const hg = ctx.createRadialGradient(B.x, hy, 4, B.x, hy, hr);
+        hg.addColorStop(0, 'rgba(210,150,255,' + (.34 + .1 * Math.sin(B.clock * 2)).toFixed(3) + ')'); hg.addColorStop(1, 'rgba(210,150,255,0)');
+        ctx.fillStyle = hg; ctx.fillRect(B.x - hr, hy - hr, hr * 2, hr * 2); ctx.restore();
         ctx.save();
-        ctx.translate(B.x, B.y - B.h + hop);
+        ctx.translate(B.x, B.y - B.h + hop + bobY);
         ctx.rotate(rock);
         ctx.scale(B.face * sx, sy);
         const dw = W, dh = DRAW_H;
@@ -161,7 +169,7 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
         }
         ctx.restore();
         // the INSPECT prompt
-        if (canInspectNow) drawInspectPill(ctx, B.x, B.y - DRAW_H - 18);
+        if (canInspectNow) drawInspectPill(ctx, B.x, B.y - DRAW_H - 22);
     }
 
     // ---- what level1.js asks ----------------------------------------------------------------
@@ -169,7 +177,7 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
         update, draw,
         setDiscovered(v) { discovered = !!v; },
         canInspect(ollyX, ollyY) { return !discovered && B.state === 'perched' && Math.hypot(ollyX - B.x, ollyY - B.y) < NOTICE_R; },
-        hit(px, py) { return Math.hypot(px - B.x, py - (B.y - DRAW_H * .5)) < 46; },
+        hit(px, py) { return Math.hypot(px - B.x, py - (B.y - DRAW_H * .5)) < 62; },
         inspect(ollyX, ollyY) {
             if (discovered || B.state !== 'perched') return false;
             discovered = true;

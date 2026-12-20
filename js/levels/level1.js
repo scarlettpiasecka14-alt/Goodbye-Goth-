@@ -153,8 +153,8 @@ const ollyMapWalkSprites = {
     left: new Image(),
     right: new Image()
 };
-ollyMapWalkSprites.front.src = 'assets/characters/map/olly-walk-front.webp?v=7700';
-ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=7700';
+ollyMapWalkSprites.front.src = 'assets/characters/map/olly-walk-front.webp?v=11630';
+ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=11630';
 // V9.83: these two files were assigned to the direction matching their filename, but the actual art
 // is a single 3/4 combat-ready pose mirrored into a pair - "olly-walk-right.webp" leans/looks toward
 // image-LEFT, and "olly-walk-left.webp" (its mirror) leans/looks toward image-RIGHT. Used by filename
@@ -162,8 +162,8 @@ ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=7700'
 // left, and vice versa) - the "backwards" walk reported. Swap which file each direction loads so his
 // lean matches the way he's actually moving; the shirt text reading backwards in the mirror is not
 // noticeable at map-sprite size.
-ollyMapWalkSprites.left.src = 'assets/characters/map/olly-walk-right.webp?v=7700';
-ollyMapWalkSprites.right.src = 'assets/characters/map/olly-walk-left.webp?v=7700';
+ollyMapWalkSprites.left.src = 'assets/characters/map/olly-walk-right.webp?v=11630';
+ollyMapWalkSprites.right.src = 'assets/characters/map/olly-walk-left.webp?v=11630';
 
 // V9.97-V10.0: real stride cycles, keyed and cropped from Scarlett's green-screen videos.
 // left/right share one left-facing cycle (flipped for right); 'up' (away from camera) and
@@ -188,14 +188,14 @@ function makeWalkCycle(folder, prefix, count, v, fps = OLLY_WALK_CYCLE_FPS) {
         return frames[idx];
     };
 }
-const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 10960, OLLY_SIDE_WALK_CYCLE_FPS);
-const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 10960);   // V9.99
-const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 10960);   // V10.0
+const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 11610, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 11610);   // V9.99
+const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 11610);   // V10.0
 // V10.21: Scarlett's crouch-walk Vidu clip, keyed and cropped the same way as the other cycles.
 // Only shot facing one way (image-right), same as the side walk cycle, so it's reused/flipped
 // for both left and right and for up/down too (there's no separate crouch-facing-camera or
 // crouch-facing-away footage yet) - a crouched duck-and-approach reads fine from any angle.
-const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 10960, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 11610, OLLY_SIDE_WALK_CYCLE_FPS);
 // V10.1 (corrected): a combat WALK used only while Olly is actually repositioning in the
 // fight ring. Standing still in combat keeps the original static idle art - this does not
 // replace it. V10.3: Scarlett felt the original braced/fists-up clip read a bit crouched for
@@ -605,10 +605,12 @@ export function createLevel1(ui, opts = {}) {
     mistCanvas.height = Math.floor(WORLD_H / 3);
     const mistCtx = mistCanvas.getContext('2d');
 
-    const FOG_REVEAL_RADIUS = 128;
-    const FOG_START_RADIUS = 225;
-    const FOG_DENSITY = .84;   // V9.27: slightly thinner, mauve-tinted fog (was a hard white-grey)
-    const FOG_PATH_WIDTH = 104;
+    // V11.61: Level 1 fog is thicker, clears slower and opens a smaller hole around Olly, so things feel properly hidden (Level 2 keeps the old numbers).
+    const L1_FOG = !LV && !L3;
+    const FOG_REVEAL_RADIUS = L1_FOG ? 100 : 128;   // how far around Olly the fog is wiped as he walks (was 128)
+    const FOG_START_RADIUS = L1_FOG ? 120 : 225;    // the hole around him at the very start (was 225)
+    const FOG_DENSITY = L1_FOG ? 1.4 : .84;         // V9.27 was .84; 1.4 makes every cloud about two thirds more opaque
+    const FOG_PATH_WIDTH = L1_FOG ? 84 : 104;       // the trail wiped behind him as he walks (was 104)
     let lastFogRevealX = null,
         lastFogRevealY = null;
 
@@ -703,7 +705,9 @@ export function createLevel1(ui, opts = {}) {
         { x: 1180, y: 980, rx: 125, ry: 78, a: .20, seed: 36.0, edge: true }
     ];
     // V9.94: Level 2 has its own patches over its objectives; the general fog banks are shared.
-    const FOG_PATCHES = L3 ? [] : LV ? LV.fogPatches.concat(FOG_PATCHES_L1.slice(10)) : FOG_PATCHES_L1.concat([{ x: 565, y: 402, rx: 125, ry: 90, a: 1, seed: 77.7 }, { x: 540, y: 380, rx: 110, ry: 80, a: 1, seed: 78.3 }]);   // V11.15: two extra dense banks right on Zombie Goth's spot (Level 1 only), so the fog really hides her now she no longer fades
+    const FOG_PATCHES = L3 ? [] : LV ? LV.fogPatches.concat(FOG_PATCHES_L1.slice(10)) : FOG_PATCHES_L1.concat([{ x: 565, y: 402, rx: 125, ry: 90, a: 1, seed: 77.7 }, { x: 540, y: 380, rx: 110, ry: 80, a: 1, seed: 78.3 },
+        // V11.61: thick banks ringing the start (Olly begins at 240,372) so the opening feels hemmed in by fog
+        { x: 410, y: 340, rx: 95, ry: 80, a: 1, seed: 90.1 }, { x: 255, y: 215, rx: 105, ry: 70, a: 1, seed: 90.8 }, { x: 105, y: 500, rx: 100, ry: 75, a: 1, seed: 91.5 }, { x: 340, y: 520, rx: 105, ry: 70, a: 1, seed: 92.2 }, { x: 95, y: 330, rx: 75, ry: 70, a: .9, seed: 92.9 }]);   // V11.15: two extra dense banks right on Zombie Goth's spot (Level 1 only), so the fog really hides her now she no longer fades
 
     // v6.5.21: each fog patch is a broad, overlapping cloud bank rather than
     // a collection of isolated white blobs.  A patch fades away as soon as
@@ -712,7 +716,7 @@ export function createLevel1(ui, opts = {}) {
     const fogPatchFade = FOG_PATCHES.map(() => 0);
     const fogPatchClearing = FOG_PATCHES.map(() => null);
     const fogPatchApplied = FOG_PATCHES.map(() => 0);
-    const FOG_CLEAR_MS = 1500;
+    const FOG_CLEAR_MS = L1_FOG ? 4200 : 1500;   // V11.61: a fog bank melts away over 4.2 s on Level 1 (was 1.5 s)
     const FOG_PARTING_MS = 760;
     const fogPartingBursts = [];
 
@@ -1748,7 +1752,7 @@ export function createLevel1(ui, opts = {}) {
         onDiscover() {
             discover(BAT_KEY);
             playSfx('pickup');
-            showSpecialDiscovery({ name: 'THE CEMETERY BAT', line: 'You have nowhere to write this down. A notebook would be useful.' });
+            showSpecialDiscovery({ name: 'THE CEMETERY BAT', line: "You've found Bruno the bat, maybe the only creature here that doesn't bite. If only you had somewhere to write this down." });
             ui.dialogue.textContent = '🦇 The bat circles Olly once, then settles back down as if nothing happened.';
             saveGame(true);
         }
@@ -1761,7 +1765,7 @@ export function createLevel1(ui, opts = {}) {
         onDiscover() {
             discover(DAGGER_KEY);
             playSfx('pickup');
-            showSpecialDiscovery({ kicker: 'SPECIAL DISCOVERY · LEVEL 2', name: 'THE BOUND DAGGER', line: metTom ? "Added to Tom's Journal." : 'You have nowhere to write this down. A notebook would be useful.' });
+            showSpecialDiscovery({ kicker: 'SPECIAL DISCOVERY · LEVEL 2', name: 'THE BOUND DAGGER', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
             ui.dialogue.textContent = '🗡️ The blade snaps in two. Olly decides that is quite enough touching for one day.';
             saveGame(true);
         }
