@@ -587,7 +587,7 @@ function createChaosFairy(api) {
                 if (t > 0 && !d.done) {
                     const y = gy - (1 - t * t) * 640;
                     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .7; c.drawImage(glowSprite('120,255,130'), d.x - 40, y - 40, 80, 80); c.restore();
-                    if (dartImg.complete && dartImg.naturalWidth) { const w = 150, h = w * dartImg.naturalHeight / dartImg.naturalWidth; c.drawImage(dartImg, d.x - w / 2, y - h, w, h); }   // her own dart art (point DOWN), if she has sent it
+                    if (dartImg.complete && dartImg.naturalWidth) { const w = 105, h = w * dartImg.naturalHeight / dartImg.naturalWidth; c.drawImage(dartImg, d.x - w / 2, y - h, w, h); }   // her own dart art (point DOWN), if she has sent it
                     else { c.save(); c.translate(d.x, y); c.rotate(Math.PI / 2); c.scale(1.2, 1.2); c.fillStyle = '#5fbf4f'; c.beginPath(); c.moveTo(18, 0); c.lineTo(-40, -4); c.lineTo(-40, 4); c.closePath(); c.fill(); c.fillStyle = '#d8f9a0'; c.fillRect(-50, -7, 12, 14); c.restore(); }   // placeholder dart
                 }
                 if (d.done) { const k = (now - d.hitAt) / 700; c.save(); c.globalAlpha = (1 - k) * .75; c.fillStyle = '#4fbf50'; c.beginPath(); c.ellipse(d.x, gy + 4, DART_R * (.5 + .5 * Math.min(1, k * 4)), 12, 0, 0, 7); c.fill(); c.restore(); }
