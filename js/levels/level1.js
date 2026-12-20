@@ -1,31 +1,32 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist } from '../audio.js?v=11670';
-import { activeKey } from '../saves.js?v=11670';
-import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11670';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist } from '../audio.js?v=11680';
+import { activeKey } from '../saves.js?v=11680';
+import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11680';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11670';
-import { createLevel2 } from './level2.js?v=11670';
-import { LEVEL3 } from './level3-config.js?v=11670';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
-import { createLevel3 } from './level3.js?v=11670';   // its relationship challenge, Princess Burrito
-import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11670';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11670';
-import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11670';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
-import { preloadFireGoth } from '../bosses/fire-goth.js?v=11670';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11670';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11670';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11670';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11670';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11670';
-import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11670';
-import { createBoundDagger } from '../engine/bound-dagger.js?v=11670';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
-import { drawInspectPill } from '../engine/cemetery-bat.js?v=11670';
-import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11670';   // V11.61: the DJ booth pop-up (Level 3)
-import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER } from './level3-djbooth-config.js?v=11670';
-import { playTomTalk } from '../engine/tom-talk.js?v=11670';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11670';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11670';
+import { LEVEL2 } from './level2-config.js?v=11680';
+import { createLevel2 } from './level2.js?v=11680';
+import { LEVEL3 } from './level3-config.js?v=11680';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { createLevel3 } from './level3.js?v=11680';   // its relationship challenge, Princess Burrito
+import { fogFor } from '../engine/fog-config.js?v=11680';   // V11.67: one fog settings block per level
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11680';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11680';
+import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11680';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
+import { preloadFireGoth } from '../bosses/fire-goth.js?v=11680';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11680';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11680';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11680';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11680';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11680';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11680';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11680';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { drawInspectPill } from '../engine/cemetery-bat.js?v=11680';
+import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11680';   // V11.61: the DJ booth pop-up (Level 3)
+import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER } from './level3-djbooth-config.js?v=11680';
+import { playTomTalk } from '../engine/tom-talk.js?v=11680';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11680';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11680';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -607,11 +608,14 @@ export function createLevel1(ui, opts = {}) {
     const mistCtx = mistCanvas.getContext('2d');
 
     // V11.61: Level 1 fog is thicker, clears slower and opens a smaller hole around Olly, so things feel properly hidden (Level 2 keeps the old numbers).
-    const L1_FOG = !LV && !L3;
-    const FOG_REVEAL_RADIUS = L1_FOG ? 100 : 128;   // how far around Olly the fog is wiped as he walks (was 128)
-    const FOG_START_RADIUS = L1_FOG ? 120 : 225;    // the hole around him at the very start (was 225)
-    const FOG_DENSITY = L1_FOG ? 1.4 : .84;         // V9.27 was .84; 1.4 makes every cloud about two thirds more opaque
-    const FOG_PATH_WIDTH = L1_FOG ? 84 : 104;       // the trail wiped behind him as he walks (was 104)
+    // V11.67: every fog number now lives in js/engine/fog-config.js, one block per level (1 cemetery, 2 forest, 3 club).
+    const FC = fogFor(L3 ? 3 : LV ? 2 : 1);
+    const FOG_COVER = FC.cover !== false;           // true = real fog of war; false = just drifting haze (Level 3)
+    const FOG_REVEAL_RADIUS = FC.revealRadius || 100;   // how far around Olly the fog is wiped as he walks
+    const FOG_START_RADIUS = FC.startRadius || 120;     // the hole around him at the very start
+    const FOG_DENSITY = FC.density;
+    const FOG_PATH_WIDTH = FC.pathWidth || 84;          // the trail wiped behind him as he walks
+    const FC_MOTION = FC.motion ?? 1;
     let lastFogRevealX = null,
         lastFogRevealY = null;
 
@@ -717,7 +721,7 @@ export function createLevel1(ui, opts = {}) {
     const fogPatchFade = FOG_PATCHES.map(() => 0);
     const fogPatchClearing = FOG_PATCHES.map(() => null);
     const fogPatchApplied = FOG_PATCHES.map(() => 0);
-    const FOG_CLEAR_MS = L1_FOG ? 4200 : 1500;   // V11.61: a fog bank melts away over 4.2 s on Level 1 (was 1.5 s)
+    const FOG_CLEAR_MS = (FC.clearSeconds || 1.5) * 1000;   // how long a fog bank takes to melt once Olly touches it
     const FOG_PARTING_MS = 760;
     const fogPartingBursts = [];
 
@@ -743,9 +747,9 @@ export function createLevel1(ui, opts = {}) {
                 patch.x, patch.y, Math.max(baseRx, baseRy)
             );
             const baseA = Math.min(.64, patch.a * (.48 + ((Math.sin(patch.seed * 2.7) + 1) * .10))) * alphaScale;
-            base.addColorStop(0, `rgba(176,150,178,${baseA})`);
-            base.addColorStop(.55, `rgba(160,136,166,${baseA * .72})`);
-            base.addColorStop(1, 'rgba(140,116,150,0)');
+            base.addColorStop(0, `rgba(${FC.colour},${baseA})`);
+            base.addColorStop(.55, `rgba(${FC.colour2},${baseA * .72})`);
+            base.addColorStop(1, `rgba(${FC.colour3},0)`);
             fogCtx.fillStyle = base;
             fogCtx.beginPath();
             fogCtx.ellipse(patch.x, patch.y, baseRx, baseRy, Math.sin(patch.seed) * .18, 0, Math.PI * 2);
@@ -765,9 +769,9 @@ export function createLevel1(ui, opts = {}) {
                 const ry = patch.ry * (.30 + (j % 2) * .055) * scale * spread;
                 const g = fogCtx.createRadialGradient(px, py, 0, px, py, rx);
                 const alpha = Math.min(.90, patch.a * (0.48 + (Math.sin(a * 1.3) + 1) * .23)) * alphaScale;
-                g.addColorStop(0, `rgba(186,160,188,${alpha})`);
-                g.addColorStop(.48, `rgba(166,142,172,${alpha * .72})`);
-                g.addColorStop(1, 'rgba(140,116,150,0)');
+                g.addColorStop(0, `rgba(${FC.colour},${alpha})`);
+                g.addColorStop(.48, `rgba(${FC.colour2},${alpha * .72})`);
+                g.addColorStop(1, `rgba(${FC.colour3},0)`);
                 fogCtx.fillStyle = g;
                 fogCtx.beginPath();
                 fogCtx.ellipse(px, py, rx, ry, Math.sin(a) * .22, 0, Math.PI * 2);
@@ -984,10 +988,31 @@ export function createLevel1(ui, opts = {}) {
         fogCtx.restore();
     }
 
+    // V11.67: Level 3 has no hiding fog (it is indoors), only drifting club haze: a handful of soft clouds low in the room.
+    const HAZE_PATCHES = (!FOG_COVER) ? Array.from({ length: FC.hazePatches || 8 }, (_, i) => ({
+        x: (((i * .618) + .1) % 1) * WORLD_W,
+        y: WORLD_H * ((FC.hazeFrom ?? .45) + (((i * .37) % 1) * (1 - (FC.hazeFrom ?? .45)) * .9)),
+        rx: 190 + (i % 3) * 45, ry: 80 + (i % 2) * 30, a: .75 * (FC.hazeStrength || 1), seed: i * 1.7 + .4
+    })) : [];
+    const MIST_PATCHES = FOG_COVER ? FOG_PATCHES : HAZE_PATCHES;   // the clouds the drifting mist is drawn from
+
+    // V11.67: the settings read live, so "Reduce flashing & pulsing" (Settings) calms the fog too.
+    const fogCalm = () => !!(window.ggPrefs && window.ggPrefs.calm);
+    let mistEase = 0, mistLastX = null, mistLastY = null, mistLastT = null;   // how fast Olly is moving right now (0 = still, 1 = walking), smoothed
+
     let lastMistPaint = -1e9;
     function drawAnimatedMist(t) {
+        const mot = FC_MOTION * (fogCalm() ? .4 : 1);   // overall liveliness; 0 = frozen
+        const amt = FC.wispAlpha || 1;
+        // V11.67: how fast is Olly walking? (smoothed so the fog reacts gently, not jerkily)
+        if (mistLastT !== null && t > mistLastT) {
+            const speed = Math.hypot(x - mistLastX, y - mistLastY) / ((t - mistLastT) / 1000);
+            mistEase += (Math.min(1, speed / 90) - mistEase) * Math.min(1, (t - mistLastT) / 400);
+        }
+        mistLastX = x; mistLastY = y; mistLastT = t;
+        const drawIt = () => { ctx.save(); ctx.globalAlpha = .55; ctx.drawImage(mistCanvas, 0, 0, WORLD_W, WORLD_H); ctx.restore(); };
         // V9.80: the mist drifts slowly, so it is repainted ~10x a second and the last picture is reused in between (the blur made every frame slow, especially on a Mac).
-        if (t - lastMistPaint < 95) { ctx.save(); ctx.globalAlpha = .55; ctx.drawImage(mistCanvas, 0, 0, WORLD_W, WORLD_H); ctx.restore(); return; }
+        if (t - lastMistPaint < 95) { drawIt(); return; }
         lastMistPaint = t;
         const w = mistCanvas.width,
             h = mistCanvas.height,
@@ -997,24 +1022,34 @@ export function createLevel1(ui, opts = {}) {
         mistCtx.save();
         mistCtx.scale(sx, sy);
         // V9.80: no blur filter here (it was the slowest thing in the game); the mist canvas is small and stretched, so it is soft anyway
+        const PART = (FC.parting ?? 70) * mot > 0 ? (FC.parting ?? 70) : 0;   // how far (map px) wisps shy away from Olly
 
-        for (let i = 0; i < FOG_PATCHES.length; i++) {
-            const p = FOG_PATCHES[i];
-            if ((fogPatchFade[i] || 0) >= .999)
+        for (let i = 0; i < MIST_PATCHES.length; i++) {
+            const p = MIST_PATCHES[i];
+            if (FOG_COVER && (fogPatchFade[i] || 0) >= .999)
                 continue;
-            const driftX = Math.sin(t / (3600 + i * 145) + p.seed) * (p.edge ? 7 : 14);
-            const driftY = Math.cos(t / (4300 + i * 120) + p.seed) * (p.edge ? 4 : 7);
-            const px = p.x + driftX;
-            const py = p.y + driftY;
+            const tm = t * (mot || 0);   // the drift clock: faster when motion is higher, stopped at 0
+            const driftX = Math.sin(tm / (3600 + i * 145) + p.seed) * (p.edge ? 7 : 14);
+            const driftY = Math.cos(tm / (4300 + i * 120) + p.seed) * (p.edge ? 4 : 7);
+            let px = p.x + driftX;
+            let py = p.y + driftY;
+            // V11.67: PARTING. Wisps are nudged away from Olly, harder while he is walking (as if he pushes the fog aside).
+            if (PART > 0) {
+                const dx = px - x, dy = py - y, d = Math.hypot(dx, dy) || 1, reach = PART + p.rx * .5;
+                if (d < reach) {
+                    const k = Math.pow(1 - d / reach, 1.6) * PART * (.55 + .9 * mistEase) * Math.min(1, mot);
+                    px += dx / d * k; py += dy / d * k;
+                }
+            }
 
             // A faint moving veil underneath the visible wisps.
             const rx = p.rx * .46;
             const ry = p.ry * .30;
             const g = mistCtx.createRadialGradient(px, py, 0, px, py, rx);
             const alpha = p.edge ? .035 : .055 + p.a * .085;
-            g.addColorStop(0, `rgba(236,214,234,${alpha})`);
-            g.addColorStop(.62, `rgba(214,190,214,${alpha * .55})`);
-            g.addColorStop(1, 'rgba(190,164,194,0)');
+            g.addColorStop(0, `rgba(${FC.mist1},${alpha})`);
+            g.addColorStop(.62, `rgba(${FC.mist2},${alpha * .55})`);
+            g.addColorStop(1, `rgba(${FC.mist2},0)`);
             mistCtx.fillStyle = g;
             mistCtx.beginPath();
             mistCtx.ellipse(px, py, rx, ry, Math.sin(p.seed) * .2, 0, Math.PI * 2);
@@ -1024,7 +1059,7 @@ export function createLevel1(ui, opts = {}) {
             // read as one drifting bank of cemetery mist, not random strokes.
             const wispCount = p.edge ? 1 : (i % 3 === 0 ? 3 : 2);
             for (let j = 0; j < wispCount; j++) {
-                const phase = t / (2500 + j * 500 + i * 43) + p.seed * .8 + j * 1.9;
+                const phase = tm / (2500 + j * 500 + i * 43) + p.seed * .8 + j * 1.9;
                 const span = p.rx * (.62 + (j % 2) * .16);
                 const yBase = py + (j - (wispCount - 1) / 2) * p.ry * .17;
                 const wave = Math.sin(phase) * p.ry * .09;
@@ -1041,7 +1076,7 @@ export function createLevel1(ui, opts = {}) {
                     px + span * .63, yBase + p.ry * .12 - wave,
                     px + span, yBase + wave * .35
                 );
-                mistCtx.strokeStyle = `rgba(240,218,238,${p.edge ? .08 : .17 + p.a * .065})`;
+                mistCtx.strokeStyle = `rgba(${FC.wisp},${Math.min(1, (p.edge ? .08 : .17 + p.a * .065) * amt)})`;
                 mistCtx.lineWidth = p.edge ? 3.5 : 4.5 + (j % 2) * 1.5;
                 mistCtx.lineCap = 'round';
                 mistCtx.stroke();
@@ -1049,15 +1084,33 @@ export function createLevel1(ui, opts = {}) {
         }
         mistCtx.restore();
 
+        // V11.67: BILLOWING. A slower, shifting copy of the real fog is laid over it, so thick and thin patches slide through each other.
+        if (FOG_COVER && FC.ghost > 0 && mot > 0) {
+            const tg = t * mot;
+            mistCtx.save();
+            mistCtx.globalAlpha = Math.min(1, FC.ghost);
+            mistCtx.drawImage(fogCanvas, Math.sin(tg / 6100) * 14 * sx, Math.cos(tg / 7300) * 9 * sy, w, h);
+            mistCtx.restore();
+        }
         // Only show animated mist where the actual fog still exists.
-        mistCtx.save();
-        mistCtx.globalCompositeOperation = 'destination-in';
-        mistCtx.drawImage(fogCanvas, 0, 0, mistCanvas.width, mistCanvas.height);
-        mistCtx.restore();
-        ctx.save();
-        ctx.globalAlpha = .55;
-        ctx.drawImage(mistCanvas, 0, 0, WORLD_W, WORLD_H);
-        ctx.restore();
+        if (FOG_COVER) {
+            mistCtx.save();
+            mistCtx.globalCompositeOperation = 'destination-in';
+            mistCtx.drawImage(fogCanvas, 0, 0, mistCanvas.width, mistCanvas.height);
+            mistCtx.restore();
+        }
+        // V11.67: a soft clear breath around Olly, so the mist never sits on top of him (a little wider while he walks)
+        if (PART > 0) {
+            const R = (PART * .9 + 25 + mistEase * 20) * sx, cx = x * sx, cy = y * sy;
+            mistCtx.save();
+            mistCtx.globalCompositeOperation = 'destination-out';
+            const hole = mistCtx.createRadialGradient(cx, cy, R * .25, cx, cy, R);
+            hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(1, 'rgba(0,0,0,0)');
+            mistCtx.fillStyle = hole;
+            mistCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+            mistCtx.restore();
+        }
+        drawIt();
     }
 
     const enemies = LV ? LV.enemies() : [
@@ -1878,8 +1931,16 @@ export function createLevel1(ui, opts = {}) {
         updateFogPatchClears(t);
         updateFogParting(t);
         fx.mapWorld(ctx, t / 1000, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });   // V11.30: lantern/candle glow + drifting particles, under the fog
-        if (!L3 && prefOn('fog')) {
-            ctx.drawImage(fogCanvas, 0, 0, WORLD_W, WORLD_H);
+        if (prefOn('fog')) {
+            if (FOG_COVER) {
+                // V11.67: the fog sheet itself sways a few pixels and gently "breathes" (gets a touch thinner and thicker); calm mode and motion 0 switch this off.
+                const mot = FC_MOTION * (fogCalm() ? .4 : 1), pulse = fogCalm() ? 0 : (FC.pulse || 0);
+                const sway = 6 * mot, tt = t * mot;
+                ctx.save();
+                ctx.globalAlpha = 1 - pulse * (.5 + .5 * Math.sin(t / 1000 * Math.PI * 2 / (FC.pulseSeconds || 6)));
+                ctx.drawImage(fogCanvas, Math.sin(tt / 4700) * sway, Math.cos(tt / 5900) * sway * .6, WORLD_W, WORLD_H);
+                ctx.restore();
+            }
             drawAnimatedMist(t);
         }
         // V11.30: vignette + optional darkness, drawn last in screen pixels (toScr turns a map point into a canvas pixel)

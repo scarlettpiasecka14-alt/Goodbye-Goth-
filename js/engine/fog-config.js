@@ -1,0 +1,81 @@
+/* Goodbye Goth - FOG SETTINGS, ONE BLOCK PER LEVEL (V11.67).
+   This is the only file you need to open to change how fog looks and feels.
+   To give a future level its own fog, copy one block, change the number (4, 5, ...) and tweak the values.
+   Colours are "red,green,blue" (0-255). Everything else is a plain number.
+
+   THE BIG KNOBS (try these first):
+     density  - how thick the fog is.            1 = normal, 1.4 = thick, 0.6 = thin
+     motion   - how much the fog moves.          0 = frozen like before V11.67, 1 = normal, 2 = very lively
+     pulse    - how much the fog "breathes".     0 = none, 0.1 = gentle, 0.25 = strong
+     parting  - how far fog wisps shy away from Olly (map pixels). 0 = they ignore him, 90 = they clearly part
+   COVER vs HAZE:
+     cover: true  = proper fog of war (hides the map until Olly walks through it, like Levels 1 and 2)
+     cover: false = no hiding, just drifting haze for atmosphere (Level 3, the club, is indoors) */
+
+export const FOG = {
+    // ---- LEVEL 1: the haunted cemetery (cold, pale lilac-grey fog; thick; slow to clear) ----
+    1: {
+        cover: true,
+        density: 1.4,           // V11.61 value (Scarlett wanted things properly hidden)
+        revealRadius: 100,      // how big a hole Olly wipes as he walks
+        startRadius: 120,       // the hole around him at the very start
+        pathWidth: 84,          // width of the trail he wipes behind him
+        clearSeconds: 4.2,      // how long a fog bank takes to melt once he touches it
+        motion: 1,
+        pulse: 0.07,
+        pulseSeconds: 7,        // one slow breath every 7 seconds
+        parting: 70,
+        colour:  '186,160,188', // main fog
+        colour2: '166,142,172', // fog, middle ring
+        colour3: '140,116,150', // fog, soft edge
+        mist1: '236,214,234',   // the pale veil that drifts over the fog
+        mist2: '214,190,214',
+        wisp: '240,218,238',    // the long curly wisps
+        wispAlpha: 1,           // 1 = as before, 1.5 = wispier, 0.5 = fewer visible wisps
+        ghost: 0.30,            // a second, slower copy of the fog drifting through the first (makes it billow). 0 = off
+    },
+    // ---- LEVEL 2: the enchanted forest (blue-green, glowy, light and airy) ----
+    2: {
+        cover: true,
+        density: 0.84,          // same thickness as before, only the colour changes
+        revealRadius: 128,
+        startRadius: 225,
+        pathWidth: 104,
+        clearSeconds: 1.5,
+        motion: 1.3,            // forest fog is livelier
+        pulse: 0.10,
+        pulseSeconds: 5,
+        parting: 85,
+        colour:  '150,214,196',
+        colour2: '122,190,176',
+        colour3: '92,162,160',
+        mist1: '206,255,232',
+        mist2: '168,236,212',
+        wisp: '222,255,240',
+        wispAlpha: 1.2,
+        ghost: 0.35,
+    },
+    // ---- LEVEL 3: the Lost Souls Club (no hiding: a low purple-pink club haze that swirls round the dancers) ----
+    3: {
+        cover: false,
+        density: 1,
+        motion: 1.1,
+        pulse: 0.15,
+        pulseSeconds: 4,        // quick, like a bass beat
+        parting: 110,
+        colour:  '176,80,190',
+        colour2: '150,66,176',
+        colour3: '120,50,150',
+        mist1: '255,150,236',
+        mist2: '214,106,230',
+        wisp: '255,176,244',
+        wispAlpha: 1.4,
+        ghost: 0,
+        hazePatches: 9,         // (haze only) how many drifting clouds fill each room
+        hazeFrom: 0.45,         // (haze only) clouds sit in the lower part of the room: 0 = from the top, 0.45 = from just below the middle
+        hazeStrength: 1.6,      // (haze only) 0.5 = faint, 1.5 = heavy
+    },
+};
+
+// Levels with no block of their own borrow Level 1's.
+export const fogFor = n => FOG[n] || FOG[1];
