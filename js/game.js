@@ -1,15 +1,15 @@
-import { StoryController } from './story.js?v=11700';
+import { StoryController } from './story.js?v=11710';
 import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11710';
-import { LEVEL2 } from './levels/level2-config.js?v=11700';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL2 } from './levels/level2-config.js?v=11710';   // V9.94: Level 2 runs on the Level 1 engine
 import { LEVEL3 } from './levels/level3-config.js?v=11710';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=11700';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11700';
-import { initSettings, openSettings } from './settings.js?v=11700';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11700';
-import { initCheats, registerCheats } from './cheats.js?v=11700';
-import { initGamepad } from './gamepad.js?v=11700';
-import { createJournal } from './journal.js?v=11700';
-import { SLOT_COUNT, MAX_POINTS, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11700';
+import { createLevel3 } from './levels/level3.js?v=11710';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11710';
+import { initSettings, openSettings } from './settings.js?v=11710';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11710';
+import { initCheats, registerCheats } from './cheats.js?v=11710';
+import { initGamepad } from './gamepad.js?v=11710';
+import { createJournal } from './journal.js?v=11710';
+import { SLOT_COUNT, MAX_POINTS, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11710';
 
 const root = document.getElementById('game-root');
 
