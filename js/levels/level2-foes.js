@@ -119,9 +119,9 @@ function createChaosFairy(api) {
     const BOW_AT = { shot: [140, 255], heavy: [140, 255], electric: [140, 255] };   // V11.31: all three arrows use the shot clip, so they all leave from the same bow hand: [px in front of her, px above the floor]
     const LANE_Y = { high: 262, low: 42 };   // high = over a crouching Olly's head, low = under a jumping Olly's feet
     const ATTACKS = {                     // PROVISIONAL numbers for Scarlett to tune
-        shot: { dmg: 12, fireAt: 1700, end: 2500, speed: 760, label: 'ARROW', ring: null },
-        heavy: { dmg: 22, fireAt: 1900, end: 2500, speed: 600, label: 'GLOWING ARROW', ring: 'red' },
-        electric: { dmg: 18, fireAt: 3000, end: 3500, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
+        shot: { dmg: 12, fireAt: 1500, end: 1950, speed: 760, label: 'ARROW', ring: null },
+        heavy: { dmg: 22, fireAt: 1800, end: 2300, speed: 600, label: 'GLOWING ARROW', ring: 'red' },
+        electric: { dmg: 18, fireAt: 2700, end: 3200, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
     };
     const WARN_MS = 1500;                 // how long the lane marker + ring show before an arrow flies
     // V11.59: her half-health clip is re-timed so her mouth moves for the WHOLE voice line. The clip's own mouth movement only lasts about 1.4 s
@@ -132,12 +132,14 @@ function createChaosFairy(api) {
     const HALF_VOICE_AT = 2450;   // when the line starts. Her mouth first opens at source 3.6 s = 2.45 + 0.2 x 1.7 = about 2.8 s here; the recording's first sound is 0.32 s into the file
     function halfSrcMs(e) { let t = 0; for (const [a, b, v] of HALF_SEGS) { const len = (b - a) / v; if (e < t + len) return a + (e - t) * v; t += len; } return 5083; }
     const VANISH_MS = 1600, GONE_MS = 1400, APPEAR_MS = 1200, BLINK_COOLDOWN = 5500;
-    const STORM_WARN = 2900, STORM_CAST_END = 4400, STORM_LIFE = 3600, STORM_R = 115, STORM_TICK = 500, STORM_DMG = 5, STORM_CHASE = 70;
+    const STORM_WARN = 2500, STORM_CAST_END = 3500, STORM_LIFE = 3600, STORM_R = 115, STORM_TICK = 500, STORM_DMG = 5, STORM_CHASE = 70;
     let state = 'idle', start = 0, nextAt = 0, fired = false, last = null, lane = 'high', laneRun = 0;
     let blinkReadyAt = 0, blinkTo = 0, stormReadyAt = 0, interrupted = false;
     let arrows = [], storm = null, stormMark = 0, sparks = [], deathStart = 0, introLine = null;
     let boltFlash = 0;
     const HURT_LIGHT = 420, HURT_HEAVY = 700;   // V11.31: how long a stagger lasts (a real hurt clip sets its own length)
+    const DRAW_HOLD = 13;   // V11.69: the last frame of her draw clip that is still planted (atlas frame 13 = clip frame 26). After it the clip has her STEP on the spot, so she holds here instead
+    let firedAt = -1e9;   // when the last arrow left her bow (for the little recoil)
     let hurtDur = 0, staggerReadyAt = 0, hurtClip = 'cfg_hurt';   // hurtClip = which of her two hurt clips this stagger plays
     let halfSaid = false;   // V11.58: has her half-health line been said yet in this half-health moment
     let cdElapsed = -1, cdSeen = -1e9;   // V11.55: where the 3-2-1 countdown is (ms), told to her by the fight screen every frame it runs
@@ -209,8 +211,8 @@ function createChaosFairy(api) {
     }
     function frame(now) {
         const e = now - start;
-        if (state === 'shot' || state === 'heavy' || state === 'electric') return ['cfg_shot', Math.min(29, e / MS)];   // V11.31: one windup for every arrow; she holds the full draw until she lets go
-        if (state === 'storm') return ['cfg_dust', Math.min(30, e / (STORM_CAST_END / 31))];   // her fairy-dust twirl plays all the way through while she calls the storm (V11.31: slowed to about 7 frames a second so the dust can be seen)
+        if (state === 'shot' || state === 'heavy' || state === 'electric') return ['cfg_shot', Math.min(DRAW_HOLD, e / MS)];   // V11.31: one windup for every arrow; she holds the full draw until she lets go
+        if (state === 'storm') return ['cfg_dust', e < 1100 ? e / 1100 * 16 : Math.min(30, 16 + (e - 1100) / (STORM_CAST_END - 1100) * 14)];   // V11.69: the lift-off is quicker (1.1 s) and the part where the dust ribbons are visible gets the rest (2.4 s)   // her fairy-dust twirl plays all the way through while she calls the storm (V11.31: slowed to about 7 frames a second so the dust can be seen)
         if (state === 'half' && hasClip('cfg_half')) return ['cfg_half', Math.min(atlases.cfg_half.frames.length - 1, halfSrcMs(e) / MS)];   // V11.58: her half-health clip, in real time
         if (state === 'hurt' && hasClip(hurtClip)) return [hurtClip, Math.min(atlases[hurtClip].frames.length - 1, e / MS)];
         if (now - cdSeen < 150 && hasClip('cfg_321')) return ['cfg_321', Math.min(atlases.cfg_321.frames.length - 1, cdElapsed / MS)];   // V11.55: during the 3-2-1 she plays her giggle + fairy-dust flick clip in real time
@@ -238,6 +240,7 @@ function createChaosFairy(api) {
         const x = api.getX(), dir = api.playerX() < x ? -1 : 1;
         const [bx, by] = BOW_AT[state] || BOW_AT.shot, dist = Math.abs(api.playerX() - x);
         const span = state === 'shot' ? Math.max(300, dist * .8) : Math.max(320, dist * .95);   // plain shot: reaches its lane after 80% of the way to Olly (unchanged). Others use almost the whole way
+        firedAt = now;
         arrows.push({ x: x + dir * bx, x0: x + dir * bx, y0: by, span, lane, vx: dir * a.speed, dmg: a.dmg, id: state, label: a.label, born: now, done: false });
         if (state === 'electric') sfx('sophia-lightning-release', .9, 1, ['chain-impact', .5, 1.6]);
         else sfx(state === 'heavy' ? 'sophia-arrow-heavy' : 'sophia-arrow-release', .85);
@@ -550,11 +553,14 @@ function createChaosFairy(api) {
             let ox = 0, tilt = 0;
             if (now < flinchUntil) { const k = (flinchUntil - now) / (flinchHeavy ? 450 : 300); ox = flinchDir * (flinchHeavy ? 14 : 8) * k; tilt = flinchDir * (flinchHeavy ? .09 : .05) * k; }
             if (state === 'electric' && elapsed > 1500 && !fired) ox += (Math.random() - .5) * 9;
+            if ((state === 'shot' || state === 'heavy' || state === 'electric') && now - firedAt < 260) { const k = (now - firedAt) / 260; ox -= dir * 18 * (1 - k) * (1 - k); }   // V11.69: a little kick back as the string lets go
+            const holdBob = (state === 'shot' || state === 'heavy' || state === 'electric') && !fired && elapsed > DRAW_HOLD * MS ? Math.sin(now / 120) * 1.5 : 0;   // she holds the draw still, with just a breath of movement
             const alpha = alphaNow(now);
             let vanishDust = 0, vx = x;   // strength of the dust column round her: builds while she vanishes, fades as she reappears
             if (state === 'vanish') vanishDust = Math.min(1, elapsed / 500) * (elapsed > VANISH_MS - 300 ? Math.max(0, (VANISH_MS - elapsed) / 300) : 1);
             else if (state === 'appear') vanishDust = Math.max(0, 1 - elapsed / APPEAR_MS);
-            if (hasFlyClip()) vanishDust *= .25;   // V11.54: the flying clip does the vanishing now, so the code dust column is only a faint hint (set to 0 to remove it, 1 for the old look)
+            if (hasFlyClip()) vanishDust *= .25;
+            if (state === 'storm') vanishDust = Math.min(1, Math.max(0, (elapsed - 700) / 700)) * Math.min(1, Math.max(0, (STORM_CAST_END - elapsed) / 400)) * .8;   // V11.69: while she twirls, a ring of the same pearly dust swirls round her too, so the cast shows dust the whole way   // V11.54: the flying clip does the vanishing now, so the code dust column is only a faint hint (set to 0 to remove it, 1 for the old look)
             const filter = now < flashUntil ? 'brightness(2.1) saturate(.6)' : now < flinchUntil ? 'brightness(1.15) sepia(.35) saturate(1.8) hue-rotate(-25deg)' : '';
             c.save();
             if (vanishDust > 0) drawDustSwirl(c, vx, floorY, now, vanishDust, 95, 330, 'back');   // V11.31: the dust she vanishes into / appears out of, behind her...
@@ -568,7 +574,7 @@ function createChaosFairy(api) {
             }
             const xf = Math.min(1, (now - prevAt) / 140);
             if (prevFrame && xf < 1 && prevFrame[0] !== clip) drawAtlas(c, prevFrame[0], prevFrame[1], x + ox, floorY - 20, faceRight ? 'right' : 'left', clipFace(prevFrame[0]), RS, alpha * (1 - xf), filter, null);
-            const ok = alpha > 0 && drawAtlas(c, clip, idx, x + ox, floorY - 20, faceRight ? 'right' : 'left', clipFace(clip), RS, alpha * (prevFrame && prevFrame[0] !== clip ? xf : 1), filter, null);
+            const ok = alpha > 0 && drawAtlas(c, clip, idx, x + ox, floorY - 20 + holdBob, faceRight ? 'right' : 'left', clipFace(clip), RS, alpha * (prevFrame && prevFrame[0] !== clip ? xf : 1), filter, null);
             if (!ok && alpha > 0 && state !== 'death' && cfgIdleStill.complete && cfgIdleStill.naturalWidth) {   // atlas still loading: her still picture, never a blob
                 const h = 380, w = h * cfgIdleStill.naturalWidth / cfgIdleStill.naturalHeight;
                 c.save(); c.globalAlpha = alpha; if (!faceRight) { c.translate(x * 2, 0); c.scale(-1, 1); }
@@ -577,8 +583,8 @@ function createChaosFairy(api) {
             c.restore();
             if (vanishDust > 0) drawDustSwirl(c, vx, floorY, now, vanishDust, 95, 330, 'front');   // ...and in front of her
             const [hbx, hby] = BOW_AT[state] || BOW_AT.shot, hx = x + dir * hbx, hy = floorY - hby;
-            if ((state === 'heavy' || state === 'electric') && !fired && elapsed > 1300) {   // V11.31: the arrow is visibly nocked and glowing in her hand BEFORE it flies, so it never appears from nowhere
-                const g = Math.min(1, (elapsed - 1300) / 600), col = state === 'electric' ? '150,215,255' : '255,185,90', R0 = 46 + 10 * Math.sin(now / 80);
+            if ((state === 'heavy' || state === 'electric') && !fired && elapsed > 1100) {   // V11.31: the arrow is visibly nocked and glowing in her hand BEFORE it flies, so it never appears from nowhere
+                const g = Math.min(1, (elapsed - 1100) / 500), col = state === 'electric' ? '150,215,255' : '255,185,90', R0 = 46 + 10 * Math.sin(now / 80);
                 c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .85 * g; c.drawImage(glowSprite(col), hx - R0, hy - R0, R0 * 2, R0 * 2); c.restore();
                 drawArrowShape(c, hx, hy, dir, state, now, g, 1.5, 0);
             }
