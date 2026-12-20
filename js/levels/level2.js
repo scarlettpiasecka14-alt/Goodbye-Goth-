@@ -115,15 +115,15 @@ const fpFoundImg = new Image(); fpFoundImg.src = FP_DIR + 'princess-found-peek.w
 // Rounds 1-9 have switches: 0 - she stays put while the mushrooms shuffle. Only the three mixed rounds
 // (10-12, two of each mushroom = 6) make her jump, and the hop never comes right at the end (see buildSwapQueue).
 const SHELL_ROUNDS = [
-    { count: 3, types: ['small', 'small', 'small'], swaps: 7, swapTime: .45, switches: 0 },
-    { count: 3, types: ['small', 'small', 'small'], swaps: 8, swapTime: .42, switches: 0 },
-    { count: 3, types: ['small', 'small', 'small'], swaps: 9, swapTime: .40, switches: 0 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 9, swapTime: .38, switches: 0 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 10, swapTime: .35, switches: 0 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 11, swapTime: .33, switches: 0 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 11, swapTime: .31, switches: 0 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 12, swapTime: .29, switches: 0 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 13, swapTime: .27, switches: 0 },
+    { count: 3, types: ['small', 'small', 'small'], swaps: 9, swapTime: .38, switches: 0 },
+    { count: 3, types: ['small', 'small', 'small'], swaps: 10, swapTime: .36, switches: 0 },
+    { count: 3, types: ['small', 'small', 'small'], swaps: 11, swapTime: .34, switches: 0 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 11, swapTime: .32, switches: 0 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 12, swapTime: .30, switches: 0 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 13, swapTime: .28, switches: 0 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 13, swapTime: .26, switches: 0 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 14, swapTime: .25, switches: 0 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 15, swapTime: .23, switches: 0 },
     { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 12, swapTime: .34, switches: 2, layout: 'line' },
     { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 14, swapTime: .40, switches: 2, layout: 'scatter', cycle: .25 },
     { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 16, swapTime: .36, switches: 3, layout: 'scatter', cycle: .4 }
@@ -131,8 +131,8 @@ const SHELL_ROUNDS = [
 const HOP_SECONDS = 1.25;   // V11.43: the princess's jump. Everything else freezes while she does it, so it is easy to follow
 const HOP_MIN_SWAPS_BEFORE = 2;   // a hop never comes before this many swaps...
 const HOP_MIN_SWAPS_AFTER = 4;    // ...and always has at least this many swaps after it, so it can't be a last-second reveal
-const FP_PASS_FRACTION = .6;   // Scarlett: "you have to get 60% to pass for now" -> 4 of 6
-const FP_PASS_SCORE = Math.ceil(SHELL_ROUNDS.length * FP_PASS_FRACTION);
+const FP_PASS_SCORE = 6;   // V11.44 Scarlett 20 Dec: pass is 6 right; aim is an average player getting about 7
+const FP_PASS_FRACTION = FP_PASS_SCORE / SHELL_ROUNDS.length;
 const REVEAL_SECONDS = 1.8;   // she's shown, then ducks under her mushroom, then the shuffle starts
 // V10.4: one-time "meet the mushrooms" intro - each type shown big & centered with its name,
 // then slides into its round-1 slot, before the first round ever begins.
