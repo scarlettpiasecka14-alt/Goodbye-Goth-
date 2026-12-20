@@ -1,30 +1,30 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist } from '../audio.js?v=11610';
-import { activeKey } from '../saves.js?v=11610';
-import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11610';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist } from '../audio.js?v=11620';
+import { activeKey } from '../saves.js?v=11620';
+import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11620';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11610';
-import { createLevel2 } from './level2.js?v=11610';
-import { LEVEL3 } from './level3-config.js?v=11610';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
-import { createLevel3 } from './level3.js?v=11610';   // its relationship challenge, Princess Burrito
-import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11610';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11610';
-import { preloadFireGoth } from '../bosses/fire-goth.js?v=11610';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11610';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11610';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11610';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11610';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11610';
-import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11610';
-import { createBoundDagger } from '../engine/bound-dagger.js?v=11610';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
-import { drawInspectPill } from '../engine/cemetery-bat.js?v=11610';
-import { createDjBooth } from '../engine/dj-booth.js?v=11610';   // V11.61: the DJ booth pop-up (Level 3)
-import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT } from './level3-djbooth-config.js?v=11610';
-import { playTomTalk } from '../engine/tom-talk.js?v=11610';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11610';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11610';
+import { LEVEL2 } from './level2-config.js?v=11620';
+import { createLevel2 } from './level2.js?v=11620';
+import { LEVEL3 } from './level3-config.js?v=11620';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { createLevel3 } from './level3.js?v=11620';   // its relationship challenge, Princess Burrito
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11620';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11620';
+import { preloadFireGoth } from '../bosses/fire-goth.js?v=11620';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11620';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11620';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11620';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11620';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11620';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11620';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11620';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { drawInspectPill } from '../engine/cemetery-bat.js?v=11620';
+import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11620';   // V11.61: the DJ booth pop-up (Level 3)
+import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER } from './level3-djbooth-config.js?v=11620';
+import { playTomTalk } from '../engine/tom-talk.js?v=11620';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11620';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11620';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -2018,7 +2018,8 @@ export function createLevel1(ui, opts = {}) {
     }
     function openInteractionEncounter(kind, enemy=null) {
         if (tomTalking) return;   // V10.82: finish chatting with Tom first
-        const data = (LV ? LV.encounters : ENCOUNTER_DATA)[kind];
+        if (kind === 'djBooth') DJ_ENCOUNTER.image = djCardImage();   // V11.62
+        const data = kind === 'djBooth' ? DJ_ENCOUNTER : (LV ? LV.encounters : ENCOUNTER_DATA)[kind];
         if (!data)
             return;
         playSfx('click');   // clicking a map icon (assets/audio/sfx/interact.mp3)
@@ -2026,7 +2027,7 @@ export function createLevel1(ui, opts = {}) {
             kind,
             enemy
         };
-        discover(kind);   // V10.15: Tom's Journal unlocks an entry the moment you encounter that foe (V10.65: via discover(), for the pop-up)
+        if (kind !== 'djBooth') discover(kind);   // V10.15: Tom's Journal unlocks an entry the moment you encounter that foe (V10.65: via discover(), for the pop-up)
         combatCheckpoint = {
             x,
             y
@@ -2075,6 +2076,7 @@ export function createLevel1(ui, opts = {}) {
             ui.encounterReady.classList.add('hidden');
         }
         if (kind === 'tomJournal' && ui.encounterReady) ui.encounterReady.textContent = 'PICK IT UP';
+        if (kind === 'djBooth' && ui.encounterReady) ui.encounterReady.textContent = DJ_TEXT.next;
         ui.encounter.classList.remove('hidden');
     }
     function closeEncounter() {
@@ -2100,6 +2102,7 @@ export function createLevel1(ui, opts = {}) {
         }
         if (p.kind === 'devilsFingers' || p.kind === 'fireGoth') { target = p.enemy; mode = 'map'; startCustomFight(p.enemy); return; }   // V9.94
         if (p.kind === 'tomJournal') { mode = 'map'; playTomCutscene(); return; }   // V9.94
+        if (p.kind === 'djBooth') { mode = 'map'; djStartTalking(); return; }   // V11.62
         if (p.kind === 'relationshipChallenge') {
             mode = 'map';
             if (LV) { startFindPrincess(); return; }   // V9.94
@@ -2408,15 +2411,17 @@ export function createLevel1(ui, opts = {}) {
     const dj = L3 ? createDjBooth({
         getPick: () => djState.pick,
         isLocked: () => djState.locked,
-        onPick: (p, same) => { if (!same) { djState.pick = p.id; applyDjMusic(); } ui.dialogue.textContent = DJ_TEXT.heard + ' (' + p.name.replace(/^PLACEHOLDER \d+: /, '') + ')'; saveGame(true); },
+        onPick: (p, same) => { if (!same) { djState.pick = p.id; applyDjMusic(); saveGame(true); } },
         onClose: () => { l3Busy = false; djClosedAt = performance.now(); }
     }) : null;
     function djNear() { return L3 && currentRoom === DJ_BOOTH.room && Math.hypot(x - DJ_BOOTH.x, y - DJ_BOOTH.y) < DJ_BOOTH.reach; }
     function openDjBooth() {
         if (!dj || mode !== 'map' || l3Busy || dj.isOpen() || !djNear()) return;
-        l3Busy = true; held.up = held.down = held.left = held.right = false;
-        playSfx('click'); dj.open();
+        held.up = held.down = held.left = held.right = false;
+        if (djState.locked) { l3Busy = true; playSfx('click'); dj.open(); return; }   // set locked in: the DJ just refuses
+        openInteractionEncounter('djBooth');   // the usual "You've encountered..." card; its NEXT button opens the pop-up (see confirmEncounter)
     }
+    function djStartTalking() { l3Busy = true; dj.open(); }
     // Keyboard / controller: Enter, Space, or whatever "jump / interact" is bound to (the controller's A sends that key) when Olly stands at the booth.
     if (L3) window.addEventListener('keydown', e => {
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - djClosedAt < 350) return;
@@ -2600,7 +2605,14 @@ export function createLevel1(ui, opts = {}) {
         l3Doors().forEach(d => {
             const bob = Math.sin(t * 4.8) * 4.5;
             if (d.kind === 'djBooth') {
-                if (djNear() && !l3Busy) drawInspectPill(ctx, d.x, d.y - 100);   // the same INSPECT label as the bat and the dagger
+                // the DJ's map icon: a little pair of headphones, bobbing like every other icon (drawn by code until Scarlett draws one)
+                ctx.save(); ctx.translate(d.x, d.y - 20 - bob); ctx.shadowColor = 'rgba(196,96,255,.9)'; ctx.shadowBlur = 16;
+                ctx.strokeStyle = '#ffd2e6'; ctx.fillStyle = '#c460ff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.arc(0, 4, 22, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+                [-23, 23].forEach(ex => { ctx.beginPath(); ctx.roundRect(ex - 8, -2, 16, 26, 6); ctx.fill(); ctx.strokeStyle = '#a02a62'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.strokeStyle = '#ffd2e6'; ctx.lineWidth = 6; });
+                ctx.restore();
+                if (djNear() && !l3Busy) drawInspectPill(ctx, d.x, d.y - 78);   // the same INSPECT label as the bat and the dagger
+                if (!djNear() && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + 24); ctx.fillText(d.hint, d.x, d.y + 24); ctx.restore(); }
                 return;
             }
             if (d.kind === 'whipping') {

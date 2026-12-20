@@ -319,6 +319,22 @@ export function setClubPlaylist(file, fallbackIdx = 0) {   // file: path inside 
     MUSIC.club = file ? [file] : []; clubFallback = fallbackIdx;
     if (wantMusic === 'club' || wantMusic === 'map') { musicName = ''; playMusic('map', 700); }   // restart the map song so the new playlist starts straight away
 }
+// V11.62: the DJ's playlist list - hear a short preview of a playlist while the club music is quietly ducked.
+let previewEl = null;
+export function stopPreview() { if (previewEl) { clearTimeout(previewEl._t); try { previewEl.pause(); } catch (e) {} previewEl = null; } }
+export function previewTrack(file, fallbackIdx = 0, onEnd, ms = 12000) {   // plays the first `ms` of the file (or a map song if the file does not exist yet)
+    stopPreview();
+    const begin = (f, isFallback) => {
+        const a = new Audio(`assets/audio/music/${f}`); a.volume = Math.max(0, Math.min(1, musicTarget()));
+        previewEl = a;
+        a.addEventListener('error', () => { if (previewEl === a && !isFallback) begin(MUSIC.map[fallbackIdx % MUSIC.map.length], true); });
+        a.addEventListener('ended', () => { if (previewEl === a) { previewEl = null; onEnd?.(); } });
+        a._t = setTimeout(() => { if (previewEl === a) { stopPreview(); onEnd?.(); } }, ms);
+        a.play().catch(() => {});
+    };
+    begin(file, false);
+}
+export function duckMusic(on) { if (musicEl) fadeTo(musicEl, on ? 0 : musicTarget(), 400); }
 export function playMusic(name, fadeMs = 500) {
     if (name === 'map' && clubAlias && MUSIC.club.length) name = 'club';
     wantMusic = name;
