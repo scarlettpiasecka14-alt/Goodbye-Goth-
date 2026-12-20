@@ -10,7 +10,9 @@
      parting  - how far fog wisps shy away from Olly (map pixels). 0 = they ignore him, 90 = they clearly part
    COVER vs HAZE:
      cover: true  = proper fog of war (hides the map until Olly walks through it, like Levels 1 and 2)
-     cover: false = no hiding, just drifting haze for atmosphere (Level 3, the club, is indoors) */
+     cover: false = no hiding, just drifting haze for atmosphere (Level 3, the club, is indoors)
+   HAZE (any level): set hazePatches above 0 to add drifting mist clouds that never hide anything.
+     veil / mistAlpha / wispAlpha make the mist more or less visible. */
 
 export const FOG = {
     // ---- LEVEL 1: the haunted cemetery (cold, pale lilac-grey fog; thick; slow to clear) ----
@@ -32,6 +34,14 @@ export const FOG = {
         mist2: '214,190,214',
         wisp: '240,218,238',    // the long curly wisps
         wispAlpha: 1,           // 1 = as before, 1.5 = wispier, 0.5 = fewer visible wisps
+        ground: {               // GROUND FOG: thick banks rolling along the floor from Olly's feet outward
+            count: 30,          // how many clouds (more = thicker fog)
+            alpha: .75,         // how solid each cloud looks (0.3 = wispy, 1 = solid)
+            size: 1.1,          // how big the clouds are
+            drift: 1,           // how fast they roll sideways
+            push: 90,           // how far they slide away from Olly (0 = they ignore him)
+            reachX: 560, reachDown: 300,   // how far sideways / downward the fog extends from Olly
+        },
         ghost: 0.30,            // a second, slower copy of the fog drifting through the first (makes it billow). 0 = off
     },
     // ---- LEVEL 2: the enchanted forest (blue-green, glowy, light and airy) ----
@@ -52,8 +62,16 @@ export const FOG = {
         mist1: '206,255,232',
         mist2: '168,236,212',
         wisp: '222,255,240',
-        wispAlpha: 1.2,
+        wispAlpha: 1.8,
+        ground: {
+            count: 34, alpha: .8, size: 1.15, drift: 1.3, push: 100, reachX: 560, reachDown: 300,
+        },
         ghost: 0.35,
+        veil: 2.5,              // the soft pale glow of the mist (1 = as before). Higher = more visible
+        mistAlpha: .75,         // overall strength of the drifting mist layer (was .55)
+        hazePatches: 9,         // extra drifting mist clouds that fill the forest floor (they never hide anything)
+        hazeFrom: 0.2,
+        hazeStrength: 1.5,
     },
     // ---- LEVEL 3: the Lost Souls Club (no hiding: a low purple-pink club haze that swirls round the dancers) ----
     3: {
@@ -69,11 +87,20 @@ export const FOG = {
         mist1: '255,150,236',
         mist2: '214,106,230',
         wisp: '255,176,244',
-        wispAlpha: 1.4,
+        wispAlpha: 0.9,
+        ground: {               // CLUB SMOKE: pours from the stage, drifts over the floor, flickers pink and purple
+            count: 40, alpha: .7, size: 1.3, drift: 1.2, push: 110, reachX: 620, reachDown: 280,
+            colours: ['236,90,200', '150,80,230'],   // two stage-light colours (pink, purple); clouds swap between them
+            stage: { x: 420, y: 235, room: 'club' }, // where the smoke machines are
+            stageShare: .35,    // share of the clouds that pour from the stage (the rest drift near Olly)
+            stageBoost: 1.3,    // stage smoke is thicker
+        },
         ghost: 0,
-        hazePatches: 9,         // (haze only) how many drifting clouds fill each room
-        hazeFrom: 0.45,         // (haze only) clouds sit in the lower part of the room: 0 = from the top, 0.45 = from just below the middle
-        hazeStrength: 1.6,      // (haze only) 0.5 = faint, 1.5 = heavy
+        veil: 3,
+        mistAlpha: .8,
+        hazePatches: 10,         // (haze) how many drifting clouds fill each room
+        hazeFrom: 0.45,         // (haze) clouds sit in the lower part of the room: 0 = from the top, 0.45 = from just below the middle
+        hazeStrength: 2,        // (haze) 0.5 = faint, 1.5 = heavy
     },
 };
 
