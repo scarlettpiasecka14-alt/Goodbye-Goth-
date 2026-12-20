@@ -128,6 +128,10 @@ const SHELL_ROUNDS = [
     { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 14, swapTime: .40, switches: 2, layout: 'scatter', cycle: .25 },
     { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 16, swapTime: .36, switches: 3, layout: 'scatter', cycle: .4 }
 ];
+// V11.44 (Scarlett, 20 Dec): nobody should get stuck. After FP_HELP_AFTER full attempts that ended in a fail, the next go shows a
+// "bit of trouble" message and then ONE easy round (this one). Find her and the challenge counts as passed; miss and the easy round repeats.
+const FP_HELP_AFTER = 3;
+const EASY_ROUND = { count: 3, types: ['small', 'small', 'small'], swaps: 4, swapTime: .7, switches: 0 };
 const HOP_SECONDS = 1.25;   // V11.43: the princess's jump. Everything else freezes while she does it, so it is easy to follow
 const HOP_MIN_SWAPS_BEFORE = 2;   // a hop never comes before this many swaps...
 const HOP_MIN_SWAPS_AFTER = 4;    // ...and always has at least this many swaps after it, so it can't be a last-second reveal
@@ -350,6 +354,8 @@ export function createLevel2(ui, hostOpts = null) {
     let fsIntroIdx = 0;
     let fsScore = 0;
     let fsMushrooms = [];      // this round's { id, type, slot } entries
+    let fsFails = 0;           // V11.44: full attempts that ended in a fail
+    let fsHelp = false;        // V11.44: true while the single easy 'bit of trouble' round is on
     let fsScarlettId = null;   // which mushroom id she's actually under
     let fsSwapQueue = [];      // [[slotA, slotB], ..., 'hop', ...] for the current round's shuffle
     let fsSwapIdx = 0;
@@ -907,7 +913,7 @@ export function createLevel2(ui, hostOpts = null) {
     }
 
     // --- Find Scarlett: game logic ---
-    function currentRound() { return SHELL_ROUNDS[fsRoundIdx]; }
+    function currentRound() { return fsHelp ? EASY_ROUND : SHELL_ROUNDS[fsRoundIdx]; }
     function typeFor(id) { return MUSHROOM_TYPES.find(m => m.id === id); }
     function mushroomAtSlot(slot) { return fsMushrooms.find(m => m.slot === slot); }
     // V10.70: picks where she hops to - any other mushroom, chosen when the hop starts.
@@ -959,6 +965,8 @@ export function createLevel2(ui, hostOpts = null) {
         fsScore = 0;
         fsLastScarlettSlot = 0;
         if (hostFp) hostFp.overlay.style.display = 'block';
+        fsHelp = fsFails >= FP_HELP_AFTER;
+        if (fsHelp) { fsPhase = 'trouble'; fsPhaseT = 0; return; }   // V11.44: message first, then startShellRound() on click
         // V10.4: first time ever entering this minigame in the session, show the one-time
         // "meet the mushrooms" intro before the first round starts. Never repeats after that.
         if (!fsIntroShown) {
@@ -1002,9 +1010,15 @@ export function createLevel2(ui, hostOpts = null) {
         if (ok) { fsScore++; playSfx('round-ok'); } else playSfx('wrong-buzz');
     }
     function advanceShellRound() {
+        if (fsHelp) {   // V11.44: the easy round: found her = challenge passed, otherwise go again
+            if (fsResolveOk) { fsHelp = false; fsFails = 0; fsScore = FP_PASS_SCORE; exitMushroomGame(true); }
+            else startShellRound();
+            return;
+        }
         fsRoundIdx++;
         if (fsRoundIdx >= SHELL_ROUNDS.length) {
             fsRoundIdx = SHELL_ROUNDS.length - 1;   // keep the last round's layout for the end animation
+            if (fsScore < FP_PASS_SCORE) fsFails++;   // V11.44
             fsPhase = 'gameEnd';
             fsPhaseT = 0;
             playSfx(fsScore >= FP_PASS_SCORE ? 'minigame-win' : 'wrong-buzz');
@@ -1026,7 +1040,7 @@ export function createLevel2(ui, hostOpts = null) {
     function updateMushroom(dt) {
         fsPhaseT += dt;
         mistScroll += dt * 60;
-        if (fsPhase === 'gameEnd') return;
+        if (fsPhase === 'gameEnd' || fsPhase === 'trouble') return;
         if (fsPhase === 'intro') {
             if (fsPhaseT >= FP_INTRO_STEP_S) {
                 fsIntroIdx++;
@@ -1187,8 +1201,15 @@ export function createLevel2(ui, hostOpts = null) {
 
         if (fsPhase === 'gameEnd') { drawFpEnd(vw, vh, floorY, r, t); ctx.restore(); return; }
         if (fsPhase === 'intro') { drawFpIntro(vw, vh, floorY); ctx.restore(); return; }
+        if (fsPhase === 'trouble') {   // V11.44
+            ctx.fillStyle = 'rgba(10,6,14,.62)'; ctx.fillRect(0, 0, vw, vh);
+            fpText('You seem to be having a bit of trouble.', vw / 2, vh * .4, '700 32px "Cormorant Garamond", Georgia, serif', '#f3c6d6');
+            fpText("Here's one easy round. Find her and the challenge is done.", vw / 2, vh * .4 + 42, '600 20px "Cormorant Garamond", Georgia, serif');
+            fpText('Click anywhere to begin.', vw / 2, vh * .4 + 84, '600 16px "Cormorant Garamond", Georgia, serif', '#d9c4d2');
+            ctx.restore(); return;
+        }
 
-        fpText(`Round ${fsRoundIdx + 1} of ${SHELL_ROUNDS.length}   ·   Found her ${fsScore} time${fsScore === 1 ? '' : 's'}`, vw / 2, 80, '600 16px "Cormorant Garamond", Georgia, serif', '#e9d6e2');
+        fpText(fsHelp ? 'One easy round' : `Round ${fsRoundIdx + 1} of ${SHELL_ROUNDS.length}   ·   Found her ${fsScore} time${fsScore === 1 ? '' : 's'}`, vw / 2, 80, '600 16px "Cormorant Garamond", Georgia, serif', '#e9d6e2');
         const prompt = fsPhase === 'reveal' ? "Watch the princess... she's hiding under one of these."
             : fsPhase === 'shuffle' ? (fsHop ? "She's jumping to a different mushroom!" : 'Keep your eyes on her mushroom...')
                 : fsPhase === 'guess' ? 'Which mushroom is she under? Click it.'
@@ -1413,6 +1434,7 @@ export function createLevel2(ui, hostOpts = null) {
             enterMushroomGame();
             return;
         }
+        if (fsPhase === 'trouble') { startShellRound(); return; }   // V11.44
         if (fsPhase !== 'guess') return;
         const r = currentRound();
         const floorY = vh * .8;   // must match drawMushroomGame()
