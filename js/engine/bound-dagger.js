@@ -11,7 +11,8 @@ import { drawInspectPill } from './cemetery-bat.js?v=11660';
 
 const WHOLE_SRC = 'assets/items/bound-dagger.webp?v=11260';
 const BROKEN_SRC = 'assets/items/bound-dagger-broken.webp?v=11260';
-const DRAW_W = 108;           // map pixels wide
+const DAGGER_SCALE = 0.65;    // V11.66: THE one number to change for the dagger's size (1 = the old size; Scarlett 20 Dec: "a bit big", so 65%)
+const DRAW_W = Math.round(108 * DAGGER_SCALE);   // map pixels wide (108 at full size; the glow, sparks and flash all scale from this)
 const TILT = -.2;             // radians: lies a little askew in the roots
 const NOTICE_R = 150;         // how close Olly must stand to inspect it
 const REACH = .7, FLASH = .16, SEPARATE = .6;   // seconds: glow building, white flash, halves drifting apart
@@ -108,7 +109,7 @@ export function createBoundDagger({ x, y, onCrack, onDiscover }) {
         // A saved game that already has the discovery: go straight to the broken dagger.
         setDiscovered(v) { if (v && D.state === 'idle') { D.state = 'broken'; D.t = 0; D.done = true; } },
         canInspect(ox, oy) { return D.state === 'idle' && Math.hypot(ox - x, oy - y) < NOTICE_R; },
-        hit(px, py) { return Math.hypot(px - x, py - y) < 44; },
+        hit(px, py) { return Math.hypot(px - x, py - y) < 44 * Math.max(.8, DAGGER_SCALE); },
         inspect(ox, oy) {
             if (D.state !== 'idle') return false;
             D.state = 'reach'; D.t = 0; D.done = false; D.dir = Math.atan2(y - oy, x - ox);
