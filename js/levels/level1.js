@@ -989,12 +989,13 @@ export function createLevel1(ui, opts = {}) {
     }
 
     // V11.67: Level 3 has no hiding fog (it is indoors), only drifting club haze: a handful of soft clouds low in the room.
-    const HAZE_PATCHES = (!FOG_COVER) ? Array.from({ length: FC.hazePatches || 8 }, (_, i) => ({
+    const HAZE_PATCHES = (FC.hazePatches > 0) ? Array.from({ length: FC.hazePatches }, (_, i) => ({
         x: (((i * .618) + .1) % 1) * WORLD_W,
         y: WORLD_H * ((FC.hazeFrom ?? .45) + (((i * .37) % 1) * (1 - (FC.hazeFrom ?? .45)) * .9)),
         rx: 190 + (i % 3) * 45, ry: 80 + (i % 2) * 30, a: .75 * (FC.hazeStrength || 1), seed: i * 1.7 + .4
     })) : [];
-    const MIST_PATCHES = FOG_COVER ? FOG_PATCHES : HAZE_PATCHES;   // the clouds the drifting mist is drawn from
+    const MIST_PATCHES = FOG_COVER ? FOG_PATCHES.concat(HAZE_PATCHES) : HAZE_PATCHES;   // the clouds the drifting mist is drawn from (haze clouds sit on top of the real fog list, never hide anything)
+    const HAZE_FROM = FOG_COVER ? FOG_PATCHES.length : 0;   // the first haze cloud in that list
 
     // V11.67: the settings read live, so "Reduce flashing & pulsing" (Settings) calms the fog too.
     const fogCalm = () => !!(window.ggPrefs && window.ggPrefs.calm);
@@ -1010,7 +1011,7 @@ export function createLevel1(ui, opts = {}) {
             mistEase += (Math.min(1, speed / 90) - mistEase) * Math.min(1, (t - mistLastT) / 400);
         }
         mistLastX = x; mistLastY = y; mistLastT = t;
-        const drawIt = () => { ctx.save(); ctx.globalAlpha = .55; ctx.drawImage(mistCanvas, 0, 0, WORLD_W, WORLD_H); ctx.restore(); };
+        const drawIt = () => { ctx.save(); ctx.globalAlpha = FC.mistAlpha || .55; ctx.drawImage(mistCanvas, 0, 0, WORLD_W, WORLD_H); ctx.restore(); };
         // V9.80: the mist drifts slowly, so it is repainted ~10x a second and the last picture is reused in between (the blur made every frame slow, especially on a Mac).
         if (t - lastMistPaint < 95) { drawIt(); return; }
         lastMistPaint = t;
@@ -1024,9 +1025,9 @@ export function createLevel1(ui, opts = {}) {
         // V9.80: no blur filter here (it was the slowest thing in the game); the mist canvas is small and stretched, so it is soft anyway
         const PART = (FC.parting ?? 70) * mot > 0 ? (FC.parting ?? 70) : 0;   // how far (map px) wisps shy away from Olly
 
-        for (let i = 0; i < MIST_PATCHES.length; i++) {
+        const paintRange = (from, to) => { for (let i = from; i < to; i++) {
             const p = MIST_PATCHES[i];
-            if (FOG_COVER && (fogPatchFade[i] || 0) >= .999)
+            if (FOG_COVER && i < HAZE_FROM && (fogPatchFade[i] || 0) >= .999)
                 continue;
             const tm = t * (mot || 0);   // the drift clock: faster when motion is higher, stopped at 0
             const driftX = Math.sin(tm / (3600 + i * 145) + p.seed) * (p.edge ? 7 : 14);
@@ -1046,7 +1047,7 @@ export function createLevel1(ui, opts = {}) {
             const rx = p.rx * .46;
             const ry = p.ry * .30;
             const g = mistCtx.createRadialGradient(px, py, 0, px, py, rx);
-            const alpha = p.edge ? .035 : .055 + p.a * .085;
+            const alpha = (p.edge ? .035 : .055 + p.a * .085) * (FC.veil || 1);
             g.addColorStop(0, `rgba(${FC.mist1},${alpha})`);
             g.addColorStop(.62, `rgba(${FC.mist2},${alpha * .55})`);
             g.addColorStop(1, `rgba(${FC.mist2},0)`);
@@ -1081,7 +1082,8 @@ export function createLevel1(ui, opts = {}) {
                 mistCtx.lineCap = 'round';
                 mistCtx.stroke();
             }
-        }
+        } };
+        paintRange(0, HAZE_FROM);   // mist that belongs to the real fog (only shows where fog is left)
         mistCtx.restore();
 
         // V11.67: BILLOWING. A slower, shifting copy of the real fog is laid over it, so thick and thin patches slide through each other.
@@ -1099,6 +1101,8 @@ export function createLevel1(ui, opts = {}) {
             mistCtx.drawImage(fogCanvas, 0, 0, mistCanvas.width, mistCanvas.height);
             mistCtx.restore();
         }
+        // V11.67: haze clouds are drawn AFTER the fog mask, so they show everywhere (they never hide anything)
+        if (HAZE_FROM < MIST_PATCHES.length) { mistCtx.save(); mistCtx.scale(sx, sy); paintRange(HAZE_FROM, MIST_PATCHES.length); mistCtx.restore(); }
         // V11.67: a soft clear breath around Olly, so the mist never sits on top of him (a little wider while he walks)
         if (PART > 0) {
             const R = (PART * .9 + 25 + mistEase * 20) * sx, cx = x * sx, cy = y * sy;
