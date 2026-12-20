@@ -26,7 +26,7 @@ export const LEVEL3 = {
     startRoom: 'club',
     mapBg: IMG + 'club.webp?v=11420',   // the first room (the engine's "mapBg" slot); later rooms are loaded when Olly goes there
     walkRle: LEVEL3_WALK_CLUB,
-    start: { x: 1160, y: 815 },          // bottom-right corner of the Main Club (Scarlett)
+    start: { x: 700, y: 575 },           // middle of the Main Club, just below the pentagram (Scarlett, 20 Dec)
     combatBackground: IMG + 'fire-goth-arena.webp?v=11401',   // Scarlett's Fire Goth arena (16:9, same shape as the fight screen)
     worldH: 864,
 
@@ -36,7 +36,7 @@ export const LEVEL3 = {
     rooms: {
         club: {
             name: 'The Main Club', img: IMG + 'club.webp?v=11420', walk: LEVEL3_WALK_CLUB,
-            entries: { start: { x: 1160, y: 815 }, fromCorridor: { x: 1452, y: 392 } },
+            entries: { start: { x: 700, y: 575 }, fromCorridor: { x: 1452, y: 392 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 1452, y: 365, to: 'corridor', entry: 'fromClub', hint: 'To the Corridor' }
             ]
@@ -69,11 +69,11 @@ export const LEVEL3 = {
 
     // The things Olly interacts with, and the room each lives in (the engine only draws / clicks the ones in the current room).
     enemies: () => [
-        // Fire Goth: her own foe (js/bosses/fire-goth.js)
-        { x: 441, y: 643, type: 'firegoth', name: 'FIRE GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Flame Claw • Ring of Fire', foe: 'firegoth', room: 'club' }
+        // Fire Goth: her own foe (js/bosses/fire-goth.js). Stands guard at the right-hand entrance to the Corridor (Scarlett, 20 Dec)
+        { x: 1370, y: 395, type: 'firegoth', name: 'FIRE GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Flame Claw • Ring of Fire', foe: 'firegoth', room: 'club' }
     ],
     relationshipChallenge: { x: 560, y: 700, room: 'corridor' },   // Princess Burrito
-    princessQuestion: { x: 781, y: 496, room: 'club' },             // the middle of the club's own pentagram
+    princessQuestion: { x: 770, y: 740, room: 'club' },             // bottom middle of the club floor (Scarlett, 20 Dec)
     key: { x: 770, y: 600, room: 'corridor' },                      // the pin drops on the corridor rug once the Princess Question is answered
     gate: { x: 770, y: 610, room: 'ritual' },                       // the occult star in the Ritual Chamber ("boss" in the engine's words)
     gateNear: { x: 770, y: 650, r: 230 },
@@ -87,7 +87,7 @@ export const LEVEL3 = {
 
     dialogue: {
         walking: 'The bass is doing something unpleasant to your ribcage. Nobody here seems to mind.',
-        start: 'You come to in the corner of a goth club. The DJ has not acknowledged you. The souls in the cages have, but only to sigh.',
+        start: 'You come to in the middle of a goth club, standing on a pentagram, which feels like a bad sign. The DJ has not acknowledged you. The souls in the cages have, but only to sigh.',
         keyAppears: '📍 Something has clattered onto the corridor rug. Go and have a look.',
         keyPickup: '📍 A pin. Black enamel, tiny inverted heart. It looks like the sort of thing a ritual would be missing. Keep it in your backpack ({inv}).',
         gateLocked: 'The star waits. Perhaps something in your backpack ({inv}) belongs in it.',
