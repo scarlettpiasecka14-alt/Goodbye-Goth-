@@ -5143,7 +5143,7 @@ export function createLevel1(ui, opts = {}) {
             else if (kind === 'patricia' || kind === 'sophia') { if (!!LV !== (kind === 'sophia')) return false; startBoss(); }
             else {
                 // V9.94: find the enemy by type (Level 2 has no Zombie Goth, and has Devil's Fingers)
-                const want = kind === 'zombie' ? 'shambler' : kind === 'df' ? 'devilsfingers' : (L3 && kind === 'chain') ? 'firegoth' : kind === 'soulzombie' ? 'soulzombie' : 'chain';
+                const want = kind === 'zombie' ? 'shambler' : kind === 'df' ? 'devilsfingers' : (L3 && kind === 'chain') || kind === 'firegoth' ? 'firegoth' : kind === 'soulzombie' ? 'soulzombie' : 'chain';
                 const found = enemies.find(e => e.type === want);
                 if (!found) return false;
                 target = found;

@@ -3,6 +3,7 @@
    Opened from the title menu (SETTINGS) or by pressing O anywhere outside a fight; closes with O, Esc or CLOSE. */
 import { getVolumes, setVolume } from './audio.js?v=11710';
 import { isUnlocked, ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=11710';
+import { CHEAT_MENU, runCheat, cheatGodState, setCheatGod } from './cheats.js?v=11710';
 import { listenForPadButton, padConnected } from './gamepad.js?v=11710';
 
 // V9.30: display / accessibility preferences. Saved in the browser; the game reads window.ggPrefs.
@@ -216,6 +217,7 @@ export function initSettings() {
           <label class="gg-toggle"><span>Crisp pixel map (instead of smooth)</span><input id="gg-crisp" type="checkbox"></label>
           <p class="gg-note">If the game ever feels slow, turn off Sharp picture, Fog or Shadows.</p>
         </div></details>
+        <details class="gg-sec" id="gg-cheats-sec"><summary>CHEATS (testing)</summary><div class="gg-body" id="gg-cheats-body"></div></details>
         <details class="gg-sec"><summary>CONTROLS</summary><div class="gg-body">
           <div class="gg-tabs" role="tablist">
             <button class="gg-tab" id="gg-tab-default" role="tab" type="button">DEFAULT</button>
@@ -316,4 +318,31 @@ export function initSettings() {
     overlay.querySelector('#gg-reset-pad').addEventListener('click', () => { resetPad(); renderPad(); });
     overlay.querySelector('#gg-reset-keys').addEventListener('click', () => { resetBindings(); renderControls(); });
     showControlsTab(false);
+    buildCheatMenu();
+}
+
+// V11.72: the CHEATS section. The buttons come from CHEAT_MENU in cheats.js (add a line there to get a new button).
+function buildCheatMenu() {
+    const body = overlay.querySelector('#gg-cheats-body');
+    const out = document.createElement('p'); out.className = 'gg-note'; out.textContent = 'Tap a button. Start a game first. Fight and level buttons close Settings so you can play straight away.';
+    const god = document.createElement('button'); god.type = 'button'; god.className = 'gg-btn';
+    const paintGod = () => { const on = cheatGodState(); god.textContent = on ? '🛡 NO DAMAGE: ON' : '🛡 NO DAMAGE: OFF'; god.classList.toggle('primary', on); };
+    god.addEventListener('click', () => { setCheatGod(!cheatGodState()); paintGod(); });
+    const gb = document.createElement('div'); gb.className = 'gg-btns'; gb.appendChild(god); body.appendChild(gb); body.appendChild(out);
+    overlay.querySelector('#gg-cheats-sec').addEventListener('toggle', paintGod); paintGod();
+    for (const g of CHEAT_MENU) {
+        const h = document.createElement('p'); h.className = 'gg-note'; h.innerHTML = '<b></b>'; h.firstChild.textContent = g.title; body.appendChild(h);
+        const row = document.createElement('div'); row.className = 'gg-btns'; body.appendChild(row);
+        for (const it of g.items) {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'gg-btn'; b.textContent = it.label;
+            b.addEventListener('click', () => {
+                const msg = runCheat(it.code) || '';
+                out.textContent = msg;
+                const failed = /^(Unknown|Go back|Start a game|Could not|Only|You are not|Already)/.test(msg);
+                if (!failed && !/^(HP refilled|Heavy|Tutorials reset|Zombie Goth 3-2-1)/.test(msg)) closeSettings();
+                paintGod();
+            });
+            row.appendChild(b);
+        }
+    }
 }
