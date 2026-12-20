@@ -17,7 +17,7 @@ import { createFireGoth } from '../bosses/fire-goth.js?v=11680';   // V11.42: Le
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
 // V11.70: her draw clip, Flutter idle and mist-hover intro are retired (not loaded any more). cfg_fly (CFfly.mp4) is now her idle, her 3-2-1 and her flying; cfg_321 (sophia321fight.mp4) is her intro line.
-const CFG_CLIPS = ['cfg_fly', 'cfg_321', 'cfg_dust', 'cfg_hurt', 'cfg_hurt_heavy', 'cfg_half'];
+const CFG_CLIPS = ['cfg_aim', 'cfg_up', 'cfg_fly', 'cfg_321', 'cfg_dust', 'cfg_hurt', 'cfg_hurt_heavy', 'cfg_half'];
 const atlases = {};
 const requested = {};
 function loadAtlasSet(dir, names) {
@@ -117,7 +117,7 @@ function createChaosFairy(api) {
     api.preload?.(Object.values(SOPHIA_LINES).map(l => l.file));
     const MS = 1000 / 12;
     const RS = .6;                        // her size next to Olly (PROVISIONAL)
-    const BOW_AT = { shot: [75, 190], heavy: [75, 190], electric: [75, 190] };   // V11.31: all three arrows use the shot clip, so they all leave from the same bow hand: [px in front of her, px above the floor]
+    const BOW_AT = { shot: [90, 270], heavy: [115, 405], electric: [90, 270] };   // V11.71: [px in front, px above floor] = the arrow tip in the full-draw frame of her planted draw clip (plain/lightning) and her raised bow hand (pink)   // V11.31: all three arrows use the shot clip, so they all leave from the same bow hand: [px in front of her, px above the floor]
     const LANE_Y = { high: 262, low: 42 };   // high = over a crouching Olly's head, low = under a jumping Olly's feet
     const ATTACKS = {                     // PROVISIONAL numbers for Scarlett to tune
         shot: { dmg: 12, fireAt: 1500, end: 1950, speed: 760, label: 'ARROW', ring: null },
@@ -222,6 +222,8 @@ function createChaosFairy(api) {
         if (state === 'death') return ['cfg_dust', Math.min(30, (now - deathStart) / 55)];
         if (now - cdSeen < 150) return ['cfg_fly', flyIdx(now)];   // V11.70: during the 3-2-1 she hovers on the spot (CFfly.mp4)
         if (now - introAt < INTRO_MS && hasClip('cfg_321')) return ['cfg_321', Math.min(atlases.cfg_321.frames.length - 1, (now - introAt) / MS)];   // V11.70: her intro line plays over the giggle + dust-flick clip (sophia321fight.mp4) in real time, then holds its last standing frame
+        if (!fired && (state === 'shot' || state === 'electric') && hasClip('cfg_aim')) return ['cfg_aim', Math.min(atlases.cfg_aim.frames.length - 1, e / MS)];   // V11.71: plain + lightning arrows are drawn with the planted front-on bow draw (electricarrow frames 36-58, no glow, then she holds the full draw)
+        if (!fired && state === 'heavy' && hasClip('cfg_up')) return ['cfg_up', Math.min(atlases.cfg_up.frames.length - 1, e / MS)];   // V11.71: the pink arrow: she raises the bow overhead (Arrowshotattempt1 frames 0-28) so it is lobbed up and dives into the ground
         return ['cfg_fly', flyIdx(now)];   // V11.70: idle, every arrow windup, vanishing and reappearing all use the hover clip (the code moves her for the flying, see flyOffset)
     }
     // V11.70: the flying, done in code: the hover clip is the same, but she is moved. Vanishing = she lifts up and drifts away from Olly while fading;
@@ -609,8 +611,8 @@ function createChaosFairy(api) {
             if (state === 'electric' && elapsed > 1500 && !fired) ox += (Math.random() - .5) * 9;
             if ((state === 'shot' || state === 'heavy' || state === 'electric') && now - firedAt < 260) { const k = (now - firedAt) / 260; ox -= dir * 18 * (1 - k) * (1 - k); }   // V11.70: a little kick back as the string lets go
             const arrowState = state === 'shot' || state === 'heavy' || state === 'electric';
-            if (arrowState && !fired) tilt -= dir * .11 * Math.min(1, elapsed / ATTACKS[state].fireAt);   // V11.70: no draw clip any more, so she leans back as if pulling the string...
-            if (arrowState && now - firedAt < 260) tilt += dir * .07 * (1 - (now - firedAt) / 260);       // ...and snaps forward as the arrow leaves
+            if (arrowState && !fired && clip === 'cfg_fly') tilt -= dir * .11 * Math.min(1, elapsed / ATTACKS[state].fireAt);   // V11.70: no draw clip any more, so she leans back as if pulling the string...
+            if (arrowState && clip === 'cfg_fly' && now - firedAt < 260) tilt += dir * .07 * (1 - (now - firedAt) / 260);       // ...and snaps forward as the arrow leaves
             const fo = flyOffset(now), lift = clip === 'cfg_fly' ? IDLE_LIFT + Math.sin(now / 420) * 5 : 0;   // she hovers 24 px off the floor, bobbing gently; fo = the code-driven flying offset
             const alpha = alphaNow(now);
             let vanishDust = 0, vx = x;   // strength of the dust column round her: builds while she vanishes, fades as she reappears
@@ -643,7 +645,7 @@ function createChaosFairy(api) {
             if (arrowState && !fired && elapsed > 600) {   // V11.70: the ONE arrow you see before it flies: nocked in her hand (same art and size as the flying one). Nothing else is drawn as an arrow.
                 const g = Math.min(1, (elapsed - 600) / 500), col = state === 'electric' ? '150,215,255' : '255,130,210', R0 = 46 + 10 * Math.sin(now / 80);
                 if (state !== 'shot') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .85 * g; c.drawImage(glowSprite(col), hx - R0, hy - R0, R0 * 2, R0 * 2); c.restore(); }
-                drawArrowShape(c, hx, hy, dir, state, now, g, 1.5, tilt ? -tilt * dir : 0);
+                if (clip !== 'cfg_aim') drawArrowShape(c, hx, hy, dir, state, now, g, 1.5, (tilt ? -tilt * dir : 0) + (clip === 'cfg_up' ? -.9 : 0));   // V11.71 (the pink arrow is nocked pointing up-and-forward because she holds the bow overhead): the plain/lightning draw clip already has the arrow nocked in her hand, so only the pink one is drawn by code
             }
             if (state === 'electric' && elapsed > 1200 && !fired) {
                 c.save(); c.strokeStyle = 'rgba(190,235,255,.9)'; c.lineWidth = 2.5; c.lineCap = 'round';
