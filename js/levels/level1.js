@@ -2990,19 +2990,9 @@ export function createLevel1(ui, opts = {}) {
         };
     }
 
-    function drawCombatImage(c, img, x, groundY, targetHeight, face, maxWidth = 270, alpha = 1, offsetX = 0, rotation = 0, sourceFacing = 'right', offsetY = 0, tint = 0) {
+    function drawCombatImage(c, img, x, groundY, targetHeight, face, maxWidth = 270, alpha = 1, offsetX = 0, rotation = 0, sourceFacing = 'right', offsetY = 0) {
         if (!img || !img.complete || !img.naturalWidth || !img.naturalHeight)
             return;
-        // V11.61: tint > 0 = hit flash. The picture is copied to a scratch canvas, washed pink INSIDE her outline only (source-atop), and that copy is drawn instead.
-        if (tint > 0) {
-            const sc = drawCombatImage._tintCv || (drawCombatImage._tintCv = document.createElement('canvas'));
-            if (sc.width !== img.naturalWidth || sc.height !== img.naturalHeight) { sc.width = img.naturalWidth; sc.height = img.naturalHeight; }
-            const t = sc.getContext('2d');
-            t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, sc.width, sc.height); t.drawImage(img, 0, 0);
-            t.globalCompositeOperation = 'source-atop'; t.fillStyle = `rgba(255,40,80,${tint})`; t.fillRect(0, 0, sc.width, sc.height);
-            t.globalCompositeOperation = 'source-over';
-            img = sc;
-        }
         const naturalScale = targetHeight / img.naturalHeight;
         let drawW = img.naturalWidth * naturalScale;
         let drawH = targetHeight;
