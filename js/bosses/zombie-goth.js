@@ -1,8 +1,8 @@
 // Goodbye Goth - the Zombie Goth fight (Level 1): her art, timings, AI and drawing.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx } from '../audio.js?v=11610';
-import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=11610';
+import { playSfx } from '../audio.js?v=11620';
+import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=11620';
 
 // v7.6: Zombie Goth combat walk cycle uses the new 12-frame strict side-profile animation pass.
 // All 12 supplied side-profile poses are used in order. The game flips them only when the Goth needs to face the opposite direction.
@@ -273,9 +273,9 @@ export function createZombieGothFight(S) {
         // attack a width cap matching Zombie Goth's normal combat footprint so
         // the horizontal artwork does not become enormous on screen.
         // Increased by a further 10% so the bite-contact pose reads clearly.
-        // V11.61: hit feedback = HER picture blinking pink three times (about 0.6 s), like Patricia's. No sparks, no glow.
+        // V11.61: hit feedback = HER picture blinking red three times (about 0.6 s), like Patricia's. No sparks, no glow.
         let hitFlash = 0;
-        if (S.zombieCombatState === 'hit') { const he = nowMs - S.zombieHitReactionStart; if (he < 600) hitFlash = .55 * Math.max(0, Math.sin(he / 200 * Math.PI * 2 + .6)); }
+        if (S.zombieCombatState === 'hit') { const he = nowMs - S.zombieHitReactionStart; if (he < 600) hitFlash = .38 * Math.max(0, Math.sin(he / 200 * Math.PI * 2 + .6)); }
         const renderMaxWidth = 1400;
         // V11.61: every set of her pictures was cut with her standing at a different spot inside its canvas (her body sits anywhere from 60 art-pixels left of the
         // middle in the hurt art to 95 right of it in claw frame 4), and the claw frames are even different widths. Drawn centred, her feet jumped sideways every
