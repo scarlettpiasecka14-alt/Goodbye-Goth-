@@ -48,7 +48,7 @@ export function createCombatTutorial(S) {
         if (!banner) {
             banner = document.createElement('div');
             banner.className = 'gg-tutorial-banner';
-            banner.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6001;max-width:min(640px,58vw);padding:4px 10px;color:#fffafc;font-family:Georgia,serif;text-align:center;pointer-events:none;transition:opacity .25s;text-shadow:-2px -2px 0 #0b050e,2px -2px 0 #0b050e,-2px 2px 0 #0b050e,2px 2px 0 #0b050e,0 0 10px #000,0 3px 16px rgba(0,0,0,.95);-webkit-text-stroke:4px rgba(11,5,14,.92);paint-order:stroke fill;'   /* V11.02: Scarlett picked mock-up E - floating text, no box, with a heavy dark outline so it stays readable on any background */;
+            banner.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6001;max-width:min(640px,58vw);padding:4px 10px;color:#fffafc;font-family:Georgia,serif;text-align:center;pointer-events:none;transition:opacity .25s;text-shadow:0 0 6px rgba(0,0,0,.85),0 2px 10px rgba(0,0,0,.8);-webkit-text-stroke:2px rgba(11,5,14,.75);paint-order:stroke fill;'   /* V11.02: mock-up E floating text. V11.66: Scarlett wanted it thinner and the outline more discreet: stroke 4px -> 2px at 75%, lighter shadow */;
             const head = document.createElement('div');   // top row: lesson name on the left, Skip on the right
             head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:3px;';
             const label = document.createElement('span');
@@ -60,15 +60,15 @@ export function createCombatTutorial(S) {
             head.append(label, skip);
             banner.append(head, document.createElement('div'));
             const st = document.createElement('style');   // the key / button names show as little pink badges
-            st.textContent = '.gg-tutorial-banner .gg-hint{display:inline-block;font:800 13px/1 Georgia,serif;font-style:normal;letter-spacing:.06em;padding:3px 7px;margin:0 2px;border-radius:6px;border:1px solid rgba(239,135,170,.85);background:#3a1a30;color:#fff;vertical-align:2px;-webkit-text-stroke:0;text-shadow:none;}';
+            st.textContent = '.gg-tutorial-banner .gg-hint{display:inline-block;font:700 12px/1 Georgia,serif;font-style:normal;letter-spacing:.06em;padding:3px 7px;margin:0 2px;border-radius:6px;border:1px solid rgba(239,135,170,.85);background:#3a1a30;color:#fff;vertical-align:2px;-webkit-text-stroke:0;text-shadow:none;}';
             banner.appendChild(st);
             S.ui.combat.appendChild(banner);
         }
         banner.querySelector('span').textContent = label;
         const skipText = isUsingPad() ? 'SKIP TUTORIAL (START)' : 'SKIP TUTORIAL';
         if (banner.querySelector('button').textContent !== skipText) banner.querySelector('button').textContent = skipText;
-        const body = `<div style="font:600 italic 23px/1.4 Georgia,serif">${html}</div>`
-            + (progress ? `<div style="margin-top:6px;font:700 14px Georgia,serif;letter-spacing:.12em;color:#ffd9e8">${progress}</div>` : '');
+        const body = `<div style="font:400 italic 20px/1.4 Georgia,serif">${html}</div>`
+            + (progress ? `<div style="margin-top:6px;font:600 13px Georgia,serif;letter-spacing:.12em;color:#ffd9e8">${progress}</div>` : '');
         if (body !== lastHtml) { banner.children[1].innerHTML = body; lastHtml = body; }
         banner.style.opacity = '1';
         // V10.73: fit in the gap between Olly's panel (left) and the enemy's panel (right) so it never

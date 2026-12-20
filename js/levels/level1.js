@@ -345,8 +345,8 @@ function loadCombatAssets() {
     ollyReactionSprites.hurt.forEach((img, i) => img.src = `assets/characters/combat/olly-hurt-${i + 1}.webp?v=8110`);
     ollyReactionSprites.ko.forEach((img, i) => img.src = `assets/characters/combat/olly-ko-${i + 1}.webp?v=8110`);
     zombieCombatFrames.idle[0].src = 'assets/characters/combat/zombie-ready-crouch.webp?v=9820';
-    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=10960`);   // V10.86: Scarlett's resent walk
-    zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw-${i + 1}.webp?v=11650`);
+    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=11660`);   // V10.86: Scarlett's resent walk
+    zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw-${i + 1}.webp?v=11660`);
     zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=11220`);
     zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt2-${String(i + 1).padStart(3, '0')}.webp?v=10960`);   // V10.86: Scarlett's resent hurt reaction
     zombieCombatFrames.death.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/death2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
@@ -3032,17 +3032,14 @@ export function createLevel1(ui, opts = {}) {
 
         // V9.20 ring tiers: pink attacks can be interrupted; red and yellow attacks cannot (the hit still does damage).
         if (!isChainFight() && zombieCombatAttackType === 'heavyKick' && (zombieCombatState === 'windup' || zombieCombatState === 'heavyKick')) {
-            zombieHitFlashUntil = nowMs + 115;
             return;
         }
         // Chain Goth cannot be knocked out of her swipe or spin, and she shrugs off hits while dizzy (the hits still count).
         if (isChainFight()) {
             if (zombieCombatState === 'swipe' || zombieCombatState === 'slam' || zombieCombatState === 'windup') {   // V9.98: windup added — her red attack is uninterruptible from start to finish (she still takes damage but the attack continues)
-                zombieHitFlashUntil = nowMs + 115;
                 return;
             }
             if (zombieCombatState === 'stun') {
-                zombieHitFlashUntil = nowMs + 115;
                 return;
             }
             // Earned stun: three hits in quick succession (Heavy Attack = 2) make her dizzy.
@@ -3079,7 +3076,6 @@ export function createLevel1(ui, opts = {}) {
             zombieHitReactionStart = nowMs;
             zombieHitDirection = awayDir;
             zombieHitStrength = strength;
-            zombieHitFlashUntil = nowMs + 115;
             zombieCombatNextDecision = nowMs + duration + 180;
 
             zombieCombatX = Math.max(

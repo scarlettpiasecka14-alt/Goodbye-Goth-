@@ -306,10 +306,10 @@ export function createChainGothFight(S) {
             const total = S.zombieHitStaggerUntil - S.zombieHitReactionStart || 1;
             const p = Math.max(0, Math.min(1, (nowMs - S.zombieHitReactionStart) / total));
             const ease = 1 - Math.pow(1 - p, 2);
-            offsetX += S.zombieHitDirection * S.zombieHitStrength * (1 - ease);
-            alpha = nowMs < S.zombieHitFlashUntil ? .72 : 1;
+            offsetX -= S.zombieHitDirection * S.zombieHitStrength * (1 - ease);   // V11.66: minus, as for Zombie Goth: the knockback distance is already applied to her position
+            alpha = 1;   // V11.66: no hit flash (was .72 for 115 ms)
         } else if (S.zombieCombatState === 'slam' || S.zombieCombatState === 'stun') {
-            alpha = nowMs < S.zombieHitFlashUntil ? .72 : 1;
+            alpha = 1;   // V11.66: no hit flash (was .72 for 115 ms)
         } else if (S.zombieCombatState === 'death') {
             const t = Math.max(0, nowMs - S.zombieCombatStateStart);
             const fadeStart = CHAIN_DEATH_FALL_MS + CHAIN_DEATH_HOLD_MS * .55;
@@ -485,7 +485,6 @@ export function createChainGothFight(S) {
         S.zombieCombatState = 'stun';
         S.zombieCombatStateStart = nowMs;
         S.zombieCombatAttackHit = true;
-        S.zombieHitFlashUntil = nowMs + 115;
         S.enemyAttackPhase = 'stun';
         S.zombieCombatNextDecision = Infinity;
         // Give Olly a punch back so the stun is a real chance to hit her, without fully
