@@ -100,11 +100,11 @@ function drawField(c, f, t, k) {   // k = how big a particle is in these units (
         const turn = Math.cos(t * (1.1 + p.s * .5) + p.ph * 2);                 // -1..1: face-on, edge-on, then showing its back
         const v = PS[Math.floor(p.ph * 10) % PS.length];
         const img = turn >= 0 ? v.front : v.back;
-        const sz = 15 * p.s * k * (p.big || 1);                                 // petal length in map pixels
-        c.globalAlpha = .88;
+        const sz = 18 * k * Math.min(1.5, Math.max(.8, p.s * (p.big || 1)));        // petal length in map pixels (about 22-40 on the map; was 15*, tiny)
+        c.globalAlpha = .95;
         c.save(); c.translate(p.x, p.y);
-        c.rotate(Math.sin(t * .9 + p.ph) * .6 + p.ph * 5 + t * .35);           // slow tumble plus a side-to-side flutter
-        c.scale(.35 + .65 * Math.abs(turn), 1);                                // narrower when edge-on
+        c.rotate(Math.sin(t * .9 + p.ph) * .7 + p.ph * 5 + Math.sin(t * .4 + p.ph * 2) * .5);           // slow tumble plus a side-to-side flutter
+        c.scale(.5 + .5 * Math.abs(turn), 1);                                   // narrower when turning over, but never a thin sliver
         c.drawImage(img, -sz / 2, -sz / 2, sz, sz);
         c.restore();
     }
@@ -114,29 +114,37 @@ function drawField(c, f, t, k) {   // k = how big a particle is in these units (
 let petalSprites = null;
 function getPetals() {
     if (petalSprites) return petalSprites;
-    const mk = (base, light, dark, vein, back) => {
-        const S = 96, c = makeCanvas(S, S), g = c.getContext('2d');
-        g.translate(S / 2, S / 2);
-        // outline of the petal: pointed at the base (bottom), broad and slightly notched at the top
-        const shape = () => { g.beginPath(); g.moveTo(0, 40); g.bezierCurveTo(-26, 26, -38, -8, -22, -30); g.bezierCurveTo(-14, -40, -5, -36, 0, -29);
-            g.bezierCurveTo(5, -36, 14, -40, 22, -30); g.bezierCurveTo(38, -8, 26, 26, 0, 40); g.closePath(); };
-        const gr = g.createLinearGradient(0, 40, 0, -38); gr.addColorStop(0, dark); gr.addColorStop(.45, base); gr.addColorStop(1, light);
+    // V11.63: a proper rose petal: broad and rounded at the top with a clear notch, narrowing to a pointed base, with a slight sideways curve,
+    // a curled lip along one edge, soft light from the top-left, a midrib and fine veins. Drawn at 128px so it stays crisp when shrunk on the map.
+    const mk = (base, light, dark, vein, back, flip) => {
+        const S = 128, c = makeCanvas(S, S), g = c.getContext('2d');
+        g.translate(S / 2, S / 2 + 4); g.scale(flip, 1);
+        const shape = () => { g.beginPath(); g.moveTo(4, 56);                                   // pointed base, nudged right
+            g.bezierCurveTo(-22, 44, -50, 14, -44, -22); g.bezierCurveTo(-41, -42, -22, -56, -7, -46);   // left shoulder up to the notch
+            g.quadraticCurveTo(-1, -40, 3, -47);                                               // the little notch at the top
+            g.bezierCurveTo(18, -58, 44, -46, 47, -22); g.bezierCurveTo(52, 10, 26, 42, 4, 56); g.closePath(); };
+        const gr = g.createLinearGradient(0, 56, 0, -52); gr.addColorStop(0, dark); gr.addColorStop(.5, base); gr.addColorStop(1, light);
         shape(); g.fillStyle = gr; g.fill();
         g.save(); shape(); g.clip();
-        const sh = g.createRadialGradient(-14, -14, 2, -14, -14, 40); sh.addColorStop(0, 'rgba(255,255,255,.32)'); sh.addColorStop(1, 'rgba(255,255,255,0)');   // soft highlight
-        g.fillStyle = sh; g.fillRect(-48, -48, 96, 96);
-        g.strokeStyle = vein; g.lineWidth = 1.6; g.globalAlpha = .55; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(0, 38); g.lineTo(0, -26); g.stroke();   // midrib
-        for (let i = 0; i < 4; i++) { const y = 24 - i * 13; g.lineWidth = 1.1; g.beginPath(); g.moveTo(0, y); g.quadraticCurveTo(-10, y - 6, -20, y - 15 - i * 1.5); g.moveTo(0, y); g.quadraticCurveTo(10, y - 6, 20, y - 15 - i * 1.5); g.stroke(); }   // side veins
-        g.globalAlpha = 1; const cu = g.createLinearGradient(-30, 0, 30, 0); cu.addColorStop(0, 'rgba(0,0,0,.28)'); cu.addColorStop(.3, 'rgba(0,0,0,0)'); cu.addColorStop(.75, 'rgba(0,0,0,0)'); cu.addColorStop(1, 'rgba(0,0,0,.22)');   // curled edges
-        g.fillStyle = cu; g.fillRect(-48, -48, 96, 96);
+        const hi = g.createRadialGradient(-18, -24, 2, -18, -24, 52); hi.addColorStop(0, 'rgba(255,255,255,.42)'); hi.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = hi; g.fillRect(-64, -64, 128, 128);                                      // soft highlight
+        g.strokeStyle = vein; g.lineCap = 'round'; g.globalAlpha = .3;
+        g.lineWidth = 2; g.beginPath(); g.moveTo(4, 52); g.quadraticCurveTo(0, 10, -2, -36); g.stroke();   // midrib
+        g.lineWidth = 1.3;
+        for (let i = 0; i < 4; i++) { const y = 38 - i * 17, d = 1 - i * .12;
+            g.beginPath(); g.moveTo(3 - i * .6, y); g.quadraticCurveTo(-14 * d, y - 8, -30 * d, y - 20); g.moveTo(3 - i * .6, y); g.quadraticCurveTo(16 * d, y - 8, 34 * d, y - 20); g.stroke(); }
+        g.globalAlpha = 1;
+        const lip = g.createLinearGradient(20, -30, 52, 20); lip.addColorStop(0, 'rgba(255,255,255,0)'); lip.addColorStop(1, 'rgba(255,235,240,.38)');   // curled lip catching the light on the right edge
+        g.fillStyle = lip; g.fillRect(-64, -64, 128, 128);
+        const sh = g.createLinearGradient(-50, 0, -20, 0); sh.addColorStop(0, 'rgba(30,0,12,.35)'); sh.addColorStop(1, 'rgba(30,0,12,0)');   // shade on the left
+        g.fillStyle = sh; g.fillRect(-64, -64, 128, 128);
         g.restore();
-        shape(); g.strokeStyle = 'rgba(40,6,24,.7)'; g.lineWidth = 2.2; g.stroke();
-        if (back) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,225,235,.18)'; g.fillRect(-48, -48, 96, 96); }
+        shape(); g.strokeStyle = 'rgba(50,6,26,.75)'; g.lineWidth = 3; g.stroke();
+        if (back) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,225,235,.16)'; g.fillRect(-64, -64, 128, 128); }
         return c;
     };
-    const pair = (base, light, dark, vein) => ({ front: mk(base, light, dark, vein, false), back: mk(dark, base, '#5a1030', vein, true) });
-    petalSprites = [pair('#e0527f', '#ff9db9', '#8e1f48', '#6a1230'), pair('#f48fb1', '#ffd0df', '#b4476f', '#8a2a50'), pair('#b5294f', '#ef6f93', '#5e0f2a', '#3d0a1c'), pair('#f6b8cb', '#fff0f5', '#c97392', '#9c4a68')];
+    const pair = (base, light, dark, vein, flip) => ({ front: mk(base, light, dark, vein, false, flip), back: mk(dark, base, '#5a1030', vein, true, -flip) });
+    petalSprites = [pair('#e0527f', '#ff9db9', '#8e1f48', '#6a1230', 1), pair('#f48fb1', '#ffd0df', '#b4476f', '#8a2a50', -1), pair('#b5294f', '#ef6f93', '#5e0f2a', '#3d0a1c', 1), pair('#f6b8cb', '#fff0f5', '#c97392', '#9c4a68', -1), pair('#c93d68', '#ff86a8', '#7a1840', '#5a0f2c', -1)];
     return petalSprites;
 }
 
