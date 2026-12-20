@@ -2,11 +2,11 @@
 // drawing, death cutscene and reward chest.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=11640';
-import { actionHint, unlockControl } from '../controls.js?v=11640';
-import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=11640';
-import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=11640';
-import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=11640';
+import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=11660';
+import { actionHint, unlockControl } from '../controls.js?v=11660';
+import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=11660';
+import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=11660';
+import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=11660';
 
 /* V9.1: Chain Goth combat animation packs.
    Each pack is ONE small image holding the chosen frames of an animation (built from the
@@ -599,7 +599,6 @@ export function createPatriciaFight(S) {
     }
     function onPatriciaHit(nowMs, heavy) {
         // V9.30: no zombie groans for Patricia (her own hurt voice lines are still to come)
-        S.zombieHitFlashUntil = nowMs + 120;
         patHitKickAt = nowMs;
         if (patStage === 1 && S.combatHp <= PAT_STAGE2_HP && S.combatHp > 0) { patStartStage2(nowMs); return; }   // V9.36: the hit that takes her to half health
         const st = S.zombieCombatState;
@@ -1374,7 +1373,6 @@ export function createPatriciaFight(S) {
         // V10.77: per Scarlett - she "flashes" when hit (half-health kneel, second hurt reaction). The hit used to make her
         // see-through (alpha .75) for a split second; now she stays solid and gets a brief red tint instead (see patLayer below).
         const alpha = frame.alpha ?? 1;
-        const hitTint = nowMs < S.zombieHitFlashUntil;
         // floor shadow
         if (st !== 'death' && st !== 'stage2' && !patGone()) {   // V10.61: no floor shadow during stage2 (half-health animation) per Scarlett
             c.save(); c.fillStyle = SH(.30);
@@ -1499,10 +1497,7 @@ export function createPatriciaFight(S) {
             drawChainAtlasFrame(lc, patXfade.pack, patXfade.index, enemyX, CHAIN_FLOOR_Y, patXfade.face, patXfade.rs, alpha * (1 - xk), 0, 0);
             lc.restore();
         } else patXfade = null;
-        if (hitTint) {   // V10.77: hit feedback = a quick red tint on her only (source-atop keeps it inside her outline)
-            lc.save(); lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-atop';
-            lc.fillStyle = 'rgba(255,70,110,.28)'; lc.fillRect(0, 0, L.width, L.height); lc.restore();
-        }
+        // V11.66: no hit flash on any enemy (Scarlett, 20 Dec): hits show the hurt animation, shake and sound only
         lc.setTransform(1, 0, 0, 1, 0, 0);
         // V10.63/V10.64: one thin dark shadow around her masks leftover green-screen edges - now applied once, to the finished picture
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
