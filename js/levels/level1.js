@@ -11,6 +11,7 @@ import { LEVEL3 } from './level3-config.js?v=11650';   // V11.40: Level 3, The L
 import { createLevel3 } from './level3.js?v=11650';   // its relationship challenge, Princess Burrito
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11650';   // V11.30: glow, particles, vignette, reflections, optional darkness
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11650';
+import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11650';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11650';
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11650';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11650';
@@ -3671,6 +3672,9 @@ export function createLevel1(ui, opts = {}) {
         c.ellipse(0, 20 - offsetY, 46, 10, 0, 0, Math.PI * 2);
         c.fill();
         c.shadowBlur = glowBlur;
+        // V11.65: acid delirium - Olly leans and shuffles dizzily (the floor shadow above stays put), and gets spiral eyes (drawn below)
+        const trip = foe?.acidTrip ? foe.acidTrip(fnow(gnow())) : 0;   // 0 = clear-headed, up to 1 = fully tripping
+        if (trip > 0 && anim?.state !== 'ko') { const sw = acidSway(gnow(), trip); c.translate(sw.shift, 0); c.rotate(sw.tilt); }
         const img = anim?.img;
         if (img && img.complete && img.naturalWidth) {
             const dir = anim.drawDir || combatFacing;
@@ -3703,7 +3707,11 @@ export function createLevel1(ui, opts = {}) {
                 const wUp = nw * kx;
                 c.drawImage(img, 0, 0, nw, split, -wUp / 2, -finalH, wUp, upH + 1);
                 c.drawImage(img, 0, split, nw, nh - split, -wUp / 2, -lowH, wUp, lowH);
-            } else c.drawImage(img, -finalW / 2, -finalH, finalW, finalH);
+                if (trip > 0) drawAcidEyes(c, img, -wUp / 2, -finalH, wUp, nh * kx, trip, gnow());   // V11.65: his head is the top slice, so measure from there
+            } else {
+                c.drawImage(img, -finalW / 2, -finalH, finalW, finalH);
+                if (trip > 0 && anim.state !== 'ko') drawAcidEyes(c, img, -finalW / 2, -finalH, finalW, finalH, trip, gnow());   // V11.65: spiral eyes
+            }
             c.restore();
         }
         c.restore();

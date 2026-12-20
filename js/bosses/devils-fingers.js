@@ -451,6 +451,8 @@ export function createDevilsFingers(api) {
                 c.restore();
             }
         },
+        // V11.65: 0..1 while Olly is tripping (pops in over the first 0.15 s, out over the last 0.3 s); level1.js uses it for his spiral eyes and dizzy sway
+        acidTrip: now => now < acidUntil ? Math.max(0, Math.min(1, (acidUntil - now) / 300, (ACID_MS - (acidUntil - now)) / 150)) : 0,
         playerSpeedMul: now => now < acidUntil ? ACID_SLOW : 1,   // V10.85: level1 slows Olly's walk with this
         drawOver(c, now) {   // Acid Bombs: The Trip - the whole screen swirls and wobbles for 5 seconds
             if (now >= acidUntil) return;
