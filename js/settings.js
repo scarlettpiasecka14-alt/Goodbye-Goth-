@@ -1,13 +1,13 @@
 /* Goodbye Goth - settings screen (sound, brightness, fullscreen, controls list).
    Everything is built here and lives on <body>, so it survives the game swapping screens.
    Opened from the title menu (SETTINGS) or by pressing O anywhere outside a fight; closes with O, Esc or CLOSE. */
-import { getVolumes, setVolume } from './audio.js?v=11680';
-import { isUnlocked, ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=11680';
-import { listenForPadButton, padConnected } from './gamepad.js?v=11680';
+import { getVolumes, setVolume } from './audio.js?v=11700';
+import { isUnlocked, ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=11700';
+import { listenForPadButton, padConnected } from './gamepad.js?v=11700';
 
 // V9.30: display / accessibility preferences. Saved in the browser; the game reads window.ggPrefs.
 const PREFS_KEY = 'goodbyeGothPrefs_v1';
-const PREF_DEFAULTS = { contrast: 100, hud: 100, text: 100, hiContrastText: false, shake: true, fog: true, shadows: true, lowGfx: false, darkness: false, hiRes: true, crispMap: false, calm: false };
+const PREF_DEFAULTS = { contrast: 100, hud: 100, text: 100, hiContrastText: false, shake: true, fog: true, shadows: true, lowGfx: false, darkness: false, hiRes: true, crispMap: false, calm: false, clawFx: true };
 export const prefs = Object.assign({}, PREF_DEFAULTS);
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')); } catch (e) {}
 window.ggPrefs = prefs;
@@ -209,6 +209,7 @@ export function initSettings() {
           <label class="gg-toggle"><span>Fog on the map</span><input id="gg-fog" type="checkbox"></label>
           <label class="gg-toggle"><span>Shadows under characters</span><input id="gg-shadows" type="checkbox"></label>
           <label class="gg-toggle"><span>Low graphics (no glow, particles, reflections or vignette - for slower computers)</span><input id="gg-lowgfx" type="checkbox"></label>
+          <label class="gg-toggle"><span>Zombie Goth claw swipe: red slash marks</span><input id="gg-clawfx" type="checkbox"></label>
           <label class="gg-toggle"><span>Darkness &amp; light pools (preview - off by default)</span><input id="gg-dark" type="checkbox"></label>
           <label class="gg-toggle"><span>Reduce flashing &amp; pulsing</span><input id="gg-calm" type="checkbox"></label>
           <label class="gg-toggle"><span>Sharp picture (full screen resolution)</span><input id="gg-hires" type="checkbox"></label>
@@ -268,7 +269,7 @@ export function initSettings() {
     const prefSlider = (id, key) => bindSlider(id, () => prefs[key], v => { prefs[key] = v; savePrefs(); applyPrefs(); });
     prefSlider('gg-contrast', 'contrast'); prefSlider('gg-hud', 'hud'); prefSlider('gg-text', 'text');
     const prefBox = (id, key) => { const el = overlay.querySelector('#' + id); el.checked = !!prefs[key]; el.addEventListener('change', () => { prefs[key] = el.checked; savePrefs(); applyPrefs(); }); };
-    prefBox('gg-hc', 'hiContrastText'); prefBox('gg-shake', 'shake'); prefBox('gg-fog', 'fog'); prefBox('gg-shadows', 'shadows'); prefBox('gg-lowgfx', 'lowGfx'); prefBox('gg-dark', 'darkness');
+    prefBox('gg-hc', 'hiContrastText'); prefBox('gg-shake', 'shake'); prefBox('gg-fog', 'fog'); prefBox('gg-shadows', 'shadows'); prefBox('gg-lowgfx', 'lowGfx'); prefBox('gg-dark', 'darkness'); prefBox('gg-clawfx', 'clawFx');
     prefBox('gg-calm', 'calm'); prefBox('gg-hires', 'hiRes'); prefBox('gg-crisp', 'crispMap');
     applyPrefs();
     soundBtn.addEventListener('click', () => {
