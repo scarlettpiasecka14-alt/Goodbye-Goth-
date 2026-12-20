@@ -1937,7 +1937,8 @@ export function createLevel1(ui, opts = {}) {
     }
     // Tom hops along behind Olly once he's been met (front-on art only for now).
     function drawTomFollower(c, t, dt, walking) {
-        const side = walking ? 32 : 66;   // V11.22: close while walking, further out when Olly stops (clear of his shoes)
+        const TOM_IDLE_GAP = 48;   // V11.67: THE one number - how far Tom sits to the side when Olly is standing still (was 66, too far; ~45 is where Olly's shoes stop covering him)
+        const side = walking ? 32 : TOM_IDLE_GAP;
         const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' ? -side : side), targetY = tomTalking ? LV.tomJournal.y + 22 : y + (walking ? 18 : 8);   // V10.82: waits by the hollow while you're chatting
         const k = 1 - Math.exp(-12 * Math.min(dt || .016, .05));   // V11.00: was 5 - at Olly's speed that left Tom ~100px behind; 12 keeps him close
         tomX += (targetX - tomX) * k;
