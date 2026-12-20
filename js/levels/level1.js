@@ -1,7 +1,7 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=11600';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist } from '../audio.js?v=11600';
 import { activeKey } from '../saves.js?v=11600';
-import { actionHint, hintHTML, unlockControl, isUsingPad } from '../controls.js?v=11600';
+import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11600';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
@@ -19,6 +19,9 @@ import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11600';   // V
 import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11600';
 import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11600';
 import { createBoundDagger } from '../engine/bound-dagger.js?v=11600';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { drawInspectPill } from '../engine/cemetery-bat.js?v=11600';
+import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11600';   // V11.61: the DJ booth pop-up (Level 3)
+import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER } from './level3-djbooth-config.js?v=11600';
 import { playTomTalk } from '../engine/tom-talk.js?v=11600';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
 import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11600';
 import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11600';
@@ -2015,7 +2018,8 @@ export function createLevel1(ui, opts = {}) {
     }
     function openInteractionEncounter(kind, enemy=null) {
         if (tomTalking) return;   // V10.82: finish chatting with Tom first
-        const data = (LV ? LV.encounters : ENCOUNTER_DATA)[kind];
+        if (kind === 'djBooth') DJ_ENCOUNTER.image = djCardImage();   // V11.62
+        const data = kind === 'djBooth' ? DJ_ENCOUNTER : (LV ? LV.encounters : ENCOUNTER_DATA)[kind];
         if (!data)
             return;
         playSfx('click');   // clicking a map icon (assets/audio/sfx/interact.mp3)
@@ -2023,7 +2027,7 @@ export function createLevel1(ui, opts = {}) {
             kind,
             enemy
         };
-        discover(kind);   // V10.15: Tom's Journal unlocks an entry the moment you encounter that foe (V10.65: via discover(), for the pop-up)
+        if (kind !== 'djBooth') discover(kind);   // V10.15: Tom's Journal unlocks an entry the moment you encounter that foe (V10.65: via discover(), for the pop-up)
         combatCheckpoint = {
             x,
             y
@@ -2072,6 +2076,7 @@ export function createLevel1(ui, opts = {}) {
             ui.encounterReady.classList.add('hidden');
         }
         if (kind === 'tomJournal' && ui.encounterReady) ui.encounterReady.textContent = 'PICK IT UP';
+        if (kind === 'djBooth' && ui.encounterReady) ui.encounterReady.textContent = DJ_TEXT.next;
         ui.encounter.classList.remove('hidden');
     }
     function closeEncounter() {
@@ -2097,6 +2102,7 @@ export function createLevel1(ui, opts = {}) {
         }
         if (p.kind === 'devilsFingers' || p.kind === 'fireGoth') { target = p.enemy; mode = 'map'; startCustomFight(p.enemy); return; }   // V9.94
         if (p.kind === 'tomJournal') { mode = 'map'; playTomCutscene(); return; }   // V9.94
+        if (p.kind === 'djBooth') { mode = 'map'; djStartTalking(); return; }   // V11.62
         if (p.kind === 'relationshipChallenge') {
             mode = 'map';
             if (LV) { startFindPrincess(); return; }   // V9.94
@@ -2396,6 +2402,31 @@ export function createLevel1(ui, opts = {}) {
     // =====================================================================================================
     let l3Busy = false;                                   // a conversation is on screen: map clicks are paused
     let vaultState = { visited: false, done: false };     // the optional Lost Souls Vault (saved)
+    // V11.61: THE DJ BOOTH. djState is what gets saved: which playlist was picked and whether the boss gate has locked the choice in.
+    let djState = { pick: null, locked: false };
+    setClubAlias(L3);   // the club's map music follows the DJ's pick (and every other level goes back to the normal map songs)
+    function djPlaylist() { return DJ_PLAYLISTS.find(p => p.id === djState.pick) || null; }
+    function applyDjMusic() { const p = djPlaylist(); setClubPlaylist(p ? p.file : '', p ? DJ_PLAYLISTS.indexOf(p) : 0); }
+    let djClosedAt = 0;
+    const dj = L3 ? createDjBooth({
+        getPick: () => djState.pick,
+        isLocked: () => djState.locked,
+        onPick: (p, same) => { if (!same) { djState.pick = p.id; applyDjMusic(); saveGame(true); } },
+        onClose: () => { l3Busy = false; djClosedAt = performance.now(); }
+    }) : null;
+    function djNear() { return L3 && currentRoom === DJ_BOOTH.room && Math.hypot(x - DJ_BOOTH.x, y - DJ_BOOTH.y) < DJ_BOOTH.reach; }
+    function openDjBooth() {
+        if (!dj || mode !== 'map' || l3Busy || dj.isOpen() || !djNear()) return;
+        held.up = held.down = held.left = held.right = false;
+        if (djState.locked) { l3Busy = true; playSfx('click'); dj.open(); return; }   // set locked in: the DJ just refuses
+        openInteractionEncounter('djBooth');   // the usual "You've encountered..." card; its NEXT button opens the pop-up (see confirmEncounter)
+    }
+    function djStartTalking() { l3Busy = true; dj.open(); }
+    // Keyboard / controller: Enter, Space, or whatever "jump / interact" is bound to (the controller's A sends that key) when Olly stands at the booth.
+    if (L3) window.addEventListener('keydown', e => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - djClosedAt < 350) return;
+        if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') { if (djNear() && mode === 'map' && !l3Busy) { e.preventDefault(); openDjBooth(); } }
+    });
     let ritualT0 = null;                                  // when the star was lit (for the glow ramp); null = not lit this session
     let fadeEl = null;
     const roomImages = {};
@@ -2465,6 +2496,7 @@ export function createLevel1(ui, opts = {}) {
         const list = R.doors.slice();
         if (currentRoom === 'ritual' && gateOpened) list.push({ id: 'toSatanist', kind: 'bossGate', x: LV.sealedGate.x, y: 478, hint: 'Through the open gate' });
         if (currentRoom === 'ritual' && !gateOpened) list.push({ id: 'star', kind: 'star', x: LV.star.cx, y: LV.star.cy, hint: 'The occult star' });
+        if (currentRoom === DJ_BOOTH.room) list.push({ id: 'djBooth', kind: 'djBooth', x: DJ_BOOTH.x, y: DJ_BOOTH.y, hint: DJ_BOOTH.hint });
         if (currentRoom === 'vault') list.push({ id: 'vaultSpot', kind: 'vaultSpot', x: LV.vault.x, y: LV.vault.y, hint: 'The cages' });
         return list;
     }
@@ -2484,7 +2516,8 @@ export function createLevel1(ui, opts = {}) {
         if (d.kind === 'passage' || d.kind === 'vaultDoor') { playSfx('click'); changeRoom(d.to, d.entry); return; }
         if (d.kind === 'whipping') { playSfx('click'); l3Talk(LV.whippingTalk); return; }
         if (d.kind === 'star') { playSfx('click'); doRitual(); return; }
-        if (d.kind === 'bossGate') { playSfx('click'); showBossIntro(); return; }
+        if (d.kind === 'djBooth') { openDjBooth(); return; }
+        if (d.kind === 'bossGate') { playSfx('click'); djState.locked = true; showBossIntro(); return; }   // V11.61: through the gate = the DJ's set is locked in
         if (d.kind === 'vaultSpot') { playSfx('click'); l3Talk(LV.vaultTalk); return; }
     }
     // The star: no pin = Tom and Olly work out something is missing; pin = the ritual runs, the star blazes, the gate opens.
@@ -2517,6 +2550,7 @@ export function createLevel1(ui, opts = {}) {
     }
     // PLACEHOLDER until the Satanist Goth's own fight exists: opening the gate just ends here.
     function startSatanistStandIn() {
+        djState.locked = true;
         bossIntroPending = false;
         ui.bossIntro.classList.add('hidden');
         showCompletionScreen(LV.complete.image, 'The Satanist Goth', 'THE SATANIST GOTH IS STILL GETTING READY', LV.complete.sub, 'BACK TO THE CHAMBER');
@@ -2570,6 +2604,17 @@ export function createLevel1(ui, opts = {}) {
     function drawL3Markers(t) {
         l3Doors().forEach(d => {
             const bob = Math.sin(t * 4.8) * 4.5;
+            if (d.kind === 'djBooth') {
+                // the DJ's map icon: a little pair of headphones, bobbing like every other icon (drawn by code until Scarlett draws one)
+                ctx.save(); ctx.translate(d.x, d.y - 20 - bob); ctx.shadowColor = 'rgba(196,96,255,.9)'; ctx.shadowBlur = 16;
+                ctx.strokeStyle = '#ffd2e6'; ctx.fillStyle = '#c460ff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.arc(0, 4, 22, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+                [-23, 23].forEach(ex => { ctx.beginPath(); ctx.roundRect(ex - 8, -2, 16, 26, 6); ctx.fill(); ctx.strokeStyle = '#a02a62'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.strokeStyle = '#ffd2e6'; ctx.lineWidth = 6; });
+                ctx.restore();
+                if (djNear() && !l3Busy) drawInspectPill(ctx, d.x, d.y - 78);   // the same INSPECT label as the bat and the dagger
+                if (!djNear() && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + 24); ctx.fillText(d.hint, d.x, d.y + 24); ctx.restore(); }
+                return;
+            }
             if (d.kind === 'whipping') {
                 if (gateLockSprite.complete && gateLockSprite.naturalWidth) {
                     ctx.save(); ctx.translate(d.x, d.y - bob); ctx.shadowColor = 'rgba(255,146,195,.55)'; ctx.shadowBlur = 14;
@@ -4738,6 +4783,7 @@ export function createLevel1(ui, opts = {}) {
                 savedAt: new Date().toISOString(),
                 level: LV ? LV.number : 1,
                 room: currentRoom,   // V11.40: Level 3 - which room Olly is in
+                dj: djState,   // V11.61: Level 3 - the DJ's chosen playlist and whether the boss gate has locked it in
                 vault: vaultState,   // V11.40: Level 3 - the optional Lost Souls Vault (visited / finished)
                 metTom,   // V9.94 (Level 2)
                 x,
@@ -4787,6 +4833,7 @@ export function createLevel1(ui, opts = {}) {
         try {
             if (L3 && state.room && LV.rooms[state.room]) applyRoom(state.room);   // V11.40: back into the right room BEFORE the position is checked against its walls
             if (L3 && state.vault && typeof state.vault === 'object') vaultState = { ...vaultState, ...state.vault };
+            if (L3 && state.dj && typeof state.dj === 'object') { djState = { pick: DJ_PLAYLISTS.some(p => p.id === state.dj.pick) ? state.dj.pick : null, locked: !!state.dj.locked }; applyDjMusic(); }
             x = Number.isFinite(state.x) ? Math.min(WORLD_W - 40, Math.max(40, state.x)) : x;
             y = Number.isFinite(state.y) ? Math.min(WORLD_H - 40, Math.max(40, state.y)) : y;
             { const safe = nearestWalkable(x, y); x = safe.x; y = safe.y; }   // V9.23: old saves may be on a spot that is now blocked
