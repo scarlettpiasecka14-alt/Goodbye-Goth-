@@ -8,7 +8,7 @@
      Start = Settings      View (Back) = backpack      RB = free in fights
      In menus the D-pad or stick moves the highlight. Tom's Journal: LB previous page / RB next page.
      LT / RT are kept free for the bow (Level 3). */
-import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=11700';
+import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=11690';
 
 const DEAD = 0.5;                 // stick dead zone
 const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
