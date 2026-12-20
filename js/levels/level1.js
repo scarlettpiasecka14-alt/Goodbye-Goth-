@@ -221,11 +221,14 @@ const ollyCombatSprites = {
 // eight-frame collapse sequence as a KO, not a literal death.
 const ollyReactionSprites = {
     hurt: Array.from({ length: 6 }, () => new Image()),
+    shock: Array.from({ length: 9 }, () => new Image()),   // V11.71: Olly's electric-shock reaction (Scarlett's clip), played for Patricia's lightning stun
     ko: Array.from({ length: 8 }, () => new Image())
 };
 
 const OLLY_HURT_FRAME_MS = [70, 80, 80, 90, 100, 150];
 const OLLY_HURT_TOTAL_MS = OLLY_HURT_FRAME_MS.reduce((a, b) => a + b, 0);
+const OLLY_SHOCK_FRAME_MS = [80, 90, 90, 90, 100, 100, 110, 120, 120];   // V11.71: adds up to 900ms = PAT_LIGHT_STUN_MS, so the animation lasts exactly as long as the stun
+const OLLY_SHOCK_TOTAL_MS = OLLY_SHOCK_FRAME_MS.reduce((a, b) => a + b, 0);
 const OLLY_KO_FRAME_MS = [90, 100, 120, 140, 170, 190, 210, 430];
 const OLLY_KO_TOTAL_MS = OLLY_KO_FRAME_MS.reduce((a, b) => a + b, 0);
 
@@ -344,10 +347,11 @@ function loadCombatAssets() {
     ollyCombatSprites.heavy.forEach((img, i) => img.src = `assets/characters/combat/olly-heavy-${i+1}.webp?v=6511`);
     ollyCombatSprites.punch.forEach((img, i) => img.src = `assets/characters/combat/olly-punch-${i+1}.webp?v=6511`);
     ollyReactionSprites.hurt.forEach((img, i) => img.src = `assets/characters/combat/olly-hurt-${i + 1}.webp?v=8110`);
+    ollyReactionSprites.shock.forEach((img, i) => img.src = `assets/characters/combat/olly-shock-${String(i + 1).padStart(2, '0')}.webp?v=11710`);
     ollyReactionSprites.ko.forEach((img, i) => img.src = `assets/characters/combat/olly-ko-${i + 1}.webp?v=8110`);
     zombieCombatFrames.idle[0].src = 'assets/characters/combat/zombie-ready-crouch.webp?v=9820';
-    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=11700`);   // V10.86: Scarlett's resent walk
-    zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw2-${String(i + 1).padStart(2, "0")}.webp?v=11700`);
+    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=11710`);   // V10.86: Scarlett's resent walk
+    zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw2-${String(i + 1).padStart(2, "0")}.webp?v=11710`);
     zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=11220`);
     zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt2-${String(i + 1).padStart(3, '0')}.webp?v=10960`);   // V10.86: Scarlett's resent hurt reaction
     zombieCombatFrames.death.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/death2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
@@ -3055,6 +3059,23 @@ export function createLevel1(ui, opts = {}) {
                 height: 300,
                 duration: OLLY_HURT_TOTAL_MS
             };
+        } else if (state === 'shock') {   // V11.71: lightning stun - the new electric-shock clip (spark burst, jolting, then the clench)
+            let acc = 0;
+            const elapsed = Math.max(0, Math.min(OLLY_SHOCK_TOTAL_MS - 1, nowMs - combatAnimationStart));
+            let index = 0;
+            for (let i = 0; i < OLLY_SHOCK_FRAME_MS.length; i++) {
+                acc += OLLY_SHOCK_FRAME_MS[i];
+                if (elapsed < acc) { index = i; break; }
+            }
+            return {
+                img: ollyReactionSprites.shock[index],
+                state: 'hurt',   // drawn exactly like a hurt (recoil + shake), just with different pictures
+                progress: elapsed / OLLY_SHOCK_TOTAL_MS,
+                frameIndex: index,
+                drawDir: combatFacing,
+                kScale: .561,   // one scale for all 9 frames (the sparks are part of the picture), matched to the size of the normal hurt pose
+                duration: OLLY_SHOCK_TOTAL_MS
+            };
         } else if (state === 'ko') {
             let acc = 0;
             const elapsed = Math.max(0, Math.min(OLLY_KO_TOTAL_MS - 1, nowMs - combatAnimationStart));
@@ -3266,12 +3287,16 @@ export function createLevel1(ui, opts = {}) {
         playSfx(/HEAVY|SPIN/.test(attackName) || damage >= 15 ? 'olly-hurt-heavy' : 'olly-hurt', .9);
 
         const awayDir = player.x < zombieCombatX ? -1 : 1;
-        playerHurtUntil = nowMs + OLLY_HURT_TOTAL_MS;
-        playerHurtStart = nowMs;
-        playerHurtDirection = awayDir;
-        combatAnimationState = 'hurt';
-        combatAnimationStart = nowMs;
-        combatAnimationUntil = nowMs + OLLY_HURT_TOTAL_MS;
+        const midShock = combatAnimationState === 'shock' && nowMs < combatAnimationUntil && attackName !== 'LIGHTNING STUN';   // V11.71: the lightning zone keeps ticking damage during the stun - those ticks must not cut the shock clip short
+        const shockMs = attackName === 'LIGHTNING STUN' ? OLLY_SHOCK_TOTAL_MS : OLLY_HURT_TOTAL_MS;   // V11.71: the lightning stun plays the electric-shock clip instead of the plain hurt
+        if (!midShock) {
+            playerHurtUntil = nowMs + shockMs;
+            playerHurtStart = nowMs;
+            playerHurtDirection = awayDir;
+            combatAnimationState = attackName === 'LIGHTNING STUN' ? 'shock' : 'hurt';
+            combatAnimationStart = nowMs;
+            combatAnimationUntil = nowMs + shockMs;
+        }
         ui.combatStatus.textContent = `💥 ${attackName}!`;   // V10.71: no damage numbers on screen (Scarlett: bars only, numbers stay internal)
         kickShake(damage >= 15 ? 11 : (damage >= 10 ? 8 : 5), damage >= 15 ? 360 : 240);   // V9.30
         if (isPatriciaFight() && hp > 0 && hp <= maxHp * .3) patSay('kill-you', { once: 'lowOlly', gap: 0 });   // V9.31
