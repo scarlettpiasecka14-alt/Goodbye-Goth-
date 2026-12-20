@@ -7,7 +7,7 @@ import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '.
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=11700';
 import { createLevel2 } from './level2.js?v=11700';
-import { LEVEL3 } from './level3-config.js?v=11700';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { LEVEL3 } from './level3-config.js?v=11710';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11700';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11700';   // V11.67: one fog settings block per level
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11700';   // V11.30: glow, particles, vignette, reflections, optional darkness
@@ -562,7 +562,7 @@ export function createLevel1(ui, opts = {}) {
     let mapBg = LV ? loadMapImage(LV.mapBg) : mapBackground;   // V11.40: let, because Level 3 swaps it for each room
     // Level 1: start fetching the Level 2 map quietly in the background, so it's long ready by the time Level 2 starts.
     if (!LV) setTimeout(preloadLevel2Map, 15000);
-    const keySprite = LV ? Object.assign(new Image(), { src: LV.keyItem.img }) : goldenKeySprite;
+    const keySprite = LV ? Object.assign(new Image(), { src: LV.keyItem.mapImg || LV.keyItem.img }) : goldenKeySprite;   // V11.71: Level 3's pin has a wide map sprite and a square backpack icon
     if (LV) ITEM_INFO.key = { ...ITEM_INFO.key, ...LV.keyItem };
     const OLLY_MAP_DRAW_SCALE = LV ? LV.ollyMapScale : .92;
     // Level 2 borrows Find the Princess / Devil's Fingers / Sophia from level2.js (its own overlay + canvas).
@@ -1461,7 +1461,7 @@ export function createLevel1(ui, opts = {}) {
     });
     function reveal() { revealAround(x, y, true); }
     function objectivesComplete() {
-        if (L3) return puzzleSolved;   // V11.40: Level 3: the Princess Question is what makes the pin drop; the fight and the burrito are optional for progress
+        if (L3) return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length;   // V11.71: Level 3: the pin drops once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
         return kills >= 2 && relationshipDone && puzzleSolved && (!LV || metTom)   // V9.94: Level 2 also needs Tom found
     }
     function unlockedBoss() {
@@ -1975,9 +1975,9 @@ export function createLevel1(ui, opts = {}) {
             ctx.translate(key.x, key.y + Math.sin(t / 280) * 4);
             ctx.shadowColor = '#ffe49b';
             ctx.shadowBlur = 22;
-            if (LV) ctx.shadowColor = '#7fe6ff';
+            if (LV) ctx.shadowColor = L3 ? '#ff2a4d' : '#7fe6ff';
             if (keySprite.complete && keySprite.naturalWidth) {
-                const ks = (LV ? 34 : 88) / Math.max(keySprite.naturalWidth, keySprite.naturalHeight);
+                const ks = (L3 ? 96 : LV ? 34 : 88) / Math.max(keySprite.naturalWidth, keySprite.naturalHeight);
                 ctx.drawImage(keySprite, -keySprite.naturalWidth * ks / 2, -keySprite.naturalHeight * ks / 2, keySprite.naturalWidth * ks, keySprite.naturalHeight * ks);
             }
             ctx.restore();

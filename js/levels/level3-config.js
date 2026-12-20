@@ -10,7 +10,7 @@
    To see where Olly can walk, open the game with ?level=3&walk=1 (green = walkable).
 
    PLACEHOLDERS (marked "placeholder"): Fire Goth is Chain Goth's fight in disguise until Scarlett's Fire Goth art/animation exists,
-   the pin uses the old key picture, the Lost Souls Vault has no art yet, and the Satanist Goth fight is a stand-in screen. */
+   the Lost Souls Vault has no art yet, and the Satanist Goth fight is a stand-in screen. */
 import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11700';
 
 const IMG = 'assets/environment/level3/';
@@ -78,7 +78,7 @@ export const LEVEL3 = {
     ],
     relationshipChallenge: { x: 560, y: 700, room: 'corridor' },   // Princess Burrito
     princessQuestion: { x: 770, y: 740, room: 'club' },             // bottom middle of the club floor (Scarlett, 20 Dec)
-    key: { x: 770, y: 600, room: 'corridor' },                      // the pin drops on the corridor rug once the Princess Question is answered
+    key: { x: 770, y: 500, room: 'club' },                          // the crimson pin drops on the club's pentagram once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
     gate: { x: 770, y: 610, room: 'ritual' },                       // the occult star in the Ritual Chamber ("boss" in the engine's words)
     gateNear: { x: 770, y: 650, r: 230 },
     sealedGate: { x: 770, y: 330, room: 'ritual' },                 // the big gate at the far end; opens when the ritual is done
@@ -92,17 +92,17 @@ export const LEVEL3 = {
     dialogue: {
         walking: 'The bass is doing something unpleasant to your ribcage. Nobody here seems to mind.',
         start: 'You come to in the middle of a goth club, standing on a pentagram, which feels like a bad sign. The DJ has not acknowledged you. The souls in the cages have, but only to sigh.',
-        keyAppears: '📍 Something has clattered onto the corridor rug. Go and have a look.',
-        keyPickup: '📍 A pin. Black enamel, tiny inverted heart. It looks like the sort of thing a ritual would be missing. Keep it in your backpack ({inv}).',
+        keyAppears: '📍 Something crimson has clattered onto the pentagram in the middle of the club. The club, it seems, considers your chores done. Go and have a look.',
+        keyPickup: '📍 A crimson pin, ribbon and all, with a ruby on the end and a point that is very much a point. This is exactly what a ritual would be missing. Keep it in your backpack ({inv}).',
         gateLocked: 'The star waits. Perhaps something in your backpack ({inv}) belongs in it.',
-        gateOpened: 'The star blazes red and the sealed gate swings open. Something inside is expecting you.',
+        gateOpened: 'Olly pricks his finger on the pin. The star drinks one small drop, blazes red, and the sealed gate swings open. Something inside is expecting you.',
         loaded: '📂 Game loaded. The club is exactly as loud as you left it.',
         retreat: 'You retreat to the dance floor. The Goths are still waiting.'
     },
 
-    keyItem: { id: 'key', name: 'The Pin', label: 'PIN', img: 'assets/items/golden-key.webp',   // PLACEHOLDER picture: Scarlett to draw the pin
-        tip: 'A small enamel pin. It looks like it belongs in something.',
-        desc: 'A small black enamel pin with an inverted heart. It does not look like much, which is exactly how rituals get you. Stand by the star in the Ritual Chamber and USE it.' },
+    keyItem: { id: 'key', name: 'The Crimson Pin', label: 'PIN', img: 'assets/items/crimson-pin-icon.webp', mapImg: 'assets/items/crimson-pin.webp',   // Scarlett's art: backpack icon (square) + map sprite (wide)
+        tip: 'A crimson pin with a pentagram, a red ribbon and a ruby orb. It looks hungry.',
+        desc: 'A crimson pin with a pentagram, a ribbon and a ruby orb. Olly has to prick his finger on it. Stand by the star in the Ritual Chamber and USE it.' },
 
     encounters: {
         fireGoth: {
@@ -159,9 +159,9 @@ export const LEVEL3 = {
 
     starMissingTalk: [
         { speaker: 'Olly', text: 'Right. A big glowing star on the floor. That cannot be good.' },
-        { speaker: 'Tom', text: 'It is not glowing. It is waiting. Look: there is a tiny hollow right in the middle. Something small is meant to go there.' },
-        { speaker: 'Olly', text: 'Something small. Brilliant. That narrows it down to every object in the building.' },
-        { speaker: 'Tom', text: 'Then I suggest we find out what the club has been dropping.' }
+        { speaker: 'Tom', text: 'It is not glowing. It is waiting. Look: there is a small hollow right in the middle. Something sharp is meant to go there.' },
+        { speaker: 'Olly', text: 'Something sharp. Brilliant. That narrows it down to every object in the building.' },
+        { speaker: 'Tom', text: 'Then I suggest we finish the club\'s chores. I suspect it hands things over once you have.' }
     ],
     // The cages in the Vault (placeholder until the Vault's puzzles, challenges and Zombie Goth are built).
     vaultTalk: [
