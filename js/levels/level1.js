@@ -1,32 +1,32 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist } from '../audio.js?v=11710';
-import { activeKey } from '../saves.js?v=11710';
-import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11710';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist } from '../audio.js?v=11720';
+import { activeKey } from '../saves.js?v=11720';
+import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11720';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11710';
-import { createLevel2 } from './level2.js?v=11710';
-import { LEVEL3 } from './level3-config.js?v=11710';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
-import { createLevel3 } from './level3.js?v=11710';   // its relationship challenge, Princess Burrito
-import { fogFor } from '../engine/fog-config.js?v=11710';   // V11.67: one fog settings block per level
-import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11710';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11710';
-import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11710';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
-import { preloadFireGoth } from '../bosses/fire-goth.js?v=11710';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11710';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11710';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11710';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11710';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11710';
-import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11710';
-import { createBoundDagger } from '../engine/bound-dagger.js?v=11710';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
-import { drawInspectPill } from '../engine/cemetery-bat.js?v=11710';
-import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11710';   // V11.61: the DJ booth pop-up (Level 3)
-import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11711';
-import { playTomTalk } from '../engine/tom-talk.js?v=11710';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11710';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11710';
+import { LEVEL2 } from './level2-config.js?v=11720';
+import { createLevel2 } from './level2.js?v=11720';
+import { LEVEL3 } from './level3-config.js?v=11720';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { createLevel3 } from './level3.js?v=11720';   // its relationship challenge, Princess Burrito
+import { fogFor } from '../engine/fog-config.js?v=11720';   // V11.67: one fog settings block per level
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11720';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11720';
+import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11720';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
+import { preloadFireGoth } from '../bosses/fire-goth.js?v=11720';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11720';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11720';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11720';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11720';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11720';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11720';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11720';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { drawInspectPill } from '../engine/cemetery-bat.js?v=11720';
+import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11720';   // V11.61: the DJ booth pop-up (Level 3)
+import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11720';
+import { playTomTalk } from '../engine/tom-talk.js?v=11720';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11720';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11720';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -1074,7 +1074,9 @@ export function createLevel1(ui, opts = {}) {
             // two light colours (L3): they swap brightness like club lights
             const lightPulse = cloudSprites.length > 1 ? .55 + .45 * Math.sin(t / 1000 * (.9 + c.set * .5) + c.ph + c.set * 3) : 1;
             const w = 320 * c.s, h = 160 * c.s, bob = Math.sin(t / 2300 + c.ph) * 4 * mot;
-            ctx.globalAlpha = Math.min(1, base * c.age * lightPulse * (c.stage ? (GF.stageBoost || 1.3) : 1));
+            let clear = 1;   // V11.72: thin the smoke over the jukebox and DJ stage (GF.keepClear in fog-config.js) so they stay visible
+            if (GF.keepClear && currentRoom === (GF.stage?.room || currentRoom)) for (const k of GF.keepClear) { const f = Math.min(1, Math.hypot(c.x - k.x, (c.y - k.y) * 1.3) / k.r); clear = Math.min(clear, k.min + (1 - k.min) * f); }
+            ctx.globalAlpha = Math.min(1, base * c.age * lightPulse * clear * (c.stage ? (GF.stageBoost || 1.3) : 1));
             ctx.drawImage(spr, c.x - w / 2, c.y - h / 2 + bob, w, h);
         }
         ctx.restore();

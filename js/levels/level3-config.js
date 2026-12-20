@@ -11,7 +11,7 @@
 
    PLACEHOLDERS (marked "placeholder"): Fire Goth is Chain Goth's fight in disguise until Scarlett's Fire Goth art/animation exists,
    the Lost Souls Vault has no art yet, and the Satanist Goth fight is a stand-in screen. */
-import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11710';
+import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11720';
 
 const IMG = 'assets/environment/level3/';
 const ENC = 'assets/encounters/level1/';   // placeholder: Level 1's encounter screens until Level 3's own art exists
