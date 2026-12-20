@@ -2,8 +2,8 @@
    A full-screen overlay: the DJ's picture, his line ("Any requests?") and a list of playlist buttons. It is plain HTML buttons, so
    the mouse, the keyboard (Up/Down/Enter/Escape) and the controller (stick or D-pad + A, B to leave) all work.
    This file only draws the pop-up and reports what was chosen. What the playlists are lives in level3-djbooth-config.js. */
-import { DJ_IMAGE, DJ_PLAYLISTS, DJ_TEXT } from '../levels/level3-djbooth-config.js?v=11680';
-import { previewTrack, stopPreview, duckMusic } from '../audio.js?v=11680';
+import { DJ_IMAGE, DJ_PLAYLISTS, DJ_TEXT } from '../levels/level3-djbooth-config.js?v=11690';
+import { previewTrack, stopPreview, duckMusic } from '../audio.js?v=11690';
 
 let styled = false;
 function addStyle() {
