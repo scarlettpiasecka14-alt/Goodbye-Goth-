@@ -85,7 +85,7 @@ export function createZombieGothFight(S) {
     // V11.61: where the middle of her BODY (torso and legs, not her hair or reaching arm) sits in each picture, in picture pixels left (-) / right (+) of the
     // picture's centre. Measured from the art by script. The pictures were cut with her at different spots, so drawing them all centred made her jump sideways.
     const READY_BODY_PX = -9.8 * .95;   // her ready stance, in screen pixels: every other set is slid to line up with this
-    const CLAW_BODY_ART_X = [5.2, 12.3, 60.5, 94.9, 18.1];   // claw frames 1-5 (each frame is a different width, so each has its own number)
+    const CLAW_BODY_ART_X = [4.6, 11.6, 59.6, 94.1, 14.4];   // claw frames 1-5 (each frame is a different width, so each has its own number)
     function bodyArtX(state, i) {
         if (state === 'chase' || state === 'return' || state === 'recover') return 40.9;   // walk (average over the stride)
         if (state === 'hit') return -62.1;   // hurt reaction (her first picture; the reaction's own sway plays on top)
