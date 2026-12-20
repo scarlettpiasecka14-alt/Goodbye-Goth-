@@ -1001,6 +1001,81 @@ export function createLevel1(ui, opts = {}) {
     const fogCalm = () => !!(window.ggPrefs && window.ggPrefs.calm);
     let mistEase = 0, mistLastX = null, mistLastY = null, mistLastT = null;   // how fast Olly is moving right now (0 = still, 1 = walking), smoothed
 
+    // ---------------------------------------------------------------------------------------------
+    // V11.68: GROUND FOG ("fog you can see"). Thick, soft cloud banks that roll along the floor.
+    // They start right at Olly's feet and fill the ground in front of and around him, drift slowly,
+    // swirl away from him as he walks, and are re-used (not made new) so it costs almost nothing.
+    // Level 3 uses the same thing as club SMOKE: it pours out near the stage and is lit pink/purple.
+    // Every number is in js/engine/fog-config.js under "ground".
+    // ---------------------------------------------------------------------------------------------
+    const GF = FC.ground || null;
+    const cloudSprites = [];   // pre-drawn soft cloud pictures (drawn ONCE, then stamped many times)
+    function buildCloudSprites() {
+        const sets = GF.colours || [FC.colour];
+        sets.forEach((rgb, si) => {
+            for (let v = 0; v < 3; v++) {
+                const c = document.createElement('canvas'); c.width = 320; c.height = 160;
+                const g = c.getContext('2d');
+                g.filter = 'blur(9px)';
+                for (let k = 0; k < 14; k++) {   // 14 overlapping soft blobs make one lumpy cloud
+                    const bx = 60 + ((k * 53 + v * 37) % 200), by = 62 + ((k * 31 + v * 17) % 44) - 10 * Math.sin(k + v);
+                    const r = 40 + ((k * 19 + v * 11) % 26);
+                    const gr = g.createRadialGradient(bx, by, 0, bx, by, r);
+                    gr.addColorStop(0, `rgba(${rgb},.55)`); gr.addColorStop(.6, `rgba(${rgb},.32)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+                    g.fillStyle = gr; g.beginPath(); g.ellipse(bx, by, r * 1.5, r * .8, 0, 0, Math.PI * 2); g.fill();
+                }
+                (cloudSprites[si] = cloudSprites[si] || []).push(c);
+            }
+        });
+    }
+    const groundClouds = [];
+    function spawnCloud(c, first) {
+        const reach = GF.reachX || 560, down = GF.reachDown || 300;
+        const nearStage = GF.stage && currentRoom === GF.stage.room && Math.random() < (GF.stageShare || 0);
+        if (nearStage) {   // smoke machine: a cloud pours out near the stage
+            c.x = GF.stage.x + (Math.random() - .5) * 360; c.y = GF.stage.y + Math.random() * 70; c.stage = true;
+        } else {
+            c.stage = false;
+            // spread over the ground around Olly. On respawn, favour the side he is walking towards.
+            const ahead = first ? 0 : 0;
+            c.x = x + (Math.random() * 2 - 1) * reach + ahead;
+            const hi = Math.min(y + down, WORLD_H - 20), lo = Math.min(y + 6, hi - 60);   // starts just below his feet (if he is at the bottom of a room, the fog sits level with his feet instead)
+            c.y = lo + Math.pow(Math.random(), .8) * (hi - lo);
+        }
+        c.s = (GF.size || 1) * (.7 + Math.random() * .8);
+        c.vx = ((Math.random() * 2 - 1) * 5 + (c.stage ? 7 : 0)) * (GF.drift || 1);
+        c.vy = (Math.random() * 2 - 1) * 1.5;
+        c.v = (Math.random() * 3) | 0; c.set = (Math.random() * cloudSprites.length) | 0;
+        c.ph = Math.random() * 6.28; c.age = first ? Math.random() : 0;
+    }
+    function drawGroundFog(t, dt) {
+        if (!GF) return;
+        if (!cloudSprites.length) { buildCloudSprites(); for (let i = 0; i < (GF.count || 28); i++) { const c = {}; spawnCloud(c, true); groundClouds.push(c); } }
+        const mot = FC_MOTION * (fogCalm() ? .4 : 1);
+        const reach = GF.reachX || 560, down = GF.reachDown || 300, push = (GF.push ?? 90);
+        const ollyVx = mistLastT === null ? 0 : 0;
+        ctx.save();
+        const base = (GF.alpha ?? .6) * (1 + (fogCalm() ? 0 : (FC.pulse || 0)) * Math.sin(t / 1000 * Math.PI * 2 / (FC.pulseSeconds || 6)));
+        for (const c of groundClouds) {
+            c.x += c.vx * mot * dt; c.y += c.vy * mot * dt;
+            c.age = Math.min(1, c.age + dt * .5);   // new clouds fade in instead of popping
+            // Olly-aware: clouds near him slide sideways out of his way, harder while he walks
+            const dx = c.x - x, dy = c.y - (y + 20), d = Math.hypot(dx * .7, dy * 1.3);
+            if (d < push * 1.8) { const k = (1 - d / (push * 1.8)) * (30 + 60 * mistEase) * dt * Math.min(1, mot + .4); c.x += (dx || 1) / (Math.hypot(dx, dy) || 1) * k; c.y += dy / (Math.hypot(dx, dy) || 1) * k * .5; }
+            // too far from Olly: bring it back round to the other side
+            if (!c.stage && (Math.abs(c.x - x) > reach * 1.15 || c.y < y - (GF.reachUp || 40) - 60 || c.y > y + down * 1.2 + 40)) { spawnCloud(c, false); }
+            if (c.stage && (c.x > WORLD_W + 200 || c.y > WORLD_H + 80 || c.x < -200)) spawnCloud(c, false);
+            if (c.stage) c.y += 3 * mot * dt;   // smoke from the stage slowly spreads down onto the floor
+            const set = cloudSprites[c.set] || cloudSprites[0], spr = set[c.v];
+            // two light colours (L3): they swap brightness like club lights
+            const lightPulse = cloudSprites.length > 1 ? .55 + .45 * Math.sin(t / 1000 * (.9 + c.set * .5) + c.ph + c.set * 3) : 1;
+            const w = 320 * c.s, h = 160 * c.s, bob = Math.sin(t / 2300 + c.ph) * 4 * mot;
+            ctx.globalAlpha = Math.min(1, base * c.age * lightPulse * (c.stage ? (GF.stageBoost || 1.3) : 1));
+            ctx.drawImage(spr, c.x - w / 2, c.y - h / 2 + bob, w, h);
+        }
+        ctx.restore();
+    }
+
     let lastMistPaint = -1e9;
     function drawAnimatedMist(t) {
         const mot = FC_MOTION * (fogCalm() ? .4 : 1);   // overall liveliness; 0 = frozen
@@ -1946,6 +2021,7 @@ export function createLevel1(ui, opts = {}) {
                 ctx.restore();
             }
             drawAnimatedMist(t);
+            if (mode === 'map') drawGroundFog(t, Math.min(dt, .05));   // V11.68: visible ground fog / club smoke, closest layer
         }
         // V11.30: vignette + optional darkness, drawn last in screen pixels (toScr turns a map point into a canvas pixel)
         fx.mapScreen(ctx, ui.canvas.width, ui.canvas.height, (wx, wy) => [((wx - camX) * zoom + vw / 2) * sx, ((wy - camY) * zoom + vh / 2) * sy], zoom * sx, playerX, playerY, t / 1000);
