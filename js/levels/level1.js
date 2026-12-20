@@ -23,7 +23,7 @@ import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.
 import { createBoundDagger } from '../engine/bound-dagger.js?v=11710';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
 import { drawInspectPill } from '../engine/cemetery-bat.js?v=11710';
 import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11710';   // V11.61: the DJ booth pop-up (Level 3)
-import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER } from './level3-djbooth-config.js?v=11710';
+import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11711';
 import { playTomTalk } from '../engine/tom-talk.js?v=11710';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
 import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11710';
 import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11710';
@@ -2566,7 +2566,7 @@ export function createLevel1(ui, opts = {}) {
     setClubAlias(L3);   // the club's map music follows the DJ's pick (and every other level goes back to the normal map songs)
     function djPlaylist() { return DJ_PLAYLISTS.find(p => p.id === djState.pick) || null; }
     function applyDjMusic() { const p = djPlaylist(); setClubPlaylist(p ? p.file : '', p ? DJ_PLAYLISTS.indexOf(p) : 0); }
-    let djClosedAt = 0;
+    let djClosedAt = 0, djIconImg = null;
     const dj = L3 ? createDjBooth({
         getPick: () => djState.pick,
         isLocked: () => djState.locked,
@@ -2764,14 +2764,15 @@ export function createLevel1(ui, opts = {}) {
         l3Doors().forEach(d => {
             const bob = Math.sin(t * 4.8) * 4.5;
             if (d.kind === 'djBooth') {
-                // the DJ's map icon: a little pair of headphones, bobbing like every other icon (drawn by code until Scarlett draws one)
-                ctx.save(); ctx.translate(d.x, d.y - 20 - bob); ctx.shadowColor = 'rgba(196,96,255,.9)'; ctx.shadowBlur = 16;
-                ctx.strokeStyle = '#ffd2e6'; ctx.fillStyle = '#c460ff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-                ctx.beginPath(); ctx.arc(0, 4, 22, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
-                [-23, 23].forEach(ex => { ctx.beginPath(); ctx.roundRect(ex - 8, -2, 16, 26, 6); ctx.fill(); ctx.strokeStyle = '#a02a62'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.strokeStyle = '#ffd2e6'; ctx.lineWidth = 6; });
-                ctx.restore();
-                if (djNear() && !l3Busy) drawInspectPill(ctx, d.x, d.y - 78);   // the same INSPECT label as the bat and the dagger
-                if (!djNear() && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + 24); ctx.fillText(d.hint, d.x, d.y + 24); ctx.restore(); }
+                // the DJ's map icon: Scarlett's jukebox (DJ_ICON in level3-djbooth-config.js), standing still on the floor with a soft purple glow
+                if (!djIconImg) { djIconImg = new Image(); djIconImg.src = DJ_ICON; }
+                if (djIconImg.complete && djIconImg.naturalWidth) {
+                    const ih = DJ_ICON_H, iw = ih * djIconImg.naturalWidth / djIconImg.naturalHeight;
+                    ctx.save();
+                    ctx.drawImage(djIconImg, d.x - iw / 2, d.y - ih / 2, iw, ih); ctx.restore();
+                }
+                if (djNear() && !l3Busy) drawInspectPill(ctx, d.x, d.y - DJ_ICON_H / 2 - 16);   // the same INSPECT label as the bat and the dagger
+                if (!djNear() && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + DJ_ICON_H / 2 + 22); ctx.fillText(d.hint, d.x, d.y + DJ_ICON_H / 2 + 22); ctx.restore(); }
                 return;
             }
             if (d.kind === 'whipping') {
