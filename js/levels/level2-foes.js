@@ -12,8 +12,8 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11640';
-import { createFireGoth } from '../bosses/fire-goth.js?v=11640';   // V11.42: Level 3's Fire Goth
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11650';
+import { createFireGoth } from '../bosses/fire-goth.js?v=11650';   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
 const CFG_CLIPS = ['cfg_idle', 'cfg_shot', 'cfg_dust', 'cfg_intro', 'cfg_hurt', 'cfg_fly', 'cfg_hurt_heavy', 'cfg_321', 'cfg_half'];   // V11.55: cfg_hurt = light hit, cfg_hurt_heavy = heavy hit, cfg_321 = her fight countdown   // V11.54: cfg_fly = Scarlett's CFfly clip (upscaled), her vanish / reappear flight   // cfg_intro = the hover-on-her-pink-mist clip (V10.96)
