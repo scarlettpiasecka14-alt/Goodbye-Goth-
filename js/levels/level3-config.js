@@ -70,7 +70,10 @@ export const LEVEL3 = {
     // The things Olly interacts with, and the room each lives in (the engine only draws / clicks the ones in the current room).
     enemies: () => [
         // Fire Goth: her own foe (js/bosses/fire-goth.js)
-        { x: 441, y: 643, type: 'firegoth', name: 'FIRE GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Flame Claw • Ring of Fire', foe: 'firegoth', room: 'club' }
+        { x: 441, y: 643, type: 'firegoth', name: 'FIRE GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Flame Claw • Ring of Fire', foe: 'firegoth', room: 'club' },
+        // V11.69: the Soul Vault Zombie Goth (side quest finale): a harder Zombie Goth (js/bosses/soul-zombie.js). `optional` = does not count towards the club's goth counter.
+        // PLACEHOLDER spot in the vault room: when the Soul Vault quest is built, this fight starts at its end.
+        { x: 770, y: 480, type: 'soulzombie', name: 'ZOMBIE GOTH • SOUL VAULT', hp: 160, maxHp: 160, dead: false, optional: true, pattern: 'Claw Combo • Ankle Bite • Lava Scratch', foe: 'soulzombie', room: 'vault' }
     ],
     relationshipChallenge: { x: 560, y: 700, room: 'corridor' },   // Princess Burrito
     princessQuestion: { x: 781, y: 496, room: 'club' },             // the middle of the club's own pentagram
@@ -105,6 +108,11 @@ export const LEVEL3 = {
             role: 'fireGoth', name: 'FIRE GOTH', species: 'Gothica Incendia (placeholder name)',
             image: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420',   // her picture over the arena (made from Scarlett's art)
             text: "Something is on fire, and it is wearing eyeliner. She has a ring of flame and a very short temper. Stay out of the yellow ring. Are you ready?"
+        },
+        soulZombie: {
+            role: 'soulZombie', name: 'ZOMBIE GOTH • SOUL VAULT', species: 'Gothica Putrefacta, the vengeful kind',
+            image: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690',   // her still from Scarlett's scratch clip
+            text: "She has been down here with the souls for a very long time, and it has not improved her mood. She scratches, she bites, and the floor does not stay a floor. Break free of the lava with a dodge-roll or a jump. Are you ready?"
         },
         relationshipChallenge: {
             role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
@@ -172,7 +180,9 @@ export const LEVEL3 = {
 
     defeat: {
         firegoth: { image: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
-            copy: "The Fire Goth goes out with a sulky little hiss. The DJ, to his credit, does not miss a beat." }
+            copy: "The Fire Goth goes out with a sulky little hiss. The DJ, to his credit, does not miss a beat." },
+        soulzombie: { image: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690', title: 'SOUL VAULT ZOMBIE GOTH DEFEATED!',
+            copy: "She finally lies still. The souls in the vault applaud politely, in the way of the dead. Somewhere a stopwatch ticks, but not yet." }
     },
 
     fogPatches: [],

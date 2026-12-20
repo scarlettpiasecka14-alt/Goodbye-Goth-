@@ -13,6 +13,7 @@
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
 import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11680';
+import { createSoulZombie } from '../bosses/soul-zombie.js?v=11680';   // V11.69: Level 3's Soul Vault Zombie Goth
 import { createFireGoth } from '../bosses/fire-goth.js?v=11680';   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
@@ -63,7 +64,7 @@ function drawAtlas(c, name, index, x, floorY, face, nativeFace, rs, alpha = 1, f
 
 export function createFoe(type, api) {
     preloadLevel2Foes();
-    return type === 'cfg' ? createChaosFairy(api) : type === 'firegoth' ? createFireGoth(api) : createDevilsFingers(api);
+    return type === 'cfg' ? createChaosFairy(api) : type === 'firegoth' ? createFireGoth(api) : type === 'soulzombie' ? createSoulZombie(api) : createDevilsFingers(api);
 }
 
 // Devil's Fingers lives in js/bosses/devils-fingers.js (V10.71).

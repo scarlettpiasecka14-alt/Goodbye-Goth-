@@ -1835,7 +1835,7 @@ export function createLevel1(ui, opts = {}) {
         ui.hpEl.textContent = `${hp} / ${maxHp} HP`;
         if (ui.hpFill)
             ui.hpFill.style.width = (hp / maxHp * 100) + '%';
-        ui.gothEl.textContent = `${kills}/${L3 ? enemies.length : 2}`;
+        ui.gothEl.textContent = `${kills}/${L3 ? enemies.filter(e => !e.optional).length : 2}`;
         ui.relEl.textContent = relationshipDone ? 'Solved' : 'Locked';
         ui.puzzleEl.textContent = puzzleSolved ? 'Answered' : 'Locked';
         if (ui.journalOpenButton) ui.journalOpenButton.classList.toggle('hidden', !(LV && metTom));   // V10.18: Tom's Journal button lives inside the backpack now - only shows once Tom's actually with you
@@ -1961,6 +1961,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.save(); ctx.globalAlpha = mistAlpha(e);
             if (e.type === 'devilsfingers') drawDevilsFingersMapMarker(ctx, e.x, e.y, t / 1000);
             else if (e.type === 'firegoth') drawFireGothMapMarker(ctx, e.x, e.y, t / 1000);
+            else if (e.type === 'soulzombie') drawSoulZombieMapMarker(ctx, e.x, e.y, t / 1000);   // V11.69
             else drawZombieSprite(ctx, e.x, e.y, e.type, e.type === 'shambler' ? .84 : .9594 * (e.type === 'chain' ? CHAIN_K : 1), t / 1000, false);
             ctx.restore();
         });
@@ -2038,6 +2039,17 @@ export function createLevel1(ui, opts = {}) {
         glow.addColorStop(0, 'rgba(255,120,40,.7)'); glow.addColorStop(1, 'rgba(255,60,20,0)');
         c.fillStyle = glow; c.beginPath(); c.arc(0, -30, 70 * pulse, 0, Math.PI * 2); c.fill();
         if (fireGothIcon.complete && fireGothIcon.naturalWidth) { const h = 150, w = h * fireGothIcon.naturalWidth / fireGothIcon.naturalHeight; c.drawImage(fireGothIcon, -w / 2, -h + 8, w, h); }
+        c.restore();
+    }
+    // V11.69: the Soul Vault Zombie Goth's map marker: her picture in a pulse of ghostly green-violet glow
+    const soulZombieIcon = new Image();
+    if (L3) soulZombieIcon.src = 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690';
+    function drawSoulZombieMapMarker(c, px, py, t) {
+        c.save(); c.translate(px, py);
+        const pulse = .8 + .2 * Math.sin(t * 2.4), glow = c.createRadialGradient(0, -40, 4, 0, -40, 80 * pulse);
+        glow.addColorStop(0, 'rgba(170,110,255,.65)'); glow.addColorStop(1, 'rgba(90,40,200,0)');
+        c.fillStyle = glow; c.beginPath(); c.arc(0, -40, 80 * pulse, 0, Math.PI * 2); c.fill();
+        if (soulZombieIcon.complete && soulZombieIcon.naturalWidth) { const h = 150, w = h * soulZombieIcon.naturalWidth / soulZombieIcon.naturalHeight; c.drawImage(soulZombieIcon, -w / 2, -h + 8, w, h); }
         c.restore();
     }
     function drawDevilsFingersMapMarker(c, px, py, t) {
@@ -2247,7 +2259,7 @@ export function createLevel1(ui, opts = {}) {
             startCombat(false);
             return;
         }
-        if (p.kind === 'devilsFingers' || p.kind === 'fireGoth') { target = p.enemy; mode = 'map'; startCustomFight(p.enemy); return; }   // V9.94
+        if (p.kind === 'devilsFingers' || p.kind === 'fireGoth' || p.kind === 'soulZombie') { target = p.enemy; mode = 'map'; startCustomFight(p.enemy); return; }   // V9.94
         if (p.kind === 'tomJournal') { mode = 'map'; playTomCutscene(); return; }   // V9.94
         if (p.kind === 'djBooth') { mode = 'map'; djStartTalking(); return; }   // V11.62
         if (p.kind === 'relationshipChallenge') {
@@ -2498,7 +2510,7 @@ export function createLevel1(ui, opts = {}) {
         if (dagger && dagger.canInspect(x, y) && dagger.hit(pt.x, pt.y)) { if (dagger.inspect(x, y)) playMagicZap('charge', .7); return; }   // V11.26: click the dagger
         const enemyHit = enemies.find(z => !z.dead && here(z.room) && near(z.x, z.y, 70));
         if (enemyHit) {
-            openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : enemyHit.type === 'firegoth' ? 'fireGoth' : 'chainGoth', enemyHit);
+            openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : enemyHit.type === 'firegoth' ? 'fireGoth' : enemyHit.type === 'soulzombie' ? 'soulZombie' : 'chainGoth', enemyHit);
             return;
         }
         if (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58)) { openInteractionEncounter('tomJournal'); return; }   // V9.94
@@ -4376,7 +4388,7 @@ export function createLevel1(ui, opts = {}) {
                 const defeatedType = target.type;
                 target.dead = true;
                 target.hp = 0;
-                kills++;
+                if (!target.optional) kills++;   // V11.69: side-quest fights (Soul Vault Zombie Goth) do not count towards the club's goth counter
                 target = null;
 
                 const bothLevel1GothsDefeated = enemies.every(e => e.dead);
@@ -5131,7 +5143,7 @@ export function createLevel1(ui, opts = {}) {
             else if (kind === 'patricia' || kind === 'sophia') { if (!!LV !== (kind === 'sophia')) return false; startBoss(); }
             else {
                 // V9.94: find the enemy by type (Level 2 has no Zombie Goth, and has Devil's Fingers)
-                const want = kind === 'zombie' ? 'shambler' : kind === 'df' ? 'devilsfingers' : (L3 && kind === 'chain') ? 'firegoth' : 'chain';
+                const want = kind === 'zombie' ? 'shambler' : kind === 'df' ? 'devilsfingers' : (L3 && kind === 'chain') ? 'firegoth' : kind === 'soulzombie' ? 'soulzombie' : 'chain';
                 const found = enemies.find(e => e.type === want);
                 if (!found) return false;
                 target = found;
@@ -5154,7 +5166,7 @@ export function createLevel1(ui, opts = {}) {
         openPrincessQuestion: () => { if (mode !== 'map') return false; openPrincessQuestion(); return true; },
         givePendant: () => {
             if (mode !== 'map') return false;
-            enemies.forEach(e => { e.dead = true; e.hp = 0; }); kills = enemies.length;
+            enemies.forEach(e => { e.dead = true; e.hp = 0; }); kills = enemies.filter(e => !e.optional).length;
             relationshipDone = true; puzzleSolved = true; metTom = true; tomX = x; tomY = y;
             keyCollected = true; inventory.key = 1; keySpawnAnnounced = true;
             stats(); return true;
