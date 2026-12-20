@@ -1,8 +1,8 @@
 // Goodbye Goth - the Zombie Goth fight (Level 1): her art, timings, AI and drawing.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx } from '../audio.js?v=11620';
-import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=11620';
+import { playSfx } from '../audio.js?v=11640';
+import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=11640';
 
 // v7.6: Zombie Goth combat walk cycle uses the new 12-frame strict side-profile animation pass.
 // All 12 supplied side-profile poses are used in order. The game flips them only when the Goth needs to face the opposite direction.
@@ -273,9 +273,6 @@ export function createZombieGothFight(S) {
         // attack a width cap matching Zombie Goth's normal combat footprint so
         // the horizontal artwork does not become enormous on screen.
         // Increased by a further 10% so the bite-contact pose reads clearly.
-        // V11.61: hit feedback = HER picture blinking red three times (about 0.6 s), like Patricia's. No sparks, no glow.
-        let hitFlash = 0;
-        if (S.zombieCombatState === 'hit') { const he = nowMs - S.zombieHitReactionStart; if (he < 600) hitFlash = .38 * Math.max(0, Math.sin(he / 200 * Math.PI * 2 + .6)); }
         const renderMaxWidth = 1400;
         // V11.61: every set of her pictures was cut with her standing at a different spot inside its canvas (her body sits anywhere from 60 art-pixels left of the
         // middle in the hurt art to 95 right of it in claw frame 4), and the claw frames are even different widths. Drawn centred, her feet jumped sideways every
@@ -289,37 +286,11 @@ export function createZombieGothFight(S) {
         const deathFloorOffset = dying ? ZOMBIE_DEATH_FLOOR_OFFSET : 0;
         let deathSink = 0;   // she sinks a little as her knees give way, then the body falls
 
-        // V9.81: her attack frames are separate AI-generated images that each come out a
-        // slightly different size/crop, which reads as a flicker/flash when they swap hard
-        // on the claw/bite attacks. Crossfade across the swap to soften it.
-        // V9.82: that only covered swaps BETWEEN attack frames - the hard pop going from the walk
-        // cycle straight INTO the first attack frame (still the most noticeable one) was untouched,
-        // because we only remembered the last frame while already inside claw/heavyKick. Now we
-        // remember the last frame drawn in ANY state, so entering (or leaving) the attack can blend too.
-        // V9.97: extended crossfade to ALL state transitions (walk→ready, ready→windup, etc.)
-        // so there's no hard pop between any animation sets. The old code only faded claw/heavyKick.
-        // V9.98: skip crossfade during rapid-frame animations (intro, death) where frames swap
-        // faster than the 90ms fade can finish — the constantly-resetting fade made her transparent.
-        // V10.96: walking swaps frames every ~30ms, so the 90ms fade restarted on every swap and she flickered half-transparent
-        // (Scarlett's "glitch/flash" in the walk). Frames inside the SAME walk state now swap hard; blends only happen at state changes.
-        const sameWalk = (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover' || S.zombieCombatState === 'return' || S.zombieCombatState === 'dozy' || S.zombieCombatState === 'hit') && S.zombieLastDrawImg?.state === S.zombieCombatState;
-        // V11.22: the 3-2-1 only skips the blend while it is playing its own frames; the FIRST frame of it (arriving from her walk home) now fades in like any other change.
-        const rapidFrameState = S.zombieCombatState === 'death' || (S.zombieCombatState === 'intro' && S.zombieLastDrawImg?.state === 'intro') || sameWalk;
-        // V11.22: settling into her glowing-eyes stance (from the walk, the hurt reaction or an attack) fades in over a quarter of a second, so it no longer pops. Every other change keeps the quick 90ms blend.
-        
-        if (!rapidFrameState && S.zombieLastDrawImg && S.zombieLastDrawImg.img !== frame.img && nowMs - S.zombieLastDrawImg.t < 140) {
-            S.zombieXfade = { ...S.zombieLastDrawImg, start: nowMs, ms: 90 };
-        }
-        const xk = S.zombieXfade ? Math.min(1, (nowMs - S.zombieXfade.start) / S.zombieXfade.ms) : 1;
-        // V11.22: the OLD picture stays fully solid underneath while the NEW one fades in on top. Before, both faded at the same time, so halfway through she was
-        // only partly there and the background showed through her (that was the "flash and disappear").
-        if (S.zombieXfade && xk < 1) {
-            drawCombatImage(c, S.zombieXfade.img, enemyX, S.zombieXfade.groundY, S.zombieXfade.h, S.zombieXfade.face, renderMaxWidth, alpha, S.zombieXfade.offsetX, S.zombieXfade.rotation, sourceFacing, deathFloorOffset + deathSink);
-        } else {
-            S.zombieXfade = null;
-        }
-        const fadeIn = S.zombieXfade ? xk * xk * (3 - 2 * xk) : 1;   // smooth start and finish
-        drawCombatImage(c, frame.img, enemyX, renderGroundY, renderHeight, face, renderMaxWidth, alpha * fadeIn, offsetX, rotation, sourceFacing, deathFloorOffset + deathSink, hitFlash);
+        // V11.64: NO MORE CROSSFADES. Her pictures used to be blended into each other for 90 ms whenever she changed pose. The old picture stayed solid underneath
+        // while the new one faded in on top, so for a moment you saw TWO of her (two heads, see-through body): that was the ghosting in the walk and the claw swipe.
+        // The pictures are now lined up with each other (bodyArtX above), so a plain hard swap no longer pops.
+        S.zombieXfade = null;
+        drawCombatImage(c, frame.img, enemyX, renderGroundY, renderHeight, face, renderMaxWidth, alpha, offsetX, rotation, sourceFacing, deathFloorOffset + deathSink);
         S.zombieLastDrawImg = { img: frame.img, groundY: renderGroundY, h: renderHeight, face, offsetX, rotation, t: nowMs, state: S.zombieCombatState };
         if (dying && frame.nextImg && frame.mix > .02) {
             const nh = (frame.scale && frame.nextImg.naturalHeight) ? Math.round(frame.nextImg.naturalHeight * frame.scale) : renderHeight;

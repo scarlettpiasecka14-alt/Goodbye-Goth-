@@ -14,7 +14,7 @@
    Reuses the same canvas-sizing approach as level1.js/level2.js, and is a fully separate
    module - no shared state with either. */
 
-import { playSfx } from '../audio.js?v=11620';
+import { playSfx } from '../audio.js?v=11640';
 
 // --- Princess Burrito minigame data (unchanged from level2.js) --------------------
 const INGREDIENTS = [
@@ -161,23 +161,78 @@ export function createLevel3(ui, hostOpts = null) {
         lines.push(line);
         lines.forEach((l, i) => ctx.fillText(l, cx, cy + i * lineHeight));
     }
+
+    // V11.61: code-drawn stand-ins for every picture, so the minigame is fully playable with no art files.
+    // Each draws one ingredient centred on (cx, cy) inside a box of roughly 'sz' pixels. A real PNG in ART wins if present.
+    function drawIngredient(id, cx, cy, sz) {
+        if (ART[id]) { const im = ART[id]; const k = sz / Math.max(im.width, im.height); ctx.drawImage(im, cx - im.width * k / 2, cy - im.height * k / 2, im.width * k, im.height * k); return; }
+        ctx.save(); ctx.translate(cx, cy); const u = sz / 40; ctx.scale(u, u);
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,.45)';
+        if (id === 'cheese') {            // a yellow wedge with holes
+            ctx.fillStyle = '#f4c54d'; ctx.beginPath(); ctx.moveTo(-18, 12); ctx.lineTo(18, 12); ctx.lineTo(18, -4); ctx.lineTo(-18, 12); ctx.closePath();
+            ctx.moveTo(-18, 12); ctx.lineTo(18, -10); ctx.lineTo(18, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#d9a42b'; for (const [x, y, r] of [[6, 4, 2.4], [12, -2, 1.8], [-2, 8, 1.6]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+        } else if (id === 'sourcream') {  // a white bowl with a swirl
+            ctx.fillStyle = '#6b4d77'; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.quadraticCurveTo(0, 26, 18, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fbf7ee'; ctx.beginPath(); ctx.ellipse(0, 0, 18, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(0, -4, 9, 6, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, -9, 4, 4, 0, 0, 7); ctx.fill();
+        } else if (id === 'tomato') {     // a red tomato with a leafy top
+            ctx.fillStyle = '#e2503c'; ctx.beginPath(); ctx.ellipse(0, 3, 17, 15, 0, 0, 7); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#5da85a'; ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 - 1.57; ctx.lineTo(Math.cos(a) * 9, -10 + Math.sin(a) * 4); ctx.lineTo(Math.cos(a + .6) * 3, -10 + Math.sin(a + .6) * 1.5); } ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-6, -1, 3, 5, .5, 0, 7); ctx.fill();
+        } else if (id === 'love') {       // a pink heart
+            ctx.fillStyle = '#ef6fa8'; ctx.beginPath(); ctx.moveTo(0, 16); ctx.bezierCurveTo(-26, -2, -14, -20, 0, -8); ctx.bezierCurveTo(14, -20, 26, -2, 0, 16); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(-8, -8, 3, 2, -.6, 0, 7); ctx.fill();
+        } else if (id === 'scarlett') {   // a little cartoon Scarlett: face, black bob, red lips
+            ctx.fillStyle = '#1b1020'; ctx.beginPath(); ctx.arc(0, -2, 17, 3.14, 0); ctx.lineTo(17, 14); ctx.lineTo(-17, 14); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#f2d3c4'; ctx.beginPath(); ctx.ellipse(0, 2, 11, 13, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = '#1b1020'; ctx.beginPath(); ctx.moveTo(-12, -6); ctx.quadraticCurveTo(0, -18, 12, -6); ctx.quadraticCurveTo(0, -8, -12, -6); ctx.fill();
+            ctx.beginPath(); ctx.arc(-4, 0, 1.6, 0, 7); ctx.arc(4, 0, 1.6, 0, 7); ctx.fill();
+            ctx.fillStyle = '#b3122e'; ctx.beginPath(); ctx.ellipse(0, 8, 4, 1.8, 0, 0, 7); ctx.fill();
+        }
+        ctx.restore();
+    }
+    // The goth customer at the counter: a code-drawn silhouette with a different look per customer index.
+    function drawCustomer(cx, cy, idx) {
+        const hues = ['#3a2547', '#4a1f2e', '#23333f', '#40303a', '#2f2746'];
+        const hair = ['#0d0810', '#5b1030', '#d9d9e6', '#1a3a2e', '#2b1a4a'][idx % 5];
+        ctx.save(); ctx.translate(cx, cy);
+        const bob = Math.sin(performance.now() / 500 + idx) * 2; ctx.translate(0, bob);
+        ctx.fillStyle = hues[idx % hues.length]; ctx.beginPath(); ctx.moveTo(-34, 60); ctx.quadraticCurveTo(-34, 20, 0, 18); ctx.quadraticCurveTo(34, 20, 34, 60); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = hair; ctx.beginPath(); ctx.ellipse(0, -8, 24, 28, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#e9d6ea'; ctx.beginPath(); ctx.ellipse(0, -4, 17, 21, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = hair; ctx.beginPath(); ctx.ellipse(0, -20, 19, 9, 0, 3.14, 0); ctx.fill();
+        ctx.fillStyle = '#120a16'; ctx.beginPath(); ctx.ellipse(-6, -4, 3.2, 4, 0, 0, 7); ctx.ellipse(6, -4, 3.2, 4, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#7a1230'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 8, 5, .2, 2.9); ctx.stroke();   // deadpan frown
+        ctx.restore();
+    }
+    function drawKitchen(vw, vh) {
+        const g = ctx.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, '#2a1b2c'); g.addColorStop(1, '#171019');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+        ctx.strokeStyle = 'rgba(255,255,255,.04)'; ctx.lineWidth = 1;   // dark tiles
+        for (let x = 0; x < vw; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, vh); ctx.stroke(); }
+        for (let y = 0; y < vh; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(vw, y); ctx.stroke(); }
+        const t = performance.now() / 1000;   // a hanging neon sign
+        ctx.fillStyle = `rgba(239,111,168,${.75 + Math.sin(t * 3) * .1})`; ctx.font = '700 15px Georgia'; ctx.textAlign = 'right';
+        ctx.shadowColor = '#ef6fa8'; ctx.shadowBlur = 12; ctx.fillText('♥ BURRITOS TO DIE FOR ♥', vw - 24, 36); ctx.shadowBlur = 0;
+        ctx.fillStyle = '#3b2837'; ctx.fillRect(0, vh - 100, vw, 100);   // counter
+        ctx.fillStyle = '#5a3b50'; ctx.fillRect(0, vh - 100, vw, 5);
+    }
     function drawChip(chip, state) {
         const r = chip.rect;
         ctx.save();
         ctx.globalAlpha = state === 'disabled' ? .4 : 1;
-        ctx.fillStyle = chip.color;
+        ctx.fillStyle = 'rgba(255,255,255,.1)';
         roundRect(r.x, r.y, r.w, r.h, 10);
         ctx.fill();
-        if (ART[chip.id]) { const im = ART[chip.id]; const k = Math.min(r.w / im.width, r.h / im.height); ctx.drawImage(im, r.x + (r.w - im.width * k) / 2, r.y + (r.h - im.height * k) / 2, im.width * k, im.height * k); }
-        if (state === 'placed') {
-            ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
-            roundRect(r.x, r.y, r.w, r.h, 10);
-            ctx.stroke();
-        }
-        ctx.fillStyle = '#241018';
-        ctx.font = '700 13px Georgia';
-        ctx.textAlign = 'center';
-        ctx.fillText(chip.label, r.x + r.w / 2, r.y + r.h / 2 + 5);
+        ctx.strokeStyle = chip.color; ctx.lineWidth = state === 'placed' ? 4 : 2;
+        roundRect(r.x, r.y, r.w, r.h, 10);
+        ctx.stroke();
+        drawIngredient(chip.id, r.x + 28, r.y + r.h / 2, 38);
+        ctx.fillStyle = '#f9e3ee';
+        ctx.font = '700 12px Georgia';
+        ctx.textAlign = 'left';
+        ctx.fillText(chip.label, r.x + 54, r.y + r.h / 2 + 4);
         ctx.restore();
     }
     function drawTortilla(cx, cy) {
@@ -199,10 +254,8 @@ export function createLevel3(ui, hostOpts = null) {
             ctx.strokeStyle = '#c79b52'; ctx.lineWidth = 3; ctx.stroke();
         }
         bgPlaced.forEach((id, i) => {
-            const ing = id === 'scarlett' ? SCARLETT_CHIP : INGREDIENTS.find(ii => ii.id === id);
-            ctx.fillStyle = ing.color;
-            ctx.beginPath(); ctx.arc(-54 + i * 24, -2, 9, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+            const n = bgPlaced.length, x = n === 1 ? 0 : -52 + i * (104 / (n - 1));
+            drawIngredient(id, x, -2, 34);
         });
         ctx.restore();
     }
@@ -220,9 +273,7 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.save();
         ctx.scale(sx, sy);
 
-        ctx.fillStyle = '#271822';
-        ctx.fillRect(0, 0, vw, vh);
-        if (ART.bg) ctx.drawImage(ART.bg, 0, 0, vw, vh);
+        if (ART.bg) ctx.drawImage(ART.bg, 0, 0, vw, vh); else drawKitchen(vw, vh);
 
         const { tray, scarlettChip, exitRect } = burritoLayout(vw, vh);
 
@@ -252,6 +303,7 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.font = '600 13px Georgia'; ctx.fillStyle = '#c9a3b8';
         ctx.fillText(`Round ${order.round} • Order ${orderNumberInRound()} • Score ${bgScore}/${BURRITO_ORDERS.length}`, 24, 92);
 
+        drawCustomer(vw / 2 - 300, 150, bgOrderIdx);
         ctx.textAlign = 'center';
         ctx.fillStyle = '#1c1118';
         roundRect(vw / 2 - 260, 110, 520, 60, 10); ctx.fill();
@@ -265,6 +317,7 @@ export function createLevel3(ui, hostOpts = null) {
         if (bgPhase === 'reveal') {
             ctx.fillStyle = '#ffe9b8';
             ctx.fillText(order.items.map(labelFor).join(' + '), vw / 2, 198);
+            order.items.forEach((id, i) => drawIngredient(id, vw / 2 + (i - (order.items.length - 1) / 2) * 44, 236, 32));
             drawTimerBar(vw / 2 - 120, 206, 240, 6, 1 - bgPhaseT / timing.reveal, '#ffe9b8');
         } else {
             ctx.fillStyle = '#8a6b78';
