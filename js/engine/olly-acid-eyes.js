@@ -1,7 +1,7 @@
 // V11.65: Olly's cartoon spiral eyes while Devil's Fingers' acid has got him (the 5-second "trip").
 // Pure code, no new animation: two black-and-white spirals are drawn over his eyes on whatever picture of him is showing.
 // Where the eyes are in each picture was measured by tools/measure_olly_eyes.py (olly-acid-eyes-data.js).
-import { OLLY_EYES } from './olly-acid-eyes-data.js?v=11760';
+import { OLLY_EYES } from './olly-acid-eyes-data.js?v=11763';
 
 // "assets/characters/combat/olly-hurt-3.webp?v=8110" -> "combat/olly-hurt-3" (folder + file name, no extension or ?v=)
 export function ollyEyeKey(img) {
