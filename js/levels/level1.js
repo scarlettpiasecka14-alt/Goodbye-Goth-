@@ -1662,7 +1662,7 @@ export function createLevel1(ui, opts = {}) {
         ui.inventory?.setAttribute('aria-hidden', 'true');
         hideItemPanel();
         hideInvTip();
-        if (L3) { doRitual(); return; }   // V11.40
+        if (L3) { playL3GateCutscene(); return; }   // V11.73: the pin's USE plays the gate cutscene
         if (LV) { playLevel2GateCutscene(); return; }
         playCutscene2();
     }
@@ -1989,7 +1989,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.restore();
         }
         if (LV && !L3 && !gateOpened) drawOrbPulse(ctx, boss.x, boss.y, t / 1000);
-        if (L3) drawL3Markers(t / 1000);   // V11.40: doors, the star, the sealed gate   // V10.4: removed leftover -58 offset so the icon centers on the arch art
+        if (L3) drawL3Markers(t / 1000);   // V11.40: doors, the star (= the gate)   // V10.4: removed leftover -58 offset so the icon centers on the arch art
         if (!LV && !gateOpened && gateLockSprite.complete && gateLockSprite.naturalWidth) {
             ctx.save();
             ctx.translate(boss.x, boss.y - 58 + Math.sin(t / 360) * 3);
@@ -2198,6 +2198,7 @@ export function createLevel1(ui, opts = {}) {
             y
         };
         mode = 'encounter';
+        ui.encounterImage.onerror = data.fallbackImage ? () => { ui.encounterImage.onerror = null; ui.encounterImage.src = data.fallbackImage; } : null;   // V11.75: a card may name a stand-in picture in case its file is missing
         ui.encounterImage.src = data.image;
         // V10.27: "You've encountered..." is for fights now - Would You/Find the Princess and
         // Princess Question are challenges, so they just show their real title ("RELATIONSHIP
@@ -2546,7 +2547,7 @@ export function createLevel1(ui, opts = {}) {
         // against its icon the way he can with a journal or key lying in the open - the
         // collision boundary stops him a bit further back than that. Give it extra standing
         // allowance on top of the usual pad so "standing in front of the gate" reliably counts.
-        if (L3) { const tg = l3Target(pt, near); if (tg) l3Activate(tg); return; }   // V11.40: doors, the star and the sealed gate
+        if (L3) { const tg = l3Target(pt, near); if (tg) l3Activate(tg); return; }   // V11.40: doors and the star (the gate)
         if (near(boss.x, boss.y - 58, 66, STAND_PAD + 90)) {
             if (!keyCollected) {
                 openInteractionEncounter('lockedGate');
@@ -2655,12 +2656,11 @@ export function createLevel1(ui, opts = {}) {
             go(0);
         }, 340);
     }
-    // What is under the click? (doors, the star, the gate once it is open, the vault spot)
+    // What is under the click? (doors, the star = Level 3's gate, the vault spot)
     function l3Doors() {
         const R = LV.rooms[currentRoom];
         const list = R.doors.slice();
-        if (currentRoom === 'ritual' && gateOpened) list.push({ id: 'toSatanist', kind: 'bossGate', x: LV.sealedGate.x, y: 478, hint: 'Through the open gate' });
-        if (currentRoom === 'ritual' && !gateOpened) list.push({ id: 'star', kind: 'star', x: LV.star.cx, y: LV.star.cy, hint: 'The occult star' });
+        if (currentRoom === 'ritual') list.push({ id: 'star', kind: 'star', x: LV.star.cx, y: LV.star.cy, hint: 'The occult star' });   // V11.73: the gate icon, in the middle of the star on the floor (same job as Level 1's gate and Level 2's orb)
         if (currentRoom === DJ_BOOTH.room) list.push({ id: 'djBooth', kind: 'djBooth', x: DJ_BOOTH.x, y: DJ_BOOTH.y, hint: DJ_BOOTH.hint });
         if (currentRoom === 'vault') list.push({ id: 'vaultSpot', kind: 'vaultSpot', x: LV.vault.x, y: LV.vault.y, hint: 'The cages' });
         return list;
@@ -2680,24 +2680,45 @@ export function createLevel1(ui, opts = {}) {
     function l3Activate(d) {
         if (d.kind === 'passage' || d.kind === 'vaultDoor') { playSfx('click'); changeRoom(d.to, d.entry); return; }
         if (d.kind === 'whipping') { playSfx('click'); l3Talk(LV.whippingTalk); return; }
-        if (d.kind === 'star') { playSfx('click'); doRitual(); return; }
+        if (d.kind === 'star') { playSfx('click'); clickL3Gate(); return; }
         if (d.kind === 'djBooth') { openDjBooth(); return; }
-        if (d.kind === 'bossGate') { playSfx('click'); djState.locked = true; showBossIntro(); return; }   // V11.61: through the gate = the DJ's set is locked in
         if (d.kind === 'vaultSpot') { playSfx('click'); l3Talk(LV.vaultTalk); return; }
     }
-    // The star: no pin = Tom and Olly work out something is missing; pin = the ritual runs, the star blazes, the gate opens.
-    function doRitual() {
+    // V11.73 (Scarlett's gate rules, same as Level 1 and 2): the gate icon sits in the middle of the occult star.
+    //  - Clicking it without the pin in the backpack (tasks unfinished, OR finished but the pin not picked up yet): a still card, only KEEP EXPLORING.
+    //  - With the pin in the backpack: clicking only reminds you to use it. The way through is backpack -> pin -> USE while standing by the star.
+    function clickL3Gate() {
         if (mode !== 'map' || l3Busy) return;
-        if (gateOpened) { ui.dialogue.textContent = 'The star has had its moment. The gate stands open.'; return; }
-        if (!keyCollected) { l3Talk(LV.starMissingTalk); return; }
+        if (gateOpened) { showBossIntro(); return; }   // the cutscene already happened (e.g. came back from SAVE AND QUIT)
+        if (!keyCollected) { openInteractionEncounter('lockedGate'); return; }
+        ui.dialogue.textContent = LV.dialogue.gateLocked.replace('{inv}', actionHint('inventory'));
+    }
+    // USE on the pin, standing by the star: Olly pricks his finger, the floor opens, he falls into the dungeon, Arabella's intro, then her encounter card (I'M READY / SAVE AND QUIT).
+    // PLACEHOLDER cutscene: black screen + text beats, until the real animation and Arabella's intro exist.
+    function playL3GateCutscene() {
+        if (mode !== 'map' || !keyCollected || gateOpened) return;
+        mode = 'cutscene2';
         gateOpened = true;
         inventory.key = 0;                 // the pin is used up (it stays "collected" so a reload does not drop a second one)
         refreshInventoryUI();
-        ritualT0 = performance.now();
+        djState.locked = true;             // the DJ's set is locked in once Olly goes through
+        ritualT0 = performance.now();      // the star blazes
         playSfx('quiz-win', 1.2);
-        ui.dialogue.textContent = LV.dialogue.gateOpened;
-        stats();
-        saveGame(true);
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#000;opacity:0;transition:opacity 1.6s;display:flex;align-items:center;justify-content:center;padding:8vw;text-align:center;color:#f5dce7;font:italic 26px Georgia,serif;cursor:pointer;';
+        document.body.appendChild(overlay);
+        const beats = LV.gateCutsceneBeats;
+        let i = 0, timer = null, done = false;
+        const finish = () => {
+            if (done) return; done = true; clearTimeout(timer); overlay.remove();
+            mode = 'map';
+            ui.dialogue.textContent = LV.dialogue.gateOpened;
+            stats(); saveGame(true);
+            showBossIntro();
+        };
+        const next = () => { if (i >= beats.length) { finish(); return; } overlay.textContent = beats[i++]; timer = setTimeout(next, 3200); };
+        overlay.addEventListener('click', () => next());   // click to skip ahead
+        setTimeout(() => { overlay.style.opacity = '1'; setTimeout(next, 1700); }, 2200);   // let the star blaze first, then fade to black
     }
     function startBurrito() {
         mode = 'relationship';
@@ -2755,13 +2776,6 @@ export function createLevel1(ui, opts = {}) {
                 ctx.strokeStyle = `rgba(255,190,170,${.95 * k})`; ctx.lineWidth = 4; ctx.shadowBlur = 14 * k; trace(); ctx.stroke();
                 ctx.save(); ctx.translate(S.cx, S.cy - 6); ctx.scale(1, S.circle.ry / S.circle.rx);
                 ctx.strokeStyle = `rgba(255,110,100,${.8 * k})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, S.circle.rx, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-                // the sealed gate: a bar of red-white light widening down its seam as the star burns
-                const gx = LV.sealedGate.x, gy = LV.sealedGate.y;
-                ctx.shadowBlur = 0;
-                const open = Math.min(1, k * 1.1);
-                const lg = ctx.createLinearGradient(gx - 150 * open, 0, gx + 150 * open, 0);
-                lg.addColorStop(0, 'rgba(255,80,60,0)'); lg.addColorStop(.5, `rgba(255,220,190,${.75 * open})`); lg.addColorStop(1, 'rgba(255,80,60,0)');
-                ctx.fillStyle = lg; ctx.fillRect(gx - 150 * open, gy - 170, 300 * open, 340);
             }
         }
         ctx.restore();
