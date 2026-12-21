@@ -334,6 +334,7 @@ export function previewTrack(file, fallbackIdx = 0, onEnd, ms = 12000) {   // pl
     };
     begin(file, false);
 }
+export function muffleMusic(on) { if (musicEl) fadeTo(musicEl, on ? musicTarget() * .3 : musicTarget(), 1400); }   // Guest List curiosity: the club noise dips to about a third while the list is held, then comes back
 export function duckMusic(on) { if (musicEl) fadeTo(musicEl, on ? 0 : musicTarget(), 400); }
 export function playMusic(name, fadeMs = 500) {
     if (name === 'map' && clubAlias && MUSIC.club.length) name = 'club';

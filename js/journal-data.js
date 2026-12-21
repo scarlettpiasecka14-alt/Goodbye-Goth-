@@ -310,6 +310,12 @@ export const JOURNAL = {
                 image: 'assets/items/bound-dagger-broken.webp', imageFit: 'contain', unlock: seen('curio:boundDagger'),
                 about: "An unusual fairy blade discovered among the roots of the Great Tree. The dagger appears to be bound to its original owner through an enchantment. When Olly attempted to remove it, the binding reacted, causing the blade to fracture. Such objects cannot simply be claimed by another. The weapon will remain here until its rightful owner returns. Who that owner might be, and what happened to them, remains a mystery.",
                 tom: "Best not to touch strange enchanted weapons. Apparently."
+            },
+            {
+                id: 'fading-guest-list', name: 'THE FADING GUEST LIST', where: 'Level 3 · The Lost Souls Club', key: 'curio:guestList',
+                quip: "The names appear to change when nobody is looking.",
+                image: 'assets/items/guest-list/guest-list-before.webp', imageFit: 'contain', unlock: seen('curio:guestList'),
+                about: "A rather peculiar guest list. The names appear to change when nobody is looking. I could have sworn one of them was still there a moment ago. I wonder where the previous guests have gone\u2026"
             }
         ]
     },
