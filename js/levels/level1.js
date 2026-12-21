@@ -2047,7 +2047,7 @@ export function createLevel1(ui, opts = {}) {
         if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
             if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
             const bn = mode === 'map' && bat.canInspect(x, y);
-            if (mode === 'map' && bat.available()) { const bp = bat.pos(); drawCuriosityGlow(ctx, bp.x, bp.y - 28, 44, t / 1000, Math.hypot(x - bp.x, y - bp.y)); }
+            if (mode === 'map' && bat.available()) { const bp = bat.pos(); drawCuriosityGlow(ctx, bp.x, bp.y + 4, 40, t / 1000, Math.hypot(x - bp.x, y - bp.y), true); }   // V11.78: gold sparks beneath the perched bat (his flying sparks already exist)
             bat.draw(ctx, bn, bn && mouseOver(bat.pos().x, bat.pos().y - 28, 62));
         }
         flushCuriosityHum();   // V11.78: set the hum's volume from the nearest glowing thing (0 when nothing glows nearby, or when this is not the map)
