@@ -427,7 +427,8 @@ export function createPatriciaFight(S) {
     let patVanishX = 0, patPlayerNoteAt = 0, patLastHurtGrunt = -1e9, patMoving = false, patMoveUntil = 0;
     // ---- V9.31: Patricia's voice lines. One voice at a time (a line never talks over another); attack grunts give way to lines. ----
     // Line -> length in ms. Which moment plays which line is decided in patSay(...) calls below (search "patSay").
-    const PAT_VOICE_MS = { 'hey': 630, 'ugh-stop-it': 2010, 'nice-try': 1930, 'nice-try-cutie': 2530, 'who-do-you': 2900, 'pay-for-that': 2650, 'not-funny': 2200, 'kill-you': 5040, 'trying-hard': 2430,
+    const PAT_VOICE_MS = { 'hey': 630, 'ugh-stop-it': 2010, 'nice-try': 1930, 'nice-try-cutie': 2530, 'who-do-you': 2900, 'pay-for-that': 1750, 'not-funny': 2200, 'kill-you': 5040, 'trying-hard': 2430,
+    // Audio swap (21 Dec): Scarlett's replacement 'You'll pay for that' mp3 - the speech ends at ~1.7s (file 2.19s), so 1750 here and the bubble stays 1900ms.
     // V10.49: 'pay-for-that' was 2900 (the raw mp3 file's length) - measured the actual waveform (ffmpeg
     // silencedetect) and she really only speaks for ~2.63s; the file has ~0.2s of trailing silence after that.
     // Using the file length made the half-health kneel hold run on in silence for that last ~0.25s. 2650 instead.
@@ -737,7 +738,7 @@ export function createPatriciaFight(S) {
             // line kept reassigning the underlying variable every frame anyway, live off Olly's position,
             // which defeated that lock the moment he took even one step during the kneel/speak/stand beat.
             // Facing for this state is decided once, when patStartStage2() steps her back into place.
-            if (!patStage2Spoke && elapsed >= PAT_STAGE2_SPEAK_AT) { patStage2Spoke = true; patVoiceIsGrunt = true; patSay('pay-for-that', { gap: 0 }); S.patSpeech = { text: 'You\'ll pay for that.', start: nowMs, until: nowMs + 2650, side: 1 }; }   // V10.99: speech bubble for the half-health line, same style as the intro bubble, beside her   // V9.80: she says it as she's down on her knees
+            if (!patStage2Spoke && elapsed >= PAT_STAGE2_SPEAK_AT) { patStage2Spoke = true; patVoiceIsGrunt = true; patSay('pay-for-that', { gap: 0 }); S.patSpeech = { text: 'You\'ll pay for that.', start: nowMs, until: nowMs + 1900, side: 1 }; }   // V10.99: speech bubble for the half-health line, same style as the intro bubble, beside her   // V9.80: she says it as she's down on her knees
             if (S.patSpeech?.side && nowMs > S.patSpeech.until) S.patSpeech = null;
             if (elapsed >= PAT_STAGE2_MS) { S.patSpeech = null; patBeginAttack('lightning', nowMs); }   // then she rises and the fight resumes (lightning)
             return;
