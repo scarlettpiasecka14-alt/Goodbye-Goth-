@@ -54,6 +54,17 @@ for (const k in ART_FILES) {
 }
 const ROUND_TIMING = { 1: { reveal: 4, assemble: 9 }, 2: { reveal: 3, assemble: 7.5 }, 3: { reveal: 2, assemble: 6.5 } };
 
+// ONE PLACE for the scene layout, so it is easy to line up with Scarlett's stall art later (all values are fractions of the screen width/height, or pixels where marked).
+// The view is from the cook's side: customers approach from the club in the background and get bigger as they near the counter.
+const LAYOUT = {
+    customerStart: { x: .78, y: .27, scale: .35 },   // far away in the club, small
+    customerStop:  { x: .265, y: .21, scale: 1.0 },   // at the counter, full size (x/y are the customer's centre)
+    customerExit:  { x: .12, y: .26, scale: .8 },    // leaves towards the bottom-left of the stall
+    beltTop: .34,                                    // top of the serving counter (fraction of height)
+    beltMinH: 140, beltFrac: .21,                    // counter height: at least this many pixels, or this fraction of the height
+    tortillaScale: 1.5,                              // how big the tortilla is on the prep area
+    walkInSeconds: .9
+};
 const SH = a => `rgba(0,0,0,${a})`;
 
 export function createLevel3(ui, hostOpts = null) {
@@ -164,7 +175,7 @@ export function createLevel3(ui, hostOpts = null) {
         const scarlettChip = { ...SCARLETT_CHIP, rect: { x: 24, y: vh * 0.56, w: Math.min(140, chipW + 10), h: chipH } };
         const veganChip = currentOrder()?.items.includes('vegan') ? { ...VEGAN_CHIP, rect: { x: 24, y: vh * 0.56 + chipH + 12, w: 176, h: chipH } } : null;
         const exitRect = { x: 20, y: 14, w: 168, h: 34 };
-        const beltBottom = vh * .34 + Math.max(140, vh * .21);
+        const beltBottom = vh * LAYOUT.beltTop + Math.max(LAYOUT.beltMinH, vh * LAYOUT.beltFrac);
         const serveRect = { x: vw / 2 - 70, y: beltBottom + 16, w: 140, h: 44 };
         return { tray, scarlettChip, veganChip, exitRect, serveRect };
     }
@@ -404,7 +415,7 @@ export function createLevel3(ui, hostOpts = null) {
         }
         ctx.globalAlpha = alpha;
         ctx.rotate(rot);
-        ctx.scale(scale * 1.5, scale * 1.5);   // V11.65: the tortilla is big, it is the star of the counter
+        ctx.scale(scale * LAYOUT.tortillaScale, scale * LAYOUT.tortillaScale);   // V11.65: the tortilla is big, it is the star of the counter
         if (bgPhase === 'roll' || bgPhase === 'resolve') {
             const p = bgPhase === 'roll' ? Math.min(1, bgPhaseT / 1.5) : 1;
             if (bgPhase === 'roll') {   // ingredients are still visible while it folds, fading as it closes
@@ -479,10 +490,15 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.font = '600 13px Georgia'; ctx.fillStyle = '#c9a3b8';
         ctx.fillText(`Round ${order.round} • Order ${orderNumberInRound()} • Score ${bgScore}/${BURRITO_ORDERS.length}`, 24, 92);
 
-        let walk = 0;   // V11.65: customers walk up to the counter and leave after being served
-        if (bgPhase === 'reveal') walk = Math.pow(Math.max(0, 1 - bgPhaseT / .9), 2);
-        else if (bgPhase === 'resolve') walk = -Math.pow(Math.max(0, (bgPhaseT - .3) / .8), 2);
-        drawCustomer(vw / 2 - 300 - walk * 260, 150 - walk * -6, bgOrderIdx, order.kind);
+        // Customers walk in from the background (small) to the counter (full size) and leave after being served; position and size follow LAYOUT.
+        let from = LAYOUT.customerStop, to = LAYOUT.customerStop, f = 1;
+        if (bgPhase === 'reveal') { from = LAYOUT.customerStart; f = Math.min(1, bgPhaseT / LAYOUT.walkInSeconds); }
+        else if (bgPhase === 'resolve') { from = LAYOUT.customerStop; to = LAYOUT.customerExit; f = Math.min(1, Math.max(0, (bgPhaseT - .3) / .8)); }
+        const ef = f * f * (3 - 2 * f), cs = from.scale + (to.scale - from.scale) * ef;
+        ctx.save(); ctx.globalAlpha = bgPhase === 'resolve' ? 1 - ef * .9 : Math.min(1, .25 + f);
+        ctx.translate(vw * (from.x + (to.x - from.x) * ef), vh * (from.y + (to.y - from.y) * ef)); ctx.scale(cs, cs);
+        drawCustomer(0, 0, bgOrderIdx, order.kind);
+        ctx.restore();
         ctx.textAlign = 'center';
         ctx.fillStyle = '#1c1118';
         roundRect(vw / 2 - 260, 110, 520, 60, 10); ctx.fill();
@@ -504,7 +520,7 @@ export function createLevel3(ui, hostOpts = null) {
             if (bgPhase === 'assemble') drawTimerBar(vw / 2 - 120, 206, 240, 6, 1 - bgPhaseT / timing.assemble, '#ff9ab0');
         }
 
-        const beltY = vh * .34, beltH = Math.max(140, vh * .21);
+        const beltY = vh * LAYOUT.beltTop, beltH = Math.max(LAYOUT.beltMinH, vh * LAYOUT.beltFrac);
         ctx.save();
         ctx.beginPath(); ctx.rect(0, beltY, vw, beltH); ctx.clip();
         ctx.fillStyle = '#4a3340';
