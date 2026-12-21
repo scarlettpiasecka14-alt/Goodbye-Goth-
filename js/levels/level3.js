@@ -26,20 +26,21 @@ const INGREDIENTS = [
 const SCARLETT_CHIP = { id: 'scarlett', label: 'SCARLETT', color: '#caa6ff' };
 
 const BURRITO_ORDERS = [
-    { round: 1, customer: 'Bored Bouncer', line: "One Scarlett with cheese. I'm on a break, so make it quick.", items: ['scarlett', 'cheese'] },
-    { round: 2, customer: 'Moody Vampire', line: "Scarlett and sour cream. Nothing red. I'm trying to be good.", items: ['scarlett', 'sourcream'] },
-    { round: 2, customer: 'Lost Soul', line: "Scarlett and tomato, please. I used to eat vegetables. I miss them.", items: ['scarlett', 'tomato'] },
-    { round: 2, customer: 'Satanist on Her Lunch', line: "Cheese AND sour cream. Do not disappoint the Dark Lord. Or me.", items: ['scarlett', 'cheese', 'sourcream'] },
-    { round: 3, customer: 'Sentimental Goth', line: "Cheese, tomato, extra love. The playlist has made me soft.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
-    { round: 3, customer: 'Hopeless Romantic', line: "Just love. Hold everything else. Yes, I am crying, it is the eyeliner.", items: ['scarlett', 'love'] },
-    { round: 3, customer: 'Fussy Poser', line: "Everything except sour cream. I read it was 'problematic' online.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
-    { round: 3, customer: 'Big Spender', line: "All four. I have a lot of cash and no impulse control.", items: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love'] },
-    { round: 3, customer: 'Mysterious Stranger', line: "Just Scarlett. I don't share. Do not ask me why.", items: ['scarlett'] }
+    { round: 1, customer: 'Bored Bouncer', kind: 'goth', line: "One Scarlett with cheese. I'm on a break, so make it quick.", items: ['scarlett', 'cheese'] },
+    { round: 2, customer: 'Moody Vampire', kind: 'goth', line: "Scarlett and sour cream. Nothing red. I'm trying to be good.", items: ['scarlett', 'sourcream'] },
+    { round: 2, customer: 'Lost Soul', kind: 'soul', line: "Scarlett and tomato, please. I used to eat vegetables. I miss them.", items: ['scarlett', 'tomato'] },
+    { round: 2, customer: 'Satanist on Her Lunch', kind: 'goth', line: "Cheese AND sour cream. Do not disappoint the Dark Lord. Or me.", items: ['scarlett', 'cheese', 'sourcream'] },
+    { round: 3, customer: 'Sentimental Goth', kind: 'goth', line: "Cheese, tomato, extra love. The playlist has made me soft.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
+    { round: 3, customer: 'Hopeless Romantic', kind: 'soul', line: "Just love. Hold everything else. Yes, I am crying, it is the eyeliner.", items: ['scarlett', 'love'] },
+    { round: 3, customer: 'Fussy Poser', kind: 'goth', line: "Everything except sour cream. I read it was 'problematic' online.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
+    { round: 3, customer: 'Big Spender', kind: 'soul', line: "All four. I have a lot of cash and no impulse control.", items: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love'] },
+    { round: 3, customer: 'Mysterious Stranger', kind: 'soul', line: "Just Scarlett. I don't share. Do not ask me why.", items: ['scarlett'] }
 ];
 // OPTIONAL ART (drop-in): if a PNG with these names exists in assets/minigames/burrito/ it is drawn instead of the
 // placeholder coloured chip. Missing files are fine: the game just keeps the chip.
 const ART_DIR = 'assets/minigames/burrito/';
-const ART_FILES = { bg: 'kitchen-bg.png', tortilla: 'tortilla.png', cheese: 'cheese.png', sourcream: 'sourcream.png',
+const ART_FILES = { bg: 'stall-bg.png', bgOld: 'kitchen-bg.png',   // stall-bg is the new name; kitchen-bg still works if that is what exists
+    tortilla: 'tortilla.png', cheese: 'cheese.png', sourcream: 'sourcream.png',
     tomato: 'tomato.png', love: 'love.png', scarlett: 'scarlett.png' };
 const ART = {};
 for (const k in ART_FILES) {
@@ -192,12 +193,28 @@ export function createLevel3(ui, hostOpts = null) {
         }
         ctx.restore();
     }
-    // The goth customer at the counter: a code-drawn silhouette with a different look per customer index.
-    function drawCustomer(cx, cy, idx) {
+    // The customer at the stall hatch: a goth (hair colour/clothes vary) or a trapped soul (a see-through purple ghost that glows and wobbles).
+    function drawCustomer(cx, cy, idx, kind) {
+        const t = performance.now() / 1000;
+        ctx.save(); ctx.translate(cx, cy);
+        if (kind === 'soul') {
+            const hue = ['#b58cff', '#8fd0ff', '#d79bff'][idx % 3], bob = Math.sin(t * 1.6 + idx) * 4;
+            ctx.translate(0, bob);
+            ctx.shadowColor = hue; ctx.shadowBlur = 22;
+            ctx.globalAlpha = .72;
+            ctx.fillStyle = hue; ctx.beginPath(); ctx.moveTo(-28, 62);
+            ctx.lineTo(-28, -2); ctx.bezierCurveTo(-28, -36, 28, -36, 28, -2); ctx.lineTo(28, 62);
+            for (let i = 0; i < 4; i++) { const x = 28 - (i + .5) * 14; ctx.quadraticCurveTo(x + 7, 48 + Math.sin(t * 4 + i) * 4, x, 62); }   // wavy tail
+            ctx.closePath(); ctx.fill();
+            ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+            ctx.fillStyle = '#1b0f2e';
+            ctx.beginPath(); ctx.ellipse(-9, -4, 4, 6, 0, 0, 7); ctx.ellipse(9, -4, 4, 6, 0, 0, 7); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(0, 14, 5, 7 + Math.sin(t * 3 + idx) * 1.5, 0, 0, 7); ctx.fill();   // a small mournful "oh"
+            ctx.restore(); return;
+        }
         const hues = ['#3a2547', '#4a1f2e', '#23333f', '#40303a', '#2f2746'];
         const hair = ['#0d0810', '#5b1030', '#d9d9e6', '#1a3a2e', '#2b1a4a'][idx % 5];
-        ctx.save(); ctx.translate(cx, cy);
-        const bob = Math.sin(performance.now() / 500 + idx) * 2; ctx.translate(0, bob);
+        ctx.translate(0, Math.sin(t * 2 + idx) * 2);
         ctx.fillStyle = hues[idx % hues.length]; ctx.beginPath(); ctx.moveTo(-34, 60); ctx.quadraticCurveTo(-34, 20, 0, 18); ctx.quadraticCurveTo(34, 20, 34, 60); ctx.closePath(); ctx.fill();
         ctx.fillStyle = hair; ctx.beginPath(); ctx.ellipse(0, -8, 24, 28, 0, 0, 7); ctx.fill();
         ctx.fillStyle = '#e9d6ea'; ctx.beginPath(); ctx.ellipse(0, -4, 17, 21, 0, 0, 7); ctx.fill();
@@ -206,17 +223,41 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.strokeStyle = '#7a1230'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 8, 5, .2, 2.9); ctx.stroke();   // deadpan frown
         ctx.restore();
     }
-    function drawKitchen(vw, vh) {
-        const g = ctx.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, '#2a1b2c'); g.addColorStop(1, '#171019');
+    // The food stall inside the Lost Souls Club: club wall with neon and drifting smoke behind, a striped awning, a menu board and the counter in front.
+    function drawStall(vw, vh) {
+        const t = performance.now() / 1000;
+        const g = ctx.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, '#150a1f'); g.addColorStop(1, '#0b0610');
         ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
-        ctx.strokeStyle = 'rgba(255,255,255,.04)'; ctx.lineWidth = 1;   // dark tiles
-        for (let x = 0; x < vw; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, vh); ctx.stroke(); }
-        for (let y = 0; y < vh; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(vw, y); ctx.stroke(); }
-        const t = performance.now() / 1000;   // a hanging neon sign
-        ctx.fillStyle = `rgba(239,111,168,${.75 + Math.sin(t * 3) * .1})`; ctx.font = '700 15px Georgia'; ctx.textAlign = 'right';
-        ctx.shadowColor = '#ef6fa8'; ctx.shadowBlur = 12; ctx.fillText('♥ BURRITOS TO DIE FOR ♥', vw - 24, 36); ctx.shadowBlur = 0;
-        ctx.fillStyle = '#3b2837'; ctx.fillRect(0, vh - 100, vw, 100);   // counter
-        ctx.fillStyle = '#5a3b50'; ctx.fillRect(0, vh - 100, vw, 5);
+        // club behind the stall: neon strips and a slow disco glow
+        for (const [x, c] of [[vw * .08, '#b13cff'], [vw * .3, '#ff3b7a'], [vw * .72, '#3cb8ff'], [vw * .93, '#b13cff']]) {
+            ctx.fillStyle = c; ctx.globalAlpha = .35 + Math.sin(t * 1.3 + x) * .1; ctx.shadowColor = c; ctx.shadowBlur = 18;
+            ctx.fillRect(x, 70, 4, vh * .55); ctx.shadowBlur = 0;
+        }
+        ctx.globalAlpha = 1;
+        const gl = ctx.createRadialGradient(vw * .5, vh * .35, 10, vw * .5, vh * .35, vw * .5); gl.addColorStop(0, 'rgba(177,60,255,.16)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gl; ctx.fillRect(0, 0, vw, vh);
+        // smoke
+        for (let i = 0; i < 6; i++) {
+            const x = ((t * 14 + i * vw / 6) % (vw + 200)) - 100, y = vh * (.3 + .08 * Math.sin(t * .4 + i));
+            const sg = ctx.createRadialGradient(x, y, 0, x, y, 120); sg.addColorStop(0, 'rgba(200,170,230,.09)'); sg.addColorStop(1, 'rgba(200,170,230,0)');
+            ctx.fillStyle = sg; ctx.fillRect(x - 120, y - 120, 240, 240);
+        }
+        // stall frame + striped awning
+        const sx = 230, sw = vw - 254;
+        ctx.fillStyle = '#241529'; ctx.fillRect(sx, 14, 10, vh - 110); ctx.fillRect(sx + sw - 10, 14, 10, vh - 110);
+        const aw = 26;
+        for (let i = 0; i * aw < sw; i++) {
+            ctx.fillStyle = i % 2 ? '#2a1330' : '#8a1f4a';
+            ctx.beginPath(); ctx.moveTo(sx + i * aw, 14); ctx.lineTo(sx + (i + 1) * aw, 14); ctx.lineTo(sx + (i + 1) * aw, 36); ctx.arc(sx + i * aw + aw / 2, 36, aw / 2, 0, Math.PI); ctx.closePath(); ctx.fill();
+        }
+        // neon sign
+        ctx.textAlign = 'center'; ctx.font = '700 15px Georgia';
+        ctx.fillStyle = `rgba(255,120,180,${.8 + Math.sin(t * 3) * .12})`; ctx.shadowColor = '#ff4f9a'; ctx.shadowBlur = 14;
+        ctx.fillText('♥ PRINCESS BURRITO · SERVING THE UNDEAD SINCE LAST TUESDAY ♥', vw / 2 + 100, 80); ctx.shadowBlur = 0;
+        // counter
+        ctx.fillStyle = '#2d1c33'; ctx.fillRect(0, vh - 100, vw, 100);
+        ctx.fillStyle = '#5a3b66'; ctx.fillRect(0, vh - 100, vw, 5);
+        ctx.fillStyle = 'rgba(255,255,255,.05)'; for (let x = 0; x < vw; x += 90) ctx.fillRect(x, vh - 95, 2, 95);
     }
     function drawChip(chip, state) {
         const r = chip.rect;
@@ -273,14 +314,14 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.save();
         ctx.scale(sx, sy);
 
-        if (ART.bg) ctx.drawImage(ART.bg, 0, 0, vw, vh); else drawKitchen(vw, vh);
+        const bgArt = ART.bg || ART.bgOld; if (bgArt) ctx.drawImage(bgArt, 0, 0, vw, vh); else drawStall(vw, vh);
 
         const { tray, scarlettChip, exitRect } = burritoLayout(vw, vh);
 
         ctx.fillStyle = 'rgba(255,255,255,.1)';
         roundRect(exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8); ctx.fill();
         ctx.fillStyle = '#f3dce8'; ctx.font = '600 13px Georgia'; ctx.textAlign = 'center';
-        ctx.fillText(hosted ? '‹ Leave the kitchen hatch' : '‹ Exit Preview', exitRect.x + exitRect.w / 2, exitRect.y + exitRect.h / 2 + 4);
+        ctx.fillText(hosted ? '‹ Leave the food stall' : '‹ Exit Preview', exitRect.x + exitRect.w / 2, exitRect.y + exitRect.h / 2 + 4);
 
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f3dce8';
@@ -303,7 +344,7 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.font = '600 13px Georgia'; ctx.fillStyle = '#c9a3b8';
         ctx.fillText(`Round ${order.round} • Order ${orderNumberInRound()} • Score ${bgScore}/${BURRITO_ORDERS.length}`, 24, 92);
 
-        drawCustomer(vw / 2 - 300, 150, bgOrderIdx);
+        drawCustomer(vw / 2 - 300, 150, bgOrderIdx, order.kind);
         ctx.textAlign = 'center';
         ctx.fillStyle = '#1c1118';
         roundRect(vw / 2 - 260, 110, 520, 60, 10); ctx.fill();
