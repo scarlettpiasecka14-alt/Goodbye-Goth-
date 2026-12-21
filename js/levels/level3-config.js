@@ -145,6 +145,12 @@ export const LEVEL3 = {
             image: ENC + 'princess-question-encounter.webp',
             text: 'Answer it correctly or the pin stays wherever pins go to be mysterious. Are you ready?'
         },
+        vaultQuest: {   // V11.78: shown when Olly clicks the vault door in the corridor (Scarlett's card; wording is MINE, awaiting approval)
+            role: 'vaultQuest', name: "YOU'VE ENCOUNTERED THE LOST SOULS SIDE QUEST",
+            image: 'assets/level3/vault-quest-card.webp',
+            fallbackImage: 'assets/level3/vault-antechamber.webp',   // stand-in if the card is missing, never a blank screen
+            text: "A very large, very round door, and a faint sound of sighing from behind it. This is a side quest, which means it is entirely optional. Skip it and the story carries on without you; the door will still be here, and so will Tom's opinions. Would you like to begin?"
+        },
         lockedGate: { role: 'lockedGate', name: 'THE GATE', image: 'assets/environment/level3/ritual.webp',   // PLACEHOLDER still: the ritual room art
             text: 'An empty room. A star on the floor that does nothing. This cannot be where it ends. There must be something you have not finished.' }
     },
