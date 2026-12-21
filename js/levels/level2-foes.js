@@ -259,7 +259,7 @@ function createChaosFairy(api) {
         firedAt = now;
         const tx = api.playerX();   // the pink arrow dives into the ground where Olly is standing at this moment
         arrows.push({ x: x + dir * bx, x0: x + dir * bx, y0: by, span: state === 'heavy' ? Math.max(200, Math.abs(tx - (x + dir * bx))) : span, lane, vx: dir * a.speed, dmg: a.dmg, id: state, label: a.label, born: now, done: false, tx });
-        else sfx(state === 'heavy' ? 'sophia-arrow-heavy' : 'sophia-arrow-release', .85);
+        else sfx(state === 'heavy' && sophiaSfxHave['sophia-arrow-heavy'] ? 'sophia-arrow-heavy' : 'sophia-arrow-release', .85, state === 'heavy' ? .92 : 1);   // V11.76: Scarlett's 'arrow woosh' is the release for the plain AND pink arrows (pink is a touch lower) until a separate heavy file exists
     }
     function arrowY(ar) {   // V11.31: every arrow starts exactly at her bow hand; what happens next depends on the arrow
         const k = Math.min(1, Math.abs(ar.x - ar.x0) / ar.span), smooth = u => u * u * (3 - 2 * u);
