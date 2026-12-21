@@ -41,7 +41,12 @@ const BURRITO_ORDERS = [
 // OPTIONAL ART (drop-in): if a PNG with these names exists in assets/minigames/burrito/ it is drawn instead of the
 // placeholder coloured chip. Missing files are fine: the game just keeps the chip.
 const ART_DIR = 'assets/minigames/burrito/';
-const ART_FILES = { bg: 'stall-bg.png', bgOld: 'kitchen-bg.png',   // stall-bg is the new name; kitchen-bg still works if that is what exists
+// Optional art, all in assets/minigames/burrito/. Anything missing is drawn by code, so the minigame always works.
+//  intro      = screen 1 (stressed Olly at the stall, long queue)      table / tableVegan = screen 2 background (top-down, 5 trays / 6 trays)
+//  goth1-5, soul1-4 = customer portraits in the pop-up at the top      (screen 3, the 'challenge complete' still, is the normal Level 3 completion card)
+const ART_FILES = { intro: 'intro-still.webp', table: 'table-bg.webp', tableVegan: 'table-bg-vegan.webp',
+    goth1: 'goth-1.png', goth2: 'goth-2.png', goth3: 'goth-3.png', goth4: 'goth-4.png', goth5: 'goth-5.png',
+    soul1: 'soul-1.png', soul2: 'soul-2.png', soul3: 'soul-3.png', soul4: 'soul-4.png',
     tortilla: 'tortilla.png', cheese: 'cheese.png', sourcream: 'sourcream.png',
     tomato: 'tomato.png', love: 'love.png', scarlett: 'scarlett.webp', vegan: 'vegan-scarlett.webp', head_vegan: 'head-vegan.webp',
     // Princess Scarlett's head for the rolled-up burrito. head-neutral.webp is cropped from her sprite; the other three are optional art (until they exist, code effects show the mood).
@@ -54,16 +59,16 @@ for (const k in ART_FILES) {
 }
 const ROUND_TIMING = { 1: { reveal: 4, assemble: 9 }, 2: { reveal: 3, assemble: 7.5 }, 3: { reveal: 2, assemble: 6.5 } };
 
-// ONE PLACE for the scene layout, so it is easy to line up with Scarlett's stall art later (all values are fractions of the screen width/height, or pixels where marked).
-// The view is from the cook's side: customers approach from the club in the background and get bigger as they near the counter.
+// ONE PLACE for every layout number (screen 2, the top-down prep table), so it is easy to line up with Scarlett's table art later.
+// 'f' values are fractions of the screen width/height; the rest are pixels at a 1280x720 screen.
 const LAYOUT = {
-    customerStart: { x: .78, y: .27, scale: .35 },   // far away in the club, small
-    customerStop:  { x: .265, y: .21, scale: 1.0 },   // at the counter, full size (x/y are the customer's centre)
-    customerExit:  { x: .12, y: .26, scale: .8 },    // leaves towards the bottom-left of the stall
-    beltTop: .34,                                    // top of the serving counter (fraction of height)
-    beltMinH: 140, beltFrac: .21,                    // counter height: at least this many pixels, or this fraction of the height
-    tortillaScale: 1.5,                              // how big the tortilla is on the prep area
-    walkInSeconds: .9
+    popup:    { w: 780, y: 14, h: 118, portrait: 92 },              // customer pop-up at the top: portrait on the left, name, line, order
+    tortilla: { fx: .5, fy: .50, scale: 2.0, dropW: 440, dropH: 270 }, // the tortilla in the middle of the table; dropW/H = the area an ingredient can be dropped on
+    serve:    { fx: .83, fy: .50, w: 150, h: 48 },
+    trays:    { fy: .865, w: 132, h: 104, gap: 14,                  // the row of ingredient trays along the bottom (centred)
+                order: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love', 'vegan'] },   // 'vegan' is the hidden 6th tray, only shown once unlocked
+    exit:     { x: 20, y: 14, w: 168, h: 34 },
+    start:    { fy: .80, w: 200, h: 52 }                            // START button on the intro screen
 };
 const SH = a => `rgba(0,0,0,${a})`;
 
@@ -95,6 +100,7 @@ export function createLevel3(ui, hostOpts = null) {
         const roundOrders = BURRITO_ORDERS.filter(o => o.round === order.round);
         return `${roundOrders.indexOf(order) + 1}/${roundOrders.length}`;
     }
+    function chipOf(id) { return id === 'scarlett' ? SCARLETT_CHIP : id === 'vegan' ? VEGAN_CHIP : INGREDIENTS.find(i => i.id === id); }
     function labelFor(id) { return id === 'scarlett' ? SCARLETT_CHIP.label : id === 'vegan' ? VEGAN_CHIP.label : (INGREDIENTS.find(i => i.id === id)?.label || id); }
 
     function startBurritoOrder() {
@@ -116,6 +122,7 @@ export function createLevel3(ui, hostOpts = null) {
             bgPhase = 'gameEnd';
             bgPhaseT = 0;
             playSfx('minigame-win');
+            if (hostB) finishBurrito(true);   // in the game, screen 3 is the normal Level 3 'challenge complete' / 'not this time' card
             return;
         }
         startBurritoOrder();
@@ -123,7 +130,9 @@ export function createLevel3(ui, hostOpts = null) {
     function restartGame() {
         bgOrderIdx = 0;
         bgScore = 0;
-        startBurritoOrder();
+        bgPhase = 'intro';   // screen 1: the intro still, START begins the first order
+        bgPhaseT = 0;
+        bgPlaced = []; bgPlacedT = [];
     }
     // V11.66: ingredients can be placed freely (right or wrong); the player then presses SERVE, the tortilla rolls up into a burrito
     // with Princess Scarlett's head poking out, and only then is the order judged (the exact ingredients must match). Her mood
@@ -155,7 +164,7 @@ export function createLevel3(ui, hostOpts = null) {
         playSfx('click');
     }
     function updateBurrito(dt) {
-        if (bgPhase === 'gameEnd') return;
+        if (bgPhase === 'gameEnd' || bgPhase === 'intro') return;
         bgPhaseT += dt;
         beltScroll += dt * 60;
         const timing = currentTiming();
@@ -165,19 +174,16 @@ export function createLevel3(ui, hostOpts = null) {
         else if (bgPhase === 'resolve' && bgPhaseT >= 1.8) advanceBurritoOrder();
     }
 
+    // Secret ingredient: Vegan Scarlett's tray appears from the 5th customer (the first order that asks for her) and stays for the rest of the shift.
+    function veganUnlocked() { const k = BURRITO_ORDERS.findIndex(o => o.items.includes('vegan')); return k >= 0 && bgOrderIdx >= k; }
     function burritoLayout(vw, vh) {
-        const chipW = Math.min(150, (vw - 80) / 5), chipH = 54, gap = 12;
-        const trayTotalW = INGREDIENTS.length * chipW + (INGREDIENTS.length - 1) * gap;
-        const tray = INGREDIENTS.map((ing, i) => ({
-            ...ing,
-            rect: { x: vw / 2 - trayTotalW / 2 + i * (chipW + gap), y: vh - 80, w: chipW, h: chipH }
-        }));
-        const scarlettChip = { ...SCARLETT_CHIP, rect: { x: 24, y: vh * 0.56, w: Math.min(140, chipW + 10), h: chipH } };
-        const veganChip = currentOrder()?.items.includes('vegan') ? { ...VEGAN_CHIP, rect: { x: 24, y: vh * 0.56 + chipH + 12, w: 176, h: chipH } } : null;
-        const exitRect = { x: 20, y: 14, w: 168, h: 34 };
-        const beltBottom = vh * LAYOUT.beltTop + Math.max(LAYOUT.beltMinH, vh * LAYOUT.beltFrac);
-        const serveRect = { x: vw / 2 - 70, y: beltBottom + 16, w: 140, h: 44 };
-        return { tray, scarlettChip, veganChip, exitRect, serveRect };
+        const T = LAYOUT.trays, ids = T.order.filter(id => id !== 'vegan' || veganUnlocked());
+        const total = ids.length * T.w + (ids.length - 1) * T.gap, y = vh * T.fy - T.h / 2;
+        const trays = ids.map((id, i) => ({ id, rect: { x: vw / 2 - total / 2 + i * (T.w + T.gap), y, w: T.w, h: T.h } }));
+        const S = LAYOUT.serve, serveRect = { x: vw * S.fx - S.w / 2, y: vh * S.fy - S.h / 2, w: S.w, h: S.h };
+        const B = LAYOUT.start, startRect = { x: vw / 2 - B.w / 2, y: vh * B.fy, w: B.w, h: B.h };
+        const P = LAYOUT.popup, popup = { x: vw / 2 - P.w / 2, y: P.y, w: P.w, h: P.h };
+        return { trays, exitRect: LAYOUT.exit, serveRect, startRect, popup };
     }
 
     function roundRect(px, py, w, h, r) {
@@ -308,21 +314,21 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.fillStyle = '#5a3b66'; ctx.fillRect(0, vh - 100, vw, 5);
         ctx.fillStyle = 'rgba(255,255,255,.05)'; for (let x = 0; x < vw; x += 90) ctx.fillRect(x, vh - 95, 2, 95);
     }
-    function drawChip(chip, state) {
-        const r = chip.rect;
+    // One ingredient tray, seen from above: a steel tray with the ingredient piled in it. state: 'normal' | 'placed' | 'disabled'.
+    function drawTray(tr, state) {
+        const r = tr.rect, c = chipOf(tr.id), t = performance.now() / 1000;
         ctx.save();
-        ctx.globalAlpha = state === 'disabled' ? .4 : 1;
-        ctx.fillStyle = 'rgba(255,255,255,.1)';
-        roundRect(r.x, r.y, r.w, r.h, 10);
-        ctx.fill();
-        ctx.strokeStyle = chip.color; ctx.lineWidth = state === 'placed' ? 4 : 2;
-        roundRect(r.x, r.y, r.w, r.h, 10);
-        ctx.stroke();
-        drawIngredient(chip.id, r.x + 28, r.y + r.h / 2, 38);
-        ctx.fillStyle = '#f9e3ee';
-        ctx.font = '700 12px Georgia';
-        ctx.textAlign = 'left';
-        ctx.fillText(chip.label, r.x + 54, r.y + r.h / 2 + 4);
+        ctx.globalAlpha = state === 'disabled' ? .45 : 1;
+        ctx.fillStyle = '#2b2430'; roundRect(r.x, r.y, r.w, r.h, 12); ctx.fill();
+        ctx.fillStyle = '#17121b'; roundRect(r.x + 6, r.y + 6, r.w - 12, r.h - 12, 8); ctx.fill();
+        ctx.strokeStyle = state === 'placed' ? '#ffffff' : c.color; ctx.lineWidth = state === 'placed' ? 3 : 2; roundRect(r.x, r.y, r.w, r.h, 12); ctx.stroke();
+        if (tr.id === 'vegan') { ctx.shadowColor = '#8bc34a'; ctx.shadowBlur = 10 + Math.sin(t * 3) * 4; ctx.stroke(); ctx.shadowBlur = 0; }
+        if (state === 'placed') ctx.globalAlpha *= .35;
+        const cx = r.x + r.w / 2, cy = r.y + r.h / 2 - 8;
+        if (tr.id === 'scarlett' || tr.id === 'vegan') drawIngredient(tr.id, cx, cy, 58);
+        else for (const [dx, dy] of [[-18, 6], [16, 8], [-2, -10], [-24, -14], [22, -12]]) drawIngredient(tr.id, cx + dx, cy + dy, 30);   // a small pile
+        ctx.globalAlpha = state === 'disabled' ? .45 : 1;
+        ctx.fillStyle = '#f9e3ee'; ctx.font = '700 11px Georgia'; ctx.textAlign = 'center'; ctx.fillText(c.label, cx, r.y + r.h - 9);
         ctx.restore();
     }
     // Princess Scarlett's head, drawn by code, with an expression for each mood. (Art would replace this: one head per mood.)
@@ -415,7 +421,7 @@ export function createLevel3(ui, hostOpts = null) {
         }
         ctx.globalAlpha = alpha;
         ctx.rotate(rot);
-        ctx.scale(scale * LAYOUT.tortillaScale, scale * LAYOUT.tortillaScale);   // V11.65: the tortilla is big, it is the star of the counter
+        ctx.scale(scale * LAYOUT.tortilla.scale, scale * LAYOUT.tortilla.scale);   // V11.65: the tortilla is big, it is the star of the counter
         if (bgPhase === 'roll' || bgPhase === 'resolve') {
             const p = bgPhase === 'roll' ? Math.min(1, bgPhaseT / 1.5) : 1;
             if (bgPhase === 'roll') {   // ingredients are still visible while it folds, fading as it closes
@@ -447,6 +453,61 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.restore();
     }
 
+    // Screen 2's background: the top-down prep table (code stand-in). Real art: table-bg.webp (+ table-bg-vegan.webp once the 6th tray is unlocked).
+    function drawTable(vw, vh) {
+        const art = (veganUnlocked() && ART.tableVegan) || ART.table;
+        if (art) { ctx.drawImage(art, 0, 0, vw, vh); return; }
+        const g = ctx.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, '#2a1d2e'); g.addColorStop(1, '#1b1320');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+        ctx.strokeStyle = 'rgba(255,255,255,.035)'; ctx.lineWidth = 2;   // table planks
+        for (let y = 140; y < vh; y += 56) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(vw, y); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.beginPath(); ctx.ellipse(vw * LAYOUT.tortilla.fx, vh * LAYOUT.tortilla.fy + 4, 260, 150, 0, 0, 7); ctx.fill();   // placemat under the tortilla
+        ctx.strokeStyle = 'rgba(239,111,168,.25)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(vw * LAYOUT.tortilla.fx, vh * LAYOUT.tortilla.fy + 4, 260, 150, 0, 0, 7); ctx.stroke();
+        ctx.fillStyle = '#241a28'; ctx.fillRect(0, vh * LAYOUT.trays.fy - LAYOUT.trays.h / 2 - 22, vw, LAYOUT.trays.h + 44);   // the tray shelf
+    }
+    // Screen 1: the intro still. Real art: intro-still.webp. Stand-in: the stall, a stressed Olly and a long queue of the club's regulars.
+    function drawIntro(vw, vh, startRect) {
+        if (ART.intro) ctx.drawImage(ART.intro, 0, 0, vw, vh); else {
+            drawStall(vw, vh);
+            const t = performance.now() / 1000;
+            for (let i = 0; i < 9; i++) {   // the queue, going back into the club
+                const x = vw * .78 - i * 74, k = 1 - i * .06, soul = i % 3 === 1;
+                ctx.save(); ctx.translate(x, vh * .47 - i * 6); ctx.scale(k * .8, k * .8); ctx.globalAlpha = Math.max(.35, 1 - i * .08);
+                drawCustomer(0, 0, i, soul ? 'soul' : 'goth'); ctx.restore();
+            }
+            // Olly behind the counter: green hair, sweating, very much not coping
+            ctx.save(); ctx.translate(vw * .24, vh * .50 + Math.sin(t * 9) * 1.5);
+            ctx.fillStyle = '#2e2a3a'; ctx.beginPath(); ctx.moveTo(-42, 90); ctx.quadraticCurveTo(-42, 26, 0, 22); ctx.quadraticCurveTo(42, 26, 42, 90); ctx.fill();
+            ctx.fillStyle = '#3f9d4e'; ctx.beginPath(); ctx.ellipse(0, -10, 30, 34, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = '#f0d3c0'; ctx.beginPath(); ctx.ellipse(0, -4, 22, 26, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = '#3f9d4e'; ctx.beginPath(); ctx.ellipse(0, -24, 24, 11, 0, 3.14, 0); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(-8, -6, 5, 6, 0, 0, 7); ctx.ellipse(8, -6, 5, 6, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = '#120a16'; ctx.beginPath(); ctx.arc(-8, -5, 1.8, 0, 7); ctx.arc(8, -5, 1.8, 0, 7); ctx.fill();
+            ctx.strokeStyle = '#120a16'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, -15); ctx.lineTo(-4, -12); ctx.moveTo(14, -15); ctx.lineTo(4, -12); ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, 18, 7, 3.5, 5.9); ctx.stroke();
+            ctx.fillStyle = '#8fd0ff'; for (const [dx, ph] of [[-30, 0], [32, .5]]) { const y = -22 + ((t * 40 + ph * 30) % 30); ctx.beginPath(); ctx.ellipse(dx, y, 3, 5, 0, 0, 7); ctx.fill(); }   // sweat
+            ctx.restore();
+            ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, vw, 0);
+        }
+        ctx.textAlign = 'center'; ctx.fillStyle = '#f3dce8'; ctx.font = '700 30px Georgia'; ctx.shadowColor = '#000'; ctx.shadowBlur = 8;
+        ctx.fillText('PRINCESS BURRITO', vw / 2, vh * .2);
+        ctx.font = 'italic 15px Georgia'; ctx.fillStyle = '#e3b9cf';
+        ctx.fillText('The queue has reached the dance floor. Olly has one pair of hands and a deep sense of regret.', vw / 2, vh * .2 + 30);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#ef6fa8'; roundRect(startRect.x, startRect.y, startRect.w, startRect.h, 12); ctx.fill();
+        ctx.fillStyle = '#241018'; ctx.font = '700 20px Georgia'; ctx.fillText('START ♥', startRect.x + startRect.w / 2, startRect.y + 33);
+    }
+    // The customer's portrait in the pop-up: art if it exists (goth-1..5 / soul-1..4, by the order the customers come in), else the code-drawn one.
+    function portraitKey(idx) { const k = BURRITO_ORDERS[idx].kind; return k + (BURRITO_ORDERS.slice(0, idx + 1).filter(o => o.kind === k).length); }
+    function drawPortrait(rect, idx) {
+        ctx.save(); ctx.fillStyle = '#120b16'; roundRect(rect.x, rect.y, rect.w, rect.h, 12); ctx.fill(); ctx.clip();
+        const im = ART[portraitKey(idx)];
+        if (im) { const k = Math.max(rect.w / im.width, rect.h / im.height); ctx.drawImage(im, rect.x + (rect.w - im.width * k) / 2, rect.y + (rect.h - im.height * k) / 2, im.width * k, im.height * k); }
+        else { ctx.translate(rect.x + rect.w / 2, rect.y + rect.h * .5); const k = rect.w / 120; ctx.scale(k, k); drawCustomer(0, 0, idx, BURRITO_ORDERS[idx].kind); }
+        ctx.restore();
+        ctx.strokeStyle = '#6f4a61'; ctx.lineWidth = 2; roundRect(rect.x, rect.y, rect.w, rect.h, 12); ctx.stroke();
+    }
+
     function draw() {
         const vw = ui.canvas.clientWidth || 1000;
         const canvasVh = ui.canvas.clientHeight || 600;
@@ -460,104 +521,75 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.save();
         ctx.scale(sx, sy);
 
-        const bgArt = ART.bg || ART.bgOld; if (bgArt) ctx.drawImage(bgArt, 0, 0, vw, vh); else drawStall(vw, vh);
+        const { trays, exitRect, serveRect, startRect, popup } = burritoLayout(vw, vh);
+        const drawExit = () => {
+            ctx.fillStyle = 'rgba(255,255,255,.1)'; roundRect(exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8); ctx.fill();
+            ctx.fillStyle = '#f3dce8'; ctx.font = '600 13px Georgia'; ctx.textAlign = 'center';
+            ctx.fillText(hosted ? '‹ Leave the food stall' : '‹ Exit Preview', exitRect.x + exitRect.w / 2, exitRect.y + exitRect.h / 2 + 4);
+        };
 
-        const { tray, scarlettChip, veganChip, exitRect, serveRect } = burritoLayout(vw, vh);
+        if (bgPhase === 'intro') { drawIntro(vw, vh, startRect); drawExit(); ctx.restore(); return; }
+        drawTable(vw, vh);
 
-        ctx.fillStyle = 'rgba(255,255,255,.1)';
-        roundRect(exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8); ctx.fill();
-        ctx.fillStyle = '#f3dce8'; ctx.font = '600 13px Georgia'; ctx.textAlign = 'center';
-        ctx.fillText(hosted ? '‹ Leave the food stall' : '‹ Exit Preview', exitRect.x + exitRect.w / 2, exitRect.y + exitRect.h / 2 + 4);
-
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#f3dce8';
-        ctx.font = '700 20px Georgia';
-        ctx.fillText('PRINCESS BURRITO', 24, 70);
-
-        if (bgPhase === 'gameEnd') {
+        if (bgPhase === 'gameEnd') {   // only reached outside the game (the Level 3 version goes straight to its own completion card)
+            drawExit();
             ctx.textAlign = 'center';
             ctx.fillStyle = '#f3dce8'; ctx.font = '700 28px Georgia';
             ctx.fillText('Service Done!', vw / 2, vh * .4);
             ctx.font = '600 17px Georgia';
             ctx.fillText(`You got ${bgScore} / ${BURRITO_ORDERS.length} orders right.`, vw / 2, vh * .4 + 36);
             ctx.font = '600 13px Georgia'; ctx.fillStyle = '#c9a3b8';
-            ctx.fillText(hosted ? 'Click anywhere to carry on.' : 'Click anywhere to run another shift, or Exit Preview to leave.', vw / 2, vh * .4 + 64);
+            ctx.fillText('Click anywhere to run another shift, or Exit Preview to leave.', vw / 2, vh * .4 + 64);
             ctx.restore();
             return;
         }
 
-        const order = currentOrder();
-        ctx.font = '600 13px Georgia'; ctx.fillStyle = '#c9a3b8';
-        ctx.fillText(`Round ${order.round} • Order ${orderNumberInRound()} • Score ${bgScore}/${BURRITO_ORDERS.length}`, 24, 92);
-
-        // Customers walk in from the background (small) to the counter (full size) and leave after being served; position and size follow LAYOUT.
-        let from = LAYOUT.customerStop, to = LAYOUT.customerStop, f = 1;
-        if (bgPhase === 'reveal') { from = LAYOUT.customerStart; f = Math.min(1, bgPhaseT / LAYOUT.walkInSeconds); }
-        else if (bgPhase === 'resolve') { from = LAYOUT.customerStop; to = LAYOUT.customerExit; f = Math.min(1, Math.max(0, (bgPhaseT - .3) / .8)); }
-        const ef = f * f * (3 - 2 * f), cs = from.scale + (to.scale - from.scale) * ef;
-        ctx.save(); ctx.globalAlpha = bgPhase === 'resolve' ? 1 - ef * .9 : Math.min(1, .25 + f);
-        ctx.translate(vw * (from.x + (to.x - from.x) * ef), vh * (from.y + (to.y - from.y) * ef)); ctx.scale(cs, cs);
-        drawCustomer(0, 0, bgOrderIdx, order.kind);
-        ctx.restore();
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#1c1118';
-        roundRect(vw / 2 - 260, 110, 520, 60, 10); ctx.fill();
-        ctx.fillStyle = '#f9e3ee'; ctx.font = '600 14px Georgia';
-        ctx.fillText(order.customer + ':', vw / 2, 130);
-        ctx.font = 'italic 13px Georgia'; ctx.fillStyle = '#e3b9cf';
-        wrapText(`"${order.line}"`, vw / 2, 148, 480, 15);
-
-        const timing = currentTiming();
-        ctx.font = '700 15px Georgia';
+        const order = currentOrder(), timing = currentTiming();
+        // --- customer pop-up at the top: portrait, name, what they say, and the written order (shown for a few seconds, then hidden)
+        ctx.fillStyle = 'rgba(20,12,24,.92)'; roundRect(popup.x, popup.y, popup.w, popup.h, 14); ctx.fill();
+        ctx.strokeStyle = '#6f4a61'; ctx.lineWidth = 2; roundRect(popup.x, popup.y, popup.w, popup.h, 14); ctx.stroke();
+        const pr = LAYOUT.popup.portrait, pRect = { x: popup.x + 12, y: popup.y + (popup.h - pr) / 2, w: pr, h: pr };
+        drawPortrait(pRect, bgOrderIdx);
+        const tx = pRect.x + pr + 18;
+        ctx.textAlign = 'left'; ctx.fillStyle = '#c9a3b8'; ctx.font = '600 11px Georgia';
+        ctx.fillText(`ROUND ${order.round} · ORDER ${orderNumberInRound()} · SCORE ${bgScore}/${BURRITO_ORDERS.length}`, tx, popup.y + 20);
+        ctx.fillStyle = '#f9e3ee'; ctx.font = '700 15px Georgia'; ctx.fillText(order.customer, tx, popup.y + 40);
+        ctx.font = 'italic 13px Georgia'; ctx.fillStyle = '#e3b9cf'; ctx.textAlign = 'left';
+        const words = `"${order.line}"`.split(' '); let line = '', ly = popup.y + 60;
+        for (const w of words) { const tst = line ? line + ' ' + w : w; if (ctx.measureText(tst).width > popup.w - (tx - popup.x) - 20 && line) { ctx.fillText(line, tx, ly); line = w; ly += 16; } else line = tst; }
+        ctx.fillText(line, tx, ly);
+        const oy = popup.y + popup.h - 14;
         if (bgPhase === 'reveal') {
-            ctx.fillStyle = '#ffe9b8';
-            ctx.fillText(order.items.map(labelFor).join(' + '), vw / 2, 198);
-            order.items.forEach((id, i) => drawIngredient(id, vw / 2 + (i - (order.items.length - 1) / 2) * 44, 236, 32));
-            drawTimerBar(vw / 2 - 120, 206, 240, 6, 1 - bgPhaseT / timing.reveal, '#ffe9b8');
+            ctx.fillStyle = '#ffe9b8'; ctx.font = '700 13px Georgia'; ctx.fillText('ORDER: ' + order.items.map(labelFor).join(' + '), tx, oy);
+            drawTimerBar(popup.x + popup.w - 150, popup.y + 12, 130, 6, 1 - bgPhaseT / timing.reveal, '#ffe9b8');
         } else {
-            ctx.fillStyle = '#8a6b78';
-            ctx.fillText('? ? ?  (remember the order!)', vw / 2, 198);
-            if (bgPhase === 'assemble') drawTimerBar(vw / 2 - 120, 206, 240, 6, 1 - bgPhaseT / timing.assemble, '#ff9ab0');
+            ctx.fillStyle = '#8a6b78'; ctx.font = '700 13px Georgia'; ctx.fillText('ORDER: ? ? ?  (remember it!)', tx, oy);
+            if (bgPhase === 'assemble') drawTimerBar(popup.x + popup.w - 150, popup.y + 12, 130, 6, 1 - bgPhaseT / timing.assemble, '#ff9ab0');
         }
 
-        const beltY = vh * LAYOUT.beltTop, beltH = Math.max(LAYOUT.beltMinH, vh * LAYOUT.beltFrac);
-        ctx.save();
-        ctx.beginPath(); ctx.rect(0, beltY, vw, beltH); ctx.clip();
-        ctx.fillStyle = '#4a3340';
-        ctx.fillRect(0, beltY, vw, beltH);
-        ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 10;
-        const stripe = 46;
-        for (let bx = -stripe + (beltScroll % stripe); bx < vw + stripe; bx += stripe) {
-            ctx.beginPath(); ctx.moveTo(bx, beltY); ctx.lineTo(bx - beltH * .6, beltY + beltH); ctx.stroke();
-        }
-        ctx.restore();
-
-        tortPos = { x: vw / 2, y: beltY + beltH / 2 };
-        if (drag && drag.moved && bgPhase === 'assemble') {   // glow the tortilla when a dragged ingredient is over it
+        // --- the tortilla in the middle of the table
+        tortPos = { x: vw * LAYOUT.tortilla.fx, y: vh * LAYOUT.tortilla.fy };
+        if (drag && drag.moved && bgPhase === 'assemble') {   // glow the drop area while an ingredient is being dragged
             ctx.fillStyle = overTortilla(drag) ? 'rgba(255,233,184,.22)' : 'rgba(255,255,255,.06)';
-            ctx.beginPath(); ctx.ellipse(tortPos.x, tortPos.y, 150, 70, 0, 0, 7); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(tortPos.x, tortPos.y, LAYOUT.tortilla.dropW / 2, LAYOUT.tortilla.dropH / 2, 0, 0, 7); ctx.fill();
         }
         drawTortilla(tortPos.x, tortPos.y);
 
-        drawChip(scarlettChip, bgPlaced.includes('scarlett') ? 'placed' : 'normal');
-        if (veganChip) drawChip(veganChip, bgPlaced.includes('vegan') ? 'placed' : 'normal');
-        tray.forEach(c => {
-            const state = bgPlaced.includes(c.id) ? 'placed' : (bgPlaced.length === 0 ? 'disabled' : 'normal');
-            drawChip(c, state);
-        });
+        trays.forEach(tr => drawTray(tr, bgPlaced.includes(tr.id) ? 'placed' : (bgPlaced.length === 0 && tr.id !== 'scarlett' && tr.id !== 'vegan' ? 'disabled' : 'normal')));
 
         if (bgPhase === 'resolve') {
             ctx.fillStyle = bgResolveOk ? 'rgba(130,220,150,.94)' : 'rgba(230,100,120,.94)';
-            roundRect(vw / 2 - 140, beltY + beltH + 16, 280, 44, 10); ctx.fill();
+            roundRect(vw / 2 - 140, popup.y + popup.h + 14, 280, 44, 10); ctx.fill();
             ctx.fillStyle = '#1c1118'; ctx.font = '700 16px Georgia'; ctx.textAlign = 'center';
-            ctx.fillText(bgResolveOk ? 'SERVED!' : 'MISSED!', vw / 2, beltY + beltH + 16 + 29);
+            ctx.fillText(bgResolveOk ? 'SERVED!' : 'MISSED!', vw / 2, popup.y + popup.h + 14 + 29);
         }
         if (bgPhase === 'assemble' && bgPlaced.length) {   // SERVE button
             ctx.fillStyle = '#ef6fa8'; roundRect(serveRect.x, serveRect.y, serveRect.w, serveRect.h, 10); ctx.fill();
-            ctx.fillStyle = '#241018'; ctx.font = '700 17px Georgia'; ctx.textAlign = 'center'; ctx.fillText('SERVE ♥', serveRect.x + serveRect.w / 2, serveRect.y + 28);
+            ctx.fillStyle = '#241018'; ctx.font = '700 17px Georgia'; ctx.textAlign = 'center'; ctx.fillText('SERVE ♥', serveRect.x + serveRect.w / 2, serveRect.y + 30);
         }
+        drawExit();
         // keyboard selection ring + dragged ingredient
-        const all = [scarlettChip, ...(veganChip ? [veganChip] : []), ...tray, { rect: serveRect }];
+        const all = [...trays, { rect: serveRect }];
         if (!drag && bgPhase === 'assemble' && selIdx < all.length) {
             const r = all[selIdx].rect; ctx.strokeStyle = '#ffe9b8'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); roundRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 12); ctx.stroke(); ctx.setLineDash([]);
         }
@@ -575,7 +607,7 @@ export function createLevel3(ui, hostOpts = null) {
         return { x: (e.clientX - rect.left) * (vw / rect.width), y: (e.clientY - wrapRect.top) * (vh / wrapRect.height) };
     }
     function pointInRect(p, r) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
-    function overTortilla(d) { return Math.abs(d.x - tortPos.x) < 170 && Math.abs(d.y - tortPos.y) < 90; }
+    function overTortilla(d) { return Math.abs(d.x - tortPos.x) < LAYOUT.tortilla.dropW / 2 && Math.abs(d.y - tortPos.y) < LAYOUT.tortilla.dropH / 2; }
     function layoutNow() {
         const vw = ui.canvas.clientWidth || 1000;
         const wrap = ui.canvas.parentElement;
@@ -585,11 +617,12 @@ export function createLevel3(ui, hostOpts = null) {
     // V11.65: DRAG AND DROP. Press on a tray item and drag it onto the tortilla. A plain click (no drag) still places it, as before.
     function handleClick(e) {
         const p = canvasPointLogical(e);
-        const { tray, scarlettChip, veganChip, exitRect, serveRect } = layoutNow();
+        const { trays, exitRect, serveRect, startRect } = layoutNow();
         if (pointInRect(p, exitRect)) { if (hostB) finishBurrito(false); else ui.onExit?.(); return; }
+        if (bgPhase === 'intro') { if (pointInRect(p, startRect)) startBurritoOrder(); return; }
         if (bgPhase === 'gameEnd') { if (hostB) finishBurrito(true); else restartGame(); return; }
         if (bgPhase === 'assemble' && bgPlaced.length && pointInRect(p, serveRect)) { serveBurrito(); return; }
-        const hit = pointInRect(p, scarlettChip.rect) ? scarlettChip : (veganChip && pointInRect(p, veganChip.rect)) ? veganChip : tray.find(c => pointInRect(p, c.rect));
+        const hit = trays.find(c => pointInRect(p, c.rect));
         if (!hit) return;
         drag = { id: hit.id, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false };
         try { ui.canvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -609,13 +642,14 @@ export function createLevel3(ui, hostOpts = null) {
     // Keyboard: Left/Right (or A/D) choose, Enter/Space place the chosen one, 1-5 place directly (1 = Scarlett). Controller can map to the same keys later.
     function handleKey(e) {
         if (!hostB && !raf) return;
-        const ids = ['scarlett', ...(currentOrder()?.items.includes('vegan') ? ['vegan'] : []), ...INGREDIENTS.map(i => i.id), 'serve'];
+        const ids = [...layoutNow().trays.map(t => t.id), 'serve'];
+        if (bgPhase === 'intro') { if (e.key === 'Enter' || e.key === ' ') { startBurritoOrder(); e.preventDefault(); e.stopPropagation(); } return; }
         if (bgPhase === 'gameEnd') { if (e.key === 'Enter' || e.key === ' ') { if (hostB) finishBurrito(true); else restartGame(); e.preventDefault(); } return; }
         if (e.key === 'ArrowLeft' || e.key === 'a') selIdx = (selIdx + ids.length - 1) % ids.length;
         else if (e.key === 'ArrowRight' || e.key === 'd') selIdx = (selIdx + 1) % ids.length;
         else if (e.key === 'Enter' || e.key === ' ') { if (ids[selIdx] === 'serve') serveBurrito(); else placeBurritoItem(ids[selIdx]); }
         else if (/^[1-6]$/.test(e.key) && ids[+e.key - 1] && ids[+e.key - 1] !== 'serve') placeBurritoItem(ids[+e.key - 1]);
-        else if (e.key === '7') serveBurrito();
+        else if (e.key === 's') serveBurrito();
         else return;
         e.preventDefault(); e.stopPropagation();
     }
