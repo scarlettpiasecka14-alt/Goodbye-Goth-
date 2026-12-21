@@ -11,7 +11,7 @@
 
    PLACEHOLDERS (marked "placeholder"): Fire Goth is Chain Goth's fight in disguise until Scarlett's Fire Goth art/animation exists,
    the Lost Souls Vault has no art yet, and the Satanist Goth fight is a stand-in screen. */
-import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11710';
+import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11730';
 
 const IMG = 'assets/environment/level3/';
 const ENC = 'assets/encounters/level1/';   // placeholder: Level 1's encounter screens until Level 3's own art exists
@@ -118,7 +118,7 @@ export const LEVEL3 = {
         relationshipChallenge: {
             role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
             image: ENC + 'relationship-challenge-encounter.webp',   // PLACEHOLDER art
-            text: "Princess Burrito: orders come in, then the order is hidden. Build each burrito from memory before the timer runs out. It's a test of love, listening, and how much sour cream the Princess can legally have. Are you ready?"
+            text: "Princess Burrito: orders come in, then the order is hidden. Build each burrito from memory before the timer runs out, then press Serve. It's a test of love, listening, and how much sour cream the Princess can legally have. Are you ready?"
         },
         princessQuestion: {
             role: 'princessQuestion', name: 'PRINCESS QUESTION',

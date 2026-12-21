@@ -2,11 +2,11 @@
 // drawing, death cutscene and reward chest.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=11710';
-import { actionHint, unlockControl } from '../controls.js?v=11710';
-import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=11710';
-import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=11710';
-import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=11710';
+import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=11730';
+import { actionHint, unlockControl } from '../controls.js?v=11730';
+import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=11730';
+import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=11730';
+import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=11730';
 
 /* V9.1: Chain Goth combat animation packs.
    Each pack is ONE small image holding the chosen frames of an animation (built from the
@@ -389,7 +389,7 @@ const PAT_LIGHT_PIC_MS = 40, PAT_LIGHT_PP_MS = 500, PAT_LIGHT_REV_PIC_MS = 36, P
 // outside PAT_LIGHT_RANGE. PAT_LIGHT_DPS_MIN is deliberately not 0 - the rim is still "in the lightning"
 // and should still visibly hurt a little, not feel like a dead zone just inside the line.
 const PAT_LIGHT_DPS_MAX = 19, PAT_LIGHT_DPS_MIN = 5;   // V9.93: doubled from 14/3 — lightning was doing almost no visible damage per Scarlett
-const PAT_LIGHT_STUN_AT_MS = 3000, PAT_LIGHT_STUN_MS = 900, PAT_LIGHT_STUN_DAMAGE = 4;   // 3 continuous seconds in the zone -> stunned + a damage spike (TODO: once Scarlett sends the Olly electric-shock reaction art, play it here instead of the generic hurt flash)
+const PAT_LIGHT_STUN_AT_MS = 3000, PAT_LIGHT_STUN_MS = 900, PAT_LIGHT_STUN_DAMAGE = 4;   // 3 continuous seconds in the zone -> stunned + a damage spike (V11.71: Olly plays the electric-shock clip for this stun)
 // V9.41: her four hurt reactions are the jumps in the 'Salvagable?' clip (atlas 'salv' = source frames 4-52). [first, last] indexes into that atlas.
 // PAT_HURT_DY = how far (source px) each piece's first frame sits below the standing line, so every reaction starts with her feet on the floor.
 // V9.80: hurt reactions. Light hit = a flinch on whatever she is doing (no animation: the crouch looked like a leap). Medium (several punches quickly) and Heavy use single poses of the 'Salvagable?' clip
