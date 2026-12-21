@@ -37,12 +37,12 @@ const BASKET_OPEN_MS = 3000;   // V11.22: wobble + light before the pop-up (Patr
 const BOW_CLIP_K = .426;   // world px per clip px - sizes the clip's Olly to match the fight Olly (V11.22: +6.5% with HOLD_K, so the two clips stay the same size as each other)
 const OLLY_BOW_PITCH = .85;   // V11.78: Olly reuses Sophia's draw/release recording at a lower pitch (playback rate .85)
 const BLEND_MS = 380, BLEND_IN_MS = 130, BLEND_OUT_MS = 900;   // V11.79: into a pose from his normal sprite = quick (no 'two Ollys'), back to his normal sprite = slow and soft (was a flash)
-const SHOOT_INTRO_MS = 400;   // V11.79: taking the bow off his back now happens each time he starts to draw, so it is quicker   // V11.22: cross-fade between Olly's different poses (normal stance, bow pick-up, holding the bow, shooting)
+const SHOOT_INTRO_MS = 0;   // V11.80: the clip now starts straight at the drawn-bow pose (frames 0-17 were the old bow coming off his back, and are copies of frame 18)
 
 export function createBossAftermath(cfg, api) {
     arena.src || (arena.src = 'assets/arenas/cfg-arena.webp');
     if (cfg.tom?.sprite && !tomImg.src) tomImg.src = cfg.tom.sprite;
-    if (cfg.shootClip && !shootClip.req) { shootClip.req = true; shootClip.img.src = cfg.shootClip + '.webp'; fetch(cfg.shootClip + '.json').then(r => r.json()).then(d => { shootClip.data = d; }).catch(() => {}); }
+    if (cfg.shootClip && !shootClip.req) { shootClip.req = true; shootClip.img.src = cfg.shootClip + '.webp?v=11800'; fetch(cfg.shootClip + '.json?v=11800').then(r => r.json()).then(d => { shootClip.data = d; }).catch(() => {}); }
     if (cfg.holdClip && !holdClip.req) { holdClip.req = true; holdClip.img.src = cfg.holdClip + '.webp'; fetch(cfg.holdClip + '.json').then(r => r.json()).then(d => { holdClip.data = d; }).catch(() => {}); }
     if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp'; fetch(cfg.bowClip + '.json').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
     const W = api.W, floorY = api.floorY;
