@@ -27,26 +27,27 @@ const VEGAN_CHIP = { id: 'vegan', label: 'VEGAN SCARLETT', color: '#8bc34a' };  
 const SCARLETT_CHIP = { id: 'scarlett', label: 'SCARLETT', color: '#caa6ff' };
 
 const BURRITO_ORDERS = [
-    { round: 1, customer: 'Bored Bouncer', kind: 'goth', line: "One Scarlett with cheese. I'm on a break, so make it quick.", items: ['scarlett', 'cheese'] },
-    { round: 2, customer: 'Moody Vampire', kind: 'goth', line: "Scarlett and sour cream. Nothing red. I'm trying to be good.", items: ['scarlett', 'sourcream'] },
-    { round: 2, customer: 'Lost Soul', kind: 'soul', line: "Scarlett and tomato, please. I used to eat vegetables. I miss them.", items: ['scarlett', 'tomato'] },
-    { round: 2, customer: 'Satanist on Her Lunch', kind: 'goth', line: "Cheese AND sour cream. Do not disappoint the Dark Lord. Or me.", items: ['scarlett', 'cheese', 'sourcream'] },
-    // The 5th customer is the secret one: she orders a VEGAN SCARLETT instead of the normal Scarlett. The Vegan Scarlett chip only appears in the tray for her order.
-    { round: 3, customer: 'Sentimental Goth', kind: 'goth', line: "A Vegan Scarlett, tomato, extra love. No dairy. The playlist has made me ethical.", items: ['vegan', 'tomato', 'love'] },
-    { round: 3, customer: 'Hopeless Romantic', kind: 'soul', line: "Just love. Hold everything else. Yes, I am crying, it is the eyeliner.", items: ['scarlett', 'love'] },
-    { round: 3, customer: 'Fussy Poser', kind: 'goth', line: "Everything except sour cream. I read it was 'problematic' online.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
-    { round: 3, customer: 'Big Spender', kind: 'soul', line: "All four. I have a lot of cash and no impulse control.", items: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love'] },
-    { round: 3, customer: 'Mysterious Stranger', kind: 'soul', line: "Just Scarlett. I don't share. Do not ask me why.", items: ['scarlett'] }
+    // 'portrait' = which picture the pop-up shows (assets/minigames/burrito/portrait-<name>.webp). brian and dj have no art yet, so a code-drawn stand-in shows.
+    { round: 1, customer: 'Bored Bouncer', portrait: 'bouncer', kind: 'goth', line: "One Scarlett with cheese. I'm on a break, so make it quick.", items: ['scarlett', 'cheese'] },
+    { round: 2, customer: 'Cemetery Bat', portrait: 'bat', kind: 'goth', line: "Squeak. (Scarlett and sour cream. Nothing with a pulse. I am trying to be good.)", items: ['scarlett', 'sourcream'] },
+    { round: 2, customer: 'Zombie Goth', portrait: 'zombie-goth', kind: 'goth', line: "Scarlett and tomato, please. Brains are off the menu. HR got involved.", items: ['scarlett', 'tomato'] },
+    { round: 2, customer: 'Tom', portrait: 'tom', kind: 'goth', line: "Cheese and sour cream. I am a small ball of fluff and I require both.", items: ['scarlett', 'cheese', 'sourcream'] },
+    // 5th customer = the secret one: she orders a VEGAN SCARLETT instead of the normal Scarlett. The Vegan Scarlett tray appears for her.
+    { round: 3, customer: 'Fire Goth', portrait: 'fire-goth', kind: 'goth', line: "A Vegan Scarlett, tomato, extra love. No dairy. I am already on fire, I cannot take the lactose.", items: ['vegan', 'tomato', 'love'] },
+    { round: 3, customer: 'Brian the Lost Soul', portrait: 'brian', kind: 'soul', line: "Just love. Hold everything else. Yes, I am crying, I have been dead since Tuesday.", items: ['scarlett', 'love'] },
+    { round: 3, customer: 'The DJ', portrait: 'dj', kind: 'goth', line: "Everything except sour cream. The drop is at midnight and I will not be bloated.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
+    { round: 3, customer: 'Patricia', portrait: 'patricia', kind: 'goth', line: "All four. Money is no object. I own an umbrella that is also a sword.", items: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love'] },
+    { round: 3, customer: 'Bored Bouncer (back from his break)', portrait: 'bouncer', kind: 'goth', line: "Just Scarlett. My break is over and so is my patience.", items: ['scarlett'] }
 ];
 // OPTIONAL ART (drop-in): if a PNG with these names exists in assets/minigames/burrito/ it is drawn instead of the
 // placeholder coloured chip. Missing files are fine: the game just keeps the chip.
 const ART_DIR = 'assets/minigames/burrito/';
 // Optional art, all in assets/minigames/burrito/. Anything missing is drawn by code, so the minigame always works.
 //  intro      = screen 1 (stressed Olly at the stall, long queue)      table / tableVegan = screen 2 background (top-down, 5 trays / 6 trays)
-//  goth1-5, soul1-4 = customer portraits in the pop-up at the top      (screen 3, the 'challenge complete' still, is the normal Level 3 completion card)
+//  portrait-<name>.webp = customer portraits in the pop-up at the top (bouncer, bat, zombie-goth, tom, fire-goth, patricia, brian, dj)      (screen 3, the 'challenge complete' still, is the normal Level 3 completion card)
 const ART_FILES = { intro: 'intro-still.webp', table: 'table-bg.webp', tableVegan: 'table-bg-vegan.webp',
-    goth1: 'goth-1.png', goth2: 'goth-2.png', goth3: 'goth-3.png', goth4: 'goth-4.png', goth5: 'goth-5.png',
-    soul1: 'soul-1.png', soul2: 'soul-2.png', soul3: 'soul-3.png', soul4: 'soul-4.png',
+    portrait_bouncer: 'portrait-bouncer.webp', portrait_bat: 'portrait-bat.webp', portrait_zombie_goth: 'portrait-zombie-goth.webp', portrait_tom: 'portrait-tom.webp',
+    portrait_fire_goth: 'portrait-fire-goth.webp', portrait_patricia: 'portrait-patricia.webp', portrait_brian: 'portrait-brian.webp', portrait_dj: 'portrait-dj.webp',
     tortilla: 'tortilla.webp', cheese: 'cheese.webp', sourcream: 'sourcream.webp',
     tomato: 'tomato.webp', love: 'love.webp', scarlett: 'scarlett.webp', vegan: 'vegan-scarlett.webp', head_vegan: 'head-vegan.webp',
     // Princess Scarlett's head for the rolled-up burrito. head-neutral.webp is cropped from her sprite; the other three are optional art (until they exist, code effects show the mood).
@@ -535,7 +536,7 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.textAlign = 'center'; ctx.fillStyle = artRect ? '#ffe3f0' : '#241018'; ctx.font = '700 20px Georgia'; ctx.fillText('START ♥', sr.x + sr.w / 2, sr.y + 33);
     }
     // The customer's portrait in the pop-up: art if it exists (goth-1..5 / soul-1..4, by the order the customers come in), else the code-drawn one.
-    function portraitKey(idx) { const k = BURRITO_ORDERS[idx].kind; return k + (BURRITO_ORDERS.slice(0, idx + 1).filter(o => o.kind === k).length); }
+    function portraitKey(idx) { return 'portrait_' + BURRITO_ORDERS[idx].portrait.replace(/-/g, '_'); }
     function drawPortrait(rect, idx) {
         ctx.save(); ctx.fillStyle = '#120b16'; roundRect(rect.x, rect.y, rect.w, rect.h, 12); ctx.fill(); ctx.clip();
         const im = ART[portraitKey(idx)];
