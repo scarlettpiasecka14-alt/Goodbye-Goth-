@@ -1,32 +1,32 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist } from '../audio.js?v=11710';
-import { activeKey } from '../saves.js?v=11710';
-import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11710';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist } from '../audio.js?v=11720';
+import { activeKey } from '../saves.js?v=11720';
+import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11720';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11710';
-import { createLevel2 } from './level2.js?v=11710';
-import { LEVEL3 } from './level3-config.js?v=11710';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
-import { createLevel3 } from './level3.js?v=11710';   // its relationship challenge, Princess Burrito
-import { fogFor } from '../engine/fog-config.js?v=11710';   // V11.67: one fog settings block per level
-import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11710';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11710';
-import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11710';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
-import { preloadFireGoth } from '../bosses/fire-goth.js?v=11710';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11710';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11710';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11710';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11710';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11710';
-import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11710';
-import { createBoundDagger } from '../engine/bound-dagger.js?v=11710';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
-import { drawInspectPill } from '../engine/cemetery-bat.js?v=11710';
-import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11710';   // V11.61: the DJ booth pop-up (Level 3)
-import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER } from './level3-djbooth-config.js?v=11710';
-import { playTomTalk } from '../engine/tom-talk.js?v=11710';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11710';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11710';
+import { LEVEL2 } from './level2-config.js?v=11720';
+import { createLevel2 } from './level2.js?v=11720';
+import { LEVEL3 } from './level3-config.js?v=11720';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { createLevel3 } from './level3.js?v=11720';   // its relationship challenge, Princess Burrito
+import { fogFor } from '../engine/fog-config.js?v=11720';   // V11.67: one fog settings block per level
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11720';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11720';
+import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11720';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
+import { preloadFireGoth } from '../bosses/fire-goth.js?v=11720';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11720';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11720';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11720';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11720';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11720';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11720';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11720';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { drawInspectPill } from '../engine/cemetery-bat.js?v=11720';
+import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11720';   // V11.61: the DJ booth pop-up (Level 3)
+import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11720';
+import { playTomTalk } from '../engine/tom-talk.js?v=11720';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11720';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11720';
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -221,11 +221,14 @@ const ollyCombatSprites = {
 // eight-frame collapse sequence as a KO, not a literal death.
 const ollyReactionSprites = {
     hurt: Array.from({ length: 6 }, () => new Image()),
+    shock: Array.from({ length: 9 }, () => new Image()),   // V11.71: Olly's electric-shock reaction (Scarlett's clip), played for Patricia's lightning stun
     ko: Array.from({ length: 8 }, () => new Image())
 };
 
 const OLLY_HURT_FRAME_MS = [70, 80, 80, 90, 100, 150];
 const OLLY_HURT_TOTAL_MS = OLLY_HURT_FRAME_MS.reduce((a, b) => a + b, 0);
+const OLLY_SHOCK_FRAME_MS = [80, 90, 90, 90, 100, 100, 110, 120, 120];   // V11.71: adds up to 900ms = PAT_LIGHT_STUN_MS, so the animation lasts exactly as long as the stun
+const OLLY_SHOCK_TOTAL_MS = OLLY_SHOCK_FRAME_MS.reduce((a, b) => a + b, 0);
 const OLLY_KO_FRAME_MS = [90, 100, 120, 140, 170, 190, 210, 430];
 const OLLY_KO_TOTAL_MS = OLLY_KO_FRAME_MS.reduce((a, b) => a + b, 0);
 
@@ -344,10 +347,11 @@ function loadCombatAssets() {
     ollyCombatSprites.heavy.forEach((img, i) => img.src = `assets/characters/combat/olly-heavy-${i+1}.webp?v=6511`);
     ollyCombatSprites.punch.forEach((img, i) => img.src = `assets/characters/combat/olly-punch-${i+1}.webp?v=6511`);
     ollyReactionSprites.hurt.forEach((img, i) => img.src = `assets/characters/combat/olly-hurt-${i + 1}.webp?v=8110`);
+    ollyReactionSprites.shock.forEach((img, i) => img.src = `assets/characters/combat/olly-shock-${String(i + 1).padStart(2, '0')}.webp?v=11710`);
     ollyReactionSprites.ko.forEach((img, i) => img.src = `assets/characters/combat/olly-ko-${i + 1}.webp?v=8110`);
     zombieCombatFrames.idle[0].src = 'assets/characters/combat/zombie-ready-crouch.webp?v=9820';
-    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=11700`);   // V10.86: Scarlett's resent walk
-    zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw2-${String(i + 1).padStart(2, "0")}.webp?v=11700`);
+    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=11710`);   // V10.86: Scarlett's resent walk
+    zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw2-${String(i + 1).padStart(2, "0")}.webp?v=11710`);
     zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=11220`);
     zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt2-${String(i + 1).padStart(3, '0')}.webp?v=10960`);   // V10.86: Scarlett's resent hurt reaction
     zombieCombatFrames.death.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/death2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
@@ -1070,7 +1074,9 @@ export function createLevel1(ui, opts = {}) {
             // two light colours (L3): they swap brightness like club lights
             const lightPulse = cloudSprites.length > 1 ? .55 + .45 * Math.sin(t / 1000 * (.9 + c.set * .5) + c.ph + c.set * 3) : 1;
             const w = 320 * c.s, h = 160 * c.s, bob = Math.sin(t / 2300 + c.ph) * 4 * mot;
-            ctx.globalAlpha = Math.min(1, base * c.age * lightPulse * (c.stage ? (GF.stageBoost || 1.3) : 1));
+            let clear = 1;   // V11.72: thin the smoke over the jukebox and DJ stage (GF.keepClear in fog-config.js) so they stay visible
+            if (GF.keepClear && currentRoom === (GF.stage?.room || currentRoom)) for (const k of GF.keepClear) { const f = Math.min(1, Math.hypot(c.x - k.x, (c.y - k.y) * 1.3) / k.r); clear = Math.min(clear, k.min + (1 - k.min) * f); }
+            ctx.globalAlpha = Math.min(1, base * c.age * lightPulse * clear * (c.stage ? (GF.stageBoost || 1.3) : 1));
             ctx.drawImage(spr, c.x - w / 2, c.y - h / 2 + bob, w, h);
         }
         ctx.restore();
@@ -2566,7 +2572,7 @@ export function createLevel1(ui, opts = {}) {
     setClubAlias(L3);   // the club's map music follows the DJ's pick (and every other level goes back to the normal map songs)
     function djPlaylist() { return DJ_PLAYLISTS.find(p => p.id === djState.pick) || null; }
     function applyDjMusic() { const p = djPlaylist(); setClubPlaylist(p ? p.file : '', p ? DJ_PLAYLISTS.indexOf(p) : 0); }
-    let djClosedAt = 0;
+    let djClosedAt = 0, djIconImg = null;
     const dj = L3 ? createDjBooth({
         getPick: () => djState.pick,
         isLocked: () => djState.locked,
@@ -2764,14 +2770,15 @@ export function createLevel1(ui, opts = {}) {
         l3Doors().forEach(d => {
             const bob = Math.sin(t * 4.8) * 4.5;
             if (d.kind === 'djBooth') {
-                // the DJ's map icon: a little pair of headphones, bobbing like every other icon (drawn by code until Scarlett draws one)
-                ctx.save(); ctx.translate(d.x, d.y - 20 - bob); ctx.shadowColor = 'rgba(196,96,255,.9)'; ctx.shadowBlur = 16;
-                ctx.strokeStyle = '#ffd2e6'; ctx.fillStyle = '#c460ff'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-                ctx.beginPath(); ctx.arc(0, 4, 22, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
-                [-23, 23].forEach(ex => { ctx.beginPath(); ctx.roundRect(ex - 8, -2, 16, 26, 6); ctx.fill(); ctx.strokeStyle = '#a02a62'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.strokeStyle = '#ffd2e6'; ctx.lineWidth = 6; });
-                ctx.restore();
-                if (djNear() && !l3Busy) drawInspectPill(ctx, d.x, d.y - 78);   // the same INSPECT label as the bat and the dagger
-                if (!djNear() && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + 24); ctx.fillText(d.hint, d.x, d.y + 24); ctx.restore(); }
+                // the DJ's map icon: Scarlett's jukebox (DJ_ICON in level3-djbooth-config.js), standing still on the floor with a soft purple glow
+                if (!djIconImg) { djIconImg = new Image(); djIconImg.src = DJ_ICON; }
+                if (djIconImg.complete && djIconImg.naturalWidth) {
+                    const ih = DJ_ICON_H, iw = ih * djIconImg.naturalWidth / djIconImg.naturalHeight;
+                    ctx.save();
+                    ctx.drawImage(djIconImg, d.x - iw / 2, d.y - ih / 2, iw, ih); ctx.restore();
+                }
+                if (djNear() && !l3Busy) drawInspectPill(ctx, d.x, d.y - DJ_ICON_H / 2 - 16);   // the same INSPECT label as the bat and the dagger
+                if (!djNear() && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + DJ_ICON_H / 2 + 22); ctx.fillText(d.hint, d.x, d.y + DJ_ICON_H / 2 + 22); ctx.restore(); }
                 return;
             }
             if (d.kind === 'whipping') {
@@ -3054,6 +3061,23 @@ export function createLevel1(ui, opts = {}) {
                 height: 300,
                 duration: OLLY_HURT_TOTAL_MS
             };
+        } else if (state === 'shock') {   // V11.71: lightning stun - the new electric-shock clip (spark burst, jolting, then the clench)
+            let acc = 0;
+            const elapsed = Math.max(0, Math.min(OLLY_SHOCK_TOTAL_MS - 1, nowMs - combatAnimationStart));
+            let index = 0;
+            for (let i = 0; i < OLLY_SHOCK_FRAME_MS.length; i++) {
+                acc += OLLY_SHOCK_FRAME_MS[i];
+                if (elapsed < acc) { index = i; break; }
+            }
+            return {
+                img: ollyReactionSprites.shock[index],
+                state: 'hurt',   // drawn exactly like a hurt (recoil + shake), just with different pictures
+                progress: elapsed / OLLY_SHOCK_TOTAL_MS,
+                frameIndex: index,
+                drawDir: combatFacing,
+                kScale: .561,   // one scale for all 9 frames (the sparks are part of the picture), matched to the size of the normal hurt pose
+                duration: OLLY_SHOCK_TOTAL_MS
+            };
         } else if (state === 'ko') {
             let acc = 0;
             const elapsed = Math.max(0, Math.min(OLLY_KO_TOTAL_MS - 1, nowMs - combatAnimationStart));
@@ -3265,12 +3289,16 @@ export function createLevel1(ui, opts = {}) {
         playSfx(/HEAVY|SPIN/.test(attackName) || damage >= 15 ? 'olly-hurt-heavy' : 'olly-hurt', .9);
 
         const awayDir = player.x < zombieCombatX ? -1 : 1;
-        playerHurtUntil = nowMs + OLLY_HURT_TOTAL_MS;
-        playerHurtStart = nowMs;
-        playerHurtDirection = awayDir;
-        combatAnimationState = 'hurt';
-        combatAnimationStart = nowMs;
-        combatAnimationUntil = nowMs + OLLY_HURT_TOTAL_MS;
+        const midShock = combatAnimationState === 'shock' && nowMs < combatAnimationUntil && attackName !== 'LIGHTNING STUN';   // V11.71: the lightning zone keeps ticking damage during the stun - those ticks must not cut the shock clip short
+        const shockMs = attackName === 'LIGHTNING STUN' ? OLLY_SHOCK_TOTAL_MS : OLLY_HURT_TOTAL_MS;   // V11.71: the lightning stun plays the electric-shock clip instead of the plain hurt
+        if (!midShock) {
+            playerHurtUntil = nowMs + shockMs;
+            playerHurtStart = nowMs;
+            playerHurtDirection = awayDir;
+            combatAnimationState = attackName === 'LIGHTNING STUN' ? 'shock' : 'hurt';
+            combatAnimationStart = nowMs;
+            combatAnimationUntil = nowMs + shockMs;
+        }
         ui.combatStatus.textContent = `💥 ${attackName}!`;   // V10.71: no damage numbers on screen (Scarlett: bars only, numbers stay internal)
         kickShake(damage >= 15 ? 11 : (damage >= 10 ? 8 : 5), damage >= 15 ? 360 : 240);   // V9.30
         if (isPatriciaFight() && hp > 0 && hp <= maxHp * .3) patSay('kill-you', { once: 'lowOlly', gap: 0 });   // V9.31

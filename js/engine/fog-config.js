@@ -94,6 +94,8 @@ export const FOG = {
             stage: { x: 420, y: 235, room: 'club' }, // where the smoke machines are
             stageShare: .35,    // share of the clouds that pour from the stage (the rest drift near Olly)
             stageBoost: 1.3,    // stage smoke is thicker
+            // V11.72: spots the smoke must not bury: the jukebox and the DJ stage. Inside r px of a spot the cloud fades down to `min` of its normal strength.
+            keepClear: [ { x: 426, y: 300, r: 190, min: .12 }, { x: 420, y: 235, r: 200, min: .3 } ],
         },
         ghost: 0,
         veil: 3,
