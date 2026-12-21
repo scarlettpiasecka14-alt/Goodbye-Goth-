@@ -232,6 +232,6 @@ export const LEVEL2 = {
         image: 'assets/story/level2-complete.webp',   // V11.14: Scarlett's real "Level 2 Complete" art (title is in the picture)
         big: 'Congratulations',
         sub: "You've survived one (1) glittery, barefoot, mushroom-foraging agent of chaos. She's left you her bow, which feels like a trap. The princess is getting closer... probably.",
-        ask: 'Level 3 is still being built.'
+        ask: 'Ready for Level 3?'
     }
 };

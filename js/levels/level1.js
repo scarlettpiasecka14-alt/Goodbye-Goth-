@@ -4358,6 +4358,23 @@ export function createLevel1(ui, opts = {}) {
     let completionNextAction = null;
     function showCompletionScreen(image, alt, title, copy, buttonLabel, nextAction = null) {
         completionNextAction = nextAction;
+        // Fail cards (nextAction 'fp-retry') get a second button, KEEP EXPLORING, next to TRY AGAIN. Every other card keeps its one button.
+        let second = document.getElementById('completion-secondary');
+        if (!second) {
+            second = document.createElement('button');
+            second.id = 'completion-secondary';
+            second.type = 'button';
+            second.textContent = 'KEEP EXPLORING';
+            second.addEventListener('click', () => {
+                if (mode !== 'completion') return;
+                ui.completion.classList.add('hidden');
+                completionNextAction = null;
+                mode = 'map';
+                stats();
+            });
+            ui.completionContinue.parentNode.appendChild(second);
+        }
+        second.style.display = nextAction === 'fp-retry' ? '' : 'none';
         ui.completionImage.src = image;
         ui.completionImage.alt = alt;
         ui.completionTitle.textContent = title;

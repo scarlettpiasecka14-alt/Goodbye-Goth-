@@ -527,6 +527,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   // V9.94: Level 1's Ready goes into the real Level 2 (same engine), carrying Olly's rewards over.
   // Level 2's Ready: Level 3 isn't built yet.
   document.getElementById('win-ready')?.addEventListener('click',()=>{
+    if(L2 && L2.number === 2){ const carryOver = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 3, carryOver); return; }   // Level 2's Ready goes on to Level 3 (same hand-over as the 'club' cheat)
     if(L2){ const a = document.querySelector('#win .lc-ask'); if(a) a.textContent = `Level ${L2.number + 1} is still being built. Save and Quit for now - your progress is kept.`; return; }
     const carryOver = level.carryState?.();
     level.stop();
