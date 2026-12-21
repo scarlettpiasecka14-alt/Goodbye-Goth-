@@ -191,7 +191,7 @@ export const LEVEL3 = {
     ],
 
     defeat: {
-        firegoth: { image: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
+        firegoth: { image: 'assets/characters/firegoth/fire-goth-defeated.webp?v=11760', fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
             copy: "The Fire Goth goes out with a sulky little hiss. The DJ, to his credit, does not miss a beat." },
         soulzombie: { image: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690', title: 'SOUL VAULT ZOMBIE GOTH DEFEATED!',
             copy: "She finally lies still. The souls in the vault applaud politely, in the way of the dead. Somewhere a stopwatch ticks, but not yet." }
