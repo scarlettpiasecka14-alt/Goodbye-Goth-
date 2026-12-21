@@ -10,7 +10,7 @@
    It plugs into level1.js's fight screen as a "foe" that can't be hit (passive), so Olly keeps all
    his normal walking and jumping. cfg = LEVEL2.boss.aftermath (level2-config.js). */
 
-import { showRewardPopup } from './reward-chest.js?v=11741';
+import { showRewardPopup } from './reward-chest.js?v=11742';
 
 const PICKUPS = {
     bow: { name: "Sophia's Bow", quip: "It hums, flickers, and quietly decides it belongs to you now. Fairies are like that." },
@@ -117,6 +117,7 @@ export function createBossAftermath(cfg, api) {
         const ox = shootOn() ? o.x + Math.cos(ang) * ARROW_LEN : o.x, oy = shootOn() ? o.y + Math.sin(ang) * ARROW_LEN : o.y;
         arrows.push({ x: ox, y: oy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, born: now0() });
         api.sfx('olly-arrow-release', .8);
+        api.sfx('olly-arrow-whoosh', .8);   // V11.74: the whoosh half of Scarlett's whoosh + impact file, as the arrow leaves
     }
     function showBasketRewards() {
         api.status('The basket is full of surprises. Read them, take them.');
@@ -424,7 +425,7 @@ export function createBossAftermath(cfg, api) {
                         const tx = t.x + Math.sin(Math.sin(now / 700 + t.x) * .06) * 150;   // matches the swing drawn in drawLantern
                         if (Math.hypot(a.x - tx, a.y - t.y) < 52) {
                             t.hit = true; t.hitAt = now; a.dead = true;
-                            glitter(tx, t.y, 26, now); api.sfx('target-hit', .9); api.sfx('round-ok', .9);
+                            glitter(tx, t.y, 26, now); api.sfx('target-hit', .9);   // V11.74: Scarlett's wood impact (the old round-ok chime is gone)
                             const left = targets.filter(q => !q.hit).length;
                             api.status(left ? `Got one! ${left} to go.` : 'Not bad at all. Robin Hood would be mildly impressed.');
                         }
