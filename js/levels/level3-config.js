@@ -79,9 +79,9 @@ export const LEVEL3 = {
     relationshipChallenge: { x: 560, y: 700, room: 'corridor' },   // Princess Burrito
     princessQuestion: { x: 770, y: 740, room: 'club' },             // bottom middle of the club floor (Scarlett, 20 Dec)
     key: { x: 770, y: 500, room: 'club' },                          // the crimson pin drops on the club's pentagram once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
-    gate: { x: 770, y: 610, room: 'ritual' },                       // the occult star in the Ritual Chamber ("boss" in the engine's words)
+    gate: { x: 770, y: 610, room: 'ritual' },                       // THE GATE: the occult star in the Ritual Chamber (the "boss" mechanism in the engine's words). Scarlett: "gate" = whatever takes Olly to the boss fight - L1 gate, L2 portal, L3 the star he pricks his finger on
     gateNear: { x: 770, y: 650, r: 230 },
-    sealedGate: { x: 770, y: 330, room: 'ritual' },                 // the big gate at the far end; opens when the ritual is done
+    sealedGate: { x: 770, y: 330, room: 'ritual' },                 // only the light that streams down the far wall when the star (the gate) blazes: a visual, not a separate gate
     vault: { x: 770, y: 560, room: 'vault' },                       // PLACEHOLDER spot in the vault for the side quest
     // The star's glow is drawn by code over the picture: five points of the pentagram (world px) and its circle.
     star: { cx: 770, cy: 608, circle: { rx: 455, ry: 160 },
@@ -95,7 +95,7 @@ export const LEVEL3 = {
         keyAppears: '📍 Something crimson has clattered onto the pentagram in the middle of the club. The club, it seems, considers your chores done. Go and have a look.',
         keyPickup: '📍 A crimson pin, ribbon and all, with a ruby on the end and a point that is very much a point. This is exactly what a ritual would be missing. Keep it in your backpack ({inv}).',
         gateLocked: 'The star waits. Perhaps something in your backpack ({inv}) belongs in it.',
-        gateOpened: 'Olly pricks his finger on the pin. The star drinks one small drop, blazes red, and the sealed gate swings open. Something inside is expecting you.',
+        gateOpened: 'Olly pricks his finger on the pin. The star drinks one small drop, blazes red. The gate is open. Something on the other side is expecting you.',
         loaded: '📂 Game loaded. The club is exactly as loud as you left it.',
         retreat: 'You retreat to the dance floor. The Goths are still waiting.'
     },
@@ -125,7 +125,7 @@ export const LEVEL3 = {
             image: ENC + 'princess-question-encounter.webp',
             text: 'Answer it correctly or the pin stays wherever pins go to be mysterious. Are you ready?'
         },
-        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: ENC + 'gate-interaction.webp', text: 'The gate is sealed.' }
+        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: ENC + 'gate-interaction.webp', text: 'The gate is the star in the Ritual Chamber. It is waiting for something sharp.' }
     },
 
     // V11.61: the final Princess Question (Scarlett's wording and answers; reactions are in the Goth Girl Guide voice).
@@ -192,7 +192,7 @@ export const LEVEL3 = {
     boss: {
         name: 'The Satanist Goth', species: 'Gothicus Infernum666',
         image: ENC + 'gate-interaction.webp',   // PLACEHOLDER encounter art
-        text: "Behind the gate it is very warm and very red. Someone has put a lot of thought into the candles. (Placeholder: the Satanist Goth fight is built in her own thread.)",
+        text: "Through the star it is very warm and very red. Someone has put a lot of thought into the candles. (Placeholder: the Satanist Goth fight is built in her own thread.)",
         fight: 'satanist', music: 'map', deathCutscene: null, aftermath: null,
         combatName: 'THE SATANIST GOTH', maxHp: 360
     },

@@ -7,7 +7,7 @@ import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '.
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=11700';
 import { createLevel2 } from './level2.js?v=11700';
-import { LEVEL3 } from './level3-config.js?v=11710';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { LEVEL3 } from './level3-config.js?v=11720';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11700';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11700';   // V11.67: one fog settings block per level
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11700';   // V11.30: glow, particles, vignette, reflections, optional darkness
@@ -1983,7 +1983,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.restore();
         }
         if (LV && !L3 && !gateOpened) drawOrbPulse(ctx, boss.x, boss.y, t / 1000);
-        if (L3) drawL3Markers(t / 1000);   // V11.40: doors, the star, the sealed gate   // V10.4: removed leftover -58 offset so the icon centers on the arch art
+        if (L3) drawL3Markers(t / 1000);   // V11.40: doors, the star (= the gate)   // V10.4: removed leftover -58 offset so the icon centers on the arch art
         if (!LV && !gateOpened && gateLockSprite.complete && gateLockSprite.naturalWidth) {
             ctx.save();
             ctx.translate(boss.x, boss.y - 58 + Math.sin(t / 360) * 3);
@@ -2540,7 +2540,7 @@ export function createLevel1(ui, opts = {}) {
         // against its icon the way he can with a journal or key lying in the open - the
         // collision boundary stops him a bit further back than that. Give it extra standing
         // allowance on top of the usual pad so "standing in front of the gate" reliably counts.
-        if (L3) { const tg = l3Target(pt, near); if (tg) l3Activate(tg); return; }   // V11.40: doors, the star and the sealed gate
+        if (L3) { const tg = l3Target(pt, near); if (tg) l3Activate(tg); return; }   // V11.40: doors and the star (the gate)
         if (near(boss.x, boss.y - 58, 66, STAND_PAD + 90)) {
             if (!keyCollected) {
                 openInteractionEncounter('lockedGate');
@@ -2649,11 +2649,11 @@ export function createLevel1(ui, opts = {}) {
             go(0);
         }, 340);
     }
-    // What is under the click? (doors, the star, the gate once it is open, the vault spot)
+    // What is under the click? (doors, the star = Level 3's gate, the vault spot)
     function l3Doors() {
         const R = LV.rooms[currentRoom];
         const list = R.doors.slice();
-        if (currentRoom === 'ritual' && gateOpened) list.push({ id: 'toSatanist', kind: 'bossGate', x: LV.sealedGate.x, y: 478, hint: 'Through the open gate' });
+        if (currentRoom === 'ritual' && gateOpened) list.push({ id: 'toSatanist', kind: 'bossGate', x: LV.star.cx, y: LV.star.cy, hint: 'The gate: step into the star' });   // V11.72: the occult star IS Level 3's gate - once it blazes, it is what takes Olly to the boss
         if (currentRoom === 'ritual' && !gateOpened) list.push({ id: 'star', kind: 'star', x: LV.star.cx, y: LV.star.cy, hint: 'The occult star' });
         if (currentRoom === DJ_BOOTH.room) list.push({ id: 'djBooth', kind: 'djBooth', x: DJ_BOOTH.x, y: DJ_BOOTH.y, hint: DJ_BOOTH.hint });
         if (currentRoom === 'vault') list.push({ id: 'vaultSpot', kind: 'vaultSpot', x: LV.vault.x, y: LV.vault.y, hint: 'The cages' });
@@ -2662,7 +2662,7 @@ export function createLevel1(ui, opts = {}) {
     function l3Target(pt, near) {
         if (!L3 || mode !== 'map' || l3Busy) return null;
         for (const d of l3Doors()) {
-            const big = d.kind === 'star';
+            const big = d.kind === 'star' || d.kind === 'bossGate';
             if (near(d.x, d.y, big ? 80 : 62, big ? 170 : 110)) return d;
         }
         return null;
@@ -2679,10 +2679,10 @@ export function createLevel1(ui, opts = {}) {
         if (d.kind === 'bossGate') { playSfx('click'); djState.locked = true; showBossIntro(); return; }   // V11.61: through the gate = the DJ's set is locked in
         if (d.kind === 'vaultSpot') { playSfx('click'); l3Talk(LV.vaultTalk); return; }
     }
-    // The star: no pin = Tom and Olly work out something is missing; pin = the ritual runs, the star blazes, the gate opens.
+    // The star IS the gate: no pin = Tom and Olly work out something is missing; pin = the ritual runs and the star blazes (gate open); clicking the blazing star then takes Olly to the boss.
     function doRitual() {
         if (mode !== 'map' || l3Busy) return;
-        if (gateOpened) { ui.dialogue.textContent = 'The star has had its moment. The gate stands open.'; return; }
+        if (gateOpened) { ui.dialogue.textContent = 'The gate is open: the star is blazing. Step into it when you are ready.'; return; }
         if (!keyCollected) { l3Talk(LV.starMissingTalk); return; }
         gateOpened = true;
         inventory.key = 0;                 // the pin is used up (it stays "collected" so a reload does not drop a second one)
@@ -2749,7 +2749,7 @@ export function createLevel1(ui, opts = {}) {
                 ctx.strokeStyle = `rgba(255,190,170,${.95 * k})`; ctx.lineWidth = 4; ctx.shadowBlur = 14 * k; trace(); ctx.stroke();
                 ctx.save(); ctx.translate(S.cx, S.cy - 6); ctx.scale(1, S.circle.ry / S.circle.rx);
                 ctx.strokeStyle = `rgba(255,110,100,${.8 * k})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, S.circle.rx, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-                // the sealed gate: a bar of red-white light widening down its seam as the star burns
+                // the gate (the star) opening: a bar of red-white light widening up the far wall as the star burns
                 const gx = LV.sealedGate.x, gy = LV.sealedGate.y;
                 ctx.shadowBlur = 0;
                 const open = Math.min(1, k * 1.1);
@@ -2781,7 +2781,7 @@ export function createLevel1(ui, opts = {}) {
                     ctx.drawImage(gateLockSprite, -gateLockSprite.naturalWidth * gs / 2, -gateLockSprite.naturalHeight * gs / 2, gateLockSprite.naturalWidth * gs, gateLockSprite.naturalHeight * gs);
                     ctx.restore();
                 }
-            } else if (d.kind === 'vaultDoor' || d.kind === 'star' || d.kind === 'vaultSpot') {
+            } else if (d.kind === 'vaultDoor' || d.kind === 'star' || d.kind === 'bossGate' || d.kind === 'vaultSpot') {
                 drawOrbPulse(ctx, d.x, d.y, t);
             } else {   // an ordinary doorway: a bobbing arrow pointing where it goes
                 ctx.save(); ctx.translate(d.x, d.y - bob);
