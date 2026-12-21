@@ -118,7 +118,7 @@ export const LEVEL3 = {
         relationshipChallenge: {
             role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
             image: ENC + 'relationship-challenge-encounter.webp',   // PLACEHOLDER art
-            text: "Princess Burrito: orders come in, then the order is hidden. Build each burrito from memory before the timer runs out. It's a test of love, listening, and how much sour cream the Princess can legally have. Are you ready?"
+            text: "Princess Burrito: orders come in, then the order is hidden. Build each burrito from memory before the timer runs out, then press Serve. It's a test of love, listening, and how much sour cream the Princess can legally have. Are you ready?"
         },
         princessQuestion: {
             role: 'princessQuestion', name: 'PRINCESS QUESTION',
