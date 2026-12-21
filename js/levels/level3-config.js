@@ -16,6 +16,9 @@ import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK
 const IMG = 'assets/environment/level3/';
 const ENC = 'assets/encounters/level1/';   // placeholder: Level 1's encounter screens until Level 3's own art exists
 
+// The Fading Guest List curiosity: where it lies on the Main Club floor (world px; to the right of the pentagram). reach is set in js/engine/guest-list.js.
+export const GUEST_LIST_SPOT = { x: 1150, y: 470, room: 'club', hint: 'A guest list' };
+
 export const LEVEL3 = {
     number: 3,
     name: 'THE LOST SOULS CLUB',

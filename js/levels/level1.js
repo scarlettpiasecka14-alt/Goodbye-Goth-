@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist } from '../audio.js?v=11740';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11740';
 import { activeKey } from '../saves.js?v=11740';
 import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11740';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -7,7 +7,7 @@ import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '.
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=11740';
 import { createLevel2 } from './level2.js?v=11740';
-import { LEVEL3 } from './level3-config.js?v=11740';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11740';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11740';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11740';   // V11.67: one fog settings block per level
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11740';   // V11.30: glow, particles, vignette, reflections, optional darkness
@@ -22,6 +22,7 @@ import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11740';
 import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11740';
 import { createBoundDagger } from '../engine/bound-dagger.js?v=11740';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
 import { drawInspectPill } from '../engine/cemetery-bat.js?v=11740';
+import { createGuestList } from '../engine/guest-list.js?v=11740';   // the Fading Guest List curiosity (Level 3)
 import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11740';   // V11.61: the DJ booth pop-up (Level 3)
 import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11740';
 import { playTomTalk } from '../engine/tom-talk.js?v=11740';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
@@ -2592,6 +2593,38 @@ export function createLevel1(ui, opts = {}) {
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - djClosedAt < 350) return;
         if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') { if (djNear() && mode === 'map' && !l3Busy) { e.preventDefault(); openDjBooth(); } }
     });
+    // THE FADING GUEST LIST (Level 3 curiosity, Main Club). Inspecting it fills the screen and fades one list into another; seeing it
+    // saves 'curio:guestList', which unlocks Tom's journal entry. The picture and timing live in js/engine/guest-list.js.
+    const GL_KEY = 'curio:guestList';
+    let glClosedAt = 0, glNewlySeen = false;
+    const guestList = L3 ? createGuestList({
+        ...GUEST_LIST_SPOT,
+        onOpen: () => { l3Busy = true; held.up = held.down = held.left = held.right = false; playSfx('click'); },
+        onClose: () => {
+            l3Busy = false; glClosedAt = performance.now();
+            if (glNewlySeen) {   // the "special discovery" card waits until the list is put down, so it never sits on top of the page
+                glNewlySeen = false;
+                playSfx('pickup');
+                showSpecialDiscovery({ kicker: 'SPECIAL DISCOVERY · LEVEL 3', name: 'THE FADING GUEST LIST', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
+            }
+        },
+        onMuffle: on => muffleMusic(on),
+        onDiscover: () => {
+            if (journalSeen[GL_KEY]) return;
+            discover(GL_KEY);
+            glNewlySeen = true;
+            saveGame(true);
+        }
+    }) : null;
+    function guestListNear() { return !!guestList && currentRoom === GUEST_LIST_SPOT.room && guestList.canInspect(x, y); }
+    function openGuestList() {
+        if (!guestList || mode !== 'map' || l3Busy || guestList.isOpen() || !guestListNear()) return;
+        guestList.open();
+    }
+    if (L3) window.addEventListener('keydown', e => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - glClosedAt < 500) return;
+        if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') { if (guestListNear() && mode === 'map' && !l3Busy) { e.preventDefault(); openGuestList(); } }
+    });
     let ritualT0 = null;                                  // when the star was lit (for the glow ramp); null = not lit this session
     let fadeEl = null;
     const roomImages = {};
@@ -2662,6 +2695,7 @@ export function createLevel1(ui, opts = {}) {
         if (currentRoom === 'ritual' && gateOpened) list.push({ id: 'toSatanist', kind: 'bossGate', x: LV.sealedGate.x, y: 478, hint: 'Through the open gate' });
         if (currentRoom === 'ritual' && !gateOpened) list.push({ id: 'star', kind: 'star', x: LV.star.cx, y: LV.star.cy, hint: 'The occult star' });
         if (currentRoom === DJ_BOOTH.room) list.push({ id: 'djBooth', kind: 'djBooth', x: DJ_BOOTH.x, y: DJ_BOOTH.y, hint: DJ_BOOTH.hint });
+        if (currentRoom === GUEST_LIST_SPOT.room) list.push({ id: 'guestList', kind: 'guestList', x: GUEST_LIST_SPOT.x, y: GUEST_LIST_SPOT.y, hint: GUEST_LIST_SPOT.hint });
         if (currentRoom === 'vault') list.push({ id: 'vaultSpot', kind: 'vaultSpot', x: LV.vault.x, y: LV.vault.y, hint: 'The cages' });
         return list;
     }
@@ -2682,6 +2716,7 @@ export function createLevel1(ui, opts = {}) {
         if (d.kind === 'whipping') { playSfx('click'); l3Talk(LV.whippingTalk); return; }
         if (d.kind === 'star') { playSfx('click'); doRitual(); return; }
         if (d.kind === 'djBooth') { openDjBooth(); return; }
+        if (d.kind === 'guestList') { openGuestList(); return; }
         if (d.kind === 'bossGate') { playSfx('click'); djState.locked = true; showBossIntro(); return; }   // V11.61: through the gate = the DJ's set is locked in
         if (d.kind === 'vaultSpot') { playSfx('click'); l3Talk(LV.vaultTalk); return; }
     }
@@ -2779,6 +2814,12 @@ export function createLevel1(ui, opts = {}) {
                 }
                 if (djNear() && !l3Busy) drawInspectPill(ctx, d.x, d.y - DJ_ICON_H / 2 - 16);   // the same INSPECT label as the bat and the dagger
                 if (!djNear() && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + DJ_ICON_H / 2 + 22); ctx.fillText(d.hint, d.x, d.y + DJ_ICON_H / 2 + 22); ctx.restore(); }
+                return;
+            }
+            if (d.kind === 'guestList') {
+                guestList.setDiscovered(!!journalSeen[GL_KEY]);
+                guestList.draw(ctx, guestListNear() && !l3Busy);
+                if (!guestListNear() && !l3Busy && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + 62); ctx.fillText(d.hint, d.x, d.y + 62); ctx.restore(); }
                 return;
             }
             if (d.kind === 'whipping') {
