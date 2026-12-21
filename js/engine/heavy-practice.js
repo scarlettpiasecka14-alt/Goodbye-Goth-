@@ -4,7 +4,7 @@
 import { actionForKey, hintHTML } from '../controls.js?v=11760';
 import { playSfx } from '../audio.js?v=11760';
 
-const STONE_SRC = 'assets/props/gravestone.png?v=11220';
+const STONE_SRC = 'assets/props/gravestone.png?v=11770';
 
 export function mountHeavyPractice(box, onDone) {
     box.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;height:100%;';
