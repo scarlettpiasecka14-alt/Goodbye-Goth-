@@ -41,7 +41,9 @@ const BURRITO_ORDERS = [
 const ART_DIR = 'assets/minigames/burrito/';
 const ART_FILES = { bg: 'stall-bg.png', bgOld: 'kitchen-bg.png',   // stall-bg is the new name; kitchen-bg still works if that is what exists
     tortilla: 'tortilla.png', cheese: 'cheese.png', sourcream: 'sourcream.png',
-    tomato: 'tomato.png', love: 'love.png', scarlett: 'scarlett.png' };
+    tomato: 'tomato.png', love: 'love.png', scarlett: 'scarlett.png',
+    // Princess Scarlett's head for the rolled-up burrito. head-neutral.webp is cropped from her sprite; the other three are optional art (until they exist, code effects show the mood).
+    head_neutral: 'head-neutral.webp', head_grumpy: 'head-grumpy.webp', head_happy: 'head-happy.webp', head_delighted: 'head-delighted.webp' };
 const ART = {};
 for (const k in ART_FILES) {
     const im = new Image();
@@ -110,16 +112,32 @@ export function createLevel3(ui, hostOpts = null) {
         bgScore = 0;
         startBurritoOrder();
     }
+    // V11.66: ingredients can be placed freely (right or wrong); the player then presses SERVE, the tortilla rolls up into a burrito
+    // with Princess Scarlett's head poking out, and only then is the order judged (the exact ingredients must match). Her mood
+    // comes from what is inside, whether or not it is what the customer asked for.
+    const MOOD_POINTS = { scarlett: 0, cheese: -1, sourcream: -1, tomato: 1, love: 2 };
+    const MOODS = ['grumpy', 'neutral', 'happy', 'delighted'];
+    function moodFor(items) {
+        const t = items.reduce((n, id) => n + (MOOD_POINTS[id] || 0), 0);
+        return t <= -2 ? 'grumpy' : t <= 0 ? 'neutral' : t <= 2 ? 'happy' : 'delighted';
+    }
+    let bgMood = 'neutral';
     function placeBurritoItem(id) {
         if (bgPhase !== 'assemble') return;
         if (bgPlaced.length === 0 && id !== 'scarlett') { playSfx('wrong-buzz'); return; }
         if (bgPlaced.includes(id)) { playSfx('wrong-buzz'); return; }
-        const order = currentOrder();
         playSfx('click');
-        if (!order.items.includes(id)) { resolveBurritoOrder(false); return; }
         bgPlaced.push(id);
         bgPlacedT.push(performance.now());
-        if (bgPlaced.length === order.items.length) resolveBurritoOrder(true);
+    }
+    function serveBurrito() {
+        if (bgPhase !== 'assemble') return;
+        const order = currentOrder();
+        bgResolveOk = bgPlaced.length === order.items.length && order.items.every(i => bgPlaced.includes(i));
+        bgMood = moodFor(bgPlaced);
+        bgPhase = 'roll';
+        bgPhaseT = 0;
+        playSfx('click');
     }
     function updateBurrito(dt) {
         if (bgPhase === 'gameEnd') return;
@@ -127,8 +145,9 @@ export function createLevel3(ui, hostOpts = null) {
         beltScroll += dt * 60;
         const timing = currentTiming();
         if (bgPhase === 'reveal' && bgPhaseT >= timing.reveal) { bgPhase = 'assemble'; bgPhaseT = 0; }
-        else if (bgPhase === 'assemble' && bgPhaseT >= timing.assemble) resolveBurritoOrder(false);
-        else if (bgPhase === 'resolve' && bgPhaseT >= 1.1) advanceBurritoOrder();
+        else if (bgPhase === 'assemble' && bgPhaseT >= timing.assemble) serveBurrito();   // out of time: whatever is on the tortilla gets served
+        else if (bgPhase === 'roll' && bgPhaseT >= 1.5) resolveBurritoOrder(bgResolveOk);
+        else if (bgPhase === 'resolve' && bgPhaseT >= 1.8) advanceBurritoOrder();
     }
 
     function burritoLayout(vw, vh) {
@@ -140,7 +159,9 @@ export function createLevel3(ui, hostOpts = null) {
         }));
         const scarlettChip = { ...SCARLETT_CHIP, rect: { x: 24, y: vh * 0.56, w: Math.min(140, chipW + 10), h: chipH } };
         const exitRect = { x: 20, y: 14, w: 168, h: 34 };
-        return { tray, scarlettChip, exitRect };
+        const beltBottom = vh * .34 + Math.max(140, vh * .21);
+        const serveRect = { x: vw / 2 - 70, y: beltBottom + 16, w: 140, h: 44 };
+        return { tray, scarlettChip, exitRect, serveRect };
     }
 
     function roundRect(px, py, w, h, r) {
@@ -283,18 +304,109 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.fillText(chip.label, r.x + 54, r.y + r.h / 2 + 4);
         ctx.restore();
     }
+    // Princess Scarlett's head, drawn by code, with an expression for each mood. (Art would replace this: one head per mood.)
+    function drawScarlettHead(cx, cy, size, mood, t) {
+        const real = ART['head_' + mood] || ART.head_neutral;
+        if (real) {   // her real picture; moods without their own picture get code effects on top of the neutral one
+            const k = size * 1.9 / real.width, w = real.width * k, h = real.height * k;
+            ctx.save(); ctx.translate(cx, cy);
+            if (mood === 'grumpy' && !ART.head_grumpy) { ctx.translate(Math.sin(t * 22) * 1, 0); }
+            ctx.drawImage(real, -w / 2, -h * .62, w, h);
+            if (!ART['head_' + mood]) {
+                const eyeY = -h * .62 + h * .46;
+                if (mood === 'grumpy') {   // angry brows over her glasses, a little storm cloud
+                    ctx.strokeStyle = '#2a1208'; ctx.lineWidth = Math.max(3, 9 * k * 2); ctx.lineCap = 'round';
+                    ctx.beginPath(); ctx.moveTo(-w * .22, eyeY - h * .16); ctx.lineTo(-w * .03, eyeY - h * .08); ctx.moveTo(w * .24, eyeY - h * .2); ctx.lineTo(w * .05, eyeY - h * .08); ctx.stroke();
+                    ctx.fillStyle = 'rgba(70,60,90,.85)'; for (const [dx, dy, r] of [[-12, -h * .62 - 6, 11], [0, -h * .62 - 12, 14], [14, -h * .62 - 6, 10]]) { ctx.beginPath(); ctx.arc(dx, dy, r, 0, 7); ctx.fill(); }
+                } else if (mood === 'happy' || mood === 'delighted') {   // extra blush and floating hearts
+                    ctx.fillStyle = 'rgba(255,90,140,.28)'; ctx.beginPath(); ctx.ellipse(-w * .17, eyeY + h * .12, w * .09, h * .06, 0, 0, 7); ctx.ellipse(w * .2, eyeY + h * .08, w * .09, h * .06, 0, 0, 7); ctx.fill();
+                    const n = mood === 'delighted' ? 5 : 2;
+                    for (let i = 0; i < n; i++) {
+                        const ph = (t * .8 + i / n) % 1, hx = Math.sin(i * 2.7) * w * .5, hy = -h * .5 - ph * h * .5;
+                        ctx.globalAlpha = 1 - ph; ctx.fillStyle = '#ef6fa8'; ctx.beginPath();
+                        const hs = 7 + i % 2 * 3; ctx.moveTo(hx, hy + hs * .8); ctx.bezierCurveTo(hx - hs * 1.6, hy - hs * .2, hx - hs * .6, hy - hs * 1.2, hx, hy - hs * .4); ctx.bezierCurveTo(hx + hs * .6, hy - hs * 1.2, hx + hs * 1.6, hy - hs * .2, hx, hy + hs * .8); ctx.fill();
+                    }
+                    ctx.globalAlpha = 1;
+                }
+            }
+            ctx.restore(); return;
+        }
+        ctx.save(); ctx.translate(cx, cy); const u = size / 50; ctx.scale(u, u);
+        ctx.fillStyle = '#1b1020'; ctx.beginPath(); ctx.arc(0, -4, 25, 3.14, 0); ctx.lineTo(25, 20); ctx.lineTo(-25, 20); ctx.closePath(); ctx.fill();   // black bob
+        ctx.fillStyle = '#f2d3c4'; ctx.beginPath(); ctx.ellipse(0, 3, 18, 21, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#1b1020'; ctx.beginPath(); ctx.moveTo(-19, -10); ctx.quadraticCurveTo(0, -30, 19, -10); ctx.quadraticCurveTo(0, -14, -19, -10); ctx.fill();   // fringe
+        ctx.strokeStyle = '#1b1020'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.fillStyle = '#1b1020';
+        const ey = 0, blink = (t % 3.2) > 3.05;
+        // brows
+        ctx.beginPath();
+        if (mood === 'grumpy') { ctx.moveTo(-13, ey - 9); ctx.lineTo(-4, ey - 5); ctx.moveTo(13, ey - 9); ctx.lineTo(4, ey - 5); }
+        else if (mood === 'neutral') { ctx.moveTo(-13, ey - 7); ctx.lineTo(-4, ey - 7); ctx.moveTo(13, ey - 7); ctx.lineTo(4, ey - 7); }
+        else { ctx.moveTo(-13, ey - 7); ctx.quadraticCurveTo(-8, ey - 11, -4, ey - 8); ctx.moveTo(13, ey - 7); ctx.quadraticCurveTo(8, ey - 11, 4, ey - 8); }
+        ctx.stroke();
+        // eyes
+        if (blink || mood === 'delighted') {   // delighted = happy closed arcs
+            ctx.beginPath(); ctx.arc(-8, ey + 1, 3.2, mood === 'delighted' ? 3.4 : 0, mood === 'delighted' ? 6.0 : 3.14); ctx.stroke();
+            ctx.beginPath(); ctx.arc(8, ey + 1, 3.2, mood === 'delighted' ? 3.4 : 0, mood === 'delighted' ? 6.0 : 3.14); ctx.stroke();
+        } else { ctx.beginPath(); ctx.ellipse(-8, ey + 1, 2.4, mood === 'grumpy' ? 2 : 3.2, 0, 0, 7); ctx.ellipse(8, ey + 1, 2.4, mood === 'grumpy' ? 2 : 3.2, 0, 0, 7); ctx.fill(); }
+        // cheeks when happy
+        if (mood === 'happy' || mood === 'delighted') { ctx.fillStyle = 'rgba(239,111,168,.45)'; ctx.beginPath(); ctx.ellipse(-12, ey + 8, 4, 2.4, 0, 0, 7); ctx.ellipse(12, ey + 8, 4, 2.4, 0, 0, 7); ctx.fill(); }
+        // mouth: red lips
+        ctx.strokeStyle = '#b3122e'; ctx.fillStyle = '#b3122e'; ctx.lineWidth = 2.4;
+        if (mood === 'grumpy') { ctx.beginPath(); ctx.arc(0, 19, 6, 3.5, 5.9); ctx.stroke(); }
+        else if (mood === 'neutral') { ctx.beginPath(); ctx.moveTo(-5, 14); ctx.lineTo(5, 14); ctx.stroke(); }
+        else if (mood === 'happy') { ctx.beginPath(); ctx.arc(0, 10, 7, .25, 2.9); ctx.stroke(); }
+        else { ctx.beginPath(); ctx.arc(0, 10, 8, .05, 3.09); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(-5, 11, 10, 2.2); }
+        ctx.restore();
+    }
+    // The rolled-up burrito (shown during 'roll' and 'resolve'): a wrapped tube with Scarlett's head poking out of the right end.
+    function drawBurrito(p, mood) {
+        const t = performance.now() / 1000;
+        const sq = Math.min(1, p / .5);                       // 0-0.5: the tortilla folds in on itself and gets thinner
+        const tube = Math.max(0, Math.min(1, (p - .35) / .4)); // 0.35-0.75: it turns into a tube
+        const h = 92 * (1 - sq * .45), w = 160 - tube * 20;
+        ctx.save();
+        ctx.fillStyle = '#e8c383'; ctx.strokeStyle = '#c79b52'; ctx.lineWidth = 3;
+        roundRect(-w / 2, -h / 2, w, h, h / 2 * (.5 + tube * .5)); ctx.fill(); ctx.stroke();
+        if (tube > 0) {   // wrap lines
+            ctx.strokeStyle = `rgba(160,110,50,${.5 * tube})`; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(-w / 2 + 14, -h / 2 + 4); ctx.quadraticCurveTo(0, 0, -w / 2 + 14, h / 2 - 4); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(w / 2 - 24, -h / 2 + 3); ctx.quadraticCurveTo(w / 2 - 38, 0, w / 2 - 24, h / 2 - 3); ctx.stroke();
+        }
+        const pop = Math.max(0, Math.min(1, (p - .6) / .35)), e = 1 - Math.pow(1 - pop, 3);   // 0.6-0.95: her head pops out
+        if (pop > 0) {
+            const bob = mood === 'delighted' ? Math.sin(t * 8) * 2 : mood === 'grumpy' ? Math.sin(t * 20) * .8 : 0;
+            ctx.save(); ctx.beginPath(); ctx.rect(w / 2 - 30, -150, 260, 260); ctx.clip();   // she comes out of the open end
+            drawScarlettHead(w / 2 - 6 + e * 52, bob + 4, 74 * (.6 + .4 * e), mood, t);
+            ctx.restore();
+            ctx.fillStyle = '#e8c383'; ctx.strokeStyle = '#c79b52'; ctx.lineWidth = 3;   // the wrap's open lip in front of her chin
+            ctx.beginPath(); ctx.ellipse(w / 2 - 6, 0, 9, h / 2 - 2, 0, 0, 7); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+    }
     function drawTortilla(cx, cy) {
         ctx.save();
         ctx.translate(cx, cy);
         let scale = 1, rot = 0, alpha = 1;
-        if (bgPhase === 'resolve') {
-            const p = Math.min(1, bgPhaseT / .9);
-            if (bgResolveOk) { scale = 1 - p * .9; alpha = 1 - p; }
-            else rot = Math.sin(bgPhaseT * 40) * (1 - p) * .14;
+        if (bgPhase === 'resolve') {   // the finished burrito sits for a moment, then slides off (served) or shakes (missed)
+            const p = Math.max(0, (bgPhaseT - 1.1) / .7);
+            if (bgResolveOk) { ctx.translate(p * 420, 0); alpha = 1 - p; }
+            else rot = Math.sin(bgPhaseT * 40) * Math.max(0, 1 - bgPhaseT / 1.1) * .08;
         }
         ctx.globalAlpha = alpha;
         ctx.rotate(rot);
         ctx.scale(scale * 1.5, scale * 1.5);   // V11.65: the tortilla is big, it is the star of the counter
+        if (bgPhase === 'roll' || bgPhase === 'resolve') {
+            const p = bgPhase === 'roll' ? Math.min(1, bgPhaseT / 1.5) : 1;
+            if (bgPhase === 'roll') {   // ingredients are still visible while it folds, fading as it closes
+                if (ART.tortilla) ctx.drawImage(ART.tortilla, -80, -46, 160, 92); else { ctx.fillStyle = '#e8c383'; ctx.beginPath(); ctx.ellipse(0, 0, 80, 46, 0, 0, 7); ctx.fill(); }
+                ctx.save(); ctx.globalAlpha = 1 - Math.min(1, p / .4);
+                bgPlaced.forEach((id, i) => { const n = bgPlaced.length, x = n === 1 ? 0 : -50 + i * (100 / (n - 1)); drawIngredient(id, x, Math.sin(i * 2.1) * 7, 34); });
+                ctx.restore();
+                if (p > .15) { ctx.save(); ctx.globalAlpha = Math.min(1, (p - .15) / .3); drawBurrito(p, bgMood); ctx.restore(); }
+            } else drawBurrito(1, bgMood);
+            ctx.restore();
+            return;
+        }
         if (ART.tortilla) ctx.drawImage(ART.tortilla, -80, -46, 160, 92);
         else {
             ctx.fillStyle = '#e8c383';
@@ -329,7 +441,7 @@ export function createLevel3(ui, hostOpts = null) {
 
         const bgArt = ART.bg || ART.bgOld; if (bgArt) ctx.drawImage(bgArt, 0, 0, vw, vh); else drawStall(vw, vh);
 
-        const { tray, scarlettChip, exitRect } = burritoLayout(vw, vh);
+        const { tray, scarlettChip, exitRect, serveRect } = burritoLayout(vw, vh);
 
         ctx.fillStyle = 'rgba(255,255,255,.1)';
         roundRect(exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8); ctx.fill();
@@ -413,8 +525,12 @@ export function createLevel3(ui, hostOpts = null) {
             ctx.fillStyle = '#1c1118'; ctx.font = '700 16px Georgia'; ctx.textAlign = 'center';
             ctx.fillText(bgResolveOk ? 'SERVED!' : 'MISSED!', vw / 2, beltY + beltH + 16 + 29);
         }
+        if (bgPhase === 'assemble' && bgPlaced.length) {   // SERVE button
+            ctx.fillStyle = '#ef6fa8'; roundRect(serveRect.x, serveRect.y, serveRect.w, serveRect.h, 10); ctx.fill();
+            ctx.fillStyle = '#241018'; ctx.font = '700 17px Georgia'; ctx.textAlign = 'center'; ctx.fillText('SERVE ♥', serveRect.x + serveRect.w / 2, serveRect.y + 28);
+        }
         // keyboard selection ring + dragged ingredient
-        const all = [scarlettChip, ...tray];
+        const all = [scarlettChip, ...tray, { rect: serveRect }];
         if (!drag && bgPhase === 'assemble' && selIdx < all.length) {
             const r = all[selIdx].rect; ctx.strokeStyle = '#ffe9b8'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); roundRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 12); ctx.stroke(); ctx.setLineDash([]);
         }
@@ -442,9 +558,10 @@ export function createLevel3(ui, hostOpts = null) {
     // V11.65: DRAG AND DROP. Press on a tray item and drag it onto the tortilla. A plain click (no drag) still places it, as before.
     function handleClick(e) {
         const p = canvasPointLogical(e);
-        const { tray, scarlettChip, exitRect } = layoutNow();
+        const { tray, scarlettChip, exitRect, serveRect } = layoutNow();
         if (pointInRect(p, exitRect)) { if (hostB) finishBurrito(false); else ui.onExit?.(); return; }
         if (bgPhase === 'gameEnd') { if (hostB) finishBurrito(true); else restartGame(); return; }
+        if (bgPhase === 'assemble' && bgPlaced.length && pointInRect(p, serveRect)) { serveBurrito(); return; }
         const hit = pointInRect(p, scarlettChip.rect) ? scarlettChip : tray.find(c => pointInRect(p, c.rect));
         if (!hit) return;
         drag = { id: hit.id, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false };
@@ -465,12 +582,13 @@ export function createLevel3(ui, hostOpts = null) {
     // Keyboard: Left/Right (or A/D) choose, Enter/Space place the chosen one, 1-5 place directly (1 = Scarlett). Controller can map to the same keys later.
     function handleKey(e) {
         if (!hostB && !raf) return;
-        const ids = ['scarlett', ...INGREDIENTS.map(i => i.id)];
+        const ids = ['scarlett', ...INGREDIENTS.map(i => i.id), 'serve'];
         if (bgPhase === 'gameEnd') { if (e.key === 'Enter' || e.key === ' ') { if (hostB) finishBurrito(true); else restartGame(); e.preventDefault(); } return; }
         if (e.key === 'ArrowLeft' || e.key === 'a') selIdx = (selIdx + ids.length - 1) % ids.length;
         else if (e.key === 'ArrowRight' || e.key === 'd') selIdx = (selIdx + 1) % ids.length;
-        else if (e.key === 'Enter' || e.key === ' ') placeBurritoItem(ids[selIdx]);
+        else if (e.key === 'Enter' || e.key === ' ') { if (ids[selIdx] === 'serve') serveBurrito(); else placeBurritoItem(ids[selIdx]); }
         else if (/^[1-5]$/.test(e.key)) placeBurritoItem(ids[+e.key - 1]);
+        else if (e.key === '6') serveBurrito();
         else return;
         e.preventDefault(); e.stopPropagation();
     }
