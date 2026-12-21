@@ -4,7 +4,7 @@
    "You've encountered..." card appears; NEXT, then the DJ says "Any requests?"; NEXT again shows the playlists below, each with a PREVIEW button. The one you pick becomes the club's music. You can come back and change it as often
    as you like, right up until you go through the gate into the boss fight, which locks the choice in.
 
-   TO ADD YOUR REAL PLAYLISTS LATER: edit the DJ_PLAYLISTS list below (name, blurb, file, and the DJ's reaction line when you pick it). Nothing else in the game needs touching.
+   TO ADD YOUR REAL PLAYLISTS LATER: edit the DJ_PLAYLISTS list below (name, blurb, file, the DJ's reaction line, and image = the still of the DJ reacting; if that picture file does not exist yet the normal DJ picture is shown instead). Nothing else in the game needs touching. There are 4 playlists.
      - file = a path inside assets/audio/music/ (an MP3). Until the file exists the game plays one of the normal map songs instead,
        so every placeholder still sounds different and you can test the whole mechanism.
      - You can have any number of playlists (the menu grows), though 5 fits the screen nicely.
@@ -13,16 +13,14 @@
 export const DJ_IMAGE = null;   // e.g. 'assets/characters/dj/dj.webp'  (recommended: transparent PNG/WebP, 1024 x 1024, DJ from the waist up)
 
 export const DJ_PLAYLISTS = [
-    { id: 'p1', name: 'PLACEHOLDER 1: Brooding Synth Classics', blurb: 'Eleven minutes of one man being sad at a keyboard.',      file: 'club/playlist-1.mp3',
+    { id: 'p1', name: 'PLACEHOLDER 1: Brooding Synth Classics', blurb: 'Eleven minutes of one man being sad at a keyboard.',      file: 'club/playlist-1.mp3', image: 'assets/characters/dj/reaction-1.webp',
       reaction: "Ah, the sad keyboard one. Eleven minutes of feelings, coming right up." },
-    { id: 'p2', name: 'PLACEHOLDER 2: Eyeliner & Sorrow',       blurb: 'Reliable. Moody. Slightly smudged.',                       file: 'club/playlist-2.mp3',
+    { id: 'p2', name: 'PLACEHOLDER 2: Eyeliner & Sorrow',       blurb: 'Reliable. Moody. Slightly smudged.',                       file: 'club/playlist-2.mp3', image: 'assets/characters/dj/reaction-2.webp',
       reaction: "Safe choice. Nobody has ever been thrown out for eyeliner." },
-    { id: 'p3', name: 'PLACEHOLDER 3: Industrial Brunch',       blurb: 'Clanking, but with a lovely poached egg.',                 file: 'club/playlist-3.mp3',
+    { id: 'p3', name: 'PLACEHOLDER 3: Industrial Brunch',       blurb: 'Clanking, but with a lovely poached egg.',                 file: 'club/playlist-3.mp3', image: 'assets/characters/dj/reaction-3.webp',
       reaction: "Loud, clanky and somehow bacon-adjacent. Respect." },
-    { id: 'p4', name: 'PLACEHOLDER 4: Deathrock for Dancing',   blurb: 'Technically for dancing. Nobody has ever managed it.',     file: 'club/playlist-4.mp3',
-      reaction: "Brave. Nobody has ever danced to it, but it gets better, bro." },
-    { id: 'p5', name: 'PLACEHOLDER 5: Slow Dance of the Damned', blurb: 'For when the evening needs a bit more existential dread.', file: 'club/playlist-5.mp3',
-      reaction: "Oh, you are the romantic sort. Grab a partner. Or a pillar." }
+    { id: 'p4', name: 'PLACEHOLDER 4: Deathrock for Dancing',   blurb: 'Technically for dancing. Nobody has ever managed it.',     file: 'club/playlist-4.mp3', image: 'assets/characters/dj/reaction-4.webp',
+      reaction: "Brave. Nobody has ever danced to it, but it gets better, bro." }
 ];
 
 // Where the booth is in the Main Club (world pixels on the 1536 x 864 room; the DJ's purple glow is drawn at 668, 214),

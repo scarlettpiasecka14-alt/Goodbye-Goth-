@@ -2,7 +2,7 @@
    A full-screen overlay: the DJ's picture, his line ("Any requests?") and a list of playlist buttons. It is plain HTML buttons, so
    the mouse, the keyboard (Up/Down/Enter/Escape) and the controller (stick or D-pad + A, B to leave) all work.
    This file only draws the pop-up and reports what was chosen. What the playlists are lives in level3-djbooth-config.js. */
-import { DJ_IMAGE, DJ_PLAYLISTS, DJ_TEXT } from '../levels/level3-djbooth-config.js?v=11711';
+import { DJ_IMAGE, DJ_PLAYLISTS, DJ_TEXT } from '../levels/level3-djbooth-config.js?v=11712';
 import { previewTrack, stopPreview, duckMusic } from '../audio.js?v=11710';
 
 let styled = false;
@@ -72,6 +72,15 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
     if (DJ_IMAGE) { pic = new Image(); pic.src = DJ_IMAGE; pic.alt = 'The DJ'; }
     else { pic = document.createElement('canvas'); pic.width = pic.height = 480; paintPlaceholderDj(pic); }
     pic.className = 'dj-pic'; slot.appendChild(pic);
+    // The DJ's reaction still (playlist.image). Shown in place of the normal picture once it has loaded; if the file does not exist yet, nothing changes.
+    const react = new Image(); react.className = 'dj-pic'; react.alt = 'The DJ reacts'; react.style.display = 'none'; slot.appendChild(react);
+    function showReaction(src) {
+        react.style.display = 'none'; pic.style.display = '';
+        if (!src) return;
+        react.onload = () => { react.style.display = ''; pic.style.display = 'none'; };
+        react.onerror = () => { react.style.display = 'none'; pic.style.display = ''; };
+        react.src = src;
+    }
     let open = false, idx = 0, previewing = null;
 
     function buttons() { return [...list.querySelectorAll('button')]; }
@@ -80,6 +89,7 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
     function endPreview() { stopPreview(); previewing = null; duckMusic(false); buttons().forEach(b => { if (b.dataset.prev) b.textContent = DJ_TEXT.preview; }); }
 
     function showAsk() {   // screen 1: the DJ speaks
+        showReaction(null);
         list.textContent = ''; say.textContent = DJ_TEXT.greeting; sub.textContent = '';
         list.appendChild(mk(DJ_TEXT.next, 'dj-opt', showList)); list.lastChild.classList.add('dj-primary');
         focusAt(0);
@@ -97,6 +107,7 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
             const b = mk(p.name, 'dj-opt', () => {
                 const same = getPick() === p.id; endPreview(); onPick(p, same);
                 showList(same ? DJ_TEXT.sameAgain : (p.reaction || DJ_TEXT.picked.replace('{name}', p.name)));
+                showReaction(p.image);
                 focusAt(i * 2);
             });
             if (cur === p.id) { const n = document.createElement('span'); n.className = 'dj-now'; n.textContent = 'PLAYING'; b.appendChild(n); }

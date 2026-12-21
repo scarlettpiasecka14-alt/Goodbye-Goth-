@@ -23,7 +23,7 @@ import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.
 import { createBoundDagger } from '../engine/bound-dagger.js?v=11710';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
 import { drawInspectPill } from '../engine/cemetery-bat.js?v=11710';
 import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11710';   // V11.61: the DJ booth pop-up (Level 3)
-import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11711';
+import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11712';
 import { playTomTalk } from '../engine/tom-talk.js?v=11710';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
 import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11710';
 import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11710';
