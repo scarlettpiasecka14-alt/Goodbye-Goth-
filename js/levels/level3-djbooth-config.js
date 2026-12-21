@@ -10,7 +10,7 @@
      - You can have any number of playlists (the menu grows), though 5 fits the screen nicely.
    TO ADD THE DJ PICTURE: put the file in assets/characters/dj/ and set DJ_IMAGE below. Until then a placeholder DJ is drawn by code. */
 
-export const DJ_IMAGE = null;   // e.g. 'assets/characters/dj/dj.webp'  (recommended: transparent PNG/WebP, 1024 x 1024, DJ from the waist up)
+export const DJ_IMAGE = 'assets/characters/dj/dj-encounter.webp';   // the DJ encounter still (16:9, 1672 x 941). Reaction stills use playlist.image below.
 
 export const DJ_PLAYLISTS = [
     { id: 'p1', name: 'PLACEHOLDER 1: Brooding Synth Classics', blurb: 'Eleven minutes of one man being sad at a keyboard.',      file: 'club/playlist-1.mp3', image: 'assets/characters/dj/reaction-1.webp',
