@@ -65,6 +65,10 @@ export function createLevel3(ui, hostOpts = null) {
     let bgPhase = 'reveal';   // 'reveal' | 'assemble' | 'resolve' | 'gameEnd'
     let bgPhaseT = 0;
     let bgPlaced = [];
+    let bgPlacedT = [];     // V11.65: when each ingredient landed (drives the drop-in animation)
+    let drag = null;        // V11.65: { id, x, y, sx, sy, moved } while an ingredient is being dragged
+    let selIdx = 0;         // keyboard: which tray item is highlighted (0 = Scarlett, 1-4 = the ingredients)
+    let tortPos = { x: 0, y: 0 };
     let bgScore = 0;
     let bgResolveOk = false;
     let beltScroll = 0;
@@ -82,6 +86,8 @@ export function createLevel3(ui, hostOpts = null) {
         bgPhase = 'reveal';
         bgPhaseT = 0;
         bgPlaced = [];
+        bgPlacedT = [];
+        selIdx = 0;
     }
     function resolveBurritoOrder(ok) {
         bgResolveOk = ok;
@@ -112,6 +118,7 @@ export function createLevel3(ui, hostOpts = null) {
         playSfx('click');
         if (!order.items.includes(id)) { resolveBurritoOrder(false); return; }
         bgPlaced.push(id);
+        bgPlacedT.push(performance.now());
         if (bgPlaced.length === order.items.length) resolveBurritoOrder(true);
     }
     function updateBurrito(dt) {
@@ -287,16 +294,22 @@ export function createLevel3(ui, hostOpts = null) {
         }
         ctx.globalAlpha = alpha;
         ctx.rotate(rot);
-        ctx.scale(scale, scale);
+        ctx.scale(scale * 1.5, scale * 1.5);   // V11.65: the tortilla is big, it is the star of the counter
         if (ART.tortilla) ctx.drawImage(ART.tortilla, -80, -46, 160, 92);
         else {
             ctx.fillStyle = '#e8c383';
             ctx.beginPath(); ctx.ellipse(0, 0, 80, 46, 0, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = '#c79b52'; ctx.lineWidth = 3; ctx.stroke();
+            ctx.strokeStyle = 'rgba(160,110,50,.25)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0, 0, 66, 36, 0, 0, 7); ctx.stroke();
         }
+        // ingredients land in layers: each drops from above with a small squash, in the order they were placed
+        const now = performance.now();
         bgPlaced.forEach((id, i) => {
-            const n = bgPlaced.length, x = n === 1 ? 0 : -52 + i * (104 / (n - 1));
-            drawIngredient(id, x, -2, 34);
+            const n = bgPlaced.length, x = n === 1 ? 0 : -50 + i * (100 / (n - 1)), y = Math.sin(i * 2.1) * 7;
+            const age = Math.min(1, (now - (bgPlacedT[i] || 0)) / 260), e = 1 - Math.pow(1 - age, 3);
+            ctx.save(); ctx.globalAlpha *= Math.min(1, age * 3);
+            drawIngredient(id, x, y - (1 - e) * 60, 34 * (1 + (1 - e) * .4));
+            ctx.restore();
         });
         ctx.restore();
     }
@@ -344,7 +357,10 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.font = '600 13px Georgia'; ctx.fillStyle = '#c9a3b8';
         ctx.fillText(`Round ${order.round} • Order ${orderNumberInRound()} • Score ${bgScore}/${BURRITO_ORDERS.length}`, 24, 92);
 
-        drawCustomer(vw / 2 - 300, 150, bgOrderIdx, order.kind);
+        let walk = 0;   // V11.65: customers walk up to the counter and leave after being served
+        if (bgPhase === 'reveal') walk = Math.pow(Math.max(0, 1 - bgPhaseT / .9), 2);
+        else if (bgPhase === 'resolve') walk = -Math.pow(Math.max(0, (bgPhaseT - .3) / .8), 2);
+        drawCustomer(vw / 2 - 300 - walk * 260, 150 - walk * -6, bgOrderIdx, order.kind);
         ctx.textAlign = 'center';
         ctx.fillStyle = '#1c1118';
         roundRect(vw / 2 - 260, 110, 520, 60, 10); ctx.fill();
@@ -366,7 +382,7 @@ export function createLevel3(ui, hostOpts = null) {
             if (bgPhase === 'assemble') drawTimerBar(vw / 2 - 120, 206, 240, 6, 1 - bgPhaseT / timing.assemble, '#ff9ab0');
         }
 
-        const beltY = vh * .34, beltH = Math.max(90, vh * .18);
+        const beltY = vh * .34, beltH = Math.max(140, vh * .21);
         ctx.save();
         ctx.beginPath(); ctx.rect(0, beltY, vw, beltH); ctx.clip();
         ctx.fillStyle = '#4a3340';
@@ -378,7 +394,12 @@ export function createLevel3(ui, hostOpts = null) {
         }
         ctx.restore();
 
-        drawTortilla(vw / 2, beltY + beltH / 2);
+        tortPos = { x: vw / 2, y: beltY + beltH / 2 };
+        if (drag && drag.moved && bgPhase === 'assemble') {   // glow the tortilla when a dragged ingredient is over it
+            ctx.fillStyle = overTortilla(drag) ? 'rgba(255,233,184,.22)' : 'rgba(255,255,255,.06)';
+            ctx.beginPath(); ctx.ellipse(tortPos.x, tortPos.y, 150, 70, 0, 0, 7); ctx.fill();
+        }
+        drawTortilla(tortPos.x, tortPos.y);
 
         drawChip(scarlettChip, bgPlaced.includes('scarlett') ? 'placed' : 'normal');
         tray.forEach(c => {
@@ -392,6 +413,12 @@ export function createLevel3(ui, hostOpts = null) {
             ctx.fillStyle = '#1c1118'; ctx.font = '700 16px Georgia'; ctx.textAlign = 'center';
             ctx.fillText(bgResolveOk ? 'SERVED!' : 'MISSED!', vw / 2, beltY + beltH + 16 + 29);
         }
+        // keyboard selection ring + dragged ingredient
+        const all = [scarlettChip, ...tray];
+        if (!drag && bgPhase === 'assemble' && selIdx < all.length) {
+            const r = all[selIdx].rect; ctx.strokeStyle = '#ffe9b8'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); roundRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 12); ctx.stroke(); ctx.setLineDash([]);
+        }
+        if (drag && drag.moved) { ctx.save(); ctx.globalAlpha = .9; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 10; drawIngredient(drag.id, drag.x, drag.y, 54); ctx.restore(); }
 
         ctx.restore();
     }
@@ -405,19 +432,61 @@ export function createLevel3(ui, hostOpts = null) {
         return { x: (e.clientX - rect.left) * (vw / rect.width), y: (e.clientY - wrapRect.top) * (vh / wrapRect.height) };
     }
     function pointInRect(p, r) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
-    function handleClick(e) {
-        const p = canvasPointLogical(e);
+    function overTortilla(d) { return Math.abs(d.x - tortPos.x) < 170 && Math.abs(d.y - tortPos.y) < 90; }
+    function layoutNow() {
         const vw = ui.canvas.clientWidth || 1000;
         const wrap = ui.canvas.parentElement;
         const vh = (wrap && wrap.clientHeight) || ui.canvas.clientHeight || 600;
-        const { tray, scarlettChip, exitRect } = burritoLayout(vw, vh);
+        return burritoLayout(vw, vh);
+    }
+    // V11.65: DRAG AND DROP. Press on a tray item and drag it onto the tortilla. A plain click (no drag) still places it, as before.
+    function handleClick(e) {
+        const p = canvasPointLogical(e);
+        const { tray, scarlettChip, exitRect } = layoutNow();
         if (pointInRect(p, exitRect)) { if (hostB) finishBurrito(false); else ui.onExit?.(); return; }
         if (bgPhase === 'gameEnd') { if (hostB) finishBurrito(true); else restartGame(); return; }
-        if (pointInRect(p, scarlettChip.rect)) { placeBurritoItem('scarlett'); return; }
-        for (const c of tray) if (pointInRect(p, c.rect)) { placeBurritoItem(c.id); return; }
+        const hit = pointInRect(p, scarlettChip.rect) ? scarlettChip : tray.find(c => pointInRect(p, c.rect));
+        if (!hit) return;
+        drag = { id: hit.id, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false };
+        try { ui.canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    function handleMove(e) {
+        if (!drag) return;
+        const p = canvasPointLogical(e);
+        drag.x = p.x; drag.y = p.y;
+        if (Math.hypot(p.x - drag.sx, p.y - drag.sy) > 8) drag.moved = true;
+    }
+    function handleUp(e) {
+        if (!drag) return;
+        const d = drag; drag = null;
+        try { ui.canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (!d.moved || overTortilla(d)) placeBurritoItem(d.id);   // click, or dropped on the tortilla; dropped anywhere else = cancelled
+    }
+    // Keyboard: Left/Right (or A/D) choose, Enter/Space place the chosen one, 1-5 place directly (1 = Scarlett). Controller can map to the same keys later.
+    function handleKey(e) {
+        if (!hostB && !raf) return;
+        const ids = ['scarlett', ...INGREDIENTS.map(i => i.id)];
+        if (bgPhase === 'gameEnd') { if (e.key === 'Enter' || e.key === ' ') { if (hostB) finishBurrito(true); else restartGame(); e.preventDefault(); } return; }
+        if (e.key === 'ArrowLeft' || e.key === 'a') selIdx = (selIdx + ids.length - 1) % ids.length;
+        else if (e.key === 'ArrowRight' || e.key === 'd') selIdx = (selIdx + 1) % ids.length;
+        else if (e.key === 'Enter' || e.key === ' ') placeBurritoItem(ids[selIdx]);
+        else if (/^[1-5]$/.test(e.key)) placeBurritoItem(ids[+e.key - 1]);
+        else return;
+        e.preventDefault(); e.stopPropagation();
+    }
+    function bindInput() {
+        ui.canvas.addEventListener('pointerdown', handleClick); ui.canvas.addEventListener('pointermove', handleMove);
+        ui.canvas.addEventListener('pointerup', handleUp); ui.canvas.addEventListener('pointercancel', handleUp);
+        window.addEventListener('keydown', handleKey, true);
+    }
+    function unbindInput() {
+        ui.canvas.removeEventListener('pointerdown', handleClick); ui.canvas.removeEventListener('pointermove', handleMove);
+        ui.canvas.removeEventListener('pointerup', handleUp); ui.canvas.removeEventListener('pointercancel', handleUp);
+        window.removeEventListener('keydown', handleKey, true);
+        drag = null;
     }
 
-    ui.canvas.addEventListener('pointerdown', handleClick);
+    bindInput();
 
     function loop(ts) {
         const t = ts / 1000;
@@ -434,7 +503,7 @@ export function createLevel3(ui, hostOpts = null) {
         const { overlay, onDone, pass } = hostB;
         hostB = null;
         if (raf) cancelAnimationFrame(raf); raf = 0;
-        ui.canvas.removeEventListener('pointerdown', handleClick);
+        unbindInput();
         overlay.style.display = 'none';
         onDone?.({ finished, passed: finished && bgScore >= pass, score: bgScore, total: BURRITO_ORDERS.length });
     }
@@ -445,7 +514,7 @@ export function createLevel3(ui, hostOpts = null) {
         ui.canvas.style.cssText = 'display:block;width:100%;height:100%;';
         if (ui.canvas.parentElement !== overlay) overlay.appendChild(ui.canvas);
         hostB = { overlay, onDone, pass: opts.pass || 6 };
-        ui.canvas.addEventListener('pointerdown', handleClick);
+        bindInput();
         lastT = 0;
         restartGame();
         if (!raf) raf = requestAnimationFrame(loop);
@@ -454,7 +523,7 @@ export function createLevel3(ui, hostOpts = null) {
         restartGame();
         raf = requestAnimationFrame(loop);
     }
-    function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; ui.canvas.removeEventListener('pointerdown', handleClick); }
+    function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; unbindInput(); }
 
     return {
         cheat: () => {},
