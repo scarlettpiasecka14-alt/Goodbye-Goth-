@@ -7,7 +7,7 @@ import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '.
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=11700';
 import { createLevel2 } from './level2.js?v=11700';
-import { LEVEL3 } from './level3-config.js?v=11730';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { LEVEL3 } from './level3-config.js?v=11750';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11700';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11700';   // V11.67: one fog settings block per level
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11700';   // V11.30: glow, particles, vignette, reflections, optional darkness
@@ -2192,6 +2192,7 @@ export function createLevel1(ui, opts = {}) {
             y
         };
         mode = 'encounter';
+        ui.encounterImage.onerror = data.fallbackImage ? () => { ui.encounterImage.onerror = null; ui.encounterImage.src = data.fallbackImage; } : null;   // V11.75: a card may name a stand-in picture in case its file is missing
         ui.encounterImage.src = data.image;
         // V10.27: "You've encountered..." is for fights now - Would You/Find the Princess and
         // Princess Question are challenges, so they just show their real title ("RELATIONSHIP

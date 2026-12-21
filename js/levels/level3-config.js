@@ -113,7 +113,8 @@ export const LEVEL3 = {
     encounters: {
         fireGoth: {
             role: 'fireGoth', name: 'FIRE GOTH', species: 'Gothica Incendia (placeholder name)',
-            image: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420',   // her picture over the arena (made from Scarlett's art)
+            image: 'assets/characters/firegoth/fire-goth-members-only.webp',   // Scarlett's encounter card ("MEMBERS ONLY.")
+            fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420',   // stand-in if the card above is missing (her pose over the arena)
             text: "Something is on fire, and it is wearing eyeliner. She has a ring of flame and a very short temper. Stay out of the yellow ring. Are you ready?"
         },
         soulZombie: {
