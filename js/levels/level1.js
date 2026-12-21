@@ -1,33 +1,34 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11780';
-import { activeKey } from '../saves.js?v=11780';
-import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11780';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11760';
+import { activeKey } from '../saves.js?v=11760';
+import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11760';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11780';
-import { createLevel2 } from './level2.js?v=11780';
-import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11780';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
-import { createLevel3 } from './level3.js?v=11780';   // its relationship challenge, Princess Burrito
-import { fogFor } from '../engine/fog-config.js?v=11780';   // V11.67: one fog settings block per level
-import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11780';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11780';
-import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11780';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
-import { preloadFireGoth } from '../bosses/fire-goth.js?v=11780';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11780';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11780';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11780';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11780';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11780';
-import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11780';
-import { createBoundDagger } from '../engine/bound-dagger.js?v=11780';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
-import { drawInspectPill } from '../engine/cemetery-bat.js?v=11780';
-import { createGuestList } from '../engine/guest-list.js?v=11780';   // the Fading Guest List curiosity (Level 3)
-import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11780';   // V11.61: the DJ booth pop-up (Level 3)
-import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11780';
-import { playTomTalk } from '../engine/tom-talk.js?v=11780';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11780';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11780';
+import { LEVEL2 } from './level2-config.js?v=11760';
+import { createLevel2 } from './level2.js?v=11760';
+import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11760';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { createLevel3 } from './level3.js?v=11760';   // its relationship challenge, Princess Burrito
+import { fogFor } from '../engine/fog-config.js?v=11760';   // V11.67: one fog settings block per level
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11760';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11760';
+import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11760';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
+import { preloadFireGoth } from '../bosses/fire-goth.js?v=11760';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11760';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11760';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11760';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11760';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11760';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11760';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11760';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { drawInspectPill } from '../engine/cemetery-bat.js?v=11760';
+import { createGuestList } from '../engine/guest-list.js?v=11760';   // the Fading Guest List curiosity (Level 3)
+import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11760';   // V11.61: the DJ booth pop-up (Level 3)
+import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11760';
+import { playTomTalk } from '../engine/tom-talk.js?v=11760';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11760';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11760';
+import { createVault } from '../engine/vault.js?v=11760';   // V11.75: the Lost Souls Vault side quest and the Soul Turner's menu
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -108,6 +109,7 @@ const ITEM_INFO = {
 };
 // V11.15: backpack rules (Scarlett, 16 Dec): 6 slots. Slots 1 and 2 are the QUICK-DEPLOY slots: slot 1 = K / D-pad up, slot 2 = P / D-pad down.
 // BAG_CAPACITY is a plain number so a later "backpack upgrade" reward can simply raise it (level state: bagCapacity).
+ITEM_INFO.soulTurner = { name: 'The Soul Turner', desc: 'Gold, ornate and faintly warm. It turns souls over, and time seems to follow. Use it on the map to go back to a place you have been.', tip: 'The Soul Turner. Use it on the map to revisit places.', img: 'assets/level3/hourglass-reward.webp', label: 'USE' };   // V11.75: the Vault's reward
 ITEM_INFO.journal = { name: "Tom's Journal", desc: 'A battered notebook full of Tom\'s handwriting, and occasionally his doodles of you. Open it to read what you have found so far.', tip: "Tom's Journal. Everything you have discovered so far.", emoji: '📖', label: 'JOURNAL' };
 const BAG_CAPACITY = 6;
 const QUICK_COUNT = 2;
@@ -1481,6 +1483,7 @@ export function createLevel1(ui, opts = {}) {
         // V11.22: Tom's Journal no longer takes a bag slot - it lives only on the TOM'S JOURNAL bar under the slots (old saves drop it from their layout automatically in syncBag)
         if (inventory && inventory.potion) items.push('potion');
         if (inventory && inventory.fairyDust) items.push('fairyDust');
+        if (inventory && inventory.soulTurner) items.push('soulTurner');   // V11.75
         if (veilCharges > 0) items.push('veil');   // V9.99f: Patricia's chest reward - shows while charges remain, gone once spent
         return items;
     }
@@ -1646,6 +1649,7 @@ export function createLevel1(ui, opts = {}) {
         if (item === 'key') addBtn(LV && !L3 ? 'WEAR' : 'USE', useKeyFromBag);
         if (item === 'journal') addBtn('OPEN', () => ui.journalOpenButton?.click());   // V11.15: the journal is a bag item now
         if (item === 'fairyDust') addBtn('THROW', useFairyDust);   // V10.95
+        if (item === 'soulTurner') addBtn('USE', useSoulTurner);   // V11.75: an object, so the button says USE
         if (item === 'potion') {
             addBtn('DRINK', () => potionChoice(true));
             addBtn('SAVE FOR LATER', () => potionChoice(false), 'inv-secondary');
@@ -1653,6 +1657,23 @@ export function createLevel1(ui, opts = {}) {
         // V11.22: no more PUT IN SLOT buttons. Mouse players drag; controller players press LB / RB (see the 'gg-bag-quick' listener).
         if (QUICK_USABLE.includes(item) && isUsingPad()) panel.querySelector('.inv-panel-note').textContent = 'LB: put in quick slot 1 · RB: put in quick slot 2';
         panel.classList.remove('hidden');
+    }
+    // V11.75: THE SOUL TURNER. Maps only (never in a fight or cutscene); lists only levels Olly has visited; arrives at that level's last saved state.
+    function useSoulTurner() {
+        const note = document.querySelector('#inventory-item-panel .inv-panel-note');
+        if (mode !== 'map' || l3Busy) { if (note) note.textContent = 'Not now. It only works out on the map.'; return; }
+        const cur = LV ? LV.number : 1;
+        const levels = Object.keys(frozenLevels).map(Number).filter(n => n !== cur && frozenLevels[n]).sort();
+        ui.inventory?.classList.add('hidden'); ui.inventory?.setAttribute('aria-hidden', 'true'); hideItemPanel(); hideInvTip();
+        vault.openRevisit({ levels, current: cur, onPick: n => {
+            const snap = frozenLevels[n]; if (!snap) return;
+            const mine = buildState(), { frozen: _f, ...mineSnap } = mine;
+            const state = { ...snap, frozen: { ...frozenLevels, [cur]: mineSnap },   // the level Olly leaves is frozen as he leaves it
+                // what Olly carries about comes with him, whichever level he is in
+                hp: Math.max(1, hp), maxHp, heavyCdMul, veilCharges, veilEverGiven, bagSlots: bagSlots.slice(), bagCapacity, journalSeen: { ...journalSeen },
+                inventory: { ...inventory, key: snap.inventory?.key || 0 }, savedAt: new Date().toISOString() };
+            window.ggRevisit?.(state);
+        } });
     }
     function useKeyFromBag() {
         const note = document.querySelector('#inventory-item-panel .inv-panel-note');
@@ -2568,7 +2589,27 @@ export function createLevel1(ui, opts = {}) {
     // goths and every "done" flag live in the same variables as every other level, so changing room can never reset them.
     // =====================================================================================================
     let l3Busy = false;                                   // a conversation is on screen: map clicks are paused
-    let vaultState = { visited: false, done: false };     // the optional Lost Souls Vault (saved)
+    let vaultState = { visited: false, done: false };     // the optional Lost Souls Vault (saved): visited, done, clues{}, unlocked, talked, solved{}, released
+    // V11.75: THE VAULT. js/engine/vault.js draws and decides; this `host` is everything it needs from the level.
+    const vault = createVault({
+        cfg: LV,
+        host: {
+            vs: () => vaultState,
+            save: () => saveGame(true),
+            say: t => { ui.dialogue.textContent = t; },
+            sfx: n => playSfx(n),
+            discover: k => discover(k),
+            setBusy: b => { l3Busy = b; if (b) held.up = held.down = held.left = held.right = false; },
+            talk: (lines, done, o = {}) => {   // the same Stardew-style box as Tom's introduction; the soul in the cage has her own picture
+                const was = l3Busy; l3Busy = true;
+                playTomTalk({ lines, doneLabel: o.doneLabel,
+                    portraits: { Tom: 'assets/characters/tom/tom-front.webp', Olly: 'assets/characters/olly-portrait.webp', Soul: 'assets/level3/soul-portrait.webp' },
+                    onDone: () => { l3Busy = was; done?.(); } });
+            },
+            zombieDead: () => enemies.some(e => e.type === 'soulzombie' && e.dead),
+            giveTurner: () => { inventory.soulTurner = 1; refreshInventoryUI(); playSfx('pickup'); }
+        }
+    });
     // V11.61: THE DJ BOOTH. djState is what gets saved: which playlist was picked and whether the boss gate has locked the choice in.
     let djState = { pick: null, locked: false };
     setClubAlias(L3);   // the club's map music follows the DJ's pick (and every other level goes back to the normal map songs)
@@ -2625,6 +2666,13 @@ export function createLevel1(ui, opts = {}) {
     if (L3) window.addEventListener('keydown', e => {
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - glClosedAt < 500) return;
         if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') { if (guestListNear() && mode === 'map' && !l3Busy) { e.preventDefault(); openGuestList(); } }
+    });
+    // V11.75: Enter / Space / E / the interact button (a controller's A) also works on a clue or the vault door when Olly stands next to it.
+    if (L3) window.addEventListener('keydown', e => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || mode !== 'map' || l3Busy) return;
+        if (!(e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump')) return;
+        const t = l3Doors().find(d => (d.kind === 'clue' || d.kind === 'vaultSpot') && Math.hypot(x - d.x, y - d.y) < 120);
+        if (t) { e.preventDefault(); l3Activate(t); }
     });
     let ritualT0 = null;                                  // when the star was lit (for the glow ramp); null = not lit this session
     let fadeEl = null;
@@ -2696,7 +2744,8 @@ export function createLevel1(ui, opts = {}) {
         if (currentRoom === 'ritual') list.push({ id: 'star', kind: 'star', x: LV.star.cx, y: LV.star.cy, hint: 'The occult star' });   // V11.73: the gate icon, in the middle of the star on the floor (same job as Level 1's gate and Level 2's orb)
         if (currentRoom === DJ_BOOTH.room) list.push({ id: 'djBooth', kind: 'djBooth', x: DJ_BOOTH.x, y: DJ_BOOTH.y, hint: DJ_BOOTH.hint });
         if (currentRoom === GUEST_LIST_SPOT.room) list.push({ id: 'guestList', kind: 'guestList', x: GUEST_LIST_SPOT.x, y: GUEST_LIST_SPOT.y, hint: GUEST_LIST_SPOT.hint });
-        if (currentRoom === 'vault') list.push({ id: 'vaultSpot', kind: 'vaultSpot', x: LV.vault.x, y: LV.vault.y, hint: 'The cages' });
+        if (currentRoom === 'vault') list.push({ id: 'vaultSpot', kind: 'vaultSpot', x: LV.vault.x, y: LV.vault.y, hint: 'The vault door' });
+        list.push(...vault.clueDoors(currentRoom));   // V11.75: the three vault clues, until each is collected
         return list;
     }
     function l3Target(pt, near) {
@@ -2717,7 +2766,8 @@ export function createLevel1(ui, opts = {}) {
         if (d.kind === 'star') { playSfx('click'); clickL3Gate(); return; }
         if (d.kind === 'djBooth') { openDjBooth(); return; }
         if (d.kind === 'guestList') { openGuestList(); return; }
-        if (d.kind === 'vaultSpot') { playSfx('click'); l3Talk(LV.vaultTalk); return; }
+        if (d.kind === 'vaultSpot') { playSfx('click'); vault.doorClick(); return; }
+        if (d.kind === 'clue') { vault.collectClue(d.clue); return; }
     }
     // V11.73 (Scarlett's gate rules, same as Level 1 and 2): the gate icon sits in the middle of the occult star.
     //  - Clicking it without the pin in the backpack (tasks unfinished, OR finished but the pin not picked up yet): a still card, only KEEP EXPLORING.
@@ -2818,6 +2868,11 @@ export function createLevel1(ui, opts = {}) {
     function drawL3Markers(t) {
         l3Doors().forEach(d => {
             const bob = Math.sin(t * 4.8) * 4.5;
+            if (d.kind === 'clue') {   // V11.75: a small object on the floor with a gold glint; INSPECT shows once Olly is close
+                vault.drawClue(ctx, d, t);
+                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150) drawInspectPill(ctx, d.x, d.y - (d.clue.h || 84) / 2 - 14);
+                return;
+            }
             if (d.kind === 'djBooth') {
                 // the DJ's map icon: Scarlett's jukebox (DJ_ICON in level3-djbooth-config.js), standing still on the floor with a soft purple glow
                 if (!djIconImg) { djIconImg = new Image(); djIconImg.src = DJ_ICON; }
@@ -4752,7 +4807,7 @@ export function createLevel1(ui, opts = {}) {
     }
     let patResumeFromSave = false;
     // V11.23: every level frozen so far, plus this one as it stands now (without its own copy of the others, so nothing nests).
-    function freezeThisLevel() { const { frozen, ...snap } = buildState(); return { ...frozenLevels, [LV ? 2 : 1]: snap }; }
+    function freezeThisLevel() { const { frozen, ...snap } = buildState(); return { ...frozenLevels, [LV ? LV.number : 1]: snap }; }   // V11.75: was [LV ? 2 : 1], which would have frozen Level 3 over Level 2
     function saveAndQuit() {
         if (isBoss && mode !== 'map') bossIntroPending = true;   // quitting during / after the Patricia fight: Load Game brings you back to her screen
         saveGame(true);
@@ -5208,6 +5263,11 @@ export function createLevel1(ui, opts = {}) {
 
     const cheat = {
         setIntro: m => { setZombieIntroMode(m); },
+        // V11.75: Vault shortcuts (Level 3 only): collect the clues, stand at the vault door with the guard beaten, open the prison, hand over the Soul Turner
+        vaultClues: () => { if (!L3) return false; vault.dev.allClues(); ui.dialogue.textContent = 'All three vault clues collected.'; return true; },
+        vaultDoor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; const z = enemies.find(e => e.type === 'soulzombie'); if (z) { z.dead = true; z.hp = 0; } applyRoom('vault', 'fromCorridor'); x = 770; y = 640; saveGame(true); return true; },   // stands just in front of the round door
+        vaultPrison: () => { if (!L3 || mode !== 'map' || l3Busy) return false; vault.dev.openPrison(); return true; },
+        giveTurner: () => { inventory.soulTurner = 1; refreshInventoryUI(); saveGame(true); return true; },
         isGod: () => cheatGod,
         setGod: v => { cheatGod = !!v; },
         refillHp: () => { hp = maxHp; stats(); },

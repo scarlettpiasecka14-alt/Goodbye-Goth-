@@ -12,8 +12,8 @@
    Controls: click anything. Keyboard Left/Right = previous/next entry, Up/Down = previous/next
    section, Escape closes. Controller LB/RB = previous/next entry (gamepad.js), D-pad + A for the
    tabs, B closes. */
-import { JOURNAL, RINGS } from './journal-data.js?v=11780';
-import { playSfx } from './audio.js?v=11780';
+import { JOURNAL, RINGS } from './journal-data.js?v=11760';
+import { playSfx } from './audio.js?v=11760';
 
 const SECTIONS = [
     { id: 'inhabitants', tab: 'inhabitants', label: 'The Inhabitants', where: 'The Inhabitants', list: () => JOURNAL.inhabitants },
@@ -149,7 +149,7 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
             <h2 class="tj-name">${esc(titleCase(e.name))}</h2>
             ${e.where ? `<div class="tj-type">${esc(e.where)}</div>` : ''}
             <div class="tj-divider">${FLOURISH}</div>
-            <p class="tj-about">${esc(e.about)}</p>
+            <p class="tj-about">${esc(val(e.about, status))}</p>
             ${e.tom ? `<div class="tj-note"><span class="tj-note-by">Key notes:</span> ${esc(e.tom)}</div>` : ''}
           </div>`;
     }

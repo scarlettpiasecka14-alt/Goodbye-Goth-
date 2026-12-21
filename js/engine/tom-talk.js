@@ -8,8 +8,8 @@
    lines: [{ speaker, text }]  - a spoken line (Tom's and Olly's beeps are pitched differently)
           'text'               - narration, no name, no beeps
           { item, title, text, image } - an item pickup card (shown last) */
-import { actionForKey } from '../controls.js?v=11780';
-import { getVolumes } from '../audio.js?v=11780';
+import { actionForKey } from '../controls.js?v=11760';
+import { getVolumes } from '../audio.js?v=11760';
 
 const CSS = `
 .tt-wrap{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(64px,env(safe-area-inset-bottom,0px));z-index:60;width:min(500px,calc(100vw - 24px));pointer-events:none;font-family:var(--gg-font,'Cormorant Garamond',Georgia,serif)}
@@ -60,9 +60,9 @@ function blip(pitch) {
         o.start(t); o.stop(t + .06);
     } catch (e) {}
 }
-const PITCH = { Tom: 760, Olly: 330 };
+const PITCH = { Tom: 760, Olly: 330, Soul: 540 };   // V11.75: the trapped souls in the Vault speak with a softer, higher beep
 
-export function playTomTalk({ lines, portraits, portrait, onDone }) {
+export function playTomTalk({ lines, portraits, portrait, onDone, doneLabel }) {   // V11.75: doneLabel = what the last NEXT button says (default KEEP EXPLORING)
     portraits = portraits || { Tom: portrait };
     if (!styled) { styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
     const wrap = document.createElement('div');
@@ -111,7 +111,7 @@ export function playTomTalk({ lines, portraits, portrait, onDone }) {
                 if (!typing()) clearInterval(timer);
             }, 30);
         }
-        nextBtn.textContent = i < lines.length - 1 ? 'NEXT' : 'KEEP EXPLORING';
+        nextBtn.textContent = i < lines.length - 1 ? 'NEXT' : (doneLabel || 'KEEP EXPLORING');
     }
     function advance() {
         if (finished) return;

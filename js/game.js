@@ -1,15 +1,15 @@
-import { StoryController } from './story.js?v=11780';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11780';
-import { LEVEL2 } from './levels/level2-config.js?v=11780';   // V9.94: Level 2 runs on the Level 1 engine
-import { LEVEL3 } from './levels/level3-config.js?v=11780';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=11780';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11780';
-import { initSettings, openSettings } from './settings.js?v=11780';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11780';
-import { initCheats, registerCheats } from './cheats.js?v=11780';
-import { initGamepad } from './gamepad.js?v=11780';
-import { createJournal } from './journal.js?v=11780';
-import { SLOT_COUNT, MAX_POINTS, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11780';
+import { StoryController } from './story.js?v=11760';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11760';
+import { LEVEL2 } from './levels/level2-config.js?v=11760';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL3 } from './levels/level3-config.js?v=11760';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11760';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11760';
+import { initSettings, openSettings } from './settings.js?v=11760';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11760';
+import { initCheats, registerCheats } from './cheats.js?v=11760';
+import { initGamepad } from './gamepad.js?v=11760';
+import { createJournal } from './journal.js?v=11760';
+import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11760';
 
 const root = document.getElementById('game-root');
 
@@ -30,6 +30,9 @@ function loadSavedGame(slot){
   setLoopSfx('ambience', false);
   mountLevel1(true, readSlot(slot)?.level === 3 ? 3 : readSlot(slot)?.level === 2 ? 2 : 1);   // V9.94: a slot remembers which level it's on
 }
+
+// V11.75: the Soul Turner. level1.js builds the full save of the level Olly is going back to; it becomes the slot's latest save and loads like Load Game.
+window.ggRevisit = state => { try { const slot = getActiveSlot(); localStorage.setItem(activeKey(), JSON.stringify(state)); loadSavedGame(slot); } catch(e) {} };
 
 // V11.22: going back to a save point. The point becomes the slot's latest save (see loadPoint in saves.js), then the
 // slot loads exactly as "Load Game" does.
