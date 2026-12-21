@@ -14,7 +14,7 @@
    Reuses the same canvas-sizing approach as level1.js/level2.js, and is a fully separate
    module - no shared state with either. */
 
-import { playSfx } from '../audio.js?v=11770';
+import { playSfx } from '../audio.js?v=11780';
 
 // --- Princess Burrito minigame data (unchanged from level2.js) --------------------
 const INGREDIENTS = [

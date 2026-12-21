@@ -2,8 +2,8 @@
 // the game clock (pauses for tutorials and Settings), attack rings and their tutorial
 // pop-ups, screen shake, the shadows setting and a few drawing helpers.
 // V10.67: moved here unchanged from js/levels/level1.js.
-import { setAudioHeld } from '../audio.js?v=11770';
-import { actionHint, unlockControl } from '../controls.js?v=11770';
+import { setAudioHeld } from '../audio.js?v=11780';
+import { actionHint, unlockControl } from '../controls.js?v=11780';
 
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;
@@ -97,6 +97,7 @@ function showRingTutorial(kind, onClose) {
     markRingTutorialSeen(kind);
     if (!pausedAt) pausedAt = performance.now();
     const overlay = document.createElement('div');
+    overlay.id = 'gg-ring-tutorial-overlay';   // V11.78: lets the Skip-this-fight cheat dismiss it
     overlay.style.cssText = 'position:fixed;inset:0;z-index:10040;background:rgba(6,3,10,.72);display:flex;align-items:center;justify-content:center;padding:18px;';
     const card = document.createElement('div');
     const wide = window.innerWidth > 760;

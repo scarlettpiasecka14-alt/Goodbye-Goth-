@@ -10,11 +10,11 @@ const pose = new Image();
 export function preloadFireGoth() {
     if (requested) return;
     requested = true;
-    pose.src = `${DIR}/firegoth-pose.webp?v=11420`;
-    fetch(`${DIR}/atlas_data.json?v=11420`).then(r => r.json()).then(data => {
+    pose.src = `${DIR}/firegoth-pose.webp?v=11780`;
+    fetch(`${DIR}/atlas_data.json?v=11780`).then(r => r.json()).then(data => {
         for (const name of ['walk', 'ring']) {
             const d = data[name]; if (!d) continue;
-            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11420`;
+            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11780`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -38,7 +38,7 @@ function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '', 
 
 export function createFireGoth(api) {
     preloadFireGoth();
-    const RS = .45;                       // her size next to Olly (about 310 px tall, Olly is 300) PROVISIONAL
+    const RS = .66;                       // V11.78: her size next to Olly (about 455 px tall, Olly is 300; was 310 and looked too small) PROVISIONAL
     const WALK_MS = 1000 / 12, RING_SPD = 1.25, RING_MS = 1000 / 12 / RING_SPD;   // her Ring of Fire plays 25% faster than the video
     const RING_FRAMES = 61, WALK_FRAMES = 49;
     // Ring of Fire (Scarlett's video): she raises her arms, a ring of flame spreads along the floor in front of her (and a little behind), holds, then dies down.
@@ -168,7 +168,7 @@ export function createFireGoth(api) {
     };
     function drawPose(c, x, floorY, face, filter, sx, sy, alpha) {   // the still picture faces LEFT; its boots sit near the bottom edge
         if (!pose.complete || !pose.naturalWidth) return false;
-        const h = 330, w = h * pose.naturalWidth / pose.naturalHeight;
+        const h = 484, w = h * pose.naturalWidth / pose.naturalHeight;
         c.save(); c.globalAlpha = alpha; if (filter) c.filter = filter;
         c.translate(Math.round(x), Math.round(floorY + 8)); c.scale((face === 'left' ? 1 : -1) * sx, sy);
         c.imageSmoothingQuality = 'high'; c.drawImage(pose, -w / 2, -h, w, h); c.restore();
