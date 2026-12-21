@@ -1,15 +1,15 @@
-import { StoryController } from './story.js?v=11760';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11760';
-import { LEVEL2 } from './levels/level2-config.js?v=11760';   // V9.94: Level 2 runs on the Level 1 engine
-import { LEVEL3 } from './levels/level3-config.js?v=11760';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=11760';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11760';
-import { initSettings, openSettings } from './settings.js?v=11760';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11760';
-import { initCheats, registerCheats } from './cheats.js?v=11760';
-import { initGamepad } from './gamepad.js?v=11760';
-import { createJournal } from './journal.js?v=11760';
-import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11760';
+import { StoryController } from './story.js?v=11770';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11770';
+import { LEVEL2 } from './levels/level2-config.js?v=11770';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL3 } from './levels/level3-config.js?v=11770';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11770';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11770';
+import { initSettings, openSettings } from './settings.js?v=11770';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11770';
+import { initCheats, registerCheats } from './cheats.js?v=11770';
+import { initGamepad } from './gamepad.js?v=11770';
+import { createJournal } from './journal.js?v=11770';
+import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11770';
 
 const root = document.getElementById('game-root');
 
@@ -504,7 +504,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   if(L2){   // V9.94: Level 2's boss screen (Sophia) and its end-of-level screen
     const bi = document.getElementById('boss-intro');
     const art = bi?.querySelector('.patricia-art');
-    if(art){ art.src = L2.boss.image; art.alt = L2.boss.name; art.style.filter = 'saturate(.8)'; }   // V11.02: Scarlett found Sophia's picture slightly over-saturated
+    if(art){ art.onerror = L2.boss.fallbackImage ? () => { art.onerror = null; art.src = L2.boss.fallbackImage; } : null; art.src = L2.boss.image; art.alt = L2.boss.name; if(L2.number === 2) art.style.filter = 'saturate(.8)'; }   // V11.77: a boss card may name a stand-in picture; the saturation tweak is Sophia's only   // V11.02: Scarlett found Sophia's picture slightly over-saturated
     const bt = bi?.querySelector('.patricia-title');
     if(bt) bt.innerHTML = `You've encountered ${L2.boss.name} <span class="patricia-species">(${L2.boss.species})</span>.`;
     const bp = bi?.querySelector('.patricia-card p');

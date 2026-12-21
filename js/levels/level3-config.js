@@ -11,7 +11,7 @@
 
    PLACEHOLDERS (marked "placeholder"): Fire Goth is Chain Goth's fight in disguise until Scarlett's Fire Goth art/animation exists,
    the Lost Souls Vault has no art yet, and the Satanist Goth fight is a stand-in screen. */
-import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11760';
+import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11770';
 
 const IMG = 'assets/environment/level3/';
 const ENC = 'assets/encounters/level1/';   // placeholder: Level 1's encounter screens until Level 3's own art exists
@@ -232,7 +232,7 @@ export const LEVEL3 = {
     ],
 
     defeat: {
-        firegoth: { image: 'assets/characters/firegoth/fire-goth-defeated.webp?v=11760', fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
+        firegoth: { image: 'assets/characters/firegoth/fire-goth-defeated.webp?v=11770', fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
             copy: "The Fire Goth goes out with a sulky little hiss. The DJ, to his credit, does not miss a beat." },
         soulzombie: { image: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690', title: 'SOUL VAULT ZOMBIE GOTH DEFEATED!',
             copy: "She finally lies still. The souls in the vault applaud politely, in the way of the dead. Somewhere, something old and sandy stirs, but not yet." }
@@ -242,9 +242,10 @@ export const LEVEL3 = {
     journalPlaces: [],
 
     boss: {
-        name: 'The Satanist Goth', species: 'Gothicus Infernum666',
-        image: ENC + 'gate-interaction.webp',   // PLACEHOLDER encounter art
-        text: "Through the star it is very warm and very red. Someone has put a lot of thought into the candles. (Placeholder: the Satanist Goth fight is built in her own thread.)",
+        name: 'Arabella, The Satanist Goth', species: 'Gothicus Infernum666',
+        image: 'assets/level3/arabella-encounter.webp',   // Scarlett's encounter card
+        fallbackImage: ENC + 'gate-interaction.webp',       // stand-in if the card above is missing
+        text: "The floor has dropped you into a dungeon, and she has clearly been expecting company. She is in no hurry, and she finds your little flinch adorable. (Placeholder wording: Arabella's real intro text goes here. Her fight is built in its own thread.)",
         fight: 'satanist', music: 'map', deathCutscene: null, aftermath: null,
         combatName: 'THE SATANIST GOTH', maxHp: 360
     },

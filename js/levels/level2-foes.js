@@ -12,9 +12,9 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11760';
-import { createSoulZombie } from '../bosses/soul-zombie.js?v=11760';   // V11.69: Level 3's Soul Vault Zombie Goth
-import { createFireGoth } from '../bosses/fire-goth.js?v=11760';   // V11.42: Level 3's Fire Goth
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11770';
+import { createSoulZombie } from '../bosses/soul-zombie.js?v=11770';   // V11.69: Level 3's Soul Vault Zombie Goth
+import { createFireGoth } from '../bosses/fire-goth.js?v=11770';   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
 // V11.70: her draw clip, Flutter idle and mist-hover intro are retired (not loaded any more). cfg_fly (CFfly.mp4) is now her idle, her 3-2-1 and her flying; cfg_321 (sophia321fight.mp4) is her intro line.
@@ -146,7 +146,7 @@ function createChaosFairy(api) {
     const FLY_LOOP = 18, IDLE_LIFT = 24;   // V11.70: her hover clip repeats every 18 frames (1.5 s); she floats 24 px above the floor
     const VINE_R = 150, VINE_LIFE = 3800, VINE_TICK = 600, VINE_DMG = 7;   // V11.70: the pink arrow's poisonous vines: how wide, how long, how often they sting, and for how much
     let vines = [], blinkFrom = 1;
-    let bowSfx = true;      // V11.77: has this arrow's bow draw+release sound started yet
+    let bowSfx = true;      // V11.76: has this arrow's bow draw+release sound started yet
     const BOW_RELEASE_AT = 1750;   // ms into sophia-bow-draw.mp3 (3.11 s) where the release burst peaks (measured, not heard: burst 1.58-2.22 s, loudest ~1.8 s)
     let chargeSfx = true;   // V11.75: has this lightning arrow's charge+zap sound started yet
     const ZAP_AT = 1570;    // ms into 'sophia-lightning-charge.mp3' (1.91 s long) where its loudest zap peaks (measured, not heard), so it starts that long before the arrow leaves
@@ -195,7 +195,7 @@ function createChaosFairy(api) {
             pickLane();
             if (id === 'electric') lane = 'low';   // V11.31: the lightning arrow flies straight, then drops to the floor - so it is always the jump-over one
             const how = lane === 'high' ? 'aimed HIGH - crouch!' : 'aimed LOW - jump!';
-            if (id === 'shot') { api.status(`She draws her bow... ${how}`); bowSfx = false; }   // V11.77: the one bow draw+release sound is started from update() so its release lands on the shot
+            if (id === 'shot') { api.status(`She draws her bow... ${how}`); bowSfx = false; }   // V11.76: the one bow draw+release sound is started from update() so its release lands on the shot
             else if (id === 'heavy') { api.status('Her arrow drips with poison - it will strike the ground where you stand. Keep moving!'); bowSfx = false; }
             else { api.status(`The air crackles... lightning arrow, ${how}`); chargeSfx = false; }   // V11.75: the charge+zap sound is started from update() so its zap lands on the release
         } else if (id === 'vanish') {
@@ -262,7 +262,7 @@ function createChaosFairy(api) {
         firedAt = now;
         const tx = api.playerX();   // the pink arrow dives into the ground where Olly is standing at this moment
         arrows.push({ x: x + dir * bx, x0: x + dir * bx, y0: by, span: state === 'heavy' ? Math.max(200, Math.abs(tx - (x + dir * bx))) : span, lane, vx: dir * a.speed, dmg: a.dmg, id: state, label: a.label, born: now, done: false, tx });
-        // V11.77: plain + pink arrows play nothing here: 'sophia-bow-draw' is Scarlett's single draw-and-release sound (see update), so a second release would double it up   // V11.76: Scarlett's 'arrow woosh' is the release for the plain AND pink arrows (pink is a touch lower) until a separate heavy file exists
+        // V11.76: plain + pink arrows play nothing here: 'sophia-bow-draw' is Scarlett's single draw-and-release sound (see update), so a second release would double it up   // V11.76: Scarlett's 'arrow woosh' is the release for the plain AND pink arrows (pink is a touch lower) until a separate heavy file exists
     }
     function arrowY(ar) {   // V11.31: every arrow starts exactly at her bow hand; what happens next depends on the arrow
         const k = Math.min(1, Math.abs(ar.x - ar.x0) / ar.span), smooth = u => u * u * (3 - 2 * u);
