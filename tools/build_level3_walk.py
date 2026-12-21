@@ -17,7 +17,7 @@ ROOMS = {
   'block': [],
  },
  'vault': {
-  'walk': [[(150,420),(1520,420),(1600,941),(70,941)]],
+  'walk': [[(250,675),(1420,675),(1672,941),(0,941)]],
   'block': [],
  },
 }
@@ -44,6 +44,6 @@ if __name__=='__main__':
     for r in ROOMS:
         m=build(r); res[r]=rle(m)
         if len(sys.argv)>1:
-            bg=Image.open(f'assets/environment/level3/{r}.webp' if r!='vault' else 'assets/environment/level3/club.webp').convert('RGB')
+            bg=Image.open(f'assets/environment/level3/{r}.webp' if r!='vault' else 'assets/level3/vault-antechamber.webp').convert('RGB')
             ov=Image.new('RGB',bg.size,(0,255,90)); bg=Image.composite(Image.blend(bg,ov,.35),bg,m); bg.save(f'/tmp/dbg_{r}.png')
     json.dump(res,open('/tmp/walk.json','w'))

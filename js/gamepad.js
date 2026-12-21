@@ -112,7 +112,7 @@ function nudgeSlider(el, dir) {
 }
 function goBack() {
     if (document.querySelector('.gg-settings.open')) { tapKey('o'); return; }                 // Settings closes with O
-    const back = document.querySelector('.slot-back, .slot-no, #inventory:not(.hidden) #inventory-close, #journal:not(.hidden) #journal-close, #back-map, #encounter-explore, .dj-wrap:not(.hidden) .dj-close-btn');
+    const back = document.querySelector('.vault-back, .slot-back, .slot-no, #inventory:not(.hidden) #inventory-close, #journal:not(.hidden) #journal-close, #back-map, #encounter-explore, .dj-wrap:not(.hidden) .dj-close-btn');
     if (back && visible(back)) back.click();                                                    // pop-ups with a single button: B does nothing
 }
 function tapKey(k) { pressKey(k, 'keydown'); pressKey(k, 'keyup'); }

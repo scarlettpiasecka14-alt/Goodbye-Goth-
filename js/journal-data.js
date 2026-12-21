@@ -24,6 +24,10 @@
    occasionally wrong, gently exasperated. Useful without being a walkthrough. */
 
 const always = () => true;
+// V11.75: the Lost Souls Vault clues (Level 3). How many of the three Olly has collected, for the running "Clues found: n/3" line.
+const VAULT_CLUE_KEYS = ['curio:vaultWatch', 'curio:vaultKey', 'curio:vaultKeychain'];
+const vaultClues = s => VAULT_CLUE_KEYS.filter(k => s.seen?.[k]).length;
+const clueLine = s => `Clues found: ${vaultClues(s)}/3. `;
 const seen = key => s => !!s.seen?.[key];
 
 // Attack ring colours, so a profile can show the same coloured dot the fight does.
@@ -303,6 +307,34 @@ export const JOURNAL = {
                 image: 'assets/characters/bat/bat-fly.webp', imageFit: 'contain', unlock: seen('curio:cemeteryBat'),
                 about: "A peculiar little creature found wandering the cemetery. It seems rather fond of visitors, although whether this is friendliness or an indication of something more sinister remains to be seen. It leaves a trail of strange purple particles wherever it goes.",
                 tom: "I suspect magic may be involved. I have not yet investigated. I would like that noted somewhere official."
+            },
+            {
+                id: 'vault-watch', name: 'A WATCH STOPPED AT SEVEN', where: 'Level 3 · The Main Club', key: 'curio:vaultWatch',
+                quip: "Seven o'clock. Always seven o'clock.",
+                image: 'assets/level3/clues/clue-watch-seven.webp', imageFit: 'contain', unlock: seen('curio:vaultWatch'),
+                about: s => clueLine(s) + "A pocket watch found near the DJ's corner of the club. It has stopped at seven o'clock, and it looks as though it has been stopped for a very long time.",
+                tom: "A watch that doesn't work. How useful. Still, seven seems rather prominent. I'll make a note."
+            },
+            {
+                id: 'vault-key', name: 'A ROOM KEY MARKED 52A', where: 'Level 3 · The Corridor', key: 'curio:vaultKey',
+                quip: "A key to a room I have not been shown.",
+                image: 'assets/level3/clues/clue-room-key-52a.webp', imageFit: 'contain', unlock: seen('curio:vaultKey'),
+                about: s => clueLine(s) + "An ornate brass key with a tag reading 52A, found on the floor of the Corridor beside the sofa. Nobody has yet explained which room it belongs to.",
+                tom: "Hmm. A rather peculiar room key. I wonder what 52A refers to. Best hold onto this."
+            },
+            {
+                id: 'vault-keychain', name: 'A KEYCHAIN WITH A LETTER D', where: 'Level 3 · The Ritual Chamber', key: 'curio:vaultKeychain',
+                quip: "Somebody's initials. Possibly.",
+                image: 'assets/level3/clues/clue-keychain-d.webp', imageFit: 'contain', unlock: seen('curio:vaultKeychain'),
+                about: s => clueLine(s) + "A large letter D on a chain with a little bat and a ruby, left in the Ritual Chamber. It was not hidden well.",
+                tom: "A single letter? How mysterious. Perhaps somebody's rather unimaginative initials. Let's keep it anyway."
+            },
+            {
+                id: 'lost-souls-club-history', name: 'THE LOST SOULS CLUB: A BRIEF HISTORY', where: 'Level 3 · The Lost Souls Club', key: 'curio:vaultHistory',
+                quip: "I have done some investigating. You are welcome.",
+                image: 'assets/level3/club-crest.webp', imageFit: 'contain', unlock: s => vaultClues(s) >= 3,
+                about: "I've been doing some investigating. Apparently, the club was founded in 752 AD. Interestingly, the Goths seem to have left reminders of the vault's access code scattered around the premises: a watch stopped at seven, a room key marked 52A, and a rather conspicuous letter D. Put them together and you get 752AD.",
+                tom: "I suspect they hid these objects in case one of them forgot the code. Which, frankly, seems entirely plausible."
             },
             {
                 id: 'bound-dagger', name: 'THE BOUND DAGGER', where: 'Level 2 · The Great Tree', key: 'curio:boundDagger',

@@ -146,7 +146,7 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
             <h2 class="tj-name">${esc(titleCase(e.name))}</h2>
             ${e.where ? `<div class="tj-type">${esc(e.where)}</div>` : ''}
             <div class="tj-divider">${FLOURISH}</div>
-            <p class="tj-about">${esc(e.about)}</p>
+            <p class="tj-about">${esc(val(e.about, status))}</p>
             ${e.tom ? `<div class="tj-note"><span class="tj-note-by">Tom's notes:</span> ${esc(e.tom)}</div>` : ''}
           </div>`;
     }
