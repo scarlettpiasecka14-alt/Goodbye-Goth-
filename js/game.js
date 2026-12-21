@@ -246,6 +246,14 @@ function showImageTransitionScreen(image, alt, onContinue, label) {
       </button>
     </section>`;
   document.getElementById('full-art-continue').addEventListener('click', onContinue, { once: true });
+  // V11.74: if the picture is missing, show a plain text card instead of a broken image (the whole screen is still click-to-continue)
+  const img = root.querySelector('.full-art-image');
+  img?.addEventListener('error', () => {
+    const card = document.createElement('div');
+    card.style.cssText = 'display:flex;align-items:center;justify-content:center;width:100%;min-height:60vh;padding:8vw;text-align:center;background:#120a16;color:#f5dce7;font:italic 30px Georgia,serif;';
+    card.textContent = alt;
+    img.replaceWith(card);
+  }, { once: true });
 }
 
 function showAbyssWelcome(){
@@ -339,6 +347,18 @@ function showLevel2Intro(carryOver){
     'Level 2: The Enchanted Forest. Enter if you dare.',
     () => { playMusic('map'); mountLevel1(false, 2, carryOver); },
     'Level 2 entrance'
+  );
+}
+
+// V11.74: the Level 3 title card (Scarlett's art), shown before the Lost Souls Club map mounts. Same pattern as the Level 2 card:
+// the whole picture is the continue button, and a plain text card stands in if the file is missing.
+function showLevel3Intro(carryOver){
+  playMusic('');
+  showImageTransitionScreen(
+    'assets/story/level3-entrance.webp',
+    'Level 3: The Lost Souls Club. Enter if you dare.',
+    () => { playMusic('map'); mountLevel1(false, 3, carryOver); },
+    'Level 3 entrance'
   );
 }
 
@@ -666,7 +686,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   // (no title card), carrying Olly's stats over, the same way finishing Level 1 would.
   if(!L2) level.cheat.goToLevel2 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 2, c); return true; };
   // V11.40: the "club" cheat code drops you into Level 3 (The Lost Souls Club), carrying Olly's stats over
-  if(levelNum !== 3) level.cheat.goToLevel3 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 3, c); return true; };
+  if(levelNum !== 3) level.cheat.goToLevel3 = () => { const c = level.carryState?.(); level.stop(); showLevel3Intro(c); return true; };   // V11.74: through the Level 3 title card, like Level 2
   registerCheats(level.cheat);
   level.start();
   if(loadSaved){
