@@ -1,34 +1,34 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11760';
-import { activeKey } from '../saves.js?v=11760';
-import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11760';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11790';
+import { activeKey } from '../saves.js?v=11790';
+import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11790';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11760';
-import { createLevel2 } from './level2.js?v=11760';
-import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11760';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
-import { createLevel3 } from './level3.js?v=11760';   // its relationship challenge, Princess Burrito
-import { fogFor } from '../engine/fog-config.js?v=11760';   // V11.67: one fog settings block per level
-import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11760';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11760';
-import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11760';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
-import { preloadFireGoth } from '../bosses/fire-goth.js?v=11760';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11760';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11760';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11760';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11760';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11760';
-import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11760';
-import { createBoundDagger } from '../engine/bound-dagger.js?v=11760';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
-import { drawInspectPill } from '../engine/cemetery-bat.js?v=11760';
-import { createGuestList } from '../engine/guest-list.js?v=11760';   // the Fading Guest List curiosity (Level 3)
-import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11760';   // V11.61: the DJ booth pop-up (Level 3)
-import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11760';
-import { playTomTalk } from '../engine/tom-talk.js?v=11760';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11760';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11760';
-import { createVault } from '../engine/vault.js?v=11760';   // V11.75: the Lost Souls Vault side quest and the Soul Turner's menu
+import { LEVEL2 } from './level2-config.js?v=11790';
+import { createLevel2 } from './level2.js?v=11790';
+import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11790';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { createLevel3 } from './level3.js?v=11790';   // its relationship challenge, Princess Burrito
+import { fogFor } from '../engine/fog-config.js?v=11790';   // V11.67: one fog settings block per level
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11790';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11790';
+import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11790';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
+import { preloadFireGoth } from '../bosses/fire-goth.js?v=11790';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11790';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11790';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11790';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11790';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11790';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11790';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11790';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { drawInspectPill } from '../engine/cemetery-bat.js?v=11790';
+import { createGuestList } from '../engine/guest-list.js?v=11790';   // the Fading Guest List curiosity (Level 3)
+import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11790';   // V11.61: the DJ booth pop-up (Level 3)
+import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11790';
+import { playTomTalk } from '../engine/tom-talk.js?v=11790';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11790';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11790';
+import { createVault } from '../engine/vault.js?v=11790';   // V11.75: the Lost Souls Vault side quest and the Soul Turner's menu
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -1739,7 +1739,7 @@ export function createLevel1(ui, opts = {}) {
         let finished = false;
         let attemptedFallback = false;
         const sources = [
-            'assets/video/level2-gate/level2-gate.mp4?v=10960',
+            'assets/video/level2-gate/level2-gate.mp4?v=11790',
             'assets/video/level2-gate/level2-gate.mov?v=10190'
         ];
 
@@ -2362,7 +2362,7 @@ export function createLevel1(ui, opts = {}) {
         try {
             const v = document.createElement('video');
             v.preload = 'auto'; v.muted = true; v.playsInline = true;
-            v.src = 'assets/video/cutscene2/cutscene2.mp4?v=9420';
+            v.src = 'assets/video/cutscene2/cutscene2.mp4?v=11790';
             v.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;';
             v.load(); document.body.appendChild(v); gatePreloadVid = v;
         } catch (e) {}
@@ -2417,7 +2417,7 @@ export function createLevel1(ui, opts = {}) {
         let finished = false;
         let attemptedFallback = false;
         const sources = [
-            'assets/video/cutscene2/cutscene2.mp4?v=9420',
+            'assets/video/cutscene2/cutscene2.mp4?v=11790',
             'assets/video/cutscene2/cutscene2.mov?v=9420'
         ];
 
@@ -3460,7 +3460,7 @@ export function createLevel1(ui, opts = {}) {
             try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}
             overlay.remove(); done();
         };
-        const sources = customSources || ['assets/video/cutscene3/ollytaken.mp4?v=9420', 'assets/video/cutscene3/olly-taken.mp4?v=9420', 'assets/video/cutscene3/ollytaken.mov?v=9420', 'assets/video/cutscene3/olly-taken.mov?v=9420'];
+        const sources = customSources || ['assets/video/cutscene3/ollytaken.mp4?v=11790', 'assets/video/cutscene3/olly-taken.mp4?v=9420', 'assets/video/cutscene3/ollytaken.mov?v=9420', 'assets/video/cutscene3/olly-taken.mov?v=9420'];
         let i = 0;
         const next = () => { if (i >= sources.length) { finish(); return; } if (pre && i === 0) { i++; if (video.error) { next(); return; } try { video.currentTime = 0; } catch (e) {} video.play().catch(() => {}); return; } video.src = sources[i++]; video.load(); video.play().catch(() => {}); };
         video.addEventListener('error', next);
@@ -5001,7 +5001,7 @@ export function createLevel1(ui, opts = {}) {
             c.drawImage(img, -DRINK_ART.centerX * k, -DRINK_ART.feetY * k, DRINK_ART.w * k, DRINK_ART.h * k);
             const vb = drinkAnim.tea && vialBoxes && vialBoxes[f];
             if (vb && teaCupImg.complete && teaCupImg.naturalWidth) {   // cup over the vial, tilting toward his mouth as the vial does
-                const cw = 92 * k, ch = cw * teaCupImg.naturalHeight / teaCupImg.naturalWidth, tilt = f < 8 ? -.1 : f < 16 ? -.6 : -.9;   // (we're inside the mirrored drawing, so a negative angle tips it toward his face)
+                const cw = 125 * k, ch = cw * teaCupImg.naturalHeight / teaCupImg.naturalWidth, tilt = f < 8 ? .15 : f < 18 ? .15 + (f - 8) / 10 * 1.5 : 1.65;   // V11.79: bigger (92 -> 125) and tipped the right way: the art is drawn before the mirror flip, so a positive angle turns the cup's open rim down toward his mouth (it used to tip it away from him, like pouring tea on himself)
                 c.save(); c.translate((vb[0] - DRINK_ART.centerX) * k, (vb[1] - DRINK_ART.feetY) * k); c.rotate(tilt);
                 c.drawImage(teaCupImg, -cw / 2, -ch / 2, cw, ch); c.restore();
             }

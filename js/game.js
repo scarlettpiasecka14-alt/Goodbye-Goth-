@@ -1,15 +1,15 @@
-import { StoryController } from './story.js?v=11760';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11760';
-import { LEVEL2 } from './levels/level2-config.js?v=11760';   // V9.94: Level 2 runs on the Level 1 engine
-import { LEVEL3 } from './levels/level3-config.js?v=11760';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=11760';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11760';
-import { initSettings, openSettings } from './settings.js?v=11760';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11760';
-import { initCheats, registerCheats } from './cheats.js?v=11760';
-import { initGamepad } from './gamepad.js?v=11760';
-import { createJournal } from './journal.js?v=11760';
-import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11760';
+import { StoryController } from './story.js?v=11790';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11790';
+import { LEVEL2 } from './levels/level2-config.js?v=11790';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL3 } from './levels/level3-config.js?v=11790';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11790';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11790';
+import { initSettings, openSettings } from './settings.js?v=11790';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11790';
+import { initCheats, registerCheats } from './cheats.js?v=11790';
+import { initGamepad } from './gamepad.js?v=11790';
+import { createJournal } from './journal.js?v=11790';
+import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11790';
 
 const root = document.getElementById('game-root');
 
@@ -497,7 +497,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       <div id="win" class="overlay hidden" style="z-index:60;background:#07040a;align-items:center;justify-content:center;overflow:auto"><div class="level-complete">
         <img class="level-complete-art" src="assets/story/level1-complete.webp?v=9820" alt="Level 1 complete: Olly stands victorious while Patricia sits defeated on the cobbles.">
         <div class="level-complete-text" id="win-text"><h2 class="lc-big">Congratulations</h2><p class="lc-sub">You've defeated 1 (one) absolutely terrifying, fishnet-clad, eyeliner-obsessed menace of a woman. At least she didn't make you listen to The Cure. You're one step closer to finding your princess... maybe.</p><p class="lc-ask">Ready for Level 2?</p></div>
-        <div class="level-complete-btns"><button id="win-ready" class="primary" type="button">Ready</button><button id="win-save-quit" type="button">Save and Quit</button></div>
+        <div class="level-complete-btns"><button id="win-ready" class="primary" type="button">I'M READY</button><button id="win-save-quit" type="button">Save and Quit</button></div>
       </div></div>
     </section>`;
 

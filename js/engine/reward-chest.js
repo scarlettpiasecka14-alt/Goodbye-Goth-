@@ -6,7 +6,7 @@
 export function showRewardPopup({ kicker = 'THE CHEST OPENS', rewards, sfx, onDone }) {
     const taken = new Set();
     const ov = document.createElement('div');
-    ov.id = 'boss-reward-overlay'; ov.className = 'overlay';
+    ov.id = 'pat-reward-overlay';   // V11.79: same id as Patricia's chest pop-up, so the basket gets the same bag styling ov.className = 'overlay';
     ov.style.cssText = 'position:fixed;inset:0;z-index:10040;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);';
     const box = document.createElement('div');
     box.className = 'overlay-box center inventory-box';
@@ -17,10 +17,10 @@ export function showRewardPopup({ kicker = 'THE CHEST OPENS', rewards, sfx, onDo
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'inventory-slot inventory-filled gg-reward';
         b.innerHTML = `<img src="${r.img}" alt="${r.name}" draggable="false" style="width:112px;height:112px;object-fit:contain;display:block;margin:0 auto"><span style="font-size:.95rem!important;max-width:100%">${r.name}</span>`;
-        b.style.aspectRatio = 'auto'; b.style.padding = '14px 8px'; b.style.cursor = 'pointer';
+        b.style.aspectRatio = 'auto'; b.style.padding = '14px 8px'; b.style.cursor = 'default';
         b.addEventListener('mouseenter', () => { note.textContent = r.desc; });
-        b.addEventListener('click', () => {
-            if (taken.has(r.id)) return;
+        b.addEventListener('click', () => {   // V11.79: clicking an item does nothing now (Scarlett: only TAKE ALL takes things, hovering just reads); TAKE ALL clicks each with a real flag
+            if (!b.dataset.takeAll || taken.has(r.id)) return;
             taken.add(r.id); r.apply?.(); sfx?.('pickup', 1);
             b.style.opacity = '.45'; b.querySelector('span').textContent = r.name + ' ✓'; note.textContent = r.desc;
             if (taken.size === rewards.length) done.disabled = false;
@@ -29,7 +29,7 @@ export function showRewardPopup({ kicker = 'THE CHEST OPENS', rewards, sfx, onDo
     });
     const takeAll = document.createElement('button');
     takeAll.type = 'button'; takeAll.textContent = 'TAKE ALL'; takeAll.className = 'inventory-close-button';
-    takeAll.addEventListener('click', () => { grid.querySelectorAll('.gg-reward').forEach(b => b.click()); });
+    takeAll.addEventListener('click', () => { grid.querySelectorAll('.gg-reward').forEach(b => { b.dataset.takeAll = '1'; b.click(); }); });
     box.insertBefore(takeAll, done);
     done.addEventListener('click', () => { ov.remove(); onDone?.(); });
     ov.appendChild(box); document.body.appendChild(ov);
