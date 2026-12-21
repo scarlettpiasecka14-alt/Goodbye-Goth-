@@ -576,6 +576,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
     if(open){
       level.setMoveKey?.('w',false); level.setMoveKey?.('a',false); level.setMoveKey?.('s',false); level.setMoveKey?.('d',false);
       ui.inventory.setAttribute('aria-hidden','false');
+      playSfx('backpack-open');   // V11.75: Scarlett's zip sound, only when the bag OPENS (closing and using an item stay silent)
       if(isInFight()) level.bagPause?.(true);   // V10.99: the backpack pauses a fight while it's open
     } else {
       ui.inventory.setAttribute('aria-hidden','true');
