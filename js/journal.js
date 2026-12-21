@@ -13,6 +13,7 @@
    section, Escape closes. Controller LB/RB = previous/next entry (gamepad.js), D-pad + A for the
    tabs, B closes. */
 import { JOURNAL, RINGS } from './journal-data.js?v=11740';
+import { playSfx } from './audio.js?v=11740';
 
 const SECTIONS = [
     { id: 'inhabitants', tab: 'inhabitants', label: 'The Inhabitants', where: 'The Inhabitants', list: () => JOURNAL.inhabitants },
@@ -67,8 +68,10 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
     const [prevBtn, nextBtn] = root.querySelectorAll('.tj-nav-btn');
 
     tabs.forEach(b => b.addEventListener('click', () => {
+        const before = section;
         if (b.dataset.tab === 'inhabitants') section = 'inhabitants';
         else if (SECTIONS.find(s => s.id === section)?.tab !== 'abyss') section = 'places';
+        if (section !== before) playSfx('page-turn', .7);   // only when the page actually changes
         render();
     }));
     prevBtn.addEventListener('click', () => turn(-1));
@@ -85,7 +88,7 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
         // Sub-categories only inside The Goth Abyss
         subtabs.innerHTML = S.tab === 'abyss' ? SECTIONS.filter(s => s.tab === 'abyss').map(s =>
             `<button type="button" class="tj-subtab${s.id === section ? ' tj-on' : ''}" role="tab" aria-selected="${s.id === section}" data-sec="${s.id}">${esc(s.label)}</button>`).join('') : '';
-        subtabs.querySelectorAll('.tj-subtab').forEach(b => b.addEventListener('click', () => { section = b.dataset.sec; render(); }));
+        subtabs.querySelectorAll('.tj-subtab').forEach(b => b.addEventListener('click', () => { if (section !== b.dataset.sec) playSfx('page-turn', .7); section = b.dataset.sec; render(); }));
 
         const found = list.filter(e => isUnlocked(e)).length;
         countEl.textContent = list.length ? `${found} of ${list.length} discovered` : '';
@@ -94,7 +97,7 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
             const on = isUnlocked(e);
             return `<li><button type="button" class="tj-index-item${on ? '' : ' tj-locked'}${i === selected[section] ? ' tj-on' : ''}" data-i="${i}">${on ? esc(titleCase(e.name)) : '? ? ?'}</button></li>`;
         }).join('');
-        index.querySelectorAll('.tj-index-item').forEach(b => b.addEventListener('click', () => { selected[section] = +b.dataset.i; render(); }));
+        index.querySelectorAll('.tj-index-item').forEach(b => b.addEventListener('click', () => { if (selected[section] !== +b.dataset.i) playSfx('page-turn', .7); selected[section] = +b.dataset.i; render(); }));
         index.querySelector('.tj-on')?.scrollIntoView?.({ block: 'nearest' });
 
         if (!list.length) {
@@ -165,22 +168,26 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
         const list = sec().list(), next = selected[section] + dir;
         if (next < 0 || next >= list.length) return;
         selected[section] = next;
+        playSfx('page-turn', .7);   // 21 Dec: Scarlett's page-turn sound
         render();
     }
     function cycleSection(dir) {
         if (root.classList.contains('hidden')) return;
         const i = SECTIONS.findIndex(s => s.id === section);
         section = SECTIONS[(i + dir + SECTIONS.length) % SECTIONS.length].id;
+        playSfx('page-turn', .7);
         render();
     }
     function toggle(forceOpen) {
         const willOpen = forceOpen !== undefined ? forceOpen : root.classList.contains('hidden');
         if (willOpen) {
             render();
+            playSfx('book-open', .8);   // 21 Dec: one cropped variation of Scarlett's book-open sound
             onOpen?.();
             root.classList.remove('hidden');
             root.setAttribute('aria-hidden', 'false');
         } else {
+            if (!root.classList.contains('hidden')) playSfx('book-close', .8);
             root.classList.add('hidden');
             root.setAttribute('aria-hidden', 'true');
         }

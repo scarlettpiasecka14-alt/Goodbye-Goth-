@@ -737,7 +737,7 @@ function mountLevel3(){
 // One click sound for every menu / story / dialogue button. Map icons, pickups and fights have their own sounds.
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('button, [role="button"]');
-  if (b && !b.disabled && !b.closest('#combat .combat-arena')) playSfx('click');
+  if (b && !b.disabled && !b.closest('#combat .combat-arena') && !b.closest('#journal') && b.id !== 'journal-open-button') playSfx('click');   // 21 Dec: the journal has its own sounds (book open / page turn / close)
 }, true);
 initSettings();
 initCheats();

@@ -20,7 +20,7 @@
    but this file does NOT share any state with level1.js - it's a fully separate module,
    on purpose, so nothing here can affect the real Level 1 playthrough. */
 
-import { playSfx } from '../audio.js?v=11740';
+import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=11740';
 
 const WORLD_W = 1536, WORLD_H = 1024;
 const MAP_ZOOM = 1.9;   // bumped up from 1.5 per Scarlett - a closer, tighter framing
@@ -359,6 +359,7 @@ export function createLevel2(ui, hostOpts = null) {
     let fsScarlettId = null;   // which mushroom id she's actually under
     let fsSwapQueue = [];      // [[slotA, slotB], ..., 'hop', ...] for the current round's shuffle
     let fsSwapIdx = 0;
+    let fsSoundedIdx = -1;   // 21 Dec: which swap step has already had its shuffle sound, so each swap rustles once
     let fsHop = null;   // V10.70/V11.00: { fromId, toId, t } while she's mid-hop, else null. V11.00: runs alongside the swaps instead of pausing them
     let fsGuessedId = null;
     let fsResolveOk = false;
@@ -996,6 +997,7 @@ export function createLevel2(ui, hostOpts = null) {
         fsScarlettId = Math.floor(Math.random() * r.count);
         fsSwapQueue = buildSwapQueue(r.count, r.swaps, r.switches || 0, r.cycle || 0);
         fsSwapIdx = 0;
+        fsSoundedIdx = -1;
         fsHop = null;
         fsGuessedId = null;
         fsPhase = 'reveal';
@@ -1057,13 +1059,15 @@ export function createLevel2(ui, hostOpts = null) {
             // and the shuffle carries on afterwards (see HOP_MIN_SWAPS_AFTER) so seeing it doesn't tell you where she ends up.
             if (fsHop) {
                 fsHop.t += dt;
+                if (!fsHop.landed && fsHop.t >= HOP_SECONDS * .62) { fsHop.landed = true; playMushroomHop('land'); }   // thump as she drops under the new mushroom (matches the landing bump in the drawing code)
                 if (fsHop.t >= HOP_SECONDS) { fsScarlettId = fsHop.toId; fsHop = null; fsPhaseT = 0; }
                 return;
             }
             const step = fsSwapQueue[fsSwapIdx];
+            if (Array.isArray(step) && fsSoundedIdx !== fsSwapIdx) { fsSoundedIdx = fsSwapIdx; playMushroomShuffle(r.swapTime); }   // a swap just started: soft rustle
             if (fsSwapIdx >= fsSwapQueue.length) { if (!fsHop) { fsPhase = 'guess'; fsPhaseT = 0; } }   // wait for a hop in progress to land first
             else if (step === 'hop') {
-                const plan = planHop(); if (plan) fsHop = { ...plan, t: 0 };
+                const plan = planHop(); if (plan) { fsHop = { ...plan, t: 0 }; playMushroomHop('up'); }
                 fsSwapIdx++;
                 fsPhaseT = 0;
             }
