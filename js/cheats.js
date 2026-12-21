@@ -2,9 +2,13 @@
    The level hands us its hooks through level.cheat. */
 let panel, hooks = null, badge, godOn = false;
 const CSS = `
-.gg-cheat{position:fixed;right:14px;bottom:14px;z-index:9000;width:300px;background:#17101c;border:1px solid #e787ad;border-radius:14px;padding:12px 14px;
+.gg-cheat{position:fixed;right:14px;bottom:14px;z-index:20000;width:300px;background:#17101c;border:1px solid #e787ad;border-radius:14px;padding:12px 14px;
   font:13px system-ui,sans-serif;color:#f6eaf0;display:none;box-shadow:0 0 24px rgba(0,0,0,.6)}
 .gg-cheat.open{display:block}
+.gg-cheat{max-height:calc(100vh - 28px);overflow-y:auto;width:340px}
+.gg-cheat .gg-cheat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
+.gg-cheat .gg-cheat-grid button{margin:0;padding:7px 8px;font-size:12px}
+.gg-cheat h4{margin:10px 0 2px;font:700 11px system-ui,sans-serif;letter-spacing:.08em;color:#e787ad;text-transform:uppercase}
 .gg-cheat h3{margin:0 0 8px;font:700 13px Georgia,serif;letter-spacing:.14em;color:#e787ad}
 .gg-cheat button{display:block;width:100%;margin:6px 0;padding:8px 10px;border-radius:9px;border:1px solid rgba(239,183,201,.45);background:#2a1a30;color:#f6eaf0;
   font:700 13px system-ui,sans-serif;text-align:left;cursor:pointer}
@@ -13,11 +17,41 @@ const CSS = `
 .gg-cheat input{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:9px;border:1px solid #e787ad;background:#0d0810;color:#fff;font:14px system-ui,sans-serif;margin:0 0 4px}
 .gg-cheat .gg-cheat-out{min-height:16px;margin:2px 0 6px;font-size:12px;color:#ffd2e2}
 .gg-cheat p{margin:6px 0 0;opacity:.65;font-size:11px}
-.gg-cheat-badge{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:9000;background:rgba(122,47,85,.92);color:#fff;padding:3px 12px;border-radius:12px;
+.gg-cheat-badge{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:20000;background:rgba(122,47,85,.92);color:#fff;padding:3px 12px;border-radius:12px;
   font:700 12px system-ui,sans-serif;letter-spacing:.08em;display:none;pointer-events:none}
 `;
 export function registerCheats(h) { hooks = h; }
+// V11.72: THE CHEAT MENU. Settings (O) > CHEATS builds its buttons from this list, so adding a
+// button for something new = adding ONE line here. `code` is any code that runCode() below understands.
+// To make a brand-new code, add it to runCode() and give it a line here. Fights also need a line in
+// FIGHT_LEVELS (which level's map the fight lives on) so the menu can jump there first.
+export const CHEAT_MENU = [
+    { title: 'Jump to a level', items: [
+        { label: 'Level 1', code: 'go level 1' }, { label: 'Level 2', code: 'go level 2' }, { label: 'Level 3', code: 'go level 3' },
+        { label: 'End-of-Level-1 screen', code: 'level2' } ] },
+    { title: 'Start a fight (jumps to the right level first)', items: [
+        { label: 'Zombie Goth', code: 'zombie goth' }, { label: 'Chain Goth', code: 'chain goth' }, { label: 'Patricia', code: 'patricia' }, { label: 'Patricia (skip her speech)', code: 'patricia skip' },
+        { label: "Devil's Fingers", code: 'devils fingers' }, { label: 'Sophia', code: 'sophia' },
+        { label: 'Fire Goth', code: 'fire goth' }, { label: 'Soul Vault Zombie Goth', code: 'soul zombie' } ] },
+    { title: 'End the current fight', items: [ { label: 'Win it now', code: 'win' }, { label: 'Lose it (knock Olly out)', code: 'loss' } ] },
+    { title: 'Olly', items: [ { label: 'Refill HP', code: 'heal' }, { label: 'Unlock Heavy Attack', code: 'heavy' } ] },
+    { title: 'Level 2 and 3 shortcuts', items: [
+        { label: 'Play Find the Princess', code: 'mushrooms' }, { label: 'Mark Find the Princess done', code: 'find princess' },
+        { label: "Tom's journal", code: 'tom' }, { label: 'Princess Question', code: 'question' }, { label: 'Finish level + get key/pendant', code: 'pendant' } ] },
+    { title: 'Level 3 Vault of Souls', items: [
+        { label: 'Collect all 3 vault clues', code: 'vault clues' }, { label: 'Go to the vault door (guard beaten)', code: 'vault door' },
+        { label: 'Open the prison of souls', code: 'vault prison' }, { label: 'Give me the Soul Turner', code: 'soul turner' } ] },
+    { title: 'Tutorials and intros', items: [
+        { label: 'Show combat tutorial again', code: 'tutorial' }, { label: 'ZG 3-2-1: new', code: 'intro new' }, { label: 'ZG 3-2-1: old', code: 'intro old' }, { label: 'ZG 3-2-1: random', code: 'intro random' } ] },
+];
+// Which level's map each fight lives on (first number = where we jump if you are somewhere else).
+const FIGHT_LEVELS = { zombie: [1], chain: [1, 2], patricia: [1], df: [2], sophia: [2], firegoth: [3], soulzombie: [3] };
+export function runCheat(code) { return runCode(code); }
+export function cheatGodState() { return !!hooks?.isGod?.(); }
+export function setCheatGod(v) { hooks?.setGod?.(!!v); sync?.(); return cheatGodState(); }
+
 function sync() {
+    if (!panel) return;
     godOn = !!hooks?.isGod();
     panel.querySelector('#gg-cheat-god').classList.toggle('on', godOn);
     panel.querySelector('#gg-cheat-god').textContent = godOn ? 'No damage: ON' : 'No damage: OFF';
@@ -36,6 +70,7 @@ export function initCheats() {
       <button id="gg-cheat-win" type="button">Skip this fight (win now)</button>
       <button id="gg-cheat-hp" type="button">Refill Olly's HP</button>
       <button id="gg-cheat-heavy" type="button">Unlock Heavy Attack</button>
+      <div id="gg-cheat-menu"></div>
       <button id="gg-cheat-close" type="button">Close (or tap Option)</button>
       <p>Tap the <b>Option</b> key (Alt) to open / close this panel (Cmd+S also works). Type <b>help</b> for the list of codes.</p>`;
     document.body.appendChild(panel);
@@ -46,6 +81,21 @@ export function initCheats() {
     panel.querySelector('#gg-cheat-hp').addEventListener('click', () => hooks?.refillHp());
     panel.querySelector('#gg-cheat-heavy').addEventListener('click', () => hooks?.unlockHeavy());
     panel.querySelector('#gg-cheat-close').addEventListener('click', () => toggle(false));
+    // V11.72: the preset buttons come from CHEAT_MENU (same list as Settings > CHEATS)
+    const menuBox = panel.querySelector('#gg-cheat-menu');
+    for (const g of CHEAT_MENU) {
+        const h = document.createElement('h4'); h.textContent = g.title; menuBox.appendChild(h);
+        const grid = document.createElement('div'); grid.className = 'gg-cheat-grid'; menuBox.appendChild(grid);
+        for (const it of g.items) {
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = it.label;
+            b.addEventListener('click', () => {
+                const msg = runCode(it.code) || '';
+                panel.querySelector('#gg-cheat-out').textContent = msg; sync();
+                if (!/^(Unknown|Go back|Start a game|Could not|Only|You are not|Already|HP refilled|Heavy|Tutorials reset|Zombie Goth 3-2-1)/.test(msg)) toggle(false);
+            });
+            grid.appendChild(b);
+        }
+    }
     const cmd = panel.querySelector('#gg-cheat-cmd'), out = panel.querySelector('#gg-cheat-out');
     cmd.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); out.textContent = runCode(cmd.value); cmd.value = ''; sync(); } });
     // V9.96: backtick dropped - it never worked reliably for Scarlett. Tap the OPTION key (Alt on
@@ -64,15 +114,27 @@ function toggle(force) {
     panel.classList.toggle('open', open); if (open) { sync(); panel.querySelector('#gg-cheat-cmd').focus(); }
 }
 
-const HELP = 'Codes: patricia | patricia skip | patricia win | patricia loss | chain goth | chain win | chain loss | zombie goth | zombie win | zombie loss | win | loss | god | god off | heal | heavy | map | tutorial (show the combat tutorial and ring pop-ups again) | intro new | intro old | intro random (Zombie Goth 3-2-1 version) | level2 (jump to the end-of-Level-1 screen) | Level 2: devils fingers / df (+ win, loss) | sophia / sophia skip (works from Level 1 too: jumps to Level 2 first) (+ win, loss) | find princess (mark the mushroom game done) | mushrooms (play it) | tom | question | pendant (finish everything, get the key/pendant)';
+const HELP = 'Codes: club (Level 3) | patricia | patricia skip | patricia win | patricia loss | chain goth | soul zombie (Level 3: the harder Soul Vault Zombie Goth) | chain win | chain loss | zombie goth | zombie win | zombie loss | win | loss | god | god off | heal | heavy | map | tutorial (show the combat tutorial and ring pop-ups again) | intro new | intro old | intro random (Zombie Goth 3-2-1 version) | level2 (jump to the end-of-Level-1 screen) | Level 2: devils fingers / df (+ win, loss) | sophia / sophia skip (works from Level 1 too: jumps to Level 2 first) (+ win, loss) | find princess (mark the mushroom game done) | mushrooms (play it) | tom | question | pendant (finish everything, get the key/pendant)';
+function goLevel(n) {
+    if (hooks.level?.() === n) return 'Already in Level ' + n + '.';
+    const fn = hooks['goToLevel' + n];
+    return fn?.() ? 'Jumped to Level ' + n + '.' : 'Go back to the map first.';
+}
 function runCode(raw) {
     if (!hooks) return 'Start a game first.';
     const c = String(raw || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!c) return '';
+    // V11.72: "go level 1/2/3" (the digit matters here, so read it from the raw text before the sanitiser strips it)
+    { const gl = String(raw || '').toLowerCase().match(/^\s*go\s*(?:to\s*)?level\s*([123])\s*$/); if (gl) return goLevel(+gl[1]); }
     if (c === 'help' || c === '?') return HELP;
     // V9.84-preview: types as "level2", but the digit gets stripped by the sanitiser
     // above (same as every other code here), so it lands here as "level".
     if (c === 'level' || c === 'level2') { return hooks.showWinScreen?.() ? 'Jumped to the end-of-Level-1 screen.' : 'Could not do that right now.'; }
+    if (c === 'club' || c === 'lost souls club') return hooks.goToLevel3?.() ? 'Jumped to Level 3: The Lost Souls Club.' : 'Already in Level 3 (or not on a level map).';   // V11.40
+    if (c === 'vault clues') return hooks.vaultClues?.() ? 'All three vault clues collected.' : 'Only in Level 3.';   // V11.75
+    if (c === 'vault door') return hooks.vaultDoor?.() ? 'At the vault door, Zombie Goth beaten.' : 'Only in Level 3, on the map.';
+    if (c === 'vault prison') return hooks.vaultPrison?.() ? 'Prison opened.' : 'Only in Level 3, on the map.';
+    if (c === 'soul turner') return hooks.giveTurner?.() ? 'The Soul Turner is in your backpack.' : 'Could not do that right now.';
     if (c === 'god' || c === 'god on') { hooks.setGod(true); return 'No damage: ON'; }
     if (c === 'god off') { hooks.setGod(false); return 'No damage: OFF'; }
     if (c === 'heal' || c === 'hp') { hooks.refillHp(); return 'HP refilled.'; }
@@ -85,7 +147,7 @@ function runCode(raw) {
     if (c === 'pendant' || c === 'key') return hooks.givePendant?.() ? 'Everything done + key/pendant in your backpack. Go to the gate/doorway and USE it.' : 'Go back to the map first.';
     if (c === 'find princess' || c === 'find the princess') return hooks.winFindPrincess?.() ? 'Find the Princess marked as done.' : 'Only in Level 2, on the map.';   // V9.94
     // V9.94: Level 2 codes. "devil's fingers" arrives here as "devil s fingers" (the apostrophe is stripped).
-    const m = c.match(/^(patricia|queen goth|chain goth|chain|zombie goth|zombie|devil s fingers|devils fingers|devil|df|sophia|chaos fairy|fairy)(?: (skip|fight|start|win|loss|lose|lost))?$|^(win|loss|lose|lost)$/);
+    const m = c.match(/^(soul zombie|vault zombie|fire goth|firegoth|patricia|queen goth|chain goth|chain|zombie goth|zombie|devil s fingers|devils fingers|devil|df|sophia|chaos fairy|fairy)(?: (skip|fight|start|win|loss|lose|lost))?$|^(win|loss|lose|lost)$/);
     if (!m) return 'Unknown code. Type help.';
     // V10.55: "sophia"/"chaos fairy"/"fairy" used to fall through to 'patricia' here (none of them
     // start with 'chain', 'zombie' or 'devil', and none is 'df', so the old ternary's only
@@ -93,7 +155,7 @@ function runCode(raw) {
     // actually on the Level 2 map, since startBoss() itself branches on LV, but it printed
     // "patricia fight started" while doing it, and would start the wrong boss outright from
     // anywhere that isn't the Level 2 map. Gets its own real 'sophia' kind now.
-    const who = m[1] ? (m[1].startsWith('chain') ? 'chain' : m[1].startsWith('zombie') ? 'zombie' : (m[1].startsWith('devil') || m[1] === 'df') ? 'df' : (m[1] === 'sophia' || m[1] === 'chaos fairy' || m[1] === 'fairy') ? 'sophia' : 'patricia') : null;
+    const who = m[1] ? (m[1] === 'soul zombie' || m[1] === 'vault zombie' ? 'soulzombie' : m[1] === 'fire goth' || m[1] === 'firegoth' ? 'firegoth' : m[1].startsWith('chain') ? 'chain' : m[1].startsWith('zombie') ? 'zombie' : (m[1].startsWith('devil') || m[1] === 'df') ? 'df' : (m[1] === 'sophia' || m[1] === 'chaos fairy' || m[1] === 'fairy') ? 'sophia' : 'patricia') : null;
     const act = m[2] || m[3] || 'start';
     const result = act === 'win' ? 'win' : (act === 'loss' || act === 'lose' || act === 'lost') ? 'loss' : null;
     const end = () => result === 'win' ? hooks.winFight() : hooks.loseFight();
@@ -103,10 +165,11 @@ function runCode(raw) {
     // anywhere on the Level 1 map: it hops you straight onto the Level 2 map first (skipping the
     // forest, the tasks and the pendant), then starts her fight. goToLevel2 swaps `hooks` over to
     // Level 2's, so the startFight below is Level 2's.
+    // V11.72: every fight now hops to its own level first if you are somewhere else (Sophia only did this before).
     let jumped = false;
-    if (who === 'sophia' && hooks.level?.() === 1 && hooks.mode?.() === 'map') jumped = !!hooks.goToLevel2?.();
+    if (hooks.mode?.() === 'map' && FIGHT_LEVELS[who] && !FIGHT_LEVELS[who].includes(hooks.level?.())) jumped = !!hooks['goToLevel' + FIGHT_LEVELS[who][0]]?.();
     if (!hooks.startFight(who, act === 'skip' || !!result)) return 'Go back to the map first (or type win / loss to end the current fight).';
-    if (!result) return who + ' fight started.' + (jumped ? ' (Jumped to Level 2 first.)' : '');
+    if (!result) return who + ' fight started.' + (jumped ? ' (Jumped to the right level first.)' : '');
     setTimeout(() => { end(); }, who === 'patricia' ? 700 : 2500);
     return who + (result === 'win' ? ' fight started, winning it...' : ' fight started, losing it...');
 }

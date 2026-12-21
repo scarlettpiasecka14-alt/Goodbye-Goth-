@@ -20,7 +20,7 @@
    but this file does NOT share any state with level1.js - it's a fully separate module,
    on purpose, so nothing here can affect the real Level 1 playthrough. */
 
-import { playSfx } from '../audio.js?v=10990';
+import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=11760';
 
 const WORLD_W = 1536, WORLD_H = 1024;
 const MAP_ZOOM = 1.9;   // bumped up from 1.5 per Scarlett - a closer, tighter framing
@@ -104,23 +104,39 @@ const fpFoundImg = new Image(); fpFoundImg.src = FP_DIR + 'princess-found-peek.w
 // swap. `switches` = how many hops a round has. Speeds/swap counts eased off so it's winnable.
 // V10.85: Scarlett found V10.70 too easy (12/12), so this sits between the old version and
 // V10.70: more swaps, a bit quicker, 1-3 hops a round, and the hop itself is a little faster.
+// V11.43 (Scarlett, 17 Dec: still 12/12). EVERYTHING that sets the difficulty lives in this one list.
+//   count      how many mushrooms
+//   types      the exact line-up ('small' = toadstool, 'tall' = inkcap, 'huge' = oyster cluster)
+//   swaps      how many times mushrooms trade places during the shuffle
+//   swapTime   seconds each trade takes (smaller = faster)
+//   switches   how many times the PRINCESS herself jumps to a different mushroom (0 = never)
+//   layout     'line' = one row, 'scatter' = two staggered rows, mushrooms dart across the screen on curved paths
+//   cycle      (scatter only) 0-1 chance that a trade is a 3-way merry-go-round instead of a 2-way swap
+// Rounds 1-9 have switches: 0 - she stays put while the mushrooms shuffle. Only the three mixed rounds
+// (10-12, two of each mushroom = 6) make her jump, and the hop never comes right at the end (see buildSwapQueue).
 const SHELL_ROUNDS = [
-    { count: 3, types: ['small', 'small', 'small'], swaps: 5, swapTime: .62, switches: 1 },
-    { count: 3, types: ['small', 'small', 'small'], swaps: 6, swapTime: .58, switches: 1 },
-    { count: 3, types: ['small', 'small', 'small'], swaps: 7, swapTime: .55, switches: 2 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 7, swapTime: .52, switches: 1 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 8, swapTime: .49, switches: 2 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 9, swapTime: .46, switches: 2 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 9, swapTime: .45, switches: 2 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 10, swapTime: .43, switches: 2 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 11, swapTime: .41, switches: 3 },
-    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 10, swapTime: .42, switches: 2 },
-    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 11, swapTime: .39, switches: 2 },
-    { count: 5, types: ['small', 'tall', 'huge', 'tall', 'huge'], swaps: 12, swapTime: .36, switches: 3 }
+    { count: 3, types: ['small', 'small', 'small'], swaps: 9, swapTime: .38, switches: 0 },
+    { count: 3, types: ['small', 'small', 'small'], swaps: 10, swapTime: .36, switches: 0 },
+    { count: 3, types: ['small', 'small', 'small'], swaps: 11, swapTime: .34, switches: 0 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 11, swapTime: .32, switches: 0 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 12, swapTime: .30, switches: 0 },
+    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 13, swapTime: .28, switches: 0 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 13, swapTime: .26, switches: 0 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 14, swapTime: .25, switches: 0 },
+    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 15, swapTime: .23, switches: 0 },
+    { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 12, swapTime: .34, switches: 2, layout: 'line' },
+    { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 14, swapTime: .40, switches: 2, layout: 'scatter', cycle: .25 },
+    { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 16, swapTime: .36, switches: 3, layout: 'scatter', cycle: .4 }
 ];
-const HOP_SECONDS = .95;   // V10.70: a hop always takes this long, however fast the round's swaps are (V10.85: was 1.15)
-const FP_PASS_FRACTION = .6;   // Scarlett: "you have to get 60% to pass for now" -> 4 of 6
-const FP_PASS_SCORE = Math.ceil(SHELL_ROUNDS.length * FP_PASS_FRACTION);
+// V11.44 (Scarlett, 20 Dec): nobody should get stuck. After FP_HELP_AFTER full attempts that ended in a fail, the next go shows a
+// "bit of trouble" message and then ONE easy round (this one). Find her and the challenge counts as passed; miss and the easy round repeats.
+const FP_HELP_AFTER = 3;
+const EASY_ROUND = { count: 3, types: ['small', 'small', 'small'], swaps: 4, swapTime: .7, switches: 0 };
+const HOP_SECONDS = 1.25;   // V11.43: the princess's jump. Everything else freezes while she does it, so it is easy to follow
+const HOP_MIN_SWAPS_BEFORE = 2;   // a hop never comes before this many swaps...
+const HOP_MIN_SWAPS_AFTER = 4;    // ...and always has at least this many swaps after it, so it can't be a last-second reveal
+const FP_PASS_SCORE = 6;   // V11.44 Scarlett 20 Dec: pass is 6 right; aim is an average player getting about 7
+const FP_PASS_FRACTION = FP_PASS_SCORE / SHELL_ROUNDS.length;
 const REVEAL_SECONDS = 1.8;   // she's shown, then ducks under her mushroom, then the shuffle starts
 // V10.4: one-time "meet the mushrooms" intro - each type shown big & centered with its name,
 // then slides into its round-1 slot, before the first round ever begins.
@@ -216,7 +232,7 @@ function drawDFAtlasFrame(c, pack, index, x, floorY, face, renderScale = 1, alph
 // Atlases built by tools/build_chaosfairy_assets.py. Every CFG clip is normalised so her
 // standing figure is the same size, offsets are in normalised source px, scale is 0.5, and
 // the art is drawn facing RIGHT natively (opposite of Devil's Fingers).
-const CFG_CLIP_NAMES = ['cfg_idle', 'cfg_shot', 'cfg_heavy', 'cfg_electric', 'cfg_dust'];
+const CFG_CLIP_NAMES = ['cfg_idle', 'cfg_shot', 'cfg_dust'];
 const cfgAtlas = {};
 let cfgAssetsRequested = false;
 const cfgArenaBg = new Image();
@@ -338,10 +354,13 @@ export function createLevel2(ui, hostOpts = null) {
     let fsIntroIdx = 0;
     let fsScore = 0;
     let fsMushrooms = [];      // this round's { id, type, slot } entries
+    let fsFails = 0;           // V11.44: full attempts that ended in a fail
+    let fsHelp = false;        // V11.44: true while the single easy 'bit of trouble' round is on
     let fsScarlettId = null;   // which mushroom id she's actually under
     let fsSwapQueue = [];      // [[slotA, slotB], ..., 'hop', ...] for the current round's shuffle
     let fsSwapIdx = 0;
-    let fsActiveSwitchPlan = null;   // V10.70: { fromId, toId } while she's mid-hop, else null
+    let fsSoundedIdx = -1;   // 21 Dec: which swap step has already had its shuffle sound, so each swap rustles once
+    let fsHop = null;   // V10.70/V11.00: { fromId, toId, t } while she's mid-hop, else null. V11.00: runs alongside the swaps instead of pausing them
     let fsGuessedId = null;
     let fsResolveOk = false;
     let fsLastScarlettSlot = 0;   // where she was in the last round (the end screen pops her out of it)
@@ -594,8 +613,8 @@ export function createLevel2(ui, hostOpts = null) {
     function cfgCurrentFrame() {
         const elapsed = dfNowMs - dfStateStart;
         if (dfState === 'shot') return { clip: 'cfg_shot', idx: Math.min(29, elapsed / CFG_MS) };
-        if (dfState === 'heavy') return { clip: 'cfg_heavy', idx: Math.min(15, elapsed / CFG_MS) };
-        if (dfState === 'electric') return { clip: 'cfg_electric', idx: Math.min(30, elapsed / CFG_MS) };
+        if (dfState === 'heavy') return { clip: 'cfg_shot', idx: Math.min(29, elapsed / CFG_MS) };
+        if (dfState === 'electric') return { clip: 'cfg_shot', idx: Math.min(29, elapsed / CFG_MS) };
         if (dfState === 'blink') return { clip: 'cfg_dust', idx: Math.min(30, elapsed / (CFG_BLINK_END / 31)) };
         return { clip: 'cfg_idle', idx: (dfNowMs / CFG_MS) % 31 };
     }
@@ -895,7 +914,7 @@ export function createLevel2(ui, hostOpts = null) {
     }
 
     // --- Find Scarlett: game logic ---
-    function currentRound() { return SHELL_ROUNDS[fsRoundIdx]; }
+    function currentRound() { return fsHelp ? EASY_ROUND : SHELL_ROUNDS[fsRoundIdx]; }
     function typeFor(id) { return MUSHROOM_TYPES.find(m => m.id === id); }
     function mushroomAtSlot(slot) { return fsMushrooms.find(m => m.slot === slot); }
     // V10.70: picks where she hops to - any other mushroom, chosen when the hop starts.
@@ -917,17 +936,22 @@ export function createLevel2(ui, hostOpts = null) {
         }
         return types;
     }
-    function buildSwapQueue(count, swaps, switches = 0) {
+    function buildSwapQueue(count, swaps, switches = 0, cycle = 0) {
         const q = [];
         for (let i = 0; i < swaps; i++) {
-            const a = Math.floor(Math.random() * count);
-            let b; do { b = Math.floor(Math.random() * count); } while (b === a);
-            q.push([a, b]);
+            // V11.43: a trade is a list of slots; each mushroom moves to the next slot in the list (2 slots = a swap, 3 = a merry-go-round)
+            const n = (cycle && count >= 3 && Math.random() < cycle) ? 3 : 2;
+            const slots = [];
+            while (slots.length < n) { const a = Math.floor(Math.random() * count); if (!slots.includes(a)) slots.push(a); }
+            q.push(slots);
         }
         // V10.70: drop the hops in between swaps - never first, never last, never two in a row.
         const spots = [];
         for (let i = 1; i < swaps; i++) spots.push(i);
         const picked = [];
+        // V11.43: keep hops away from the start and (importantly) the end of the shuffle
+        const okSpots = spots.filter(k => k >= HOP_MIN_SWAPS_BEFORE && swaps - k >= HOP_MIN_SWAPS_AFTER);
+        spots.length = 0; okSpots.forEach(k => spots.push(k));
         while (picked.length < switches && spots.length) {
             const k = spots.splice(Math.floor(Math.random() * spots.length), 1)[0];
             if (!picked.some(p => Math.abs(p - k) < 2)) picked.push(k);
@@ -942,6 +966,8 @@ export function createLevel2(ui, hostOpts = null) {
         fsScore = 0;
         fsLastScarlettSlot = 0;
         if (hostFp) hostFp.overlay.style.display = 'block';
+        fsHelp = fsFails >= FP_HELP_AFTER;
+        if (fsHelp) { fsPhase = 'trouble'; fsPhaseT = 0; return; }   // V11.44: message first, then startShellRound() on click
         // V10.4: first time ever entering this minigame in the session, show the one-time
         // "meet the mushrooms" intro before the first round starts. Never repeats after that.
         if (!fsIntroShown) {
@@ -969,8 +995,10 @@ export function createLevel2(ui, hostOpts = null) {
         const types = buildTypesForRound(r);
         fsMushrooms = types.map((type, i) => ({ id: i, type, slot: i }));
         fsScarlettId = Math.floor(Math.random() * r.count);
-        fsSwapQueue = buildSwapQueue(r.count, r.swaps, r.switches || 0);
+        fsSwapQueue = buildSwapQueue(r.count, r.swaps, r.switches || 0, r.cycle || 0);
         fsSwapIdx = 0;
+        fsSoundedIdx = -1;
+        fsHop = null;
         fsGuessedId = null;
         fsPhase = 'reveal';
         fsPhaseT = 0;
@@ -984,9 +1012,15 @@ export function createLevel2(ui, hostOpts = null) {
         if (ok) { fsScore++; playSfx('round-ok'); } else playSfx('wrong-buzz');
     }
     function advanceShellRound() {
+        if (fsHelp) {   // V11.44: the easy round: found her = challenge passed, otherwise go again
+            if (fsResolveOk) { fsHelp = false; fsFails = 0; fsScore = FP_PASS_SCORE; exitMushroomGame(true); }
+            else startShellRound();
+            return;
+        }
         fsRoundIdx++;
         if (fsRoundIdx >= SHELL_ROUNDS.length) {
             fsRoundIdx = SHELL_ROUNDS.length - 1;   // keep the last round's layout for the end animation
+            if (fsScore < FP_PASS_SCORE) fsFails++;   // V11.44
             fsPhase = 'gameEnd';
             fsPhaseT = 0;
             playSfx(fsScore >= FP_PASS_SCORE ? 'minigame-win' : 'wrong-buzz');
@@ -1008,7 +1042,7 @@ export function createLevel2(ui, hostOpts = null) {
     function updateMushroom(dt) {
         fsPhaseT += dt;
         mistScroll += dt * 60;
-        if (fsPhase === 'gameEnd') return;
+        if (fsPhase === 'gameEnd' || fsPhase === 'trouble') return;
         if (fsPhase === 'intro') {
             if (fsPhaseT >= FP_INTRO_STEP_S) {
                 fsIntroIdx++;
@@ -1019,32 +1053,43 @@ export function createLevel2(ui, hostOpts = null) {
         }
         const r = currentRound();
         if (fsPhase === 'reveal' && fsPhaseT >= REVEAL_SECONDS) {
-            fsPhase = 'shuffle'; fsPhaseT = 0;
-            fsActiveSwitchPlan = fsSwapQueue[0] === 'hop' ? planHop() : null;
+            fsPhase = 'shuffle'; fsPhaseT = 0; fsHop = null;
         } else if (fsPhase === 'shuffle') {
-            const step = fsSwapQueue[fsSwapIdx];
-            if (fsSwapIdx >= fsSwapQueue.length) { fsPhase = 'guess'; fsPhaseT = 0; }
-            else if (step === 'hop') {
-                // V10.70: a hop - nothing moves except her. When it's over she's under the new one.
-                if (fsPhaseT >= HOP_SECONDS) {
-                    if (fsActiveSwitchPlan) fsScarlettId = fsActiveSwitchPlan.toId;
-                    fsSwapIdx++;
-                    fsPhaseT = 0;
-                    fsActiveSwitchPlan = fsSwapQueue[fsSwapIdx] === 'hop' ? planHop() : null;
-                }
+            // V11.43: the hop is a moment of its own again: the mushrooms hold still while she jumps (so you can SEE where she goes),
+            // and the shuffle carries on afterwards (see HOP_MIN_SWAPS_AFTER) so seeing it doesn't tell you where she ends up.
+            if (fsHop) {
+                fsHop.t += dt;
+                if (!fsHop.landed && fsHop.t >= HOP_SECONDS * .62) { fsHop.landed = true; playMushroomHop('land'); }   // thump as she drops under the new mushroom (matches the landing bump in the drawing code)
+                if (fsHop.t >= HOP_SECONDS) { fsScarlettId = fsHop.toId; fsHop = null; fsPhaseT = 0; }
+                return;
             }
-            else if (fsPhaseT >= r.swapTime) {
-                const [a, b] = step;
-                const ma = mushroomAtSlot(a), mb = mushroomAtSlot(b);
-                if (ma) ma.slot = b;
-                if (mb) mb.slot = a;
+            const step = fsSwapQueue[fsSwapIdx];
+            if (Array.isArray(step) && fsSoundedIdx !== fsSwapIdx) { fsSoundedIdx = fsSwapIdx; playMushroomShuffle(r.swapTime); }   // a swap just started: soft rustle
+            if (fsSwapIdx >= fsSwapQueue.length) { if (!fsHop) { fsPhase = 'guess'; fsPhaseT = 0; } }   // wait for a hop in progress to land first
+            else if (step === 'hop') {
+                const plan = planHop(); if (plan) { fsHop = { ...plan, t: 0 }; playMushroomHop('up'); }
                 fsSwapIdx++;
                 fsPhaseT = 0;
-                fsActiveSwitchPlan = fsSwapQueue[fsSwapIdx] === 'hop' ? planHop() : null;
+            }
+            else if (fsPhaseT >= r.swapTime) {
+                // each mushroom moves to the next slot in the list (the last one wraps to the first)
+                const movers = step.map(sl => mushroomAtSlot(sl));
+                movers.forEach((mm, i) => { if (mm) mm.slot = step[(i + 1) % step.length]; });
+                fsSwapIdx++;
+                fsPhaseT = 0;
             }
         } else if (fsPhase === 'resolve' && fsPhaseT >= 1.6) advanceShellRound();
     }
 
+    // V11.43: `c` is either a plain mushroom count or the round object; scatter rounds use 3 per row.
+    function fpScatter(c) { return typeof c === 'object' && c.layout === 'scatter'; }
+    function fpCols(c) { return typeof c === 'object' ? (fpScatter(c) ? 3 : c.count) : c; }
+    // Where a slot sits on screen: x, floor line y, and a size factor (back row is a bit smaller = further away).
+    function slotPos(slot, r, vw, vh) {
+        if (!fpScatter(r)) return { x: slotX(slot, fpCols(r), vw), y: vh * .8, s: 1 };
+        const sp = Math.min(240, (vw - 300) / 3), row = slot < 3 ? 0 : 1, i = slot % 3;
+        return { x: vw / 2 + (i - 1) * sp + (row ? sp / 4 : -sp / 4), y: vh * (row ? .88 : .66), s: row ? 1 : .8 };
+    }
     // Evenly-spaced screen slot for a given logical slot index among `count` mushrooms.
     function slotX(slot, count, vw) {
         const spacing = Math.min(340, (vw - 220) / Math.max(1, count - 1));
@@ -1053,8 +1098,10 @@ export function createLevel2(ui, hostOpts = null) {
     }
     // Base drawn height of a mushroom this round: fits the screen height, and narrow enough
     // that 5 oyster clusters (the widest art) don't overlap their neighbours.
-    function fpBaseSize(count, vw, vh) {
+    function fpBaseSize(c, vw, vh) {
+        const count = fpCols(c);
         const spacing = Math.min(340, (vw - 220) / Math.max(1, count - 1));
+        if (fpScatter(c)) return Math.min(vh * .27, Math.min(240, (vw - 300) / 3) * .62);
         return Math.min(vh * .34, spacing * .74);
     }
     function fpMushroomSize(type, count, vw, vh) {
@@ -1158,21 +1205,28 @@ export function createLevel2(ui, hostOpts = null) {
 
         if (fsPhase === 'gameEnd') { drawFpEnd(vw, vh, floorY, r, t); ctx.restore(); return; }
         if (fsPhase === 'intro') { drawFpIntro(vw, vh, floorY); ctx.restore(); return; }
+        if (fsPhase === 'trouble') {   // V11.44
+            ctx.fillStyle = 'rgba(10,6,14,.62)'; ctx.fillRect(0, 0, vw, vh);
+            fpText('You seem to be having a bit of trouble.', vw / 2, vh * .4, '700 32px "Cormorant Garamond", Georgia, serif', '#f3c6d6');
+            fpText("Here's one easy round. Find her and the challenge is done.", vw / 2, vh * .4 + 42, '600 20px "Cormorant Garamond", Georgia, serif');
+            fpText('Click anywhere to begin.', vw / 2, vh * .4 + 84, '600 16px "Cormorant Garamond", Georgia, serif', '#d9c4d2');
+            ctx.restore(); return;
+        }
 
-        fpText(`Round ${fsRoundIdx + 1} of ${SHELL_ROUNDS.length}   ·   Found her ${fsScore} time${fsScore === 1 ? '' : 's'}`, vw / 2, 80, '600 16px "Cormorant Garamond", Georgia, serif', '#e9d6e2');
+        fpText(fsHelp ? 'One easy round' : `Round ${fsRoundIdx + 1} of ${SHELL_ROUNDS.length}   ·   Found her ${fsScore} time${fsScore === 1 ? '' : 's'}`, vw / 2, 80, '600 16px "Cormorant Garamond", Georgia, serif', '#e9d6e2');
         const prompt = fsPhase === 'reveal' ? "Watch the princess... she's hiding under one of these."
-            : fsPhase === 'shuffle' ? (fsActiveSwitchPlan ? "She's switching mushrooms!" : 'Keep your eyes on her mushroom...')
+            : fsPhase === 'shuffle' ? (fsHop ? "She's jumping to a different mushroom!" : 'Keep your eyes on her mushroom...')
                 : fsPhase === 'guess' ? 'Which mushroom is she under? Click it.'
                     : fsResolveOk ? 'You found her!' : "That wasn't her...";
         fpText(prompt, vw / 2, 112, '700 20px "Cormorant Garamond", Georgia, serif');
 
         const curStep = (fsPhase === 'shuffle' && fsSwapIdx < fsSwapQueue.length) ? fsSwapQueue[fsSwapIdx] : null;
         const activeSwap = Array.isArray(curStep) ? curStep : null;
-        const hopping = curStep === 'hop' && fsActiveSwitchPlan;
-        const hopT = hopping ? Math.min(1, fsPhaseT / HOP_SECONDS) : 0;
+        const hopping = !!fsHop;
+        const hopT = hopping ? Math.min(1, fsHop.t / HOP_SECONDS) : 0;
         const swapT = activeSwap ? Math.min(1, fsPhaseT / r.swapTime) : 0;
         const ease = swapT < .5 ? 2 * swapT * swapT : 1 - Math.pow(-2 * swapT + 2, 2) / 2;
-        const base = fpBaseSize(r.count, vw, vh);
+        const base = fpBaseSize(r, vw, vh);
 
         // Work out where each mushroom is this frame. The two swapping mushrooms travel on
         // opposite arcs (one hops up and over, one dips under) so you can follow them.
@@ -1181,33 +1235,50 @@ export function createLevel2(ui, hostOpts = null) {
         const hopLift = (id) => {
             if (!hopping) return 0;
             const bump = (t0, t1) => (hopT <= t0 || hopT >= t1) ? 0 : Math.sin(Math.PI * (hopT - t0) / (t1 - t0));
-            if (id === fsActiveSwitchPlan.fromId) return -base * .42 * bump(0, .4);
-            if (id === fsActiveSwitchPlan.toId) return -base * .42 * bump(.62, 1);
+            if (id === fsHop.fromId) return -base * .42 * bump(0, .4);
+            if (id === fsHop.toId) return -base * .42 * bump(.62, 1);
             return 0;
         };
         const placed = fsMushrooms.map(m => {
-            let cx = slotX(m.slot, r.count, vw), dy = hopLift(m.id), front = 0;
+            const sp0 = slotPos(m.slot, r, vw, vh);
+            let cx = sp0.x, cy = sp0.y, sc = sp0.s, dy = hopLift(m.id), front = 0;
             if (activeSwap) {
-                const [a, b] = activeSwap;
-                if (m.slot === a || m.slot === b) {
-                    const from = slotX(m.slot, r.count, vw), to = slotX(m.slot === a ? b : a, r.count, vw);
-                    cx = from + (to - from) * ease;
-                    const up = m.slot === a;
-                    dy = Math.sin(Math.PI * swapT) * base * (up ? -.28 : .1);
-                    front = up ? 1 : 2;
+                const idx = activeSwap.indexOf(m.slot);
+                if (idx >= 0) {
+                    // this mushroom is on the move: from its slot to the next slot in the trade
+                    const to = slotPos(activeSwap[(idx + 1) % activeSwap.length], r, vw, vh);
+                    cx = sp0.x + (to.x - sp0.x) * ease;
+                    cy = sp0.y + (to.y - sp0.y) * ease;
+                    sc = sp0.s + (to.s - sp0.s) * ease;
+                    if (fpScatter(r)) {
+                        // DARTING: curve sideways off the straight line (alternate sides so pairs pass each other),
+                        // and little leaps so they bounce across the screen instead of sliding
+                        const ddx = to.x - sp0.x, ddy = to.y - sp0.y, len = Math.hypot(ddx, ddy) || 1;
+                        const side = activeSwap.length === 2 ? (idx === 0 ? 1 : -1) : 1;
+                        const bow = Math.sin(Math.PI * swapT) * Math.min(150, len * .35) * side;
+                        cx += (-ddy / len) * bow; cy += (ddx / len) * bow;
+                        dy = -Math.abs(Math.sin(Math.PI * swapT * 2)) * base * .22;
+                        front = 1;
+                    } else {
+                        const up = idx === 0;   // line: one hops up and over, the other dips under
+                        dy = Math.sin(Math.PI * swapT) * base * (up ? -.28 : .1);
+                        front = up ? 1 : 2;
+                    }
                 }
             }
-            return { m, cx, dy, front, size: fpMushroomSize(m.type, r.count, vw, vh) };
-        }).sort((p, q) => p.front - q.front);
+            const size = fpMushroomSize(m.type, r, vw, vh);
+            return { m, cx, cy, dy, front, size: { w: size.w * sc, h: size.h * sc } };
+        }).sort((p, q) => (p.cy - q.cy) || (p.front - q.front));   // lower on screen = nearer = drawn later
 
         const scarlett = placed.find(p => p.m.id === fsScarlettId);
         const princessH = base * 1.25;
+        const pH = (p) => princessH * p.size.h / (base * typeFor(p.m.type).k);   // princess scaled to the depth of the mushroom she's by
 
         // Reveal: she stands in front of her mushroom, then shrinks down and ducks under it.
         if (fsPhase === 'reveal' && scarlett) {
             const p = fsPhaseT / REVEAL_SECONDS;
             const hide = Math.max(0, Math.min(1, (p - .55) / .35));
-            drawPrincess(scarlett.cx, floorY, princessH, 1 - hide, 1 - hide * .65);
+            drawPrincess(scarlett.cx, scarlett.cy, pH(scarlett), 1 - hide, 1 - hide * .65);
         }
         // V10.70: the hop. Everything else holds still. 0-25%: she rises out from under the
         // mushroom she's leaving. 25-75%: she jumps across in a big arc with a sparkle trail.
@@ -1215,21 +1286,30 @@ export function createLevel2(ui, hostOpts = null) {
         // is drawn BEHIND the mushrooms so she really looks like she goes under it.
         let hopDraw = null;
         if (hopping) {
-            const fromP = placed.find(p => p.m.id === fsActiveSwitchPlan.fromId);
-            const toP = placed.find(p => p.m.id === fsActiveSwitchPlan.toId);
+            const fromP = placed.find(p => p.m.id === fsHop.fromId);
+            const toP = placed.find(p => p.m.id === fsHop.toId);
             if (fromP && toP) {
                 const arc = Math.max(0, Math.min(1, (hopT - .25) / .5));
                 const arcE = arc < .5 ? 2 * arc * arc : 1 - Math.pow(-2 * arc + 2, 2) / 2;
                 const hx = fromP.cx + (toP.cx - fromP.cx) * arcE;
+                const hy = fromP.cy + (toP.cy - fromP.cy) * arcE;
                 const rise = Math.min(1, hopT / .25);
                 const sink = Math.max(0, (hopT - .75) / .25);
                 const air = Math.sin(Math.PI * arc) * base * .9;
                 const scale = .55 + .45 * rise - .5 * sink;
-                hopDraw = { hx, y: floorY - air, scale, alpha: Math.min(rise, 1 - sink * .9), arc, fromX: fromP.cx, toX: toP.cx };
+                hopDraw = { hx, y: hy - air, fromY: fromP.cy, toY: toP.cy, depth: toP.size.h / (base * typeFor(toP.m.type).k), scale, alpha: Math.min(rise, 1 - sink * .9), arc, fromX: fromP.cx, toX: toP.cx };
             }
         }
         if (hopDraw && hopT >= .75)
-            drawPrincess(hopDraw.hx, hopDraw.y, princessH * .8, hopDraw.alpha, hopDraw.scale);
+            drawPrincess(hopDraw.hx, hopDraw.y, princessH * .8 * hopDraw.depth, hopDraw.alpha, hopDraw.scale);
+        // V11.43: during her jump, glow the mushroom she's leaving (pink) and the one she's landing under (gold) so the move is easy to read
+        if (hopping) placed.forEach(p => {
+            const col = p.m.id === fsHop.fromId ? '255,150,200' : p.m.id === fsHop.toId ? '255,224,130' : null;
+            if (!col) return;
+            const pulse = .55 + .3 * Math.sin(t * 9);
+            ctx.save(); ctx.strokeStyle = `rgba(${col},${pulse})`; ctx.lineWidth = 5; ctx.shadowColor = `rgba(${col},.9)`; ctx.shadowBlur = 18;
+            ctx.beginPath(); ctx.ellipse(p.cx, p.cy, p.size.w * .5, p.size.h * .09, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        });
         placed.forEach(p => {
             let lift = 0, alpha = 1;
             if (fsPhase === 'resolve' && (p.m.id === fsGuessedId || p.m.id === fsScarlettId)) {
@@ -1239,20 +1319,20 @@ export function createLevel2(ui, hostOpts = null) {
             }
             ctx.save();
             ctx.fillStyle = 'rgba(0,0,0,.35)';
-            ctx.beginPath(); ctx.ellipse(p.cx, floorY - 4, p.size.w * .36, p.size.h * .05, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(p.cx, p.cy - 4, p.size.w * .36, p.size.h * .05, 0, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
-            drawImgBottom(p.m.img || typeFor(p.m.type).img, p.cx, floorY + p.dy + lift, p.size.w, p.size.h, alpha);
+            drawImgBottom(p.m.img || typeFor(p.m.type).img, p.cx, p.cy + p.dy + lift, p.size.w, p.size.h, alpha);
             if (fsPhase === 'resolve') {
                 const ring = p.m.id === fsScarlettId ? '#9be3a8' : p.m.id === fsGuessedId ? '#e66478' : null;
                 if (ring) {
                     ctx.save(); ctx.strokeStyle = ring; ctx.lineWidth = 4;
-                    ctx.beginPath(); ctx.ellipse(p.cx, floorY, p.size.w * .42, p.size.h * .07, 0, 0, Math.PI * 2); ctx.stroke();
+                    ctx.beginPath(); ctx.ellipse(p.cx, p.cy, p.size.w * .42, p.size.h * .07, 0, 0, Math.PI * 2); ctx.stroke();
                     ctx.restore();
                 }
             }
             if (fsPhase === 'guess') {
                 ctx.save(); ctx.strokeStyle = `rgba(239,183,201,${.35 + .25 * Math.sin(t * 4)})`; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.ellipse(p.cx, floorY, p.size.w * .4, p.size.h * .06, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.ellipse(p.cx, p.cy, p.size.w * .4, p.size.h * .06, 0, 0, Math.PI * 2); ctx.stroke();
                 ctx.restore();
             }
         });
@@ -1262,17 +1342,17 @@ export function createLevel2(ui, hostOpts = null) {
                 const ta = Math.max(0, hopDraw.arc - i * .06);
                 const tE = ta < .5 ? 2 * ta * ta : 1 - Math.pow(-2 * ta + 2, 2) / 2;
                 const tx = hopDraw.fromX + (hopDraw.toX - hopDraw.fromX) * tE;
-                const ty = floorY - Math.sin(Math.PI * ta) * base * .9 - princessH * .35;
+                const ty = hopDraw.fromY + (hopDraw.toY - hopDraw.fromY) * tE - Math.sin(Math.PI * ta) * base * .9 - princessH * .35;
                 ctx.save(); ctx.globalAlpha = .55 * (1 - i / 7); ctx.fillStyle = '#ffd1ea';
                 ctx.beginPath(); ctx.arc(tx, ty, 5 - i * .5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
             }
-            drawPrincess(hopDraw.hx, hopDraw.y, princessH * .8, hopDraw.alpha, hopDraw.scale);
+            drawPrincess(hopDraw.hx, hopDraw.y, princessH * .8 * hopDraw.depth, hopDraw.alpha, hopDraw.scale);
         }
         // Resolve: the lifted mushroom shows where she really was.
         if (fsPhase === 'resolve' && scarlett) {
             const k = Math.min(1, fsPhaseT / .35);
-            drawPrincess(scarlett.cx, floorY, princessH * .7, k);
-            if (fsResolveOk) drawSparkles(scarlett.cx, floorY - princessH * .45, base * .5, t, k);
+            drawPrincess(scarlett.cx, scarlett.cy, pH(scarlett) * .7, k);
+            if (fsResolveOk) drawSparkles(scarlett.cx, scarlett.cy - princessH * .45, base * .5, t, k);
         }
         ctx.restore();
     }
@@ -1305,22 +1385,22 @@ export function createLevel2(ui, hostOpts = null) {
         const popE = 1 - Math.pow(1 - pop, 3);
         fsMushrooms.forEach(m => {
             if (m.slot === fsLastScarlettSlot) return;
-            const s = fpMushroomSize(m.type, r.count, vw, vh);
-            drawImgBottom(typeFor(m.type).img, slotX(m.slot, r.count, vw), floorY, s.w, s.h, 1 - fadeOthers);
+            const s = fpMushroomSize(m.type, r, vw, vh);
+            { const q = slotPos(m.slot, r, vw, vh); drawImgBottom(typeFor(m.type).img, q.x, q.y, s.w * q.s, s.h * q.s, 1 - fadeOthers); }
         });
         const hers = fsMushrooms.find(m => m.slot === fsLastScarlettSlot);
-        const fromX = slotX(fsLastScarlettSlot, r.count, vw);
+        const fromQ = slotPos(fsLastScarlettSlot, r, vw, vh), fromX = fromQ.x;
         if (hers && pop < 1) {
-            const s = fpMushroomSize(hers.type, r.count, vw, vh);
-            drawImgBottom(typeFor(hers.type).img, fromX, floorY, s.w, s.h, 1 - popE);
+            const s = fpMushroomSize(hers.type, r, vw, vh);
+            drawImgBottom(typeFor(hers.type).img, fromX, fromQ.y, s.w * fromQ.s, s.h * fromQ.s, 1 - popE);
         }
         const img = fpFoundImg;
         if (img.complete && img.naturalWidth) {
-            const endH = vh * .55, startH = fpBaseSize(r.count, vw, vh);
+            const endH = vh * .55, startH = fpBaseSize(r, vw, vh);
             const h = startH + (endH - startH) * popE;
             const w = h * img.naturalWidth / img.naturalHeight;
             const cx = fromX + (vw / 2 - fromX) * popE;
-            const bottom = floorY + (vh * .74 - floorY) * popE;
+            const bottom = fromQ.y + (vh * .74 - fromQ.y) * popE;
             const bounce = pop >= 1 ? Math.sin(t * 2.2) * 4 : 0;
             ctx.save();
             ctx.globalAlpha = popE;
@@ -1358,12 +1438,14 @@ export function createLevel2(ui, hostOpts = null) {
             enterMushroomGame();
             return;
         }
+        if (fsPhase === 'trouble') { startShellRound(); return; }   // V11.44
         if (fsPhase !== 'guess') return;
         const r = currentRound();
         const floorY = vh * .8;   // must match drawMushroomGame()
         for (const m of fsMushrooms) {
-            const cx = slotX(m.slot, r.count, vw), s = fpMushroomSize(m.type, r.count, vw, vh);
-            if (Math.abs(p.x - cx) < s.w * .45 && p.y > floorY - s.h && p.y < floorY + 20) { guessSlot(m.slot); return; }
+            const q = slotPos(m.slot, r, vw, vh), cx = q.x, s = fpMushroomSize(m.type, r, vw, vh);
+            s.w *= q.s; s.h *= q.s;
+            if (Math.abs(p.x - cx) < s.w * .45 && p.y > q.y - s.h && p.y < q.y + 20) { guessSlot(m.slot); return; }
         }
     }
 

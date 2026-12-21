@@ -1,14 +1,15 @@
-import { StoryController } from './story.js?v=10990';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=10990';
-import { LEVEL2 } from './levels/level2-config.js?v=10990';   // V9.94: Level 2 runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=10990';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=10990';
-import { initSettings, openSettings } from './settings.js?v=10990';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=10990';
-import { initCheats, registerCheats } from './cheats.js?v=10990';
-import { initGamepad } from './gamepad.js?v=10990';
-import { createJournal } from './journal.js?v=10990';
-import { SLOT_COUNT, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave } from './saves.js?v=9820';
+import { StoryController } from './story.js?v=11760';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11760';
+import { LEVEL2 } from './levels/level2-config.js?v=11760';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL3 } from './levels/level3-config.js?v=11760';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11760';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11760';
+import { initSettings, openSettings } from './settings.js?v=11760';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11760';
+import { initCheats, registerCheats } from './cheats.js?v=11760';
+import { initGamepad } from './gamepad.js?v=11760';
+import { createJournal } from './journal.js?v=11760';
+import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11760';
 
 const root = document.getElementById('game-root');
 
@@ -27,10 +28,20 @@ function loadSavedGame(slot){
   }
   setActiveSlot(slot);
   setLoopSfx('ambience', false);
-  mountLevel1(true, readSlot(slot)?.level === 2 ? 2 : 1);   // V9.94: a slot remembers which level it's on
+  mountLevel1(true, readSlot(slot)?.level === 3 ? 3 : readSlot(slot)?.level === 2 ? 2 : 1);   // V9.94: a slot remembers which level it's on
 }
 
-// V9.31: three save slots. mode 'new' = pick where a new game goes (asks before replacing a save), 'load' = pick a save to continue.
+// V11.75: the Soul Turner. level1.js builds the full save of the level Olly is going back to; it becomes the slot's latest save and loads like Load Game.
+window.ggRevisit = state => { try { const slot = getActiveSlot(); localStorage.setItem(activeKey(), JSON.stringify(state)); loadSavedGame(slot); } catch(e) {} };
+
+// V11.22: going back to a save point. The point becomes the slot's latest save (see loadPoint in saves.js), then the
+// slot loads exactly as "Load Game" does.
+function loadSavePoint(slot, id){
+  if(!loadPoint(slot, id)){ showTitleMessage('That save point is gone.'); return; }
+  loadSavedGame(slot);
+}
+
+// V9.31: save slots (five since V11.22). mode 'new' = pick where a new game goes (asks before replacing a save), 'load' = pick a save to continue.
 function showSlotPicker(mode){
   const wrap = root.querySelector('.perfect-title-wrap') || root;
   wrap.querySelector('.slot-picker')?.remove();
@@ -39,7 +50,7 @@ function showSlotPicker(mode){
   const cards = [];
   for(let n=1;n<=SLOT_COUNT;n++){
     const info = slotSummary(n);
-    const label = info ? `Level ${info.level || 1} · ${info.kills}/2 Goths beaten${info.when ? ' · ' + info.when : ''}` : 'Empty';
+    const label = info ? `Level ${info.level || 1} · ${info.kills}/2 Goths beaten${info.points ? ' · ' + info.points + ' save point' + (info.points > 1 ? 's' : '') : ''}${info.when ? ' · ' + info.when : ''}` : 'Empty';
     cards.push(`<button type="button" class="slot-card${info?'':' empty'}" data-slot="${n}" ${mode==='load'&&!info?'disabled':''}><span class="slot-n">SLOT ${n}</span><span class="slot-info">${label}</span></button>`);
   }
   box.innerHTML = `<div class="slot-box"><div class="slot-title">${mode==='new'?'♥ NEW GAME — PICK A SLOT ♥':'♥ LOAD GAME ♥'}</div>${cards.join('')}<div class="slot-confirm" hidden></div><button type="button" class="slot-back">BACK</button></div>`;
@@ -48,7 +59,16 @@ function showSlotPicker(mode){
   box.querySelector('.slot-back').addEventListener('click', () => box.remove());
   box.querySelectorAll('.slot-card').forEach(b => b.addEventListener('click', () => {
     const n = +b.dataset.slot;
-    if(mode==='load'){ box.remove(); loadSavedGame(n); return; }
+    if(mode==='load'){
+      const pts = readPoints(n);
+      if(!pts.length){ box.remove(); loadSavedGame(n); return; }
+      // V11.22: this slot has save points: carry on from the latest, or go back to an earlier one
+      const sb = box.querySelector('.slot-box');
+      sb.innerHTML = `<div class="slot-title">♥ SLOT ${n} ♥</div><div class="slot-points"><button type="button" class="slot-card" data-pt="">CONTINUE<span class="slot-info">${readSlot(n) ? 'Latest · ' + pointLabel({ level: readSlot(n).level, savedAt: readSlot(n).savedAt }) : 'Latest progress'}</span></button>${pts.map(p => `<button type="button" class="slot-card" data-pt="${p.id}">SAVE POINT<span class="slot-info">${pointLabel(p)}</span></button>`).join('')}</div><button type="button" class="slot-back">BACK</button>`;
+      sb.querySelector('.slot-back').addEventListener('click', () => { box.remove(); showSlotPicker('load'); });
+      sb.querySelectorAll('[data-pt]').forEach(pb => pb.addEventListener('click', () => { const id = pb.dataset.pt; box.remove(); if(id) loadSavePoint(n, id); else loadSavedGame(n); }));
+      return;
+    }
     const go = () => { document.getElementById('title-screen')?.classList.add('title-leaving'); box.remove(); setTimeout(() => startNewGame(n), 420); };
     if(!readSlot(n)){ go(); return; }
     confirmBox.hidden = false;
@@ -229,6 +249,14 @@ function showImageTransitionScreen(image, alt, onContinue, label) {
       </button>
     </section>`;
   document.getElementById('full-art-continue').addEventListener('click', onContinue, { once: true });
+  // V11.74: if the picture is missing, show a plain text card instead of a broken image (the whole screen is still click-to-continue)
+  const img = root.querySelector('.full-art-image');
+  img?.addEventListener('error', () => {
+    const card = document.createElement('div');
+    card.style.cssText = 'display:flex;align-items:center;justify-content:center;width:100%;min-height:60vh;padding:8vw;text-align:center;background:#120a16;color:#f5dce7;font:italic 30px Georgia,serif;';
+    card.textContent = alt;
+    img.replaceWith(card);
+  }, { once: true });
 }
 
 function showAbyssWelcome(){
@@ -325,17 +353,29 @@ function showLevel2Intro(carryOver){
   );
 }
 
+// V11.74: the Level 3 title card (Scarlett's art), shown before the Lost Souls Club map mounts. Same pattern as the Level 2 card:
+// the whole picture is the continue button, and a plain text card stands in if the file is missing.
+function showLevel3Intro(carryOver){
+  playMusic('');
+  showImageTransitionScreen(
+    'assets/story/level3-entrance.webp',
+    'Level 3: The Lost Souls Club. Enter if you dare.',
+    () => { playMusic('map'); mountLevel1(false, 3, carryOver); },
+    'Level 3 entrance'
+  );
+}
+
 // V9.94: listeners from the previous level are removed when the next one mounts.
 let levelListeners = null;
 function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   levelListeners?.abort();
   levelListeners = new AbortController();
   const listen = { signal: levelListeners.signal };
-  const L2 = levelNum === 2 ? LEVEL2 : null;
+  const L2 = levelNum === 3 ? LEVEL3 : levelNum === 2 ? LEVEL2 : null;   // V11.40: (named L2 for history: it is whichever of Levels 2/3 this is)
   root.innerHTML = `
     <section class="panel game-screen" style="position:relative">
       <div class="game-head">
-        <div><strong>LEVEL ${L2 ? 2 : 1}</strong><div class="small">${L2 ? L2.name : 'THE HAUNTED CEMETERY'}</div></div>
+        <div><strong>LEVEL ${L2 ? L2.number : 1}</strong><div class="small">${L2 ? L2.name : 'THE HAUNTED CEMETERY'}</div></div>
         <div class="stats">
           <span class="pill">🧟 <span id="goth-count">0/2</span></span>
           <span class="pill">🧩 <span id="rel-state">Locked</span></span>
@@ -348,7 +388,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
         <div class="player-hud-bar"><div id="player-hp-fill" class="player-hp-fill"></div></div>
         <div id="player-hp-text" class="player-hp-text">100 / 100 HP</div>
         <div class="hud-btn-row">
-          <button id="inventory-button" type="button" style="min-height:34px;padding:6px 10px;font-size:12px;">🎒 BACKPACK <span id="inventory-count">0/10</span></button>
+          <button id="inventory-button" type="button" style="min-height:34px;padding:6px 10px;font-size:12px;">🎒 BACKPACK <span id="inventory-count">0/6</span></button>
           <button id="hud-gear" class="hud-gear" type="button" title="Settings (O)" aria-label="Settings">⚙</button>
         </div>
         <div id="combo-hud" class="combo-hud" style="display:none" aria-label="Punch combo"><span class="combo-pips"><i></i><i></i><i></i></span><span id="combo-text" class="combo-text"></span></div>
@@ -356,7 +396,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       <div class="game-layout">
         <div class="play-column">
           <div class="world-wrap">
-            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? 'Level 2 enchanted forest' : 'Level 1 haunted cemetery'}"></canvas>
+            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? (L2.number === 3 ? 'Level 3 the Lost Souls Club' : 'Level 2 enchanted forest') : 'Level 1 haunted cemetery'}"></canvas>
           </div>
           <div id="dialogue" class="dialogue" aria-live="polite">${L2 ? L2.dialogue.start : 'You wake up somewhere very dark...'}</div>
         </div>
@@ -366,11 +406,11 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
         <div class="overlay-box center inventory-box">
           <div class="story-title">OLLY'S BACKPACK</div>
           <div class="inventory-slots" aria-label="Inventory slots">
-            <div class="inventory-slot">01</div><div class="inventory-slot">02</div><div class="inventory-slot">03</div><div class="inventory-slot">04</div><div class="inventory-slot">05</div>
-            <div class="inventory-slot">06</div><div class="inventory-slot">07</div><div class="inventory-slot">08</div><div class="inventory-slot">09</div><div class="inventory-slot">10</div>
+            <div class="inventory-slot">01</div><div class="inventory-slot">02</div><div class="inventory-slot">03</div>
+            <div class="inventory-slot">04</div><div class="inventory-slot">05</div><div class="inventory-slot">06</div>
           </div>
           <p class="inventory-empty-copy">Nothing in here yet. A suspiciously empty bag.</p>
-          <button id="journal-open-button" type="button" class="hidden inventory-journal-button">📖 TOM'S JOURNAL</button>
+          <button id="journal-open-button" type="button" class="hidden inventory-journal-button"><img src="assets/icons/tom-journal.webp" alt="" draggable="false"><span>TOM'S JOURNAL</span></button>
           <button id="inventory-close" type="button" class="primary inventory-close-button">CLOSE</button>
         </div>
       </div>
@@ -464,14 +504,14 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   if(L2){   // V9.94: Level 2's boss screen (Sophia) and its end-of-level screen
     const bi = document.getElementById('boss-intro');
     const art = bi?.querySelector('.patricia-art');
-    if(art){ art.src = L2.boss.image; art.alt = L2.boss.name; }
+    if(art){ art.src = L2.boss.image; art.alt = L2.boss.name; art.style.filter = 'saturate(.8)'; }   // V11.02: Scarlett found Sophia's picture slightly over-saturated
     const bt = bi?.querySelector('.patricia-title');
     if(bt) bt.innerHTML = `You've encountered ${L2.boss.name} <span class="patricia-species">(${L2.boss.species})</span>.`;
     const bp = bi?.querySelector('.patricia-card p');
     if(bp) bp.innerHTML = L2.boss.text.split('\n\n').map(line => line.replace(/\n/g, '<br>')).join('<br><br>');
     const win = document.getElementById('win');
     const wa = win?.querySelector('.level-complete-art');
-    if(wa){ wa.src = L2.complete.image; wa.alt = 'Level 2 complete'; }
+    if(wa){ wa.src = L2.complete.image; wa.alt = `Level ${L2.number} complete`; }
     const set = (sel, txt) => { const el = win?.querySelector(sel); if(el) el.textContent = txt; };
     set('.lc-big', L2.complete.big); set('.lc-sub', L2.complete.sub); set('.lc-ask', L2.complete.ask);
   }
@@ -510,7 +550,8 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   // V9.94: Level 1's Ready goes into the real Level 2 (same engine), carrying Olly's rewards over.
   // Level 2's Ready: Level 3 isn't built yet.
   document.getElementById('win-ready')?.addEventListener('click',()=>{
-    if(L2){ const a = document.querySelector('#win .lc-ask'); if(a) a.textContent = 'Level 3 is still being built. Save and Quit for now - your progress is kept.'; return; }
+    if(L2 && L2.number === 2){ const carryOver = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 3, carryOver); return; }   // Level 2's Ready goes on to Level 3 (same hand-over as the 'club' cheat)
+    if(L2){ const a = document.querySelector('#win .lc-ask'); if(a) a.textContent = `Level ${L2.number + 1} is still being built. Save and Quit for now - your progress is kept.`; return; }
     const carryOver = level.carryState?.();
     level.stop();
     showLevel2Intro(carryOver);   // V9.96: title card plays before the Level 2 map mounts
@@ -538,6 +579,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
     if(open){
       level.setMoveKey?.('w',false); level.setMoveKey?.('a',false); level.setMoveKey?.('s',false); level.setMoveKey?.('d',false);
       ui.inventory.setAttribute('aria-hidden','false');
+      playSfx('backpack-open');   // V11.75: Scarlett's zip sound, only when the bag OPENS (closing and using an item stay silent)
       if(isInFight()) level.bagPause?.(true);   // V10.99: the backpack pauses a fight while it's open
     } else {
       ui.inventory.setAttribute('aria-hidden','true');
@@ -584,6 +626,8 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       else if(e.key==='ArrowDown') { e.preventDefault(); journal.cycleSection(1); }
       return;
     }
+    // V11.10: Escape closes the backpack, like it already closes Settings and the journal
+    if(e.key==='Escape' && ui.inventory && !ui.inventory.classList.contains('hidden') && !document.querySelector('.gg-settings.open')){ e.preventDefault(); toggleInventory(); return; }
     if(!act) return;
     if(act==='inventory' && !e.repeat){ e.preventDefault(); toggleInventory(); return; }
     if(!ui.inventory?.classList.contains('hidden')) return;
@@ -608,21 +652,22 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       if(!e.repeat) level.combatHeavyAttack?.();
       return;
     }
-    if(act==='potion' && inFight){   // V10.69: Potion and Veil have a key / button each again
+    // V11.15: these two keys are the QUICK-DEPLOY slots now: 'veil' action = quick slot 1 (K / D-pad up), 'potion' action = quick slot 2 (P / D-pad down).
+    // They use whatever item the player has put in that slot of the backpack (see quickSlotUse in level1.js).
+    if((act==='veil' || act==='potion') && inFight){
       e.preventDefault();
-      if(!e.repeat) level.combatPotionQuick?.();
-      return;
-    }
-    if(act==='veil' && inFight){
-      e.preventDefault();
-      if(!e.repeat) level.combatVeil?.();
+      if(!e.repeat) level.quickSlotUse?.(act==='veil' ? 0 : 1);
       return;
     }
     if(MOVE_KEY[act]){ e.preventDefault(); level.setMoveKey?.(MOVE_KEY[act],true); return; }
     if(act==='jump'){ e.preventDefault(); if(!e.repeat) level.primaryAction(); return; }
   }, listen);
   // Save lives in Settings now: the Settings window calls this.
-  window.ggSaveGame = () => { try { return !!level.saveGame(); } catch(e) { return false; } };
+  // V11.22: SAVE POINT = a normal save, plus a copy kept as a save point in the slot you are playing in.
+  window.ggSaveGame = () => { try { const ok = !!level.saveGame(); if(ok){ const slot = getActiveSlot(); addPoint(slot, readSlot(slot), 'manual'); } return ok; } catch(e) { return false; } };
+  window.ggListPoints = () => readPoints(getActiveSlot()).map(p => ({ id: p.id, label: pointLabel(p) }));
+  window.ggMaxPoints = MAX_POINTS;
+  window.ggLoadPoint = id => { try { level.stop(); loadSavePoint(getActiveSlot(), id); return true; } catch(e) { return false; } };
   window.ggSaveAndQuit = () => { try { level.saveAndQuit(); } catch(e) {} };
   window.addEventListener('keyup',e=>{
     const act = actionForKey(e.key);
@@ -644,7 +689,10 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllMoveKeys(); });
   // V10.70: lets the "sophia" cheat work from Level 1 - drops you straight onto the Level 2 map
   // (no title card), carrying Olly's stats over, the same way finishing Level 1 would.
-  if(!L2) level.cheat.goToLevel2 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 2, c); return true; };
+  if(levelNum !== 1) level.cheat.goToLevel1 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 1, c); return true; };   // V11.72: the cheat menu can go back to Level 1
+  if(levelNum !== 2) level.cheat.goToLevel2 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 2, c); return true; };
+  // V11.40: the "club" cheat code drops you into Level 3 (The Lost Souls Club), carrying Olly's stats over
+  if(levelNum !== 3) level.cheat.goToLevel3 = () => { const c = level.carryState?.(); level.stop(); showLevel3Intro(c); return true; };   // V11.74: through the Level 3 title card, like Level 2
   registerCheats(level.cheat);
   level.start();
   if(loadSaved){
@@ -693,7 +741,7 @@ function mountLevel3(){
 // One click sound for every menu / story / dialogue button. Map icons, pickups and fights have their own sounds.
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('button, [role="button"]');
-  if (b && !b.disabled && !b.closest('#combat .combat-arena')) playSfx('click');
+  if (b && !b.disabled && !b.closest('#combat .combat-arena') && !b.closest('#journal') && b.id !== 'journal-open-button') playSfx('click');   // 21 Dec: the journal has its own sounds (book open / page turn / close)
 }, true);
 initSettings();
 initCheats();
@@ -719,7 +767,9 @@ if (audioNeedsClick()) {
 // to be the real handoff target.
 {
   const debugLevel = new URLSearchParams(location.search).get('level');
-  if (debugLevel === '2') { playMusic('map'); mountLevel1(false, 2); }   // V9.94: straight into the real Level 2 (for testing)
-  else if (debugLevel === '3') { playMusic('menu'); mountLevel3(); }
+  if (debugLevel === '1') { playMusic('map'); mountLevel1(false, 1); }   // V11.40: straight into Level 1 (for testing)
+  else if (debugLevel === '2') { playMusic('map'); mountLevel1(false, 2); }   // V9.94: straight into the real Level 2 (for testing)
+  else if (debugLevel === '3') { playMusic('map'); mountLevel1(false, 3); }   // V11.40: the real Level 3 (The Lost Souls Club)
+  else if (debugLevel === 'burrito') { playMusic('menu'); mountLevel3(); }   // the old stand-alone Princess Burrito preview
   else showBoot();   // V9.80: loading bat -> disclaimer (own music) -> title
 }

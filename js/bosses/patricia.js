@@ -2,11 +2,11 @@
 // drawing, death cutscene and reward chest.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=10990';
-import { actionHint, unlockControl } from '../controls.js?v=10990';
-import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=10990';
-import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=10990';
-import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=10990';
+import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=11760';
+import { actionHint, unlockControl } from '../controls.js?v=11760';
+import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=11760';
+import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=11760';
+import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=11760';
 
 /* V9.1: Chain Goth combat animation packs.
    Each pack is ONE small image holding the chosen frames of an animation (built from the
@@ -56,7 +56,7 @@ const PAT_DESPILL = { jab: true, walk: true, lunge: true, hurtm: true, hurtm2: t
 // drawChainAtlasFrame treat "despill not done yet" the same as "not ready at all" and show the last
 // good frame instead of a green one, closing that window.
 for (const name of Object.keys(PAT_DESPILL)) if (patAtlas[name]) patAtlas[name].needsDespill = true;
-function patDespillCanvas(img) {
+function patDespillCanvas(img, keepBrightEdges = false) {
     const cv = document.createElement('canvas');
     cv.width = img.naturalWidth; cv.height = img.naturalHeight;
     const ctx = cv.getContext('2d');
@@ -174,7 +174,7 @@ function patDespillCanvas(img) {
     for (let y = 0; y < H; y++) dilR(clear, nearClear1, y * W, 1, W);
     for (let x = 0; x < W; x++) dilR(nearClear1, nearClear, x, W, H);
     for (let i = 0, p = 0; i < n; i++, p += 4) {
-        if (!nearClear[i] || d[p + 3] === 0) continue;
+        if (keepBrightEdges || !nearClear[i] || d[p + 3] === 0) continue;   // V11.43: the lightning pack skips this darkening - its thin white bolts are ALL 'edge', so V10.99's pass was turning them black
         const lum = .3 * d[p] + .59 * d[p + 1] + .11 * d[p + 2];
         if (lum <= 45) continue;
         // V10.99: per Scarlett - a grey outline was still left on her hair. Not only green-tinted rim pixels now: any washed-out grey
@@ -236,7 +236,7 @@ function loadPatriciaAssets() {
         const img = a.img;
         img.src = `assets/characters/patricia/atlas/pat-${name}.webp?v=${PAT_ATLAS_VER[name] || 10600}`;
         const afterDecode = () => {
-            const src = (PAT_DESPILL[name] && window.CanvasRenderingContext2D) ? patDespillCanvas(img) : img;
+            const src = (PAT_DESPILL[name] && window.CanvasRenderingContext2D) ? patDespillCanvas(img, name === 'lightning') : img;
             if (window.createImageBitmap) createImageBitmap(src).then(bmp => { a.bmp = bmp; startOne(); }).catch(() => startOne());
             else startOne();
         };
@@ -312,11 +312,12 @@ const PAT_OLLY_SCALE = 1.0;   // V9.84: back down - he now reads too big next to
 // Every number here is now source-frames x 41.7 ms, so she moves exactly as in the clips.
 const PAT_WALK_FRAME_MS = 40, PAT_INTRO_FRAME_MS = 84;   // V9.80: quicker stride   // V9.80: new green-screen walk + intro clips   // V9.93: PAT_IDLE_FRAME_MS removed (old idle atlas deleted)   // V10.43: intro ping-pong loop slowed 20% per Scarlett (70 -> 84ms/frame)
 // V10.99: where the umbrella tip is in each of the 73 intro frames, as [dx, dy] from her feet (found by scanning every frame for its lowest opaque pixel on the umbrella side)
-const PAT_INTRO_TIPS = [[-202,-145],[-202,-146],[-202,-146],[-202,-146],[-202,-146],[-202,-145],[-202,-145],[-201,-145],[-201,-145],[-201,-145],[-200,-145],[-199,-145],[-199,-145],[-199,-145],[-199,-145],[-199,-145],[-200,-145],[-201,-145],[-207,-146],[-214,-148],[-226,-148],[-235,-151],[-251,-157],[-271,-162],[-317,-173],[-338,-178],[-347,-180],[-340,-177],[-298,-165],[-261,-157],[-243,-204],[-232,-194],[-247,-159],[-266,-162],[-334,-179],[-348,-183],[-319,-171],[-271,-155],[-249,-247],[-238,-207],[-250,-156],[-293,-163],[-348,-180],[-352,-183],[-310,-167],[-266,-151],[-245,-190],[-233,-193],[-249,-158],[-272,-161],[-322,-171],[-335,-178],[-329,-176],[-301,-173],[-245,-159],[-230,-148],[-210,-146],[-207,-148],[-212,-145],[-215,-145],[-217,-145],[-217,-145],[-221,-145],[-222,-145],[-221,-145],[-219,-145],[-216,-145],[-215,-145],[-215,-145],[-215,-145],[-215,-145],[-215,-145],[-215,-145]];
+// V11.43: umbrella tip per intro frame, [dx, dy] from her feet, re-measured from the frame art itself (old table put the tip ~120px too high). Same units as the atlas offsets: multiply by the render scale rs.
+const PAT_INTRO_TIPS = [[-198,-22],[-198,-24],[-198,-24],[-198,-24],[-198,-24],[-198,-22],[-198,-22],[-198,-22],[-198,-22],[-198,-22],[-198,-22],[-198,-22],[-197,-22],[-197,-22],[-197,-22],[-197,-22],[-198,-22],[-198,-22],[-197,-23],[-197,-26],[-198,-26],[-201,-30],[-236,-37],[-274,-44],[-319,-57],[-340,-64],[-350,-66],[-342,-62],[-301,-47],[-254,-37],[-188,-30],[-174,-33],[-213,-39],[-269,-43],[-337,-65],[-351,-70],[-322,-55],[-272,-35],[-194,-28],[-178,-32],[-237,-36],[-296,-45],[-350,-66],[-355,-70],[-313,-50],[-262,-30],[-191,-25],[-178,-31],[-224,-38],[-274,-42],[-325,-55],[-338,-63],[-332,-60],[-304,-57],[-248,-39],[-203,-26],[-203,-23],[-203,-26],[-204,-22],[-205,-22],[-206,-22],[-205,-22],[-206,-22],[-205,-22],[-206,-22],[-205,-22],[-204,-22],[-204,-22],[-205,-22],[-204,-22],[-205,-22],[-204,-22],[-204,-22]]
 const PAT_INTRO_BASE_W = 418;   // V10.60: re-measured against the re-keyed 'intro' pack's OWN frame table (its resting width is 417-420px, not the old pack's 524 - the two clips were never the same geometry, just coincidentally similar usage) - her resting frame width (arms at her side, between twirls); see the smoke-gating note in drawPatriciaCombat
 const PAT_INTRO_TIP_DX = -353, PAT_INTRO_TIP_DY = -184;   // V10.60: re-measured the same way as before (cropped the actual twirl-frame atlas tile, found the umbrella's tip pixel, offset from the frame's own offX/offY) against the re-keyed pack - the old numbers (-294,-16) were measured against the old, now-replaced pat-intro.webp and don't line up with this one's different crop/framing
 const PAT_LUNGE_WINDUP_FRAMES = 37, PAT_LUNGE_WINDUP_MS = 1500, PAT_LUNGE_STRIKE_FRAMES = 24, PAT_LUNGE_FRAME_MS = 48, PAT_LUNGE_HIT_AT_MS = 290;
-const PAT_LUNGE_DAMAGE = 18, PAT_LUNGE_RANGE = 480, PAT_LUNGE_PUSH = 36;   // V9.93: damage pass per Scarlett, so Patricia clearly hits hardest in the game - was 12
+const PAT_LUNGE_DAMAGE = 12, PAT_LUNGE_RANGE = 540, PAT_LUNGE_PUSH = 36;   // V9.93: damage pass per Scarlett, so Patricia clearly hits hardest in the game - was 12
 // V10.59: was 360 - too short to ever register at the ~450px distance the blade-measurement in
 // patBehindX found to be her actual ideal/aimed-for position (standing still, last third of the blade),
 // so the "ideal" position would have whiffed the mechanical hit entirely. Bumped past that with a little
@@ -330,7 +331,14 @@ const PAT_LUNGE_STRIKE_DY_NUDGE = 115;   // V10.46: raised from 72 — per Scarl
     const PAT_STEP_DX = 45;         // how far (px) she steps forward as she drops or rises
     const PAT_TRANS_SMOKE_MS = 1200;   // how long each transition puff lasts, start to fully faded (V10.66 was 750 - "slightly jumpy")
 const PAT_JAB_WINDUP_MS = 1000, PAT_JAB_WINDUP_FRAMES = 23, PAT_JAB_STRIKE_FRAMES = 16, PAT_JAB_FRAME_MS = 45, PAT_JAB_HIT_IDX = 3;   // V9.80 umbrella jab
-const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: damage pass per Scarlett - was 9
+// V11.43: where the umbrella tip really is in each strike picture of the jab clip (atlas pictures 23-38), [dx, dy] from her feet in the atlas's own units (measured
+// from the art: leftmost opaque pixels). The old spray used picture 26's tip for the whole attack, but she holds a later pose where the tip is ~19 units further out and ~21 units HIGHER
+// - that is why the spray came out "slightly beneath the tip". The spray now follows the tip picture by picture.
+const PAT_JAB_TIPS = [[-378,-176],[-433,-251],[-480,-357],[-493,-377],[-500,-391],[-505,-399],[-510,-401],[-512,-402],[-512,-402],[-513,-401],[-513,-399],[-513,-398],[-512,-398],[-512,-398],[-512,-398],[-512,-398]];
+// V11.43: the spray only hurts from the umbrella tip OUTWARD (the hit zone starts 35px before the tip). At rest the tip is 512 x 1.05 (her sprite is drawn 5% wide) x 0.779 (her screen size) = about 419px in
+// front of her. The old standoff of 280px put Olly BEHIND the tip, under the umbrella, so the spray went over his head. She now stands so Olly is PAT_JAB_STANDOFF_PAST_TIP px beyond the tip.
+const PAT_JAB_TIP_REACH = 512 * 1.05 * 0.66 * 1.18, PAT_JAB_STANDOFF_PAST_TIP = 130;
+const PAT_JAB_DAMAGE = 9, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: damage pass per Scarlett - was 9
 // V10.32: the jab is a SPRAY of several small glass shards leaving the umbrella in a quick burst, not
 // one orb - per Scarlett ("a line of sparks of purple... duck underneath it"). Same speed/height/duck
 // window as the old orb (so the balance she already approved doesn't shift), just drawn as many pieces
@@ -338,21 +346,25 @@ const PAT_JAB_DAMAGE = 14, PAT_JAB_RANGE = 340, PAT_JAB_PUSH = 22;   // V9.93: d
 const PAT_SPRAY_BAND = 24;   // half-height of the stream's chest-height band
 // V10.76: per Scarlett - standing in the spray only ever hurt once; after that you could stand in it for free,
 // which read as "touching the spray but no damage". Now it keeps hurting every PAT_SPRAY_REHIT_MS while you stand in it.
-const PAT_SPRAY_REHIT_MS = 600, PAT_SPRAY_REHIT_DAMAGE = 7;
+const PAT_SPRAY_REHIT_MS = 600, PAT_SPRAY_REHIT_DAMAGE = 5;
 // V10.57: per Scarlett (Dec 3) - "it's not just a thing that shoots out and goes away, it's a constant
 // stream" (her comparison: Ninja Warrior's swinging barriers, or a hose - you have to STAY ducked for a
 // real stretch of time, not one quick dodge). EXTEND is how fast it reaches full length once she fires,
 // RETRACT is how fast it collapses back when the attack ends, REACH is how far out it extends from the
 // umbrella tip - comfortably past PAT_JAB_RANGE (340) so it always reaches Olly at any legal engage range.
 const PAT_STREAM_EXTEND_MS = 110, PAT_STREAM_RETRACT_MS = 160, PAT_STREAM_REACH = 820;
+// V11.43: the danger zone runs from 35px before the tip out to the stream's full reach (+35 at the far end). The ring is an oval with that length, centred halfway along it.
+const PAT_JAB_ZONE_START = PAT_JAB_TIP_REACH - 35, PAT_JAB_ZONE_LEN = PAT_STREAM_REACH + 70;
+const patJabZoneX = (x, face) => x + (face === 'left' ? -1 : 1) * (PAT_JAB_ZONE_START + PAT_JAB_ZONE_LEN / 2);
 // V10.58: per Scarlett (Dec 3) - the old post-strike hold (200ms) was "too short" to register as anything
 // happening; she wants Patricia held in the final umbrella-up pose, spray and all, for a lot longer so the
 // player has real time to duck-and-close rather than it being over in a blink. Shared by the firing code
 // (streamDurationMs below) and the recovery trigger, so the two always stay in lockstep.
-const PAT_JAB_HOLD_MS = 1700;   // V10.99: spray lasts longer so a crouching Olly has time to walk up the beam
+const PAT_JAB_HOLD_MS = 2200;   // V11.43: +0.5 s per Scarlett (was 1700)
+//   // V10.99: spray lasts longer so a crouching Olly has time to walk up the beam
 const VEIL_IMMUNITY_MS = 10000;   // V10.36: per Scarlett, 5s felt too short to matter - bumped to 10s
 const PAT_SMOKE_FRAME_MS = 125, PAT_SMOKE_FRAMES = 21, PAT_SMOKE_GONE_AT_MS = 560, PAT_SMOKE_REAPPEAR_AT_MS = 1600;   // V9.45: she vanishes twice as fast (was 1120 / 2100)
-const PAT_VSTRIKE_APPEAR_MS = 280, PAT_VSTRIKE_DAMAGE = 32;   // V9.93: damage pass per Scarlett - her signature hit, was 15, now clearly the hardest single hit in the game
+const PAT_VSTRIKE_APPEAR_MS = 280, PAT_VSTRIKE_DAMAGE = 21;   // V9.93: damage pass per Scarlett - her signature hit, was 15, now clearly the hardest single hit in the game
 const PAT_LIGHT_WINDUP_FRAMES = 14, PAT_LIGHT_WINDUP_MS = 720, PAT_LIGHT_FRAMES = 9, PAT_LIGHT_FRAME_MS = 167;
 const PAT_LIGHT_RANGE = 620;   // V9.93: bumped from 520 — per Scarlett lightning felt like it did nothing; wider range + higher DPS makes it a real threat you have to respect, while still escapable by running
 // V9.34: the lightning clip ends with her floating, so the discharge frames now loop for a while, then she settles back down (windup frames played in reverse).
@@ -364,7 +376,10 @@ const PAT_LIGHT_RANGE = 620;   // V9.93: bumped from 520 — per Scarlett lightn
 // some frames." Slowed from 50ms/frame to 75ms/frame. The loop duration stays at 1500ms so the
 // attack is active for the same total time (fewer visual cycles but each one reads clearly).
 const PAT_LIGHT_SLAM_MS = 170, PAT_XFADE_LIGHT_MS = 420;   // V10.77: the slam into the ground (4 new full-speed pictures)
-const PAT_LIGHT_PIC_MS = 47, PAT_LIGHT_LOOP_MS = 1900, PAT_LIGHT_SETTLE_MS = 520, PAT_LIGHT_HIT_WINDOW_MS = 620;
+// V11.43: per Scarlett - the clip never comes back down (she was still in mid-air when it ended, then flashed to the floor). So after the lift-off
+// (pictures 30-46) the same pictures now play BACKWARDS, 46 down to 14, so she spins back the other way and lands; then the wind-up (13 down to 0) plays
+// backwards as the settle. 47 -> 40 ms a picture (slightly quicker, as asked). Total = slam 170 + discharge bounce 500 + lift 17x40 + return 33x36.
+const PAT_LIGHT_PIC_MS = 40, PAT_LIGHT_PP_MS = 500, PAT_LIGHT_REV_PIC_MS = 36, PAT_LIGHT_LOOP_MS = 2540, PAT_LIGHT_SETTLE_MS = 520, PAT_LIGHT_HIT_WINDOW_MS = 620;
 // V10.64: settle was 300ms — too fast, looked like she "flashed" back to the ground. 520ms gives
 // each of the 11 reverse frames ~47ms (vs ~27ms before), so the descent reads as a smooth landing.
 // V9.84: a flat tick (same damage anywhere in the ring) read as "standing right in the visible
@@ -373,8 +388,8 @@ const PAT_LIGHT_PIC_MS = 47, PAT_LIGHT_LOOP_MS = 1900, PAT_LIGHT_SETTLE_MS = 520
 // to her (worst right at her feet, falling off to the ring's rim), with 0 the instant you're actually
 // outside PAT_LIGHT_RANGE. PAT_LIGHT_DPS_MIN is deliberately not 0 - the rim is still "in the lightning"
 // and should still visibly hurt a little, not feel like a dead zone just inside the line.
-const PAT_LIGHT_DPS_MAX = 28, PAT_LIGHT_DPS_MIN = 8;   // V9.93: doubled from 14/3 — lightning was doing almost no visible damage per Scarlett
-const PAT_LIGHT_STUN_AT_MS = 3000, PAT_LIGHT_STUN_MS = 900, PAT_LIGHT_STUN_DAMAGE = 6;   // 3 continuous seconds in the zone -> stunned + a damage spike (TODO: once Scarlett sends the Olly electric-shock reaction art, play it here instead of the generic hurt flash)
+const PAT_LIGHT_DPS_MAX = 19, PAT_LIGHT_DPS_MIN = 5;   // V9.93: doubled from 14/3 — lightning was doing almost no visible damage per Scarlett
+const PAT_LIGHT_STUN_AT_MS = 3000, PAT_LIGHT_STUN_MS = 900, PAT_LIGHT_STUN_DAMAGE = 4;   // 3 continuous seconds in the zone -> stunned + a damage spike (V11.71: Olly plays the electric-shock clip for this stun)
 // V9.41: her four hurt reactions are the jumps in the 'Salvagable?' clip (atlas 'salv' = source frames 4-52). [first, last] indexes into that atlas.
 // PAT_HURT_DY = how far (source px) each piece's first frame sits below the standing line, so every reaction starts with her feet on the floor.
 // V9.80: hurt reactions. Light hit = a flinch on whatever she is doing (no animation: the crouch looked like a leap). Medium (several punches quickly) and Heavy use single poses of the 'Salvagable?' clip
@@ -585,7 +600,6 @@ export function createPatriciaFight(S) {
     }
     function onPatriciaHit(nowMs, heavy) {
         // V9.30: no zombie groans for Patricia (her own hurt voice lines are still to come)
-        S.zombieHitFlashUntil = nowMs + 120;
         patHitKickAt = nowMs;
         if (patStage === 1 && S.combatHp <= PAT_STAGE2_HP && S.combatHp > 0) { patStartStage2(nowMs); return; }   // V9.36: the hit that takes her to half health
         const st = S.zombieCombatState;
@@ -824,9 +838,9 @@ export function createPatriciaFight(S) {
                 patFace = S.player.x < S.zombieCombatX ? 'left' : 'right';
                 const g = Math.abs(S.player.x - S.zombieCombatX);
                 // V10.99: she keeps a proper standoff (about 280px) so Olly stands IN the spray, not under the umbrella: closer than that she backs off, further she closes in
-                const want = 280;
-                if (g > want + 20) S.zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - want, 90 * dt);
-                else if (g < want - 20) S.zombieCombatX -= (patFace === 'left' ? -1 : 1) * Math.min(want - g, 150 * dt);
+                const want = PAT_JAB_TIP_REACH + PAT_JAB_STANDOFF_PAST_TIP;   // V11.43: derived from the spray geometry (see PAT_JAB_TIP_REACH), not a guess
+                if (g > want + 60) S.zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - want, 120 * dt);
+                else if (g < want - 40) S.zombieCombatX -= (patFace === 'left' ? -1 : 1) * Math.min(want - g, 320 * dt);   // Olly stepped in: she steps BACK, quickly, to keep him in the spray's path
                 S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX));
             } else if (elapsed < PAT_JAB_WINDUP_MS) {
                 // V10.58: per Scarlett - in the last stretch before she fires, lean in noticeably closer
@@ -834,7 +848,10 @@ export function createPatriciaFight(S) {
                 // firing from a standstill - same tracking, just a tighter final standoff.
                 patFace = S.player.x < S.zombieCombatX ? 'left' : 'right';
                 const g = Math.abs(S.player.x - S.zombieCombatX);
-                if (g > 260) S.zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - 260, 160 * dt);   // V10.99: lean-in stops at 260 (was 130, right on top of him)
+                const wantL = PAT_JAB_TIP_REACH + PAT_JAB_STANDOFF_PAST_TIP;   // V11.43: same standoff as above, and she also keeps stepping back in the final stretch
+                if (g > wantL + 60) S.zombieCombatX += (patFace === 'left' ? -1 : 1) * Math.min(g - wantL, 160 * dt);
+                else if (g < wantL - 40) S.zombieCombatX -= (patFace === 'left' ? -1 : 1) * Math.min(wantL - g, 320 * dt);
+                S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX));
             }
             if (patJabChargeSoundAt < S.zombieCombatStateStart) { patJabChargeSoundAt = S.zombieCombatStateStart; playMagicZap('charge', .8); }   // V9.81: rising charge-up zap so the attack is audible from the first instant of the windup
             const t = elapsed - PAT_JAB_WINDUP_MS;
@@ -912,7 +929,7 @@ export function createPatriciaFight(S) {
             // instant you're actually off the ground; land back in the zone and it picks up right where it left off
             // (it used to zero out the moment you jumped, even for a hop that barely left the floor, so "just keep
             // hopping" made the whole attack a non-threat).
-            if (elapsed >= strikeAt && elapsed < strikeAt + PAT_LIGHT_LOOP_MS + PAT_LIGHT_SETTLE_MS) {
+            if (elapsed >= strikeAt && elapsed < strikeAt + PAT_LIGHT_LOOP_MS) {   // V11.43: damage stops when the bolts do (the reversed wind-up settle has none on screen)
                 const airborne = S.jumping || S.jumpOffset < -20;
                 const dist = Math.abs(S.player.x - S.zombieCombatX);
                 const inZone = dist <= PAT_LIGHT_RANGE;
@@ -1093,8 +1110,15 @@ export function createPatriciaFight(S) {
                 // then pictures 30-46 (she lifts out of it) play once at the end, and she dissolves into standing.
                 const first = PAT_LIGHT_WINDUP_FRAMES + 4, loopN = 12, endFrames = patAtlas.lightning.frames.length - (first + loopN);
                 const endMs = endFrames * PAT_LIGHT_PIC_MS, tt = t - PAT_LIGHT_SLAM_MS;
-                if (tt < PAT_LIGHT_LOOP_MS - PAT_LIGHT_SLAM_MS - endMs) return mkPingPong(patAtlas.lightning, tt / PAT_LIGHT_PIC_MS, loopN, first);
-                return mk(patAtlas.lightning, (tt - (PAT_LIGHT_LOOP_MS - PAT_LIGHT_SLAM_MS - endMs)) / PAT_LIGHT_PIC_MS, endFrames, false, first + loopN);
+                if (tt < PAT_LIGHT_PP_MS) return mkPingPong(patAtlas.lightning, tt / PAT_LIGHT_PIC_MS, loopN, first);
+                if (tt < PAT_LIGHT_PP_MS + endMs) return mk(patAtlas.lightning, (tt - PAT_LIGHT_PP_MS) / PAT_LIGHT_PIC_MS, endFrames, false, first + loopN);   // lift-off: pictures 30-46
+                // V11.43: the way back down: pictures 46 -> 14 in reverse, so she lands exactly where the slam started
+                const last = patAtlas.lightning.frames.length - 1, rp = (tt - PAT_LIGHT_PP_MS - endMs) / PAT_LIGHT_REV_PIC_MS, ri = Math.min(last - PAT_LIGHT_WINDUP_FRAMES, Math.floor(rp));
+                return { pack: patAtlas.lightning, index: last - ri, next: Math.max(PAT_LIGHT_WINDUP_FRAMES, last - ri - 1), frac: ri >= last - PAT_LIGHT_WINDUP_FRAMES ? 0 : rp - ri, flipArt: false };
+            }
+            if (t < PAT_LIGHT_LOOP_MS + PAT_LIGHT_SETTLE_MS && patAtlas.lightning?.img?.complete) {   // V11.43: settle = the wind-up played backwards (pictures 13 -> 0): sword lowers, she is on the ground
+                const sp = (t - PAT_LIGHT_LOOP_MS) / (PAT_LIGHT_SETTLE_MS / PAT_LIGHT_WINDUP_FRAMES), si = Math.min(PAT_LIGHT_WINDUP_FRAMES - 1, Math.floor(sp));
+                return { pack: patAtlas.lightning, index: PAT_LIGHT_WINDUP_FRAMES - 1 - si, next: Math.max(0, PAT_LIGHT_WINDUP_FRAMES - 2 - si), frac: si >= PAT_LIGHT_WINDUP_FRAMES - 1 ? 0 : sp - si, flipArt: false };
             }
             return patStand();   // V10.77: settle - the clip-change dissolve (PAT_XFADE_LIGHT_MS) blends her from the lightning pose into standing
         }
@@ -1211,7 +1235,7 @@ export function createPatriciaFight(S) {
             b.addEventListener('click', () => {
                 if (taken.has(r.id)) return; taken.add(r.id); r.apply(); playSfx('pickup', 1);
                 b.style.opacity = '.45'; b.querySelector('span').textContent = r.name + ' ✓'; note.textContent = r.desc;
-                if (r.id === 'veil') { unlockControl('veil'); note.textContent = r.desc + ' Press ' + actionHint('veil') + ' in a fight to put it on.'; }   // V10.70: introduces the veil button
+                if (r.id === 'veil') { unlockControl('veil'); note.textContent = r.desc + ' Press ' + actionHint('veil') + ' in a fight to put it on. (It sits in quick slot 1; you can move it in your backpack.)'; }   // V10.70: introduces the veil button
                 if (taken.size === PAT_REWARDS.length) done.disabled = false;
             });
             grid.appendChild(b);
@@ -1350,7 +1374,6 @@ export function createPatriciaFight(S) {
         // V10.77: per Scarlett - she "flashes" when hit (half-health kneel, second hurt reaction). The hit used to make her
         // see-through (alpha .75) for a split second; now she stays solid and gets a brief red tint instead (see patLayer below).
         const alpha = frame.alpha ?? 1;
-        const hitTint = nowMs < S.zombieHitFlashUntil;
         // floor shadow
         if (st !== 'death' && st !== 'stage2' && !patGone()) {   // V10.61: no floor shadow during stage2 (half-health animation) per Scarlett
             c.save(); c.fillStyle = SH(.30);
@@ -1360,12 +1383,12 @@ export function createPatriciaFight(S) {
         const ringY = CHAIN_FLOOR_Y + 8, tt = nowMs - S.zombieCombatStateStart;
         if (st === 'lunge') drawAttackRing(c, enemyX, ringY, PAT_LUNGE_RANGE, 'red', tt / PAT_LUNGE_WINDUP_MS, tt >= PAT_LUNGE_WINDUP_MS, nowMs, PAT_LUNGE_WINDUP_MS);
         else if (st === 'jab') {
-            drawAttackRing(c, enemyX, ringY, PAT_JAB_RANGE - 30, 'pink', tt / PAT_JAB_WINDUP_MS, tt >= PAT_JAB_WINDUP_MS, nowMs, PAT_JAB_WINDUP_MS);   // V10.22: reverted to the pink ring per Scarlett
+            drawAttackRing(c, patJabZoneX(enemyX, drawFace), ringY, PAT_JAB_ZONE_LEN / 2, 'pink', tt / PAT_JAB_WINDUP_MS, tt >= PAT_JAB_WINDUP_MS, nowMs, PAT_JAB_WINDUP_MS);   // V11.43: the ring now marks the spray's REAL danger zone (a long flat oval in front of her, from just before the tip outwards), not a circle round her   // V10.22: reverted to the pink ring per Scarlett
             // V10.58: per Scarlett - "when her arm is actually up and the spray is coming out, it's
             // unclear that it's still pink." drawAttackRing stops on its own the instant windup ends, so
             // keep a separate, continuously-pulsing pink ring going under her for as long as the stream
             // itself is actually out.
-            if (patSpark && !patSpark.dead) drawPulseRing(c, enemyX, ringY, PAT_JAB_RANGE - 30, 'pink', nowMs, 380);
+            if (patSpark && !patSpark.dead) drawPulseRing(c, patJabZoneX(enemyX, drawFace), ringY, PAT_JAB_ZONE_LEN / 2, 'pink', nowMs, 380);
         }
         else if (st === 'lightning') drawAttackRing(c, enemyX, ringY, PAT_LIGHT_RANGE, 'yellow', tt / PAT_LIGHT_WINDUP_MS, tt >= PAT_LIGHT_WINDUP_MS, nowMs, PAT_LIGHT_WINDUP_MS);
         else if (st === 'smoke') {
@@ -1475,10 +1498,7 @@ export function createPatriciaFight(S) {
             drawChainAtlasFrame(lc, patXfade.pack, patXfade.index, enemyX, CHAIN_FLOOR_Y, patXfade.face, patXfade.rs, alpha * (1 - xk), 0, 0);
             lc.restore();
         } else patXfade = null;
-        if (hitTint) {   // V10.77: hit feedback = a quick red tint on her only (source-atop keeps it inside her outline)
-            lc.save(); lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-atop';
-            lc.fillStyle = 'rgba(255,70,110,.28)'; lc.fillRect(0, 0, L.width, L.height); lc.restore();
-        }
+        // V11.66: no hit flash on any enemy (Scarlett, 20 Dec): hits show the hurt animation, shake and sound only
         lc.setTransform(1, 0, 0, 1, 0, 0);
         // V10.63/V10.64: one thin dark shadow around her masks leftover green-screen edges - now applied once, to the finished picture
         c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
@@ -1512,30 +1532,43 @@ export function createPatriciaFight(S) {
         // the 3-2-1 countdown (the re-keyed 'intro' pack); the new pre-fight 'dialogue' clip has her
         // hands free, so there's no umbrella tip to swirl smoke around during that earlier phase.
         if (st === 'intro' && S.zombieIntroActive) {
-            // V10.99: the smoke is born AT the umbrella tip and follows it. Each puff remembers when it was born, looks up where the
-            // tip was in the clip frame playing at that moment (same ping-pong as the drawing), then drifts up in a spiral. Since the
-            // tip swings round with the spin, the smoke column spirals in time with her.
+            // V11.43: a CONTINUOUS purple smoke spiral rising from the umbrella tip (rebuilt per Scarlett: the old puffs were weak, only
+            // showed during twirls, and sat beside the umbrella). Every puff is born exactly at the tip, using the tip position of the clip
+            // frame playing at that instant (blended between frames), then corkscrews upward, widening and fading as it drifts.
             const nIntro = patAtlas.intro.frames.length, period = 2 * (nIntro - 1);
-            const dirX = drawFace === 'left' ? 1 : -1, tk = rs / patAtlas.intro.scale;   // the table is in the sheet's own pixels, drawn at rs / sheet scale
+            const dirX = drawFace === 'left' ? 1 : -1;
             const startMs = S.zombieCombatStateStart;
-            const idxAt = (tMs) => { const tt = (Math.max(0, tMs - startMs) / PAT_INTRO_FRAME_MS) % period; return Math.min(nIntro - 1, Math.round(tt <= nIntro - 1 ? tt : period - tt)); };
-            const N = 16, LIFE = 1300;
-            c.save();
+            const tipAt = (tMs) => {   // tip [x, y] (relative to her feet) at time tMs, smoothly between frames, same ping-pong as the drawing
+                const tt = (Math.max(0, tMs - startMs) / PAT_INTRO_FRAME_MS) % period, f = tt <= nIntro - 1 ? tt : period - tt;
+                const i0 = Math.min(nIntro - 1, Math.floor(f)), i1 = Math.min(nIntro - 1, i0 + 1), k = f - i0;
+                return [PAT_INTRO_TIPS[i0][0] * (1 - k) + PAT_INTRO_TIPS[i1][0] * k, PAT_INTRO_TIPS[i0][1] * (1 - k) + PAT_INTRO_TIPS[i1][1] * k];
+            };
+            const N = 64, LIFE = 2000;
+            const ramp = Math.min(1, (nowMs - startMs) / 500);   // stream eases in at the start of the clip
+            const parts = [];
             for (let i = 0; i < N; i++) {
                 const u = ((nowMs / LIFE) + i / N) % 1;
-                const born = nowMs - u * LIFE;
-                const bi = idxAt(born);
-                const tw = Math.max(0, Math.min(1, (patAtlas.intro.frames[bi][2] - PAT_INTRO_BASE_W) / 70));
-                if (tw <= .03) continue;
-                const spin = born / PAT_INTRO_FRAME_MS * .45 + i;
-                const px = enemyX + dirX * PAT_INTRO_TIPS[bi][0] * tk + Math.cos(spin + u * 6) * (10 + u * 44) * rs;
-                const py = CHAIN_FLOOR_Y + dy + PAT_INTRO_TIPS[bi][1] * tk - u * 100 * rs;
-                const rad = (24 + u * 44) * rs;
-                const a = tw * (1 - u) * Math.min(1, u / .08) * .9;
+                parts.push({ i, u });
+            }
+            parts.sort((p, q) => q.u - p.u);   // oldest (highest) first, so fresh smoke draws on top
+            c.save();
+            for (const { i, u } of parts) {
+                const born = nowMs - u * LIFE, tp = tipAt(born);
+                const ang = u * Math.PI * 2 * 2.4 + i * 0.11;               // 2.4 turns over its life = the spiral
+                const rr = (5 + u * 34) * rs;                                // spiral widens as it rises
+                const px = enemyX + dirX * tp[0] * rs * 1.05 + Math.cos(ang) * rr + Math.sin(born / 700) * u * 14 * rs;   // slow sideways drift
+                const py = CHAIN_FLOOR_Y + dy + tp[1] * rs - u * 190 * rs + Math.sin(ang) * rr * .3;                 // squashed circle = seen from the side
+                const rad = (13 + u * 34) * rs;
+                const a = ramp * Math.min(1, u / .06) * Math.pow(1 - u, 1.2) * .9;
                 const g = c.createRadialGradient(px, py, 0, px, py, rad);
-                g.addColorStop(0, `rgba(196,128,255,${a})`); g.addColorStop(.55, `rgba(120,50,190,${a * .6})`); g.addColorStop(1, 'rgba(70,20,120,0)');
+                g.addColorStop(0, `rgba(214,150,255,${a})`); g.addColorStop(.5, `rgba(140,60,210,${a * .65})`); g.addColorStop(1, 'rgba(70,20,120,0)');
                 c.fillStyle = g; c.beginPath(); c.arc(px, py, rad, 0, Math.PI * 2); c.fill();
             }
+            // a steady glow right at the tip where the stream starts
+            const t0 = tipAt(nowMs), gx = enemyX + dirX * t0[0] * rs * 1.05, gy = CHAIN_FLOOR_Y + dy + t0[1] * rs, gr = 26 * rs;
+            const g0 = c.createRadialGradient(gx, gy, 0, gx, gy, gr);
+            g0.addColorStop(0, `rgba(225,170,255,${.7 * ramp})`); g0.addColorStop(1, 'rgba(110,40,180,0)');
+            c.fillStyle = g0; c.beginPath(); c.arc(gx, gy, gr, 0, Math.PI * 2); c.fill();
             c.restore();
         }
         // V9.99d: spinning stars above Patricia's head when stunned — per Scarlett, visual indicator so the player
@@ -1717,6 +1750,13 @@ export function createPatriciaFight(S) {
         const grp = patSpark;
         const age = nowMs - grp.born;
         if (age >= grp.durationMs) { patSpark = null; return; }
+        {   // V11.43: the spray's start follows the umbrella tip of the picture playing right now (smoothly between pictures), at her real feet/lowered height
+            const pf = Math.max(0, (nowMs - S.zombieCombatStateStart - PAT_JAB_WINDUP_MS) / PAT_JAB_FRAME_MS), i0 = Math.min(PAT_JAB_TIPS.length - 1, Math.floor(pf)), i1 = Math.min(PAT_JAB_TIPS.length - 1, i0 + 1), kk = Math.min(1, pf - i0);
+            const tx = PAT_JAB_TIPS[i0][0] * (1 - kk) + PAT_JAB_TIPS[i1][0] * kk, ty = PAT_JAB_TIPS[i0][1] * (1 - kk) + PAT_JAB_TIPS[i1][1] * kk, jrs = PAT_SCALE * PAT_SIZE_K;
+            grp.tipX = S.zombieCombatX + grp.dir * -tx * jrs * 1.05;
+            grp.nearX = grp.tipX;
+            grp.baseY = CHAIN_FLOOR_Y + ty * jrs + patNudgeNow;
+        }
         const len = patStreamLen(age, grp.durationMs);
         if (len <= 1) return;   // hasn't reached out far enough to threaten anyone yet
         const farX = grp.nearX + grp.dir * len;   // V10.62: nearX is now at the umbrella tip (see makePatSpray) so the hitbox starts there

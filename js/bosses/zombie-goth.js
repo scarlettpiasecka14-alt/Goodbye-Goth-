@@ -1,8 +1,8 @@
 // Goodbye Goth - the Zombie Goth fight (Level 1): her art, timings, AI and drawing.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx } from '../audio.js?v=10990';
-import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=10990';
+import { playSfx } from '../audio.js?v=11760';
+import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=11760';
 
 // v7.6: Zombie Goth combat walk cycle uses the new 12-frame strict side-profile animation pass.
 // All 12 supplied side-profile poses are used in order. The game flips them only when the Goth needs to face the opposite direction.
@@ -12,7 +12,7 @@ const zombieCombatFrames = {
     idle: [new Image()],
     walk: Array.from({ length: 34 }, () => new Image()),   // V10.86: Scarlett's resent walk (upright shuffle): one full 34-frame stride, keyed, loops cleanly
     // Regular claw swipe.
-    claw: [1, 2, 3, 4, 5].map(() => new Image()),
+    claw: Array.from({ length: 23 }, () => new Image()),   // V11.69: new swipe from Scarlett's green-screen clip (23 frames, zombie-claw2-NN.webp)
     // Eight Ankle Biter frames used by the existing HEAVY ATTACK state.
     heavyKick: Array.from({ length: 8 }, () => new Image()),
     // Existing supplied Zombie Goth reaction/death art.
@@ -82,6 +82,17 @@ const ZOMBIE_DEATH_FLOOR_OFFSET = 8.6;   // V9.51: the clip's boots sit ~9 px ab
 
 export function createZombieGothFight(S) {
     const { COMBAT_W, applyZombieDamage, drawCombatImage, endCombat, isChainFight, isPatriciaFight, queueRingTutorial, ui } = S;
+    // V11.61: where the middle of her BODY (torso and legs, not her hair or reaching arm) sits in each picture, in picture pixels left (-) / right (+) of the
+    // picture's centre. Measured from the art by script. The pictures were cut with her at different spots, so drawing them all centred made her jump sideways.
+    const READY_BODY_PX = -9.8 * .95;   // her ready stance, in screen pixels: every other set is slid to line up with this
+    function bodyArtX(state, i) {
+        if (state === 'chase' || state === 'return' || state === 'recover') return 40.9;   // walk (average over the stride)
+        if (state === 'hit') return -62.1;   // hurt reaction (her first picture; the reaction's own sway plays on top)
+        if (state === 'heavyKick') return 11.6;   // bite
+        if (state === 'claw') return 39.3;   // V11.69: all 23 new claw frames share one canvas, so one number (her body sits there on average; the swipe's own sway plays on top)
+        if (state === 'ready' || state === 'windup' || state === 'dozy' || (state === 'intro' && zombieIntroNew)) return -9.8;
+        return null;
+    }
     function getZombieCombatFrame(nowMs) {
         const elapsed = Math.max(0, nowMs - S.zombieCombatStateStart);
         let deathNext = null, deathMix = 0;
@@ -195,12 +206,36 @@ export function createZombieGothFight(S) {
         // V9.46: re-matched by measuring the size of her hair bow in every set (it was 12.5 in the claw art up to 14.1 in the hurt art, about 12% apart); all are now ~13.2.
         let scale = 0;
         if (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover' || S.zombieCombatState === 'return') scale = .5;   // V10.86: new walk frames are 668px tall -> 334px on screen, same as before
-        else if (S.zombieCombatState === 'claw' || (S.zombieCombatState === 'intro' && !zombieIntroNew)) scale = .655;
+        else if (S.zombieCombatState === 'claw') scale = .5;   // V11.69: new claw art is 712px tall like her walk -> same size on screen as the walk
+        else if (S.zombieCombatState === 'intro' && !zombieIntroNew) scale = .655;
         else if (S.zombieCombatState === 'heavyKick') scale = .593;
         else if (S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup' || S.zombieCombatState === 'dozy' || (S.zombieCombatState === 'intro' && zombieIntroNew)) scale = .95;
-        else if (S.zombieCombatState === 'hit') scale = .75;   // V10.86: new hurt frames (stored 1/.75 of their on-screen size)
+        else if (S.zombieCombatState === 'hit') scale = .67;   // V11.22: was .75 - her bow, skull and boots measured about 12% bigger in the hurt reaction than in her walk, claw and idle art, so it is shrunk to match
         else if (S.zombieCombatState === 'death') scale = 1 / 1.5;   // frames are stored at 1.5x for sharpness
         return { img: frames[index], targetHeight, frameIndex: index, scale, nextImg: deathNext, mix: deathMix };
+    }
+
+    // V11.69: code-only "vicious" effect for the claw swipe: three dark-red slash marks cut through the air in front of her hand as the swipe lands
+    // (Settings > Effects > "Zombie Goth claw swipe: red slash marks", default ON). Deep red only - no white or pink flash. Nothing here changes damage or timing.
+    function drawClawSlash(c, x, y, fwd, p) {
+        const grow = Math.min(1, p * 2.2), fade = p < .55 ? 1 : Math.max(0, 1 - (p - .55) / .45);
+        if (fade <= 0) return;
+        c.save(); c.translate(x, y); c.scale(fwd, 1); c.lineCap = 'round';
+        for (let i = 0; i < 3; i++) {
+            const ox = i * 22, oy = i * 30;                       // the three marks sit side by side, each a little lower
+            const sx = -10 + ox * .15, sy = -90 + oy;             // start: up and behind the hand
+            const ex = 150 - ox * .3, ey = 10 + oy;               // end: down and out in front of her
+            const cx = 70 + ox * .2, cy = -70 + oy;               // bend of the arc
+            const t = grow;                                       // the mark is drawn from its start towards its end
+            const px = (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * cx + t * t * ex, py = (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * cy + t * t * ey;
+            const qx = (1 - t) * sx + t * cx, qy = (1 - t) * sy + t * cy;
+            c.globalAlpha = .9 * fade;
+            c.strokeStyle = 'rgba(95,6,20,1)'; c.lineWidth = 11 - i * 1.5;
+            c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(qx, qy, px, py); c.stroke();
+            c.strokeStyle = 'rgba(214,28,52,1)'; c.lineWidth = 5 - i * .8;
+            c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(qx, qy, px, py); c.stroke();
+        }
+        c.restore();
     }
 
     function drawZombieCombat(c, enemyX, enemyY, nowMs) {
@@ -230,7 +265,9 @@ export function createZombieGothFight(S) {
             const total = S.zombieHitStaggerUntil - S.zombieHitReactionStart || 1;
             const p = Math.max(0, Math.min(1, (nowMs - S.zombieHitReactionStart) / total));
             const ease = 1 - Math.pow(1 - p, 2);
-            offsetX = S.zombieHitDirection * S.zombieHitStrength * (1 - ease);
+            // V11.61: was +direction. The fight code already moves her the full knockback distance the instant she is hit, so a +offset on top threw her TWICE as far
+            // and then slid her back (the hit "pop"). Minus starts her where she was standing and slides her smoothly to the new spot.
+            offsetX = -S.zombieHitDirection * S.zombieHitStrength * (1 - ease);
             rotation = S.zombieHitDirection * -0.13 * (1 - ease);
             // V10.98: the old 115ms half-see-through "flash" stacked with the frame crossfade and made her blink during the hurt reaction. The shake and lean already sell the hit.
         }
@@ -254,45 +291,39 @@ export function createZombieGothFight(S) {
         // Existing attack frames retain their previous rendering offset.
         // v8.9: walk and attack are deliberately 10% smaller; every other
         // Zombie combat animation is 20% larger than its v8.8 size.
-        const renderGroundY = (walking || dying || S.zombieCombatState === 'recover' || S.zombieCombatState === 'intro' || S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup' || S.zombieCombatState === 'dozy' || S.zombieCombatState === 'hit') ? enemyY + 25 : enemyY + 22;
+        const renderGroundY = (walking || dying || S.zombieCombatState === 'claw' || S.zombieCombatState === 'recover' || S.zombieCombatState === 'intro' || S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup' || S.zombieCombatState === 'dozy' || S.zombieCombatState === 'hit') ? enemyY + 25 : enemyY + 22;
         // The Ankle Biter frames are wide, low-to-the-ground poses. Give this
         // attack a width cap matching Zombie Goth's normal combat footprint so
         // the horizontal artwork does not become enormous on screen.
         // Increased by a further 10% so the bite-contact pose reads clearly.
         const renderMaxWidth = 1400;
+        // V11.61: every set of her pictures was cut with her standing at a different spot inside its canvas (her body sits anywhere from 60 art-pixels left of the
+        // middle in the hurt art to 95 right of it in claw frame 4), and the claw frames are even different widths. Drawn centred, her feet jumped sideways every
+        // time one set changed to another and on every claw frame (that is the "glitchy" claw swipe and the hit pop). We measured where her body really is in each
+        // picture (bodyArtX) and slide the picture so it always lands on the same spot as in her ready stance.
+        {
+            const bx = bodyArtX(S.zombieCombatState, frame.frameIndex);
+            if (bx != null) offsetX += (face === sourceFacing ? 1 : -1) * (READY_BODY_PX - bx * frame.scale);
+        }
         const renderHeight = (frame.scale && frame.img && frame.img.naturalHeight) ? Math.round(frame.img.naturalHeight * frame.scale) : Math.round(frame.targetHeight);
         const deathFloorOffset = dying ? ZOMBIE_DEATH_FLOOR_OFFSET : 0;
         let deathSink = 0;   // she sinks a little as her knees give way, then the body falls
 
-        // V9.81: her attack frames are separate AI-generated images that each come out a
-        // slightly different size/crop, which reads as a flicker/flash when they swap hard
-        // on the claw/bite attacks. Crossfade across the swap to soften it.
-        // V9.82: that only covered swaps BETWEEN attack frames - the hard pop going from the walk
-        // cycle straight INTO the first attack frame (still the most noticeable one) was untouched,
-        // because we only remembered the last frame while already inside claw/heavyKick. Now we
-        // remember the last frame drawn in ANY state, so entering (or leaving) the attack can blend too.
-        // V9.97: extended crossfade to ALL state transitions (walk→ready, ready→windup, etc.)
-        // so there's no hard pop between any animation sets. The old code only faded claw/heavyKick.
-        // V9.98: skip crossfade during rapid-frame animations (intro, death) where frames swap
-        // faster than the 90ms fade can finish — the constantly-resetting fade made her transparent.
-        // V10.96: walking swaps frames every ~30ms, so the 90ms fade restarted on every swap and she flickered half-transparent
-        // (Scarlett's "glitch/flash" in the walk). Frames inside the SAME walk state now swap hard; blends only happen at state changes.
-        const sameWalk = (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover' || S.zombieCombatState === 'return' || S.zombieCombatState === 'dozy' || S.zombieCombatState === 'hit') && S.zombieLastDrawImg?.state === S.zombieCombatState;
-        const rapidFrameState = (S.zombieCombatState === 'intro' || S.zombieCombatState === 'death') || sameWalk;
-        if (!rapidFrameState && S.zombieLastDrawImg && S.zombieLastDrawImg.img !== frame.img && nowMs - S.zombieLastDrawImg.t < 140) {
-            S.zombieXfade = { ...S.zombieLastDrawImg, start: nowMs };
-        }
-        const xk = S.zombieXfade ? Math.min(1, (nowMs - S.zombieXfade.start) / 90) : 1;
-        if (S.zombieXfade && xk < 1) {
-            drawCombatImage(c, S.zombieXfade.img, enemyX, S.zombieXfade.groundY, S.zombieXfade.h, S.zombieXfade.face, renderMaxWidth, alpha * (1 - xk), S.zombieXfade.offsetX, S.zombieXfade.rotation, sourceFacing, deathFloorOffset + deathSink);
-        } else {
-            S.zombieXfade = null;
-        }
-        drawCombatImage(c, frame.img, enemyX, renderGroundY, renderHeight, face, renderMaxWidth, alpha * (S.zombieXfade ? Math.min(1, xk * 1.5) : 1), offsetX, rotation, sourceFacing, deathFloorOffset + deathSink);
+        // V11.64: NO MORE CROSSFADES. Her pictures used to be blended into each other for 90 ms whenever she changed pose. The old picture stayed solid underneath
+        // while the new one faded in on top, so for a moment you saw TWO of her (two heads, see-through body): that was the ghosting in the walk and the claw swipe.
+        // The pictures are now lined up with each other (bodyArtX above), so a plain hard swap no longer pops.
+        S.zombieXfade = null;
+        drawCombatImage(c, frame.img, enemyX, renderGroundY, renderHeight, face, renderMaxWidth, alpha, offsetX, rotation, sourceFacing, deathFloorOffset + deathSink);
         S.zombieLastDrawImg = { img: frame.img, groundY: renderGroundY, h: renderHeight, face, offsetX, rotation, t: nowMs, state: S.zombieCombatState };
         if (dying && frame.nextImg && frame.mix > .02) {
             const nh = (frame.scale && frame.nextImg.naturalHeight) ? Math.round(frame.nextImg.naturalHeight * frame.scale) : renderHeight;
             drawCombatImage(c, frame.nextImg, enemyX, renderGroundY, nh, face, renderMaxWidth, alpha * frame.mix, offsetX, rotation, sourceFacing, deathFloorOffset + deathSink);
+        }
+
+        // V11.69: red slash marks while the swipe lands (200 to 500 ms into the claw state)
+        if (S.zombieCombatState === 'claw' && window.ggPrefs?.clawFx !== false && !window.ggPrefs?.lowGfx) {
+            const ce = nowMs - S.zombieCombatStateStart;
+            if (ce >= 200 && ce < 560) drawClawSlash(c, enemyX + offsetX + (face === 'left' ? -120 : 120), renderGroundY - 315, face === 'left' ? -1 : 1, (ce - 200) / 360);
         }
 
         // V10.68: tutorial warm-up - little "z"s drift up from her head while she is still half asleep.
@@ -308,31 +339,6 @@ export function createZombieGothFight(S) {
                 c.fillStyle = '#ffd9e8'; c.fillText('z', zx, zy);
             }
             c.restore();
-        }
-
-        // Small impact sparks make the hit reaction readable without needing
-        // another sprite sheet.
-        if (S.zombieCombatState === 'hit') {
-            const elapsed = nowMs - S.zombieHitReactionStart;
-            if (elapsed < 240) {
-                const p = elapsed / 240;
-                const burstX = enemyX - S.zombieHitDirection * 18;
-                const burstY = enemyY - 150;
-                c.save();
-                c.globalAlpha = Math.max(0, 1 - p);
-                c.strokeStyle = '#f3bfd3';
-                c.lineWidth = 4;
-                for (let i = 0; i < 6; i++) {
-                    const a = (Math.PI * 2 * i) / 6 + .25;
-                    const r1 = 8 + p * 5;
-                    const r2 = 20 + p * 28;
-                    c.beginPath();
-                    c.moveTo(burstX + Math.cos(a) * r1, burstY + Math.sin(a) * r1);
-                    c.lineTo(burstX + Math.cos(a) * r2, burstY + Math.sin(a) * r2);
-                    c.stroke();
-                }
-                c.restore();
-            }
         }
     }
 
@@ -405,10 +411,15 @@ export function createZombieGothFight(S) {
         if (S.zombieCombatState === 'hit') {
             if (nowMs >= S.zombieHitStaggerUntil) {
                 S.zombieHitLong = false;
-                S.zombieCombatState = 'chase';
-                S.zombieCombatStateStart = nowMs;
                 S.zombieCombatNextDecision = nowMs + 220;
                 S.enemyAttackPhase = null;
+                // V11.22: this used to always go through 'chase' first. In the tutorial warm-up (and whenever she was already next to Olly) that showed ONE walking
+                // frame, in a random pose, before she settled into her glowing-eyes stance: the pop Scarlett kept seeing after a hit. Now she goes straight to the right state.
+                const near = Math.abs(S.player.x - S.zombieCombatX) <= 135;
+                if (S.combatTutorial?.holdAttacks()) S.zombieCombatState = 'dozy';
+                else if (near && !S.combatTutorial?.isReturning()) S.zombieCombatState = 'ready';
+                else S.zombieCombatState = 'chase';
+                S.zombieCombatStateStart = S.zombieCombatState === 'ready' ? nowMs - 30 : nowMs;
             }
             return;
         }

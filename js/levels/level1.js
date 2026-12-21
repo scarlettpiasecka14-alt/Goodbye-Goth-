@@ -1,21 +1,34 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio } from '../audio.js?v=10990';
-import { activeKey } from '../saves.js?v=9820';
-import { actionHint, hintHTML, unlockControl } from '../controls.js?v=10990';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11760';
+import { activeKey } from '../saves.js?v=11760';
+import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11760';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=10990';
-import { createLevel2 } from './level2.js?v=10990';
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=10990';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=10990';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=10990';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=10990';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=10990';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=10990';
-import { playTomTalk } from '../engine/tom-talk.js?v=10990';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=10990';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=10990';
+import { LEVEL2 } from './level2-config.js?v=11760';
+import { createLevel2 } from './level2.js?v=11760';
+import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11760';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { createLevel3 } from './level3.js?v=11760';   // its relationship challenge, Princess Burrito
+import { fogFor } from '../engine/fog-config.js?v=11760';   // V11.67: one fog settings block per level
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11760';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11760';
+import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11760';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
+import { preloadFireGoth } from '../bosses/fire-goth.js?v=11760';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11760';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11760';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11760';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11760';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11760';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11760';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11760';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { drawInspectPill } from '../engine/cemetery-bat.js?v=11760';
+import { createGuestList } from '../engine/guest-list.js?v=11760';   // the Fading Guest List curiosity (Level 3)
+import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11760';   // V11.61: the DJ booth pop-up (Level 3)
+import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11760';
+import { playTomTalk } from '../engine/tom-talk.js?v=11760';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11760';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11760';
+import { createVault } from '../engine/vault.js?v=11760';   // V11.75: the Lost Souls Vault side quest and the Soul Turner's menu
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -32,8 +45,8 @@ let MAP_ZOOM = 1.5;   // V9.94: Level 2 sets its own (createLevel1)
 // V9.27: the map camera sits this many map-pixels above Olly, so you see more of what is ahead/north (the church corner at the start).
 const CAM_LEAD_Y = 90;
 const MIST_SEE_NEAR = 560, MIST_SEE_FAR = 760;   // enemies are fully visible inside 560 map-px of Olly, invisible beyond 760
-const WORLD_W = 1536,
-    WORLD_H = 1024;
+const WORLD_W = 1536;
+let WORLD_H = 1024;   // V11.40: Level 3's rooms are 16:9 (1536 x 864); createLevel1 sets this for the level it starts
 function safeParseSave() {
     try {
         const raw = localStorage.getItem(activeKey());
@@ -90,10 +103,18 @@ const ITEM_INFO = {
     // V9.99f: Patricia's chest reward, shown read-only in the bag (no USE button - it's a quick-deploy
     // panic button during combat, pressed with the veil key, not something you'd click from a paused menu).
     // V10.95: Sophia's rewards. Picture files are placeholders until Scarlett's art arrives (same file names).
-    bow: { name: "Olly's Bow", desc: "Sophia's bow, now very much yours. Hold right-click (or LT) to draw, aim, and let go to shoot.", tip: "Olly's Bow. Hold right-click (or LT) to draw and aim, let go to shoot.", img: 'assets/items/olly-bow.webp', label: 'BOW' },
+    bow: { name: "Olly's Bow", desc: "Sophia's bow, now very much yours. Hold right-click (or LT) to draw, aim, and let go to shoot. It needs no backpack slot and no deploying: it is always ready.", tip: "Olly's Bow. Hold right-click (or LT) to draw and aim, let go to shoot.", img: 'assets/items/olly-bow.webp', label: 'BOW' },
     fairyDust: { name: "Sophia's Essence", desc: 'A pinch of concentrated chaos. Throw it during a fight and your enemy freezes solid for six seconds. One use, so do try to be sensible.', tip: 'Fairy dust. Throw it in a fight to freeze the enemy solid for 6 seconds. One use.', img: 'assets/items/fairy-dust.webp', label: 'FAIRY DUST' },
-    veil: { name: 'Moth-Eaten Veil', desc: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed (3 uses).', tip: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed (3 uses).', img: 'assets/items/moth-eaten-veil.webp', label: 'VEIL' }
+    veil: { name: 'Moth-Eaten Veil', desc: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed. Only 3 uses in total across the whole game, so choose your fights.', tip: 'Veil: 10 seconds of immunity in a fight. 3 uses in total across the whole game.', img: 'assets/items/moth-eaten-veil.webp', label: 'VEIL' }
 };
+// V11.15: backpack rules (Scarlett, 16 Dec): 6 slots. Slots 1 and 2 are the QUICK-DEPLOY slots: slot 1 = K / D-pad up, slot 2 = P / D-pad down.
+// BAG_CAPACITY is a plain number so a later "backpack upgrade" reward can simply raise it (level state: bagCapacity).
+ITEM_INFO.soulTurner = { name: 'The Soul Turner', desc: 'Gold, ornate and faintly warm. It turns souls over, and time seems to follow. Use it on the map to go back to a place you have been.', tip: 'The Soul Turner. Use it on the map to revisit places.', img: 'assets/level3/hourglass-reward.webp', label: 'USE' };   // V11.75: the Vault's reward
+ITEM_INFO.journal = { name: "Tom's Journal", desc: 'A battered notebook full of Tom\'s handwriting, and occasionally his doodles of you. Open it to read what you have found so far.', tip: "Tom's Journal. Everything you have discovered so far.", emoji: '📖', label: 'JOURNAL' };
+const BAG_CAPACITY = 6;
+const QUICK_COUNT = 2;
+const QUICK_ACTIONS = ['veil', 'potion'];   // the two existing control actions, now meaning "quick slot 1" (K / D-pad up) and "quick slot 2" (P / D-pad down)
+const QUICK_USABLE = ['veil', 'potion', 'fairyDust'];   // the only items that DO something when a quick key is pressed in a fight
 // V9.22: Olly's drinking animation (50 frames) used before the Patricia fight.
 // V9.84: this was tuned (V9.36b) against PAT_OLLY_SCALE=0.95 and never retuned when that later changed
 // (0.95 -> 1.12 in V9.82, now 1.0 in V9.84) - so the drink animation drifted out of sync with his actual
@@ -107,10 +128,15 @@ const ITEM_INFO = {
 // The gasp starts at about 12.2s (checked on a spectrogram); stop at 11.8s so it never plays.
 const POTION_SFX_MAX_MS = 11800;
 const DRINK_FRAMES = 50, DRINK_FRAME_MS = 50, DRINK_HEAL_FRAME = 28;
+const QUICK_DRINK_FRAME_MS = 20;   // V11.43: the mid-fight quick potion plays the same 50 frames 2.5x faster (about 1 second)
 const DRINK_ART = { w: 369, h: 527, feetY: 524, centerX: 191 };
 const DRINK_DRAW_K = 300 / DRINK_ART.h;   // V10.46: 300 = OLLY_IDLE_HEIGHT's value (hardcoded - that const isn't declared yet at this point in the file)
 const drinkImgs = [];
+// V11.03: the reward tea: Olly's same drink animation, with Scarlett's teacup drawn over the potion vial (vial-boxes.json = where the vial is in each frame)
+const teaCupImg = new Image();
+let vialBoxes = null;
 function loadDrinkFrames() {
+    if (!teaCupImg.src) { teaCupImg.src = 'assets/items/tea-cup-drink.webp'; fetch('assets/combat/OllyDrink/vial-boxes.json').then(r => r.json()).then(d => { vialBoxes = d; }).catch(() => {}); }
     if (drinkImgs.length) return;
     for (let i = 0; i < DRINK_FRAMES; i++) {
         const im = new Image();
@@ -132,8 +158,8 @@ const ollyMapWalkSprites = {
     left: new Image(),
     right: new Image()
 };
-ollyMapWalkSprites.front.src = 'assets/characters/map/olly-walk-front.webp?v=7700';
-ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=7700';
+ollyMapWalkSprites.front.src = 'assets/characters/map/olly-walk-front.webp?v=11630';
+ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=11630';
 // V9.83: these two files were assigned to the direction matching their filename, but the actual art
 // is a single 3/4 combat-ready pose mirrored into a pair - "olly-walk-right.webp" leans/looks toward
 // image-LEFT, and "olly-walk-left.webp" (its mirror) leans/looks toward image-RIGHT. Used by filename
@@ -141,8 +167,8 @@ ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=7700'
 // left, and vice versa) - the "backwards" walk reported. Swap which file each direction loads so his
 // lean matches the way he's actually moving; the shirt text reading backwards in the mirror is not
 // noticeable at map-sprite size.
-ollyMapWalkSprites.left.src = 'assets/characters/map/olly-walk-right.webp?v=7700';
-ollyMapWalkSprites.right.src = 'assets/characters/map/olly-walk-left.webp?v=7700';
+ollyMapWalkSprites.left.src = 'assets/characters/map/olly-walk-right.webp?v=11630';
+ollyMapWalkSprites.right.src = 'assets/characters/map/olly-walk-left.webp?v=11630';
 
 // V9.97-V10.0: real stride cycles, keyed and cropped from Scarlett's green-screen videos.
 // left/right share one left-facing cycle (flipped for right); 'up' (away from camera) and
@@ -167,14 +193,14 @@ function makeWalkCycle(folder, prefix, count, v, fps = OLLY_WALK_CYCLE_FPS) {
         return frames[idx];
     };
 }
-const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 10960, OLLY_SIDE_WALK_CYCLE_FPS);
-const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 10960);   // V9.99
-const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 10960);   // V10.0
+const ollyWalkCycleFrame = makeWalkCycle('olly-walk', 'walk', 13, 11610, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkBackCycleFrame = makeWalkCycle('olly-walk-back', 'back', 13, 11610);   // V9.99
+const ollyWalkFrontCycleFrame = makeWalkCycle('olly-walk-front', 'front', 13, 11610);   // V10.0
 // V10.21: Scarlett's crouch-walk Vidu clip, keyed and cropped the same way as the other cycles.
 // Only shot facing one way (image-right), same as the side walk cycle, so it's reused/flipped
 // for both left and right and for up/down too (there's no separate crouch-facing-camera or
 // crouch-facing-away footage yet) - a crouched duck-and-approach reads fine from any angle.
-const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 10960, OLLY_SIDE_WALK_CYCLE_FPS);
+const ollyWalkCrouchCycleFrame = makeWalkCycle('olly-walk-crouch', 'crouch', 13, 11610, OLLY_SIDE_WALK_CYCLE_FPS);
 // V10.1 (corrected): a combat WALK used only while Olly is actually repositioning in the
 // fight ring. Standing still in combat keeps the original static idle art - this does not
 // replace it. V10.3: Scarlett felt the original braced/fists-up clip read a bit crouched for
@@ -198,11 +224,14 @@ const ollyCombatSprites = {
 // eight-frame collapse sequence as a KO, not a literal death.
 const ollyReactionSprites = {
     hurt: Array.from({ length: 6 }, () => new Image()),
+    shock: Array.from({ length: 9 }, () => new Image()),   // V11.71: Olly's electric-shock reaction (Scarlett's clip), played for Patricia's lightning stun
     ko: Array.from({ length: 8 }, () => new Image())
 };
 
 const OLLY_HURT_FRAME_MS = [70, 80, 80, 90, 100, 150];
 const OLLY_HURT_TOTAL_MS = OLLY_HURT_FRAME_MS.reduce((a, b) => a + b, 0);
+const OLLY_SHOCK_FRAME_MS = [80, 90, 90, 90, 100, 100, 110, 120, 120];   // V11.71: adds up to 900ms = PAT_LIGHT_STUN_MS, so the animation lasts exactly as long as the stun
+const OLLY_SHOCK_TOTAL_MS = OLLY_SHOCK_FRAME_MS.reduce((a, b) => a + b, 0);
 const OLLY_KO_FRAME_MS = [90, 100, 120, 140, 170, 190, 210, 430];
 const OLLY_KO_TOTAL_MS = OLLY_KO_FRAME_MS.reduce((a, b) => a + b, 0);
 
@@ -321,11 +350,12 @@ function loadCombatAssets() {
     ollyCombatSprites.heavy.forEach((img, i) => img.src = `assets/characters/combat/olly-heavy-${i+1}.webp?v=6511`);
     ollyCombatSprites.punch.forEach((img, i) => img.src = `assets/characters/combat/olly-punch-${i+1}.webp?v=6511`);
     ollyReactionSprites.hurt.forEach((img, i) => img.src = `assets/characters/combat/olly-hurt-${i + 1}.webp?v=8110`);
+    ollyReactionSprites.shock.forEach((img, i) => img.src = `assets/characters/combat/olly-shock-${String(i + 1).padStart(2, '0')}.webp?v=11710`);
     ollyReactionSprites.ko.forEach((img, i) => img.src = `assets/characters/combat/olly-ko-${i + 1}.webp?v=8110`);
     zombieCombatFrames.idle[0].src = 'assets/characters/combat/zombie-ready-crouch.webp?v=9820';
-    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=10960`);   // V10.86: Scarlett's resent walk
-    zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw-${i + 1}.webp?v=9820`);
-    zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=9820`);
+    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=11710`);   // V10.86: Scarlett's resent walk
+    zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw2-${String(i + 1).padStart(2, "0")}.webp?v=11710`);
+    zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=11220`);
     zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt2-${String(i + 1).padStart(3, '0')}.webp?v=10960`);   // V10.86: Scarlett's resent hurt reaction
     zombieCombatFrames.death.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/death2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
     zombieCombatFrames.intro2.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
@@ -334,7 +364,7 @@ function loadCombatAssets() {
     zombieCountdownFrames[2].src = 'assets/characters/combat/zombie-countdown-2.webp?v=9820';
     zombieCountdownFrames[1].src = 'assets/characters/combat/zombie-countdown-1.webp?v=9820';
     zombieCountdownFrames.fight.src = 'assets/characters/combat/zombie-countdown-fight.webp?v=9820';
-    chestPack.img.src = 'assets/environment/chest-open.webp?v=9820';
+    chestPack.img.src = 'assets/environment/chest-open.webp?v=11430';
     for (const [name, a] of Object.entries(chainAtlas)) {
         if (name === 'death' || name === 'deathb' || name === 'deathc') continue;   // V9.80: old death sheets are unused (about 72 MB of decoded pictures)
         const img = a.img;
@@ -373,9 +403,11 @@ const WALK = (() => {
     return g;
 })();
 // V9.94: the active walk grid (Level 1's by default; Level 2 swaps in its own when it starts).
+const lvOf = s => (s && s.level === 3 ? 3 : s && s.level === 2 ? 2 : 1);   // V11.40: which level a save belongs to
 let ACTIVE_WALK = WALK;
-function decodeWalkRle(rle) {
-    const g = new Uint8Array(WALK_COLS * WALK_ROWS);
+let ACTIVE_ROWS = WALK_ROWS;   // V11.40: how many rows the active walk grid has (Level 3's rooms are shorter)
+function decodeWalkRle(rle, rows = WALK_ROWS) {
+    const g = new Uint8Array(WALK_COLS * rows);
     rle.split('|').forEach((row, gy) => {
         let gx = 0, v = 0;
         row.split(',').forEach(n => { n = +n; if (v) g.fill(1, gy * WALK_COLS + gx, gy * WALK_COLS + gx + n); gx += n; v ^= 1; });
@@ -385,9 +417,12 @@ function decodeWalkRle(rle) {
 const WALK_DEBUG = /[?&]walk(=|&|$)/.test(typeof location !== 'undefined' ? location.search : '');
 function walkAt(px, py) {
     const gx = Math.floor(px / WALK_CELL), gy = Math.floor(py / WALK_CELL);
-    return gx >= 0 && gy >= 0 && gx < WALK_COLS && gy < WALK_ROWS && ACTIVE_WALK[gy * WALK_COLS + gx] === 1;
+    return gx >= 0 && gy >= 0 && gx < WALK_COLS && gy < ACTIVE_ROWS && ACTIVE_WALK[gy * WALK_COLS + gx] === 1;
 }
+// V11.43: set only while Olly is chatting with Tom (level2-config tomBounds); stops him wandering off.
+let TALK_BOUNDS = null;
 function blockedWorld(px, py, r=0) {
+    if (TALK_BOUNDS && (px < TALK_BOUNDS.minX || px > TALK_BOUNDS.maxX || py < TALK_BOUNDS.minY || py > TALK_BOUNDS.maxY)) return true;
     // Olly's feet must be on the path, and so must a point 8px to each side (so his body never overlaps a hedge).
     if (px < 36 || py < 36 || px > WORLD_W - 36 || py > WORLD_H - 36)
         return true;
@@ -404,14 +439,21 @@ function nearestWalkable(px, py) {
     }
     return ACTIVE_START;
 }
+// V11.25: where the Cemetery Bat likes to perch (map pixels, read off the Level 1 map: gravestones, lamps, the angel's head).
+// Only spots within reach of the cobbled path are used, so Olly can always walk up to him.
+const BAT_PERCHES = [
+    { x: 738, y: 442 }, { x: 815, y: 410 }, { x: 478, y: 288 }, { x: 540, y: 66 }, { x: 1022, y: 30 }, { x: 1182, y: 62 },
+    { x: 1126, y: 108 }, { x: 1245, y: 392 }, { x: 1095, y: 546 }, { x: 393, y: 532 }, { x: 497, y: 616 }, { x: 941, y: 680 },
+    { x: 178, y: 874 }, { x: 628, y: 440 }
+];
 let ACTIVE_START = { x: 240, y: 372 };   // V9.94: per level
 let walkDebugCanvas = null;
 function drawWalkDebug(ctx) {
     if (!walkDebugCanvas) {
         walkDebugCanvas = document.createElement('canvas');
-        walkDebugCanvas.width = WALK_COLS; walkDebugCanvas.height = WALK_ROWS;
-        const c = walkDebugCanvas.getContext('2d'), img = c.createImageData(WALK_COLS, WALK_ROWS);
-        for (let gy = 0; gy < WALK_ROWS; gy++) for (let gx = 0; gx < WALK_COLS; gx++) {
+        walkDebugCanvas.width = WALK_COLS; walkDebugCanvas.height = ACTIVE_ROWS;
+        const c = walkDebugCanvas.getContext('2d'), img = c.createImageData(WALK_COLS, ACTIVE_ROWS);
+        for (let gy = 0; gy < ACTIVE_ROWS; gy++) for (let gx = 0; gx < WALK_COLS; gx++) {
             const i = (gy * WALK_COLS + gx) * 4, ok = !blockedWorld(gx * WALK_CELL + 2, gy * WALK_CELL + 2);
             img.data[i] = ok ? 0 : 255; img.data[i + 1] = ok ? 255 : 0; img.data[i + 2] = ok ? 90 : 60; img.data[i + 3] = ok ? 80 : 70;
         }
@@ -506,7 +548,8 @@ function drawOlly(ctx, x, y, s=.78, t=0, front=true, dir='right', moving=false, 
 
 export function createLevel1(ui, opts = {}) {
     // V9.94: which level this is. LV = null means Level 1 (nothing changes); LV = LEVEL2 for Level 2.
-    const LV = opts.level === 2 ? LEVEL2 : null;
+    const LV = opts.level === 3 ? LEVEL3 : opts.level === 2 ? LEVEL2 : null;
+    const L3 = !!(LV && LV.rooms3);   // V11.40: Level 3 = a level made of rooms (see the 'ROOMS' block below)
     // V10.36: Level 2's combat background is a wide-open grass field with no close-up ground
     // texture or perspective lines near the bottom of frame (unlike Level 1's tiled stone
     // floor), so the exact same floor height that looks grounded in Level 1 reads as floating
@@ -515,35 +558,40 @@ export function createLevel1(ui, opts = {}) {
     // offset (first pass, tuned against Scarlett's annotated screenshot) for the rest of this
     // function, so Level 1's Patricia/Zombie Goth/Chain Goth fights are completely untouched.
     const CHAIN_FLOOR_Y = LV ? 535 + 100 : 535;
+    const fx = createFx(LV ? 2 : 1);   // V11.30: one effects painter for this level (map + fights)
     MAP_ZOOM = LV ? LV.mapZoom : 1.5;
-    ACTIVE_WALK = LV ? decodeWalkRle(LV.walkRle) : WALK;
+    WORLD_H = L3 ? LV.worldH : 1024;
+    ACTIVE_ROWS = L3 ? WORLD_H / WALK_CELL : WALK_ROWS;
+    ACTIVE_WALK = LV ? decodeWalkRle(LV.walkRle, ACTIVE_ROWS) : WALK;
     ACTIVE_START = LV ? { ...LV.start } : { x: 240, y: 372 };
     walkDebugCanvas = null;
     setChainHard(LV ? LV.chainHard : null);
-    const mapBg = LV ? loadMapImage(LV.mapBg) : mapBackground;
+    let mapBg = LV ? loadMapImage(LV.mapBg) : mapBackground;   // V11.40: let, because Level 3 swaps it for each room
     // Level 1: start fetching the Level 2 map quietly in the background, so it's long ready by the time Level 2 starts.
     if (!LV) setTimeout(preloadLevel2Map, 15000);
-    const keySprite = LV ? Object.assign(new Image(), { src: LV.keyItem.img }) : goldenKeySprite;
+    const keySprite = LV ? Object.assign(new Image(), { src: LV.keyItem.mapImg || LV.keyItem.img }) : goldenKeySprite;   // V11.71: Level 3's pin has a wide map sprite and a square backpack icon
     if (LV) ITEM_INFO.key = { ...ITEM_INFO.key, ...LV.keyItem };
     const OLLY_MAP_DRAW_SCALE = LV ? LV.ollyMapScale : .92;
     // Level 2 borrows Find the Princess / Devil's Fingers / Sophia from level2.js (its own overlay + canvas).
     let extras = null;
-    if (LV) {
+    if (LV && !L3) {
         const extrasCanvas = document.createElement('canvas');
         extrasCanvas.width = 1536; extrasCanvas.height = 1024;
         extras = createLevel2({ canvas: extrasCanvas, dialogue: ui.dialogue }, { hosted: true, isGod: () => cheatGod });
     }
-    if (LV) setTimeout(preloadLevel2Foes, 3000);
+    if (LV && !L3) setTimeout(preloadLevel2Foes, 3000);
+    // V11.40: Level 3's Princess Burrito runs full screen from level3.js, the same way Level 2 borrows Find the Princess
+    const burrito = L3 ? createLevel3({ canvas: document.createElement('canvas') }, { hosted: true }) : null;
     const tomSprite = LV ? Object.assign(new Image(), { src: 'assets/characters/tom/tom-front.webp' }) : null;
     const tomJournalIcon = LV ? Object.assign(new Image(), { src: 'assets/icons/tom-journal.webp' }) : null;
-    let metTom = false, tomX = 0, tomY = 0;
+    let metTom = L3, tomX = 0, tomY = 0;   // V11.40: Tom already travels with Olly by Level 3
     let tomTalking = false;   // V10.82: the Stardew-style chat with Tom is on screen (see playTomCutscene)
     setTimeout(loadCombatAssets, 2500);   // start fetching fight art in the background once the level opens
     // V9.80: Patricia's art (about 490 MB once decoded, x2 as bitmaps) is no longer loaded when the level opens: it loads when you reach her (boss screen / fight). On an 8 GB Mac it was starving the game of memory.
     // V9.95: but the two essential sheets (intro + jab, ~5 MB total) are preloaded as soon as the level
     // opens — just the network download, no decode/bitmap, so negligible memory — giving the browser's
     // HTTP cache a full head start. By the time the player reaches Patricia, they're already cached.
-    setTimeout(preloadPatriciaEssentials, 4000);
+    if (!L3) setTimeout(preloadPatriciaEssentials, 4000);
     const ctx = ui.canvas.getContext('2d'),
         cctx = ui.combatCanvas.getContext('2d'),
         rctx = ui.relationshipCanvas.getContext('2d');
@@ -566,10 +614,15 @@ export function createLevel1(ui, opts = {}) {
     mistCanvas.height = Math.floor(WORLD_H / 3);
     const mistCtx = mistCanvas.getContext('2d');
 
-    const FOG_REVEAL_RADIUS = 128;
-    const FOG_START_RADIUS = 225;
-    const FOG_DENSITY = .84;   // V9.27: slightly thinner, mauve-tinted fog (was a hard white-grey)
-    const FOG_PATH_WIDTH = 104;
+    // V11.61: Level 1 fog is thicker, clears slower and opens a smaller hole around Olly, so things feel properly hidden (Level 2 keeps the old numbers).
+    // V11.67: every fog number now lives in js/engine/fog-config.js, one block per level (1 cemetery, 2 forest, 3 club).
+    const FC = fogFor(L3 ? 3 : LV ? 2 : 1);
+    const FOG_COVER = FC.cover !== false;           // true = real fog of war; false = just drifting haze (Level 3)
+    const FOG_REVEAL_RADIUS = FC.revealRadius || 100;   // how far around Olly the fog is wiped as he walks
+    const FOG_START_RADIUS = FC.startRadius || 120;     // the hole around him at the very start
+    const FOG_DENSITY = FC.density;
+    const FOG_PATH_WIDTH = FC.pathWidth || 84;          // the trail wiped behind him as he walks
+    const FC_MOTION = FC.motion ?? 1;
     let lastFogRevealX = null,
         lastFogRevealY = null;
 
@@ -577,7 +630,7 @@ export function createLevel1(ui, opts = {}) {
     // others are just atmospheric so the player cannot infer what matters.
     const FOG_PATCHES_L1 = [
         // Dense objective-adjacent patches, deliberately mixed with decoys.
-        { x: 475, y: 420, rx: 175, ry: 125, a: .88, seed: .2 },
+        { x: 565, y: 402, rx: 175, ry: 125, a: 1, seed: .2 },   // V11.15: now sits over Zombie Goth's new spot (she moved here, Scarlett's X)
         { x: 390, y: 555, rx: 125, ry: 95, a: .58, seed: .9 },
         { x: 760, y: 300, rx: 180, ry: 130, a: .90, seed: 1.7 },
         { x: 875, y: 250, rx: 120, ry: 88, a: .48, seed: 2.4 },
@@ -664,7 +717,9 @@ export function createLevel1(ui, opts = {}) {
         { x: 1180, y: 980, rx: 125, ry: 78, a: .20, seed: 36.0, edge: true }
     ];
     // V9.94: Level 2 has its own patches over its objectives; the general fog banks are shared.
-    const FOG_PATCHES = LV ? LV.fogPatches.concat(FOG_PATCHES_L1.slice(10)) : FOG_PATCHES_L1;
+    const FOG_PATCHES = L3 ? [] : LV ? LV.fogPatches.concat(FOG_PATCHES_L1.slice(10)) : FOG_PATCHES_L1.concat([{ x: 565, y: 402, rx: 125, ry: 90, a: 1, seed: 77.7 }, { x: 540, y: 380, rx: 110, ry: 80, a: 1, seed: 78.3 },
+        // V11.61: thick banks ringing the start (Olly begins at 240,372) so the opening feels hemmed in by fog
+        { x: 410, y: 340, rx: 95, ry: 80, a: 1, seed: 90.1 }, { x: 255, y: 215, rx: 105, ry: 70, a: 1, seed: 90.8 }, { x: 105, y: 500, rx: 100, ry: 75, a: 1, seed: 91.5 }, { x: 340, y: 520, rx: 105, ry: 70, a: 1, seed: 92.2 }, { x: 95, y: 330, rx: 75, ry: 70, a: .9, seed: 92.9 }]);   // V11.15: two extra dense banks right on Zombie Goth's spot (Level 1 only), so the fog really hides her now she no longer fades
 
     // v6.5.21: each fog patch is a broad, overlapping cloud bank rather than
     // a collection of isolated white blobs.  A patch fades away as soon as
@@ -673,7 +728,7 @@ export function createLevel1(ui, opts = {}) {
     const fogPatchFade = FOG_PATCHES.map(() => 0);
     const fogPatchClearing = FOG_PATCHES.map(() => null);
     const fogPatchApplied = FOG_PATCHES.map(() => 0);
-    const FOG_CLEAR_MS = 1500;
+    const FOG_CLEAR_MS = (FC.clearSeconds || 1.5) * 1000;   // how long a fog bank takes to melt once Olly touches it
     const FOG_PARTING_MS = 760;
     const fogPartingBursts = [];
 
@@ -699,9 +754,9 @@ export function createLevel1(ui, opts = {}) {
                 patch.x, patch.y, Math.max(baseRx, baseRy)
             );
             const baseA = Math.min(.64, patch.a * (.48 + ((Math.sin(patch.seed * 2.7) + 1) * .10))) * alphaScale;
-            base.addColorStop(0, `rgba(176,150,178,${baseA})`);
-            base.addColorStop(.55, `rgba(160,136,166,${baseA * .72})`);
-            base.addColorStop(1, 'rgba(140,116,150,0)');
+            base.addColorStop(0, `rgba(${FC.colour},${baseA})`);
+            base.addColorStop(.55, `rgba(${FC.colour2},${baseA * .72})`);
+            base.addColorStop(1, `rgba(${FC.colour3},0)`);
             fogCtx.fillStyle = base;
             fogCtx.beginPath();
             fogCtx.ellipse(patch.x, patch.y, baseRx, baseRy, Math.sin(patch.seed) * .18, 0, Math.PI * 2);
@@ -721,9 +776,9 @@ export function createLevel1(ui, opts = {}) {
                 const ry = patch.ry * (.30 + (j % 2) * .055) * scale * spread;
                 const g = fogCtx.createRadialGradient(px, py, 0, px, py, rx);
                 const alpha = Math.min(.90, patch.a * (0.48 + (Math.sin(a * 1.3) + 1) * .23)) * alphaScale;
-                g.addColorStop(0, `rgba(186,160,188,${alpha})`);
-                g.addColorStop(.48, `rgba(166,142,172,${alpha * .72})`);
-                g.addColorStop(1, 'rgba(140,116,150,0)');
+                g.addColorStop(0, `rgba(${FC.colour},${alpha})`);
+                g.addColorStop(.48, `rgba(${FC.colour2},${alpha * .72})`);
+                g.addColorStop(1, `rgba(${FC.colour3},0)`);
                 fogCtx.fillStyle = g;
                 fogCtx.beginPath();
                 fogCtx.ellipse(px, py, rx, ry, Math.sin(a) * .22, 0, Math.PI * 2);
@@ -940,10 +995,109 @@ export function createLevel1(ui, opts = {}) {
         fogCtx.restore();
     }
 
+    // V11.67: Level 3 has no hiding fog (it is indoors), only drifting club haze: a handful of soft clouds low in the room.
+    const HAZE_PATCHES = (FC.hazePatches > 0) ? Array.from({ length: FC.hazePatches }, (_, i) => ({
+        x: (((i * .618) + .1) % 1) * WORLD_W,
+        y: WORLD_H * ((FC.hazeFrom ?? .45) + (((i * .37) % 1) * (1 - (FC.hazeFrom ?? .45)) * .9)),
+        rx: 190 + (i % 3) * 45, ry: 80 + (i % 2) * 30, a: .75 * (FC.hazeStrength || 1), seed: i * 1.7 + .4
+    })) : [];
+    const MIST_PATCHES = FOG_COVER ? FOG_PATCHES.concat(HAZE_PATCHES) : HAZE_PATCHES;   // the clouds the drifting mist is drawn from (haze clouds sit on top of the real fog list, never hide anything)
+    const HAZE_FROM = FOG_COVER ? FOG_PATCHES.length : 0;   // the first haze cloud in that list
+
+    // V11.67: the settings read live, so "Reduce flashing & pulsing" (Settings) calms the fog too.
+    const fogCalm = () => !!(window.ggPrefs && window.ggPrefs.calm);
+    let mistEase = 0, mistLastX = null, mistLastY = null, mistLastT = null;   // how fast Olly is moving right now (0 = still, 1 = walking), smoothed
+
+    // ---------------------------------------------------------------------------------------------
+    // V11.68: GROUND FOG ("fog you can see"). Thick, soft cloud banks that roll along the floor.
+    // They start right at Olly's feet and fill the ground in front of and around him, drift slowly,
+    // swirl away from him as he walks, and are re-used (not made new) so it costs almost nothing.
+    // Level 3 uses the same thing as club SMOKE: it pours out near the stage and is lit pink/purple.
+    // Every number is in js/engine/fog-config.js under "ground".
+    // ---------------------------------------------------------------------------------------------
+    const GF = FC.ground || null;
+    const cloudSprites = [];   // pre-drawn soft cloud pictures (drawn ONCE, then stamped many times)
+    function buildCloudSprites() {
+        const sets = GF.colours || [FC.colour];
+        sets.forEach((rgb, si) => {
+            for (let v = 0; v < 3; v++) {
+                const c = document.createElement('canvas'); c.width = 320; c.height = 160;
+                const g = c.getContext('2d');
+                g.filter = 'blur(9px)';
+                for (let k = 0; k < 14; k++) {   // 14 overlapping soft blobs make one lumpy cloud
+                    const bx = 60 + ((k * 53 + v * 37) % 200), by = 62 + ((k * 31 + v * 17) % 44) - 10 * Math.sin(k + v);
+                    const r = 40 + ((k * 19 + v * 11) % 26);
+                    const gr = g.createRadialGradient(bx, by, 0, bx, by, r);
+                    gr.addColorStop(0, `rgba(${rgb},.55)`); gr.addColorStop(.6, `rgba(${rgb},.32)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+                    g.fillStyle = gr; g.beginPath(); g.ellipse(bx, by, r * 1.5, r * .8, 0, 0, Math.PI * 2); g.fill();
+                }
+                (cloudSprites[si] = cloudSprites[si] || []).push(c);
+            }
+        });
+    }
+    const groundClouds = [];
+    function spawnCloud(c, first) {
+        const reach = GF.reachX || 560, down = GF.reachDown || 300;
+        const nearStage = GF.stage && currentRoom === GF.stage.room && Math.random() < (GF.stageShare || 0);
+        if (nearStage) {   // smoke machine: a cloud pours out near the stage
+            c.x = GF.stage.x + (Math.random() - .5) * 360; c.y = GF.stage.y + Math.random() * 70; c.stage = true;
+        } else {
+            c.stage = false;
+            // spread over the ground around Olly. On respawn, favour the side he is walking towards.
+            const ahead = first ? 0 : 0;
+            c.x = x + (Math.random() * 2 - 1) * reach + ahead;
+            const hi = Math.min(y + down, WORLD_H - 20), lo = Math.min(y + 6, hi - 60);   // starts just below his feet (if he is at the bottom of a room, the fog sits level with his feet instead)
+            c.y = lo + Math.pow(Math.random(), .8) * (hi - lo);
+        }
+        c.s = (GF.size || 1) * (.7 + Math.random() * .8);
+        c.vx = ((Math.random() * 2 - 1) * 5 + (c.stage ? 7 : 0)) * (GF.drift || 1);
+        c.vy = (Math.random() * 2 - 1) * 1.5;
+        c.v = (Math.random() * 3) | 0; c.set = (Math.random() * cloudSprites.length) | 0;
+        c.ph = Math.random() * 6.28; c.age = first ? Math.random() : 0;
+    }
+    function drawGroundFog(t, dt) {
+        if (!GF) return;
+        if (!cloudSprites.length) { buildCloudSprites(); for (let i = 0; i < (GF.count || 28); i++) { const c = {}; spawnCloud(c, true); groundClouds.push(c); } }
+        const mot = FC_MOTION * (fogCalm() ? .4 : 1);
+        const reach = GF.reachX || 560, down = GF.reachDown || 300, push = (GF.push ?? 90);
+        const ollyVx = mistLastT === null ? 0 : 0;
+        ctx.save();
+        const base = (GF.alpha ?? .6) * (1 + (fogCalm() ? 0 : (FC.pulse || 0)) * Math.sin(t / 1000 * Math.PI * 2 / (FC.pulseSeconds || 6)));
+        for (const c of groundClouds) {
+            c.x += c.vx * mot * dt; c.y += c.vy * mot * dt;
+            c.age = Math.min(1, c.age + dt * .5);   // new clouds fade in instead of popping
+            // Olly-aware: clouds near him slide sideways out of his way, harder while he walks
+            const dx = c.x - x, dy = c.y - (y + 20), d = Math.hypot(dx * .7, dy * 1.3);
+            if (d < push * 1.8) { const k = (1 - d / (push * 1.8)) * (30 + 60 * mistEase) * dt * Math.min(1, mot + .4); c.x += (dx || 1) / (Math.hypot(dx, dy) || 1) * k; c.y += dy / (Math.hypot(dx, dy) || 1) * k * .5; }
+            // too far from Olly: bring it back round to the other side
+            if (!c.stage && (Math.abs(c.x - x) > reach * 1.15 || c.y < y - (GF.reachUp || 40) - 60 || c.y > y + down * 1.2 + 40)) { spawnCloud(c, false); }
+            if (c.stage && (c.x > WORLD_W + 200 || c.y > WORLD_H + 80 || c.x < -200)) spawnCloud(c, false);
+            if (c.stage) c.y += 3 * mot * dt;   // smoke from the stage slowly spreads down onto the floor
+            const set = cloudSprites[c.set] || cloudSprites[0], spr = set[c.v];
+            // two light colours (L3): they swap brightness like club lights
+            const lightPulse = cloudSprites.length > 1 ? .55 + .45 * Math.sin(t / 1000 * (.9 + c.set * .5) + c.ph + c.set * 3) : 1;
+            const w = 320 * c.s, h = 160 * c.s, bob = Math.sin(t / 2300 + c.ph) * 4 * mot;
+            let clear = 1;   // V11.72: thin the smoke over the jukebox and DJ stage (GF.keepClear in fog-config.js) so they stay visible
+            if (GF.keepClear && currentRoom === (GF.stage?.room || currentRoom)) for (const k of GF.keepClear) { const f = Math.min(1, Math.hypot(c.x - k.x, (c.y - k.y) * 1.3) / k.r); clear = Math.min(clear, k.min + (1 - k.min) * f); }
+            ctx.globalAlpha = Math.min(1, base * c.age * lightPulse * clear * (c.stage ? (GF.stageBoost || 1.3) : 1));
+            ctx.drawImage(spr, c.x - w / 2, c.y - h / 2 + bob, w, h);
+        }
+        ctx.restore();
+    }
+
     let lastMistPaint = -1e9;
     function drawAnimatedMist(t) {
+        const mot = FC_MOTION * (fogCalm() ? .4 : 1);   // overall liveliness; 0 = frozen
+        const amt = FC.wispAlpha || 1;
+        // V11.67: how fast is Olly walking? (smoothed so the fog reacts gently, not jerkily)
+        if (mistLastT !== null && t > mistLastT) {
+            const speed = Math.hypot(x - mistLastX, y - mistLastY) / ((t - mistLastT) / 1000);
+            mistEase += (Math.min(1, speed / 90) - mistEase) * Math.min(1, (t - mistLastT) / 400);
+        }
+        mistLastX = x; mistLastY = y; mistLastT = t;
+        const drawIt = () => { ctx.save(); ctx.globalAlpha = FC.mistAlpha || .55; ctx.drawImage(mistCanvas, 0, 0, WORLD_W, WORLD_H); ctx.restore(); };
         // V9.80: the mist drifts slowly, so it is repainted ~10x a second and the last picture is reused in between (the blur made every frame slow, especially on a Mac).
-        if (t - lastMistPaint < 95) { ctx.save(); ctx.globalAlpha = .55; ctx.drawImage(mistCanvas, 0, 0, WORLD_W, WORLD_H); ctx.restore(); return; }
+        if (t - lastMistPaint < 95) { drawIt(); return; }
         lastMistPaint = t;
         const w = mistCanvas.width,
             h = mistCanvas.height,
@@ -953,24 +1107,34 @@ export function createLevel1(ui, opts = {}) {
         mistCtx.save();
         mistCtx.scale(sx, sy);
         // V9.80: no blur filter here (it was the slowest thing in the game); the mist canvas is small and stretched, so it is soft anyway
+        const PART = (FC.parting ?? 70) * mot > 0 ? (FC.parting ?? 70) : 0;   // how far (map px) wisps shy away from Olly
 
-        for (let i = 0; i < FOG_PATCHES.length; i++) {
-            const p = FOG_PATCHES[i];
-            if ((fogPatchFade[i] || 0) >= .999)
+        const paintRange = (from, to) => { for (let i = from; i < to; i++) {
+            const p = MIST_PATCHES[i];
+            if (FOG_COVER && i < HAZE_FROM && (fogPatchFade[i] || 0) >= .999)
                 continue;
-            const driftX = Math.sin(t / (3600 + i * 145) + p.seed) * (p.edge ? 7 : 14);
-            const driftY = Math.cos(t / (4300 + i * 120) + p.seed) * (p.edge ? 4 : 7);
-            const px = p.x + driftX;
-            const py = p.y + driftY;
+            const tm = t * (mot || 0);   // the drift clock: faster when motion is higher, stopped at 0
+            const driftX = Math.sin(tm / (3600 + i * 145) + p.seed) * (p.edge ? 7 : 14);
+            const driftY = Math.cos(tm / (4300 + i * 120) + p.seed) * (p.edge ? 4 : 7);
+            let px = p.x + driftX;
+            let py = p.y + driftY;
+            // V11.67: PARTING. Wisps are nudged away from Olly, harder while he is walking (as if he pushes the fog aside).
+            if (PART > 0) {
+                const dx = px - x, dy = py - y, d = Math.hypot(dx, dy) || 1, reach = PART + p.rx * .5;
+                if (d < reach) {
+                    const k = Math.pow(1 - d / reach, 1.6) * PART * (.55 + .9 * mistEase) * Math.min(1, mot);
+                    px += dx / d * k; py += dy / d * k;
+                }
+            }
 
             // A faint moving veil underneath the visible wisps.
             const rx = p.rx * .46;
             const ry = p.ry * .30;
             const g = mistCtx.createRadialGradient(px, py, 0, px, py, rx);
-            const alpha = p.edge ? .035 : .055 + p.a * .085;
-            g.addColorStop(0, `rgba(236,214,234,${alpha})`);
-            g.addColorStop(.62, `rgba(214,190,214,${alpha * .55})`);
-            g.addColorStop(1, 'rgba(190,164,194,0)');
+            const alpha = (p.edge ? .035 : .055 + p.a * .085) * (FC.veil || 1);
+            g.addColorStop(0, `rgba(${FC.mist1},${alpha})`);
+            g.addColorStop(.62, `rgba(${FC.mist2},${alpha * .55})`);
+            g.addColorStop(1, `rgba(${FC.mist2},0)`);
             mistCtx.fillStyle = g;
             mistCtx.beginPath();
             mistCtx.ellipse(px, py, rx, ry, Math.sin(p.seed) * .2, 0, Math.PI * 2);
@@ -980,7 +1144,7 @@ export function createLevel1(ui, opts = {}) {
             // read as one drifting bank of cemetery mist, not random strokes.
             const wispCount = p.edge ? 1 : (i % 3 === 0 ? 3 : 2);
             for (let j = 0; j < wispCount; j++) {
-                const phase = t / (2500 + j * 500 + i * 43) + p.seed * .8 + j * 1.9;
+                const phase = tm / (2500 + j * 500 + i * 43) + p.seed * .8 + j * 1.9;
                 const span = p.rx * (.62 + (j % 2) * .16);
                 const yBase = py + (j - (wispCount - 1) / 2) * p.ry * .17;
                 const wave = Math.sin(phase) * p.ry * .09;
@@ -997,29 +1161,50 @@ export function createLevel1(ui, opts = {}) {
                     px + span * .63, yBase + p.ry * .12 - wave,
                     px + span, yBase + wave * .35
                 );
-                mistCtx.strokeStyle = `rgba(240,218,238,${p.edge ? .08 : .17 + p.a * .065})`;
+                mistCtx.strokeStyle = `rgba(${FC.wisp},${Math.min(1, (p.edge ? .08 : .17 + p.a * .065) * amt)})`;
                 mistCtx.lineWidth = p.edge ? 3.5 : 4.5 + (j % 2) * 1.5;
                 mistCtx.lineCap = 'round';
                 mistCtx.stroke();
             }
-        }
+        } };
+        paintRange(0, HAZE_FROM);   // mist that belongs to the real fog (only shows where fog is left)
         mistCtx.restore();
 
+        // V11.67: BILLOWING. A slower, shifting copy of the real fog is laid over it, so thick and thin patches slide through each other.
+        if (FOG_COVER && FC.ghost > 0 && mot > 0) {
+            const tg = t * mot;
+            mistCtx.save();
+            mistCtx.globalAlpha = Math.min(1, FC.ghost);
+            mistCtx.drawImage(fogCanvas, Math.sin(tg / 6100) * 14 * sx, Math.cos(tg / 7300) * 9 * sy, w, h);
+            mistCtx.restore();
+        }
         // Only show animated mist where the actual fog still exists.
-        mistCtx.save();
-        mistCtx.globalCompositeOperation = 'destination-in';
-        mistCtx.drawImage(fogCanvas, 0, 0, mistCanvas.width, mistCanvas.height);
-        mistCtx.restore();
-        ctx.save();
-        ctx.globalAlpha = .55;
-        ctx.drawImage(mistCanvas, 0, 0, WORLD_W, WORLD_H);
-        ctx.restore();
+        if (FOG_COVER) {
+            mistCtx.save();
+            mistCtx.globalCompositeOperation = 'destination-in';
+            mistCtx.drawImage(fogCanvas, 0, 0, mistCanvas.width, mistCanvas.height);
+            mistCtx.restore();
+        }
+        // V11.67: haze clouds are drawn AFTER the fog mask, so they show everywhere (they never hide anything)
+        if (HAZE_FROM < MIST_PATCHES.length) { mistCtx.save(); mistCtx.scale(sx, sy); paintRange(HAZE_FROM, MIST_PATCHES.length); mistCtx.restore(); }
+        // V11.67: a soft clear breath around Olly, so the mist never sits on top of him (a little wider while he walks)
+        if (PART > 0) {
+            const R = (PART * .9 + 25 + mistEase * 20) * sx, cx = x * sx, cy = y * sy;
+            mistCtx.save();
+            mistCtx.globalCompositeOperation = 'destination-out';
+            const hole = mistCtx.createRadialGradient(cx, cy, R * .25, cx, cy, R);
+            hole.addColorStop(0, 'rgba(0,0,0,1)'); hole.addColorStop(1, 'rgba(0,0,0,0)');
+            mistCtx.fillStyle = hole;
+            mistCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+            mistCtx.restore();
+        }
+        drawIt();
     }
 
     const enemies = LV ? LV.enemies() : [
     {
-        x: 604,
-        y: 244,
+        x: 565,   // V11.15: moved from (604,244) to Scarlett's X, on the path right of the bench (checked: walkable)
+        y: 402,
         type: 'shambler',
         name: 'ZOMBIE GOTH',
         hp: 100,
@@ -1056,6 +1241,10 @@ export function createLevel1(ui, opts = {}) {
             y: 576
         };
     const MAX_HP = 100;
+    // V11.40: which room Olly is in (Level 3 only). `here(room)` is true for anything that lives in the current room - and for
+    // everything on Levels 1 and 2, which have no rooms, so those two levels behave exactly as before.
+    let currentRoom = L3 ? LV.startRoom : null;
+    const here = r => !L3 || !r || currentRoom === r;
     if (LV) {   // V9.94: Level 2 positions (the gate is the glowing doorway, the key is the pendant)
         Object.assign(relationshipChallenge, LV.relationshipChallenge);
         Object.assign(princessQuestion, LV.princessQuestion);
@@ -1096,9 +1285,15 @@ export function createLevel1(ui, opts = {}) {
         patriciaDefeated = false,   // V9.90: true once her fight is won - saved, so a reload after "Save and Quit" on the win screen can put the win screen back up instead of just dropping you on a map with nothing left to do
         heavyCdMul = 1,   // V9.42: chest reward can lower this
         veilCharges = 0,   // V9.85: Patricia's "Moth-Eaten Veil" chest reward - 3 total uses, never recharges, gone once spent
+        bagSlots = [],   // V11.15: what sits in each backpack slot (item name or null); slots 0 and 1 are the quick-deploy slots
+        bagCapacity = BAG_CAPACITY,   // V11.15: 6 now; a future backpack upgrade just raises this
+        quickBarEl = null,
+        veilEverGiven = false,   // V11.15: true once the veil has been handed over, so a spent veil is never handed out again
+        veilBeforeFight = null,   // V11.22: the veil count Olly walked into the current fight with; a knock-out puts it back (a win keeps the spent uses)
         veilUntil = -1e9,   // purely cosmetic: draws the shimmer while a veil use is active (the actual invincibility is player.invuln, same as dodge)
         keySpawnAnnounced = false,
         inventory = {},
+        frozenLevels = {},   // V11.23: finished levels' progress, by level number ({1: a full save of Level 1 as Olly left it})
         journalSeen = {},   // V10.15: Tom's Journal - which journal entries (by encounter 'kind') have been uncovered, keyed by name (e.g. journalSeen.chainGoth)
         checkpoint = 'cemetery-entrance',
         target = null,
@@ -1189,9 +1384,19 @@ export function createLevel1(ui, opts = {}) {
             if (Number.isFinite(c.maxHp)) maxHp = Math.max(100, c.maxHp);
             hp = maxHp;
             if (Number.isFinite(c.heavyCdMul)) heavyCdMul = c.heavyCdMul;
+            if (c.journalSeen && typeof c.journalSeen === 'object') journalSeen = { ...c.journalSeen };   // V11.24: what Olly discovered in Level 1 comes with him
             if (Number.isFinite(c.veilCharges)) veilCharges = c.veilCharges;
+            if (c.veilEverGiven || veilCharges > 0) veilEverGiven = true;
+            if (Array.isArray(c.bagSlots)) bagSlots = c.bagSlots.slice();   // V11.15: the player's chosen backpack layout carries into the next level
+            if (Number.isFinite(c.bagCapacity)) bagCapacity = Math.max(BAG_CAPACITY, c.bagCapacity);
             if (c.inventory && typeof c.inventory === 'object') inventory = { ...c.inventory, key: 0 };
+            if (c.frozen && typeof c.frozen === 'object') frozenLevels = { ...c.frozen };   // V11.23
+            if (c.journalSeen && typeof c.journalSeen === 'object') journalSeen = { ...c.journalSeen };   // V11.24: what Olly discovered in Level 1 comes with him
         }
+        // V11.00: Patricia's chest always hands over the Moth-Eaten Veil before Level 2, but a Level 2 that is jumped into
+        // (cheat code, test link) skipped that chest, so there was no veil in the backpack and its key did nothing.
+        if (!(veilCharges > 0) && !veilEverGiven) { veilCharges = 3; veilEverGiven = true; }   // V11.15: only if it was never handed over - a veil spent down to 0 must NOT come back
+        unlockControl('veil');
         tomX = x; tomY = y;
     }
     const held = {
@@ -1236,7 +1441,7 @@ export function createLevel1(ui, opts = {}) {
         const stepX = moveX / steps, stepY = moveY / steps;
         const canStand = (nx, ny) => {
             if (blockedWorld(nx, ny, 0)) return false;
-            if (Math.hypot(nx - boss.x, ny - boss.y) < 24 && !unlockedBoss()) return false;
+            if (!L3 && Math.hypot(nx - boss.x, ny - boss.y) < 24 && !unlockedBoss()) return false;   // (Level 3's 'gate' is a star on the floor, so it never blocks)
             return true;
         };
         let moved = false;
@@ -1265,54 +1470,143 @@ export function createLevel1(ui, opts = {}) {
     });
     function reveal() { revealAround(x, y, true); }
     function objectivesComplete() {
+        if (L3) return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length;   // V11.71: Level 3: the pin drops once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
         return kills >= 2 && relationshipDone && puzzleSolved && (!LV || metTom)   // V9.94: Level 2 also needs Tom found
     }
     function unlockedBoss() {
         return objectivesComplete() && keyCollected && gateOpened
     }
-    function refreshInventoryUI() {
-        initInventoryItems();
+    // V11.15: every item the player currently owns (order here does not matter: bagSlots decides where each one sits)
+    function ownedItems() {
         const items = [];
         if (inventory && inventory.key) items.push('key');
+        // V11.22: Tom's Journal no longer takes a bag slot - it lives only on the TOM'S JOURNAL bar under the slots (old saves drop it from their layout automatically in syncBag)
         if (inventory && inventory.potion) items.push('potion');
-        if (inventory && inventory.bow) items.push('bow');                 // V10.95: Sophia's rewards
         if (inventory && inventory.fairyDust) items.push('fairyDust');
+        if (inventory && inventory.soulTurner) items.push('soulTurner');   // V11.75
         if (veilCharges > 0) items.push('veil');   // V9.99f: Patricia's chest reward - shows while charges remain, gone once spent
-        const count = items.length;
-        const countText = `${count}/10`;
+        return items;
+    }
+    // Keeps bagSlots in step with what is owned: spent items leave their slot, new items take a free one.
+    // Veil and potion start in the two quick slots; fairy dust takes a quick slot if one is free; the rest go to the ordinary slots.
+    function syncBag() {
+        if (veilCharges > 0) veilEverGiven = true;
+        const owned = ownedItems();
+        for (let i = 0; i < bagSlots.length; i++) if (bagSlots[i] && !owned.includes(bagSlots[i])) bagSlots[i] = null;
+        const prefer = { veil: [0], potion: [1], fairyDust: [0, 1] };
+        const rank = { veil: 0, potion: 1, fairyDust: 2 };   // the veil and potion claim their quick slots before anything else can
+        owned.sort((p, q) => (rank[p] ?? 9) - (rank[q] ?? 9));
+        for (const item of owned) {
+            if (bagSlots.includes(item)) continue;
+            const size = Math.max(bagCapacity, bagSlots.length);
+            while (bagSlots.length < size) bagSlots.push(null);
+            let at = (prefer[item] || []).find(i => !bagSlots[i]);
+            if (at === undefined) at = bagSlots.findIndex((v, i) => !v && i >= QUICK_COUNT);
+            if (at === -1 || at === undefined) at = bagSlots.findIndex(v => !v);
+            if (at === -1) { bagSlots.push(item); continue; }   // never lose an item: if the bag were ever over-full it grows rather than deleting something
+            bagSlots[at] = item;
+        }
+        while (bagSlots.length > bagCapacity && !bagSlots[bagSlots.length - 1]) bagSlots.pop();
+        while (bagSlots.length < bagCapacity) bagSlots.push(null);
+    }
+    // V11.22: how many times the bag has been opened, kept in the same saved-flags box as the ring tutorials (so a New Game resets it)
+    function bagHintOpens() { try { return +(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}').bagHint) || 0; } catch (e) { return 0; } }
+    function countBagOpen() { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'); o.bagHint = (+o.bagHint || 0) + 1; localStorage.setItem(TUTORIAL_KEY, JSON.stringify(o)); } catch (e) {} }
+    // Swap two slots (drag and drop, or LB / RB on a controller).
+    function moveBagItem(from, to) {
+        if (from === to || from < 0 || to < 0 || from >= bagSlots.length || to >= bagSlots.length) return;
+        const t = bagSlots[from]; bagSlots[from] = bagSlots[to]; bagSlots[to] = t;
+        invSig = ''; refreshInventoryUI(); playSfx('click', .6);
+    }
+    function refreshInventoryUI() {
+        initInventoryItems();
+        syncBag();
+        const count = bagSlots.filter(Boolean).length + ((inventory && inventory.bow) ? 1 : 0);   // the bow counts as 'something in the bag' for the empty message only
+        const slotCount = bagSlots.filter(Boolean).length;
+        const countText = `${slotCount}/${bagCapacity}`;
         const countEl = document.getElementById('inventory-count');
         const largeCountEl = document.getElementById('inventory-count-large');
         if (countEl) countEl.textContent = countText;
-        if (largeCountEl) largeCountEl.textContent = `${count} / 10 ITEMS`;
-        const sig = items.join(',') + '|' + veilCharges;   // V9.99f: veilCharges folded in so the label updates as charges are spent
+        if (largeCountEl) largeCountEl.textContent = `${slotCount} / ${bagCapacity} ITEMS`;
+        const sig = bagSlots.join(',') + '|' + veilCharges;   // V9.99f: veilCharges folded in so the label updates as charges are spent
+        const slotsBox = document.querySelector('#inventory .inventory-slots');
+        if (slotsBox) {   // V11.15: the slot boxes are built to match bagCapacity (HTML ships with 6; an upgrade adds more)
+            while (slotsBox.children.length < bagSlots.length) { const d = document.createElement('div'); d.className = 'inventory-slot'; slotsBox.appendChild(d); invSig = ''; }
+            while (slotsBox.children.length > bagSlots.length) { slotsBox.lastElementChild.remove(); invSig = ''; }
+        }
         const slots = document.querySelectorAll('#inventory .inventory-slot');
         if (slots.length && sig !== invSig) {
             invSig = sig;
             slots.forEach((slot, i) => {
-                const item = items[i];
+                const item = bagSlots[i];
+                slot.dataset.idx = String(i);
+                slot.classList.toggle('inventory-quick', i < QUICK_COUNT);
                 if (item) {
                     const info = ITEM_INFO[item];
                     const label = item === 'veil' ? `VEIL ×${veilCharges}` : info.label;   // V9.99f: show remaining charges
-                    slot.innerHTML = `<img class="inv-item-img" src="${info.img}?v=9420" alt="${info.name}" draggable="false"><span>${label}</span>`;
+                    const art = info.emoji ? `<span class="inv-emoji">${info.emoji}</span>` : `<img class="inv-item-img" src="${info.img}?v=9420" alt="${info.name}" draggable="false">`;
+                    slot.innerHTML = `${art}<span>${label}</span>`;
                     slot.dataset.item = item;
                     slot.dataset.tip = info.tip;
+                    slot.draggable = true;
                     slot.classList.add('inventory-filled');
                 } else {
                     slot.textContent = String(i + 1).padStart(2, '0');
                     delete slot.dataset.item;
                     delete slot.dataset.tip;
+                    slot.draggable = false;
                     slot.classList.remove('inventory-filled');
                 }
             });
-            if (selectedItem && !items.includes(selectedItem)) hideItemPanel();
+            if (selectedItem && selectedItem !== 'bow' && !bagSlots.includes(selectedItem)) hideItemPanel();
         }
+        // The two quick slots wear a badge with the key / button that fires them (follows keyboard vs controller)
+        slots.forEach((slot, i) => {
+            if (i >= QUICK_COUNT) return;
+            let badge = slot.querySelector('.inv-quick-badge');
+            if (!badge) { badge = document.createElement('b'); badge.className = 'inv-quick-badge'; slot.appendChild(badge); }
+            badge.textContent = actionHint(QUICK_ACTIONS[i]);
+        });
+        // V11.21: the bow lives in the backpack but takes NO slot and never needs deploying (Scarlett, 16 Dec): it sits on a strip under the slots
+        let gear = document.getElementById('inventory-gear');
+        if (!gear && slotsBox) { gear = document.createElement('div'); gear.id = 'inventory-gear'; slotsBox.insertAdjacentElement('afterend', gear); gear.addEventListener('click', e => { if (e.target.closest('[data-item]')) showItemPanel('bow'); }); }
+        if (gear) {
+            const has = !!(inventory && inventory.bow);
+            gear.style.display = has ? 'flex' : 'none';
+            if (has && !gear.firstChild) gear.innerHTML = `<div class="inv-gear-item" data-item="bow" title="${ITEM_INFO.bow.tip}"><img src="${ITEM_INFO.bow.img}?v=9420" alt="Bow"><span>OLLY'S BOW · always ready, no slot needed</span></div>`;
+        }
+        refreshQuickBar();
         const emptyCopy = document.querySelector('#inventory .inventory-empty-copy');
-        if (emptyCopy) emptyCopy.textContent = count ? 'Click an item to see what you can do with it.' : 'Nothing in here yet. A suspiciously empty bag.';
+        // V11.22: the how-to line only shows for the first two times the bag is opened (see bagHintOpens), then it is gone for good
+        if (emptyCopy) {
+            emptyCopy.textContent = count ? 'Click an item to see what you can do with it. Drag items between slots; the two gold slots are your quick-deploy slots.' : 'Nothing in here yet. A suspiciously empty bag.';
+            emptyCopy.style.display = (count && bagHintOpens() > 2) ? 'none' : '';
+        }
         if (!count) hideItemPanel();
+    }
+    // V11.15: a small strip on the fight screen showing what the two quick keys will do (and how many veil uses are left)
+    function refreshQuickBar() {
+        if (!quickBarEl) {
+            quickBarEl = document.getElementById('gg-quickbar');   // a Level 1 strip may still be around when Level 2 mounts: reuse it
+            if (!quickBarEl) { quickBarEl = document.createElement('div'); quickBarEl.id = 'gg-quickbar'; document.body.appendChild(quickBarEl); }
+        }
+        const fighting = mode === 'combat' && !patReward;
+        const parts = [];
+        for (let i = 0; i < QUICK_COUNT; i++) {
+            const item = bagSlots[i];
+            if (!item || !QUICK_USABLE.includes(item)) { parts.push(`<div class="qb-slot qb-empty"><b>${actionHint(QUICK_ACTIONS[i])}</b><span>empty</span></div>`); continue; }
+            const info = ITEM_INFO[item];
+            const lab = item === 'veil' ? `VEIL ×${veilCharges}` : info.label;
+            parts.push(`<div class="qb-slot"><b>${actionHint(QUICK_ACTIONS[i])}</b><img src="${info.img}?v=9420" alt=""><span>${lab}</span></div>`);
+        }
+        const html = parts.join('');
+        if (quickBarEl.dataset.html !== html) { quickBarEl.innerHTML = html; quickBarEl.dataset.html = html; }
+        quickBarEl.style.display = fighting && !ui.combat.classList.contains('hidden') ? 'flex' : 'none';
     }
 
     // ---- V9.21 inventory items: hover text + click for actions (the key has a USE button) ----
     function gateNearPlayer() {
+        if (L3) return currentRoom === 'ritual' && Math.hypot(x - LV.gateNear.x, y - LV.gateNear.y) < LV.gateNear.r;   // V11.40: next to the star
         if (LV) return Math.hypot(x - LV.gateNear.x, y - LV.gateNear.y) < LV.gateNear.r;
         return Math.hypot(x - 1362, y - 875) < 170;   // the path in front of the gate
     }
@@ -1352,23 +1646,45 @@ export function createLevel1(ui, opts = {}) {
             b.addEventListener('click', fn);
             actions.appendChild(b);
         };
-        if (item === 'key') addBtn(LV ? 'WEAR' : 'USE', useKeyFromBag);
+        if (item === 'key') addBtn(LV && !L3 ? 'WEAR' : 'USE', useKeyFromBag);
+        if (item === 'journal') addBtn('OPEN', () => ui.journalOpenButton?.click());   // V11.15: the journal is a bag item now
         if (item === 'fairyDust') addBtn('THROW', useFairyDust);   // V10.95
+        if (item === 'soulTurner') addBtn('USE', useSoulTurner);   // V11.75: an object, so the button says USE
         if (item === 'potion') {
             addBtn('DRINK', () => potionChoice(true));
             addBtn('SAVE FOR LATER', () => potionChoice(false), 'inv-secondary');
         }
+        // V11.22: no more PUT IN SLOT buttons. Mouse players drag; controller players press LB / RB (see the 'gg-bag-quick' listener).
+        if (QUICK_USABLE.includes(item) && isUsingPad()) panel.querySelector('.inv-panel-note').textContent = 'LB: put in quick slot 1 · RB: put in quick slot 2';
         panel.classList.remove('hidden');
+    }
+    // V11.75: THE SOUL TURNER. Maps only (never in a fight or cutscene); lists only levels Olly has visited; arrives at that level's last saved state.
+    function useSoulTurner() {
+        const note = document.querySelector('#inventory-item-panel .inv-panel-note');
+        if (mode !== 'map' || l3Busy) { if (note) note.textContent = 'Not now. It only works out on the map.'; return; }
+        const cur = LV ? LV.number : 1;
+        const levels = Object.keys(frozenLevels).map(Number).filter(n => n !== cur && frozenLevels[n]).sort();
+        ui.inventory?.classList.add('hidden'); ui.inventory?.setAttribute('aria-hidden', 'true'); hideItemPanel(); hideInvTip();
+        vault.openRevisit({ levels, current: cur, onPick: n => {
+            const snap = frozenLevels[n]; if (!snap) return;
+            const mine = buildState(), { frozen: _f, ...mineSnap } = mine;
+            const state = { ...snap, frozen: { ...frozenLevels, [cur]: mineSnap },   // the level Olly leaves is frozen as he leaves it
+                // what Olly carries about comes with him, whichever level he is in
+                hp: Math.max(1, hp), maxHp, heavyCdMul, veilCharges, veilEverGiven, bagSlots: bagSlots.slice(), bagCapacity, journalSeen: { ...journalSeen },
+                inventory: { ...inventory, key: snap.inventory?.key || 0 }, savedAt: new Date().toISOString() };
+            window.ggRevisit?.(state);
+        } });
     }
     function useKeyFromBag() {
         const note = document.querySelector('#inventory-item-panel .inv-panel-note');
         if (!keyCollected || gateOpened || mode !== 'map') { if (note) note.textContent = 'Nothing to use it on right now.'; return; }
-        if (!gateNearPlayer()) { if (note) note.textContent = 'You need to be standing in front of the gate to use this.'; return; }
+        if (!gateNearPlayer()) { if (note) note.textContent = L3 ? 'This belongs on the star in the Ritual Chamber. Stand beside it and try again.' : 'You need to be standing in front of the gate to use this.'; return; }
         // Close the bag and start the gate cutscene.
         ui.inventory?.classList.add('hidden');
         ui.inventory?.setAttribute('aria-hidden', 'true');
         hideItemPanel();
         hideInvTip();
+        if (L3) { playL3GateCutscene(); return; }   // V11.73: the pin's USE plays the gate cutscene
         if (LV) { playLevel2GateCutscene(); return; }
         playCutscene2();
     }
@@ -1509,7 +1825,35 @@ export function createLevel1(ui, opts = {}) {
             const slot = e.target.closest('.inventory-slot');
             if (slot && slot.dataset.item) showItemPanel(slot.dataset.item);
         });
+        // V11.15: drag an item onto another slot to swap them (this is how the player picks what sits in the two quick slots)
+        let dragFrom = -1;
+        slotsBox.addEventListener('dragstart', e => {
+            const slot = e.target.closest('.inventory-slot');
+            if (!slot || !slot.dataset.item) { e.preventDefault(); return; }
+            dragFrom = +slot.dataset.idx; hideInvTip();
+            try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', slot.dataset.item); } catch (err) {}
+        });
+        slotsBox.addEventListener('dragover', e => { if (dragFrom >= 0 && e.target.closest('.inventory-slot')) e.preventDefault(); });
+        slotsBox.addEventListener('drop', e => {
+            const slot = e.target.closest('.inventory-slot');
+            if (!slot || dragFrom < 0) return;
+            e.preventDefault();
+            moveBagItem(dragFrom, +slot.dataset.idx);
+            dragFrom = -1;
+        });
+        slotsBox.addEventListener('dragend', () => { dragFrom = -1; });
+        // the quick-deploy strip only shows during a fight
+        new MutationObserver(() => refreshQuickBar()).observe(ui.combat, { attributes: true, attributeFilter: ['class'] });
         // Whenever the bag closes (button, Y, or Use) reset the panel and tooltip.
+        // V11.22: controller players cannot drag, so gamepad.js sends LB (slot 0) / RB (slot 1) while the bag is open
+        window.addEventListener('gg-bag-quick', e => {
+            if (inv.classList.contains('hidden') || !selectedItem || !QUICK_USABLE.includes(selectedItem)) return;
+            const q = e.detail, at = bagSlots.indexOf(selectedItem);
+            if (at === q) return;
+            moveBagItem(at, q); showItemPanel(selectedItem);
+        });
+        new MutationObserver(() => { if (!inv.classList.contains('hidden')) { countBagOpen(); invSig = ''; refreshInventoryUI(); } })
+            .observe(inv, { attributes: true, attributeFilter: ['class'] });
         new MutationObserver(() => { if (inv.classList.contains('hidden')) { hideItemPanel(); hideInvTip(); } })
             .observe(inv, { attributes: true, attributeFilter: ['class'] });
     }
@@ -1519,7 +1863,7 @@ export function createLevel1(ui, opts = {}) {
         ui.hpEl.textContent = `${hp} / ${maxHp} HP`;
         if (ui.hpFill)
             ui.hpFill.style.width = (hp / maxHp * 100) + '%';
-        ui.gothEl.textContent = `${kills}/2`;
+        ui.gothEl.textContent = `${kills}/${L3 ? enemies.filter(e => !e.optional).length : 2}`;
         ui.relEl.textContent = relationshipDone ? 'Solved' : 'Locked';
         ui.puzzleEl.textContent = puzzleSolved ? 'Answered' : 'Locked';
         if (ui.journalOpenButton) ui.journalOpenButton.classList.toggle('hidden', !(LV && metTom));   // V10.18: Tom's Journal button lives inside the backpack now - only shows once Tom's actually with you
@@ -1557,6 +1901,36 @@ export function createLevel1(ui, opts = {}) {
         }
         ctx.restore();
     }
+    const ICON_K = LV ? 1 : 1;   // V11.22: Level 2 map icons back to full size (was .8 in V11.00 - Scarlett: 'definitely too small'). To undo, change the first 1 back to .8
+    const OLD_K = LV ? .8 : 1;   // V11.22: the old Level 2 icon size, kept for the pieces that must NOT grow (gate orb, Devil's Fingers)
+    const PQ_BONUS = LV ? 1.05 : 1;   // V11.22: Princess Question icon 5% bigger than the others
+    const CHAIN_K = LV ? .9 : 1;   // V11.22: Chain Goth's map figure 10% smaller on Level 2 (Level 1 unchanged)
+    // V11.25: the Cemetery Bat (Level 1 only). Inspecting him saves 'curio:cemeteryBat' in journalSeen; Level 2's journal reads it.
+    const BAT_KEY = 'curio:cemeteryBat';
+    const bat = LV ? null : createCemeteryBat({
+        perches: (() => { const ok = BAT_PERCHES.filter(p => { const w = nearestWalkable(p.x, p.y); return Math.hypot(w.x - p.x, w.y - p.y) < 150; }); return ok.length >= 3 ? ok : BAT_PERCHES; })(),
+        startAvoid: ACTIVE_START,
+        onDiscover() {
+            discover(BAT_KEY);
+            playSfx('pickup');
+            showSpecialDiscovery({ name: 'THE CEMETERY BAT', line: "You've found Bruno the bat, maybe the only creature here that doesn't bite. If only you had somewhere to write this down." });
+            ui.dialogue.textContent = '🦇 The bat circles Olly once, then settles back down as if nothing happened.';
+            saveGame(true);
+        }
+    });
+    // V11.26: the Bound Dagger (Level 2 only, at the Great Tree). Inspecting it saves 'curio:boundDagger'; the journal reads it.
+    const DAGGER_KEY = 'curio:boundDagger';
+    const dagger = LV?.boundDagger ? createBoundDagger({
+        ...LV.boundDagger,
+        onCrack() { playMagicZap('launch', .9); },
+        onDiscover() {
+            discover(DAGGER_KEY);
+            playSfx('pickup');
+            showSpecialDiscovery({ kicker: 'SPECIAL DISCOVERY · LEVEL 2', name: 'THE BOUND DAGGER', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
+            ui.dialogue.textContent = '🗡️ The blade snaps in two. Olly decides that is quite enough touching for one day.';
+            saveGame(true);
+        }
+    }) : null;
     function drawWorld(t, dt = 1 / 60) {
         updateMapCursor();
         const vw = ui.canvas.clientWidth || 1000,
@@ -1576,7 +1950,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.fillStyle = '#120d16'; ctx.fillRect(0, 0, vw, vh);
             ctx.fillStyle = `rgba(246,230,238,${.55 + .35 * Math.sin(t / 380)})`;
             ctx.font = 'italic 22px Georgia, serif'; ctx.textAlign = 'center';
-            ctx.fillText('The forest is still arranging itself...', vw / 2, vh / 2);
+            ctx.fillText(L3 ? 'The club is still warming up...' : 'The forest is still arranging itself...', vw / 2, vh / 2);
             ctx.restore();
             return;
         }
@@ -1604,36 +1978,40 @@ export function createLevel1(ui, opts = {}) {
             ctx.fillStyle = '#1b1420';
             ctx.fillRect(0, 0, WORLD_W, WORLD_H)
         }
+        if (L3) drawRoomDressing(t / 1000);   // V11.40: code-drawn glows over the room picture (souls, DJ, the star)
         if (WALK_DEBUG) drawWalkDebug(ctx);
         // V9.27: Goths only emerge from the mist as you get close (so the Chain Goth is not on screen at the start).
-        const mistAlpha = e => { const near = e.type === 'shambler' ? 150 : MIST_SEE_NEAR, far = e.type === 'shambler' ? 250 : MIST_SEE_FAR;   // the Zombie Goth lurks close to the start, so she only shows up very close
-            return Math.max(0, Math.min(1, (far - Math.hypot(e.x - x, e.y - y)) / (far - near))); };
+        // V11.15: enemy icons no longer fade in/out as Olly nears (Scarlett: no other icon does). The fog hides them, same as every other marker.
+        const mistAlpha = () => 1;
         // V9.94: drawn per enemy type so Level 2 (Chain Goth + Devil's Fingers) uses the same code.
         enemies.forEach(e => {
-            if (e.dead) return;
+            if (e.dead || !here(e.room)) return;
             ctx.save(); ctx.globalAlpha = mistAlpha(e);
             if (e.type === 'devilsfingers') drawDevilsFingersMapMarker(ctx, e.x, e.y, t / 1000);
-            else drawZombieSprite(ctx, e.x, e.y, e.type, e.type === 'shambler' ? .84 : .9594, t / 1000, false);
+            else if (e.type === 'firegoth') drawFireGothMapMarker(ctx, e.x, e.y, t / 1000);
+            else if (e.type === 'soulzombie') drawSoulZombieMapMarker(ctx, e.x, e.y, t / 1000);   // V11.69
+            else drawZombieSprite(ctx, e.x, e.y, e.type, e.type === 'shambler' ? .84 : .9594 * (e.type === 'chain' ? CHAIN_K : 1), t / 1000, false);
             ctx.restore();
         });
-        if (LV && !metTom && !tomTalking && tomJournalIcon) drawMarker(ctx, tomJournalIcon, LV.tomJournal.x, LV.tomJournal.y, 53, 53, '', t / 1000);   // V10.4 made it 50% smaller (was dwarfing Olly); V10.27: Scarlett asked for 50% bigger than that
-        if (!relationshipDone)
-            drawMarker(ctx, relationshipChallengeIcon, relationshipChallenge.x, relationshipChallenge.y, 90, 90, '', t / 1000);
-        if (!puzzleSolved)
-            drawMarker(ctx, princessQuestionIcon, princessQuestion.x, princessQuestion.y, 100, 100, '', t / 1000);
-        if (!keyCollected && objectivesComplete()) {
+        if (LV && !metTom && !tomTalking && tomJournalIcon) drawMarker(ctx, tomJournalIcon, LV.tomJournal.x, LV.tomJournal.y, 53 * ICON_K, 53 * ICON_K, '', t / 1000);   // V10.4 made it 50% smaller (was dwarfing Olly); V10.27: Scarlett asked for 50% bigger than that
+        if (!relationshipDone && here(relationshipChallenge.room))
+            drawMarker(ctx, relationshipChallengeIcon, relationshipChallenge.x, relationshipChallenge.y, 90 * ICON_K, 90 * ICON_K, '', t / 1000);
+        if (!puzzleSolved && here(princessQuestion.room))
+            drawMarker(ctx, princessQuestionIcon, princessQuestion.x, princessQuestion.y, 100 * ICON_K * PQ_BONUS, 100 * ICON_K * PQ_BONUS, '', t / 1000);
+        if (!keyCollected && objectivesComplete() && here(key.room)) {
             ctx.save();
             ctx.translate(key.x, key.y + Math.sin(t / 280) * 4);
             ctx.shadowColor = '#ffe49b';
             ctx.shadowBlur = 22;
-            if (LV) ctx.shadowColor = '#7fe6ff';
+            if (LV) ctx.shadowColor = L3 ? '#ff2a4d' : '#7fe6ff';
             if (keySprite.complete && keySprite.naturalWidth) {
-                const ks = (LV ? 72 : 88) / Math.max(keySprite.naturalWidth, keySprite.naturalHeight);
+                const ks = (L3 ? 96 : LV ? 34 : 88) / Math.max(keySprite.naturalWidth, keySprite.naturalHeight);
                 ctx.drawImage(keySprite, -keySprite.naturalWidth * ks / 2, -keySprite.naturalHeight * ks / 2, keySprite.naturalWidth * ks, keySprite.naturalHeight * ks);
             }
             ctx.restore();
         }
-        if (LV && !gateOpened) drawOrbPulse(ctx, boss.x, boss.y, t / 1000);   // V10.4: removed leftover -58 offset so the icon centers on the arch art
+        if (LV && !L3 && !gateOpened) drawOrbPulse(ctx, boss.x, boss.y, t / 1000);
+        if (L3) drawL3Markers(t / 1000);   // V11.40: doors, the star (= the gate)   // V10.4: removed leftover -58 offset so the icon centers on the arch art
         if (!LV && !gateOpened && gateLockSprite.complete && gateLockSprite.naturalWidth) {
             ctx.save();
             ctx.translate(boss.x, boss.y - 58 + Math.sin(t / 360) * 3);
@@ -1643,20 +2021,65 @@ export function createLevel1(ui, opts = {}) {
             ctx.drawImage(gateLockSprite, -gateLockSprite.naturalWidth * gs / 2, -gateLockSprite.naturalHeight * gs / 2, gateLockSprite.naturalWidth * gs, gateLockSprite.naturalHeight * gs);
             ctx.restore();
         }
+        if (dagger) {   // V11.26: on the ground, so it is drawn before Olly
+            if (mode === 'map') { dagger.setDiscovered(!!journalSeen[DAGGER_KEY]); dagger.update(dt); }
+            dagger.draw(ctx, mode === 'map' && dagger.canInspect(x, y));
+        }
         const mapMoving = mode === 'map' && (held.up || held.down || held.left || held.right);
-        if (LV && (metTom || tomTalking)) drawTomFollower(ctx, t / 1000, dt);
-        drawOlly(ctx, playerX, playerY, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
+        const tomOn = LV && (metTom || tomTalking);
+        if (tomOn && mapMoving) drawTomFollower(ctx, t / 1000, dt, true);   // walking: Tom hops close behind, Olly drawn over him
+        const nud = dagger ? dagger.nudge() : { x: 0, y: 0 };   // V11.26: Olly leans toward the dagger, then flinches back
+        drawOlly(ctx, playerX + nud.x, playerY + nud.y, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
+        if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
+        if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
+            if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
+            bat.draw(ctx, mode === 'map' && bat.canInspect(x, y));
+        }
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
         updateFogParting(t);
+        fx.mapWorld(ctx, t / 1000, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });   // V11.30: lantern/candle glow + drifting particles, under the fog
         if (prefOn('fog')) {
-            ctx.drawImage(fogCanvas, 0, 0, WORLD_W, WORLD_H);
+            if (FOG_COVER) {
+                // V11.67: the fog sheet itself sways a few pixels and gently "breathes" (gets a touch thinner and thicker); calm mode and motion 0 switch this off.
+                const mot = FC_MOTION * (fogCalm() ? .4 : 1), pulse = fogCalm() ? 0 : (FC.pulse || 0);
+                const sway = 6 * mot, tt = t * mot;
+                ctx.save();
+                ctx.globalAlpha = 1 - pulse * (.5 + .5 * Math.sin(t / 1000 * Math.PI * 2 / (FC.pulseSeconds || 6)));
+                ctx.drawImage(fogCanvas, Math.sin(tt / 4700) * sway, Math.cos(tt / 5900) * sway * .6, WORLD_W, WORLD_H);
+                ctx.restore();
+            }
             drawAnimatedMist(t);
+            if (mode === 'map') drawGroundFog(t, Math.min(dt, .05));   // V11.68: visible ground fog / club smoke, closest layer
         }
+        // V11.30: vignette + optional darkness, drawn last in screen pixels (toScr turns a map point into a canvas pixel)
+        fx.mapScreen(ctx, ui.canvas.width, ui.canvas.height, (wx, wy) => [((wx - camX) * zoom + vw / 2) * sx, ((wy - camY) * zoom + vh / 2) * sy], zoom * sx, playerX, playerY, t / 1000);
         ctx.restore();
     }
     // ---- V9.94 Level 2 map drawing helpers ----
     // V9.97: Devil's Fingers' real marker art, with the old glow kept underneath for atmosphere.
+    // V11.42: Fire Goth's map marker: her picture standing in a pulse of orange glow
+    const fireGothIcon = new Image();
+    if (L3) { fireGothIcon.src = 'assets/characters/firegoth/firegoth-pose.webp?v=11420'; preloadFireGoth(); }
+    function drawFireGothMapMarker(c, px, py, t) {
+        c.save(); c.translate(px, py);
+        const pulse = .8 + .2 * Math.sin(t * 3), glow = c.createRadialGradient(0, -30, 4, 0, -30, 70 * pulse);
+        glow.addColorStop(0, 'rgba(255,120,40,.7)'); glow.addColorStop(1, 'rgba(255,60,20,0)');
+        c.fillStyle = glow; c.beginPath(); c.arc(0, -30, 70 * pulse, 0, Math.PI * 2); c.fill();
+        if (fireGothIcon.complete && fireGothIcon.naturalWidth) { const h = 150, w = h * fireGothIcon.naturalWidth / fireGothIcon.naturalHeight; c.drawImage(fireGothIcon, -w / 2, -h + 8, w, h); }
+        c.restore();
+    }
+    // V11.69: the Soul Vault Zombie Goth's map marker: her picture in a pulse of ghostly green-violet glow
+    const soulZombieIcon = new Image();
+    if (L3) soulZombieIcon.src = 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690';
+    function drawSoulZombieMapMarker(c, px, py, t) {
+        c.save(); c.translate(px, py);
+        const pulse = .8 + .2 * Math.sin(t * 2.4), glow = c.createRadialGradient(0, -40, 4, 0, -40, 80 * pulse);
+        glow.addColorStop(0, 'rgba(170,110,255,.65)'); glow.addColorStop(1, 'rgba(90,40,200,0)');
+        c.fillStyle = glow; c.beginPath(); c.arc(0, -40, 80 * pulse, 0, Math.PI * 2); c.fill();
+        if (soulZombieIcon.complete && soulZombieIcon.naturalWidth) { const h = 150, w = h * soulZombieIcon.naturalWidth / soulZombieIcon.naturalHeight; c.drawImage(soulZombieIcon, -w / 2, -h + 8, w, h); }
+        c.restore();
+    }
     function drawDevilsFingersMapMarker(c, px, py, t) {
         c.save();
         const pulse = .8 + .2 * Math.sin(t * 3);
@@ -1665,7 +2088,7 @@ export function createLevel1(ui, opts = {}) {
         glow.addColorStop(0, 'rgba(230,80,110,.75)'); glow.addColorStop(1, 'rgba(120,20,60,0)');
         c.fillStyle = glow; c.beginPath(); c.arc(0, 0, 52 * pulse, 0, Math.PI * 2); c.fill();
         if (devilsFingersIcon.complete && devilsFingersIcon.naturalWidth) {
-            const h = 96, w = h * (devilsFingersIcon.naturalWidth / devilsFingersIcon.naturalHeight);
+            const h = 96 * OLD_K, w = h * (devilsFingersIcon.naturalWidth / devilsFingersIcon.naturalHeight);
             c.drawImage(devilsFingersIcon, -w / 2, -h * .86, w, h);
         } else {
             c.strokeStyle = 'rgba(255,170,190,.9)'; c.lineWidth = 3; c.lineCap = 'round';
@@ -1687,16 +2110,18 @@ export function createLevel1(ui, opts = {}) {
             c.save();
             c.translate(px, py);
             const pulse = 1 + Math.sin(t * 2.4) * .04;
-            const h = 84 * .7 * pulse, w = h * (gateOrbIcon.naturalWidth / gateOrbIcon.naturalHeight);   // V10.4: 30% smaller
-            c.drawImage(gateOrbIcon, -w / 2, -h / 2, w, h);
+            const h = 84 * .7 * OLD_K * .9 * pulse, w = h * (gateOrbIcon.naturalWidth / gateOrbIcon.naturalHeight);   // V10.4: 30% smaller. V11.00: all Level 2 icons 20% smaller, the gate orb a further 10%
+            c.drawImage(gateOrbIcon, -w * .4965, -h * .467, w, h);   // V11.00: the star is not in the middle of this picture (its bright centre is at 49.7% across, 46.7% down), so draw it by the star's own centre and it sits exactly on the archway's glow
             c.restore();
         }
         c.restore();
     }
     // Tom hops along behind Olly once he's been met (front-on art only for now).
-    function drawTomFollower(c, t, dt) {
-        const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' ? -46 : 46), targetY = tomTalking ? LV.tomJournal.y + 22 : y + 18;   // V10.82: waits by the hollow while you're chatting
-        const k = 1 - Math.exp(-5 * Math.min(dt || .016, .05));
+    function drawTomFollower(c, t, dt, walking) {
+        const TOM_IDLE_GAP = 48;   // V11.67: THE one number - how far Tom sits to the side when Olly is standing still (was 66, too far; ~45 is where Olly's shoes stop covering him)
+        const side = walking ? 32 : TOM_IDLE_GAP;
+        const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' ? -side : side), targetY = tomTalking ? LV.tomJournal.y + 22 : y + (walking ? 18 : 8);   // V10.82: waits by the hollow while you're chatting
+        const k = 1 - Math.exp(-12 * Math.min(dt || .016, .05));   // V11.00: was 5 - at Olly's speed that left Tom ~100px behind; 12 keeps him close
         tomX += (targetX - tomX) * k;
         tomY += (targetY - tomY) * k;
         const hop = Math.abs(Math.sin(t * 6)) * 10;
@@ -1752,9 +2177,13 @@ export function createLevel1(ui, opts = {}) {
     // Keys: encounter kinds ('devilsFingers', 'sophia'...), 'place:<id>', 'item:<id>',
     // 'atk:<who>:<attack>'. See js/journal-data.js for which entry each one unlocks.
     function discover(key) {
-        if (!LV || !key || journalSeen[key]) return false;
+        if (!key || journalSeen[key]) return false;
+        // V11.24: Level 1 has no journal yet, but lore discoveries ('curio:...', like the Cemetery Bat) found there are
+        // still remembered, saved and carried into Level 2 so they appear when Tom hands the journal over. Everything
+        // else is only recorded in Level 2, exactly as before.
+        if (!LV && !key.startsWith('curio:')) return false;
         journalSeen[key] = true;
-        if (metTom) ui.journalNotify?.(key);
+        if (LV && metTom) ui.journalNotify?.(key);
         return true;
     }
     // Things the journal can work out from Olly's state rather than an event (rewards carried over
@@ -1776,7 +2205,8 @@ export function createLevel1(ui, opts = {}) {
     }
     function openInteractionEncounter(kind, enemy=null) {
         if (tomTalking) return;   // V10.82: finish chatting with Tom first
-        const data = (LV ? LV.encounters : ENCOUNTER_DATA)[kind];
+        if (kind === 'djBooth') DJ_ENCOUNTER.image = djCardImage();   // V11.62
+        const data = kind === 'djBooth' ? DJ_ENCOUNTER : (LV ? LV.encounters : ENCOUNTER_DATA)[kind];
         if (!data)
             return;
         playSfx('click');   // clicking a map icon (assets/audio/sfx/interact.mp3)
@@ -1784,12 +2214,13 @@ export function createLevel1(ui, opts = {}) {
             kind,
             enemy
         };
-        discover(kind);   // V10.15: Tom's Journal unlocks an entry the moment you encounter that foe (V10.65: via discover(), for the pop-up)
+        if (kind !== 'djBooth') discover(kind);   // V10.15: Tom's Journal unlocks an entry the moment you encounter that foe (V10.65: via discover(), for the pop-up)
         combatCheckpoint = {
             x,
             y
         };
         mode = 'encounter';
+        ui.encounterImage.onerror = data.fallbackImage ? () => { ui.encounterImage.onerror = null; ui.encounterImage.src = data.fallbackImage; } : null;   // V11.75: a card may name a stand-in picture in case its file is missing
         ui.encounterImage.src = data.image;
         // V10.27: "You've encountered..." is for fights now - Would You/Find the Princess and
         // Princess Question are challenges, so they just show their real title ("RELATIONSHIP
@@ -1833,6 +2264,7 @@ export function createLevel1(ui, opts = {}) {
             ui.encounterReady.classList.add('hidden');
         }
         if (kind === 'tomJournal' && ui.encounterReady) ui.encounterReady.textContent = 'PICK IT UP';
+        if (kind === 'djBooth' && ui.encounterReady) ui.encounterReady.textContent = DJ_TEXT.next;
         ui.encounter.classList.remove('hidden');
     }
     function closeEncounter() {
@@ -1856,8 +2288,9 @@ export function createLevel1(ui, opts = {}) {
             startCombat(false);
             return;
         }
-        if (p.kind === 'devilsFingers') { target = p.enemy; mode = 'map'; startCustomFight(p.enemy); return; }   // V9.94
+        if (p.kind === 'devilsFingers' || p.kind === 'fireGoth' || p.kind === 'soulZombie') { target = p.enemy; mode = 'map'; startCustomFight(p.enemy); return; }   // V9.94
         if (p.kind === 'tomJournal') { mode = 'map'; playTomCutscene(); return; }   // V9.94
+        if (p.kind === 'djBooth') { mode = 'map'; djStartTalking(); return; }   // V11.62
         if (p.kind === 'relationshipChallenge') {
             mode = 'map';
             if (LV) { startFindPrincess(); return; }   // V9.94
@@ -2072,12 +2505,15 @@ export function createLevel1(ui, opts = {}) {
     function mapClickable(e) {
         const pt = canvasPointToWorld(e);
         const near = (px, py, r, pad = 60) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
-        return enemies.some(z => !z.dead && near(z.x, z.y, 70))
+        if (L3 && l3Busy) return false;
+        return enemies.some(z => !z.dead && here(z.room) && near(z.x, z.y, 70))
+            || !!(bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y))   // V11.25
+            || !!(dagger && dagger.canInspect(x, y) && dagger.hit(pt.x, pt.y))   // V11.26
             || (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58))
-            || (!relationshipDone && near(relationshipChallenge.x, relationshipChallenge.y, 58))
-            || (!puzzleSolved && near(princessQuestion.x, princessQuestion.y, 58))
-            || (objectivesComplete() && !keyCollected && near(key.x, key.y, 55))
-            || near(boss.x, boss.y - 58, 66, 150);
+            || (!relationshipDone && here(relationshipChallenge.room) && near(relationshipChallenge.x, relationshipChallenge.y, 58))
+            || (!puzzleSolved && here(princessQuestion.room) && near(princessQuestion.x, princessQuestion.y, 58))
+            || (objectivesComplete() && !keyCollected && here(key.room) && near(key.x, key.y, 55))
+            || (L3 ? !!l3Target(pt, near) : near(boss.x, boss.y - 58, 66, 150));
     }
     function updateMapCursor() {
         const want = mode === 'map' && mapPointer && mapClickable(mapPointer) ? 'pointer' : '';
@@ -2086,7 +2522,7 @@ export function createLevel1(ui, opts = {}) {
         if (ui.combatCanvas.style.cursor !== chest) ui.combatCanvas.style.cursor = chest;
     }
     ui.canvas.addEventListener('pointerdown', e => {
-        if (mode !== 'map')
+        if (mode !== 'map' || l3Busy)
             return;
         const pt = canvasPointToWorld(e);
         // V10.34: this used to only check whether the CLICK landed near the icon's world
@@ -2099,27 +2535,29 @@ export function createLevel1(ui, opts = {}) {
         // standing distance gets extra slack on top of that.
         const STAND_PAD = 60;
         const near = (px, py, r, pad = STAND_PAD) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
-        const enemyHit = enemies.find(z => !z.dead && near(z.x, z.y, 70));
+        if (bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y)) { bat.inspect(x, y); return; }   // V11.25: click the perched bat
+        if (dagger && dagger.canInspect(x, y) && dagger.hit(pt.x, pt.y)) { if (dagger.inspect(x, y)) playMagicZap('charge', .7); return; }   // V11.26: click the dagger
+        const enemyHit = enemies.find(z => !z.dead && here(z.room) && near(z.x, z.y, 70));
         if (enemyHit) {
-            openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : 'chainGoth', enemyHit);
+            openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : enemyHit.type === 'firegoth' ? 'fireGoth' : enemyHit.type === 'soulzombie' ? 'soulZombie' : 'chainGoth', enemyHit);
             return;
         }
         if (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58)) { openInteractionEncounter('tomJournal'); return; }   // V9.94
-        if (!relationshipDone && near(relationshipChallenge.x, relationshipChallenge.y, 58)) {
+        if (!relationshipDone && here(relationshipChallenge.room) && near(relationshipChallenge.x, relationshipChallenge.y, 58)) {
             openInteractionEncounter('relationshipChallenge');
             return;
         }
-        if (!puzzleSolved && near(princessQuestion.x, princessQuestion.y, 58)) {
+        if (!puzzleSolved && here(princessQuestion.room) && near(princessQuestion.x, princessQuestion.y, 58)) {
             openInteractionEncounter('princessQuestion');
             return;
         }
-        if (objectivesComplete() && !keyCollected && near(key.x, key.y, 55)) {
+        if (objectivesComplete() && !keyCollected && here(key.room) && near(key.x, key.y, 55)) {
             keyCollected = true;
             if (!LV) preloadGateCutscene();   // V9.80: buffer the gate video now so the cute-bat loader doesn't show when the gate opens
             playSfx('pickup');   // assets/audio/sfx/pickup.mp3
             inventory.key = 1;
             refreshInventoryUI();
-            discover('item:pendant');   // V10.65: Tom's Journal - Items & Equipment
+            if (!L3) discover('item:pendant');   // V10.65: Tom's Journal - Items & Equipment
             if (LV) ui.dialogue.textContent = LV.dialogue.keyPickup.replace('{inv}', actionHint('inventory'));
             else ui.dialogue.textContent = '🔑 A little brass key drops onto the cobblestones. Finally, a sensible piece of game design. Take it to the gate: open your backpack (' + actionHint('inventory') + '), select the key and press USE.';
             stats();
@@ -2131,6 +2569,7 @@ export function createLevel1(ui, opts = {}) {
         // against its icon the way he can with a journal or key lying in the open - the
         // collision boundary stops him a bit further back than that. Give it extra standing
         // allowance on top of the usual pad so "standing in front of the gate" reliably counts.
+        if (L3) { const tg = l3Target(pt, near); if (tg) l3Activate(tg); return; }   // V11.40: doors and the star (the gate)
         if (near(boss.x, boss.y - 58, 66, STAND_PAD + 90)) {
             if (!keyCollected) {
                 openInteractionEncounter('lockedGate');
@@ -2143,6 +2582,339 @@ export function createLevel1(ui, opts = {}) {
             }
         }
     });
+
+    // =====================================================================================================
+    // V11.40: ROOMS (Level 3, The Lost Souls Club). Everything below only runs when L3 is true.
+    // A room = its own picture + walk grid + door list (all in level3-config.js). Olly's health, backpack, journal, defeated
+    // goths and every "done" flag live in the same variables as every other level, so changing room can never reset them.
+    // =====================================================================================================
+    let l3Busy = false;                                   // a conversation is on screen: map clicks are paused
+    let vaultState = { visited: false, done: false };     // the optional Lost Souls Vault (saved): visited, done, clues{}, unlocked, talked, solved{}, released
+    // V11.75: THE VAULT. js/engine/vault.js draws and decides; this `host` is everything it needs from the level.
+    const vault = createVault({
+        cfg: LV,
+        host: {
+            vs: () => vaultState,
+            save: () => saveGame(true),
+            say: t => { ui.dialogue.textContent = t; },
+            sfx: n => playSfx(n),
+            discover: k => discover(k),
+            setBusy: b => { l3Busy = b; if (b) held.up = held.down = held.left = held.right = false; },
+            talk: (lines, done, o = {}) => {   // the same Stardew-style box as Tom's introduction; the soul in the cage has her own picture
+                const was = l3Busy; l3Busy = true;
+                playTomTalk({ lines, doneLabel: o.doneLabel,
+                    portraits: { Tom: 'assets/characters/tom/tom-front.webp', Olly: 'assets/characters/olly-portrait.webp', Soul: 'assets/level3/soul-portrait.webp' },
+                    onDone: () => { l3Busy = was; done?.(); } });
+            },
+            zombieDead: () => enemies.some(e => e.type === 'soulzombie' && e.dead),
+            giveTurner: () => { inventory.soulTurner = 1; refreshInventoryUI(); playSfx('pickup'); }
+        }
+    });
+    // V11.61: THE DJ BOOTH. djState is what gets saved: which playlist was picked and whether the boss gate has locked the choice in.
+    let djState = { pick: null, locked: false };
+    setClubAlias(L3);   // the club's map music follows the DJ's pick (and every other level goes back to the normal map songs)
+    function djPlaylist() { return DJ_PLAYLISTS.find(p => p.id === djState.pick) || null; }
+    function applyDjMusic() { const p = djPlaylist(); setClubPlaylist(p ? p.file : '', p ? DJ_PLAYLISTS.indexOf(p) : 0); }
+    let djClosedAt = 0, djIconImg = null;
+    const dj = L3 ? createDjBooth({
+        getPick: () => djState.pick,
+        isLocked: () => djState.locked,
+        onPick: (p, same) => { if (!same) { djState.pick = p.id; applyDjMusic(); saveGame(true); } },
+        onClose: () => { l3Busy = false; djClosedAt = performance.now(); }
+    }) : null;
+    function djNear() { return L3 && currentRoom === DJ_BOOTH.room && Math.hypot(x - DJ_BOOTH.x, y - DJ_BOOTH.y) < DJ_BOOTH.reach; }
+    function openDjBooth() {
+        if (!dj || mode !== 'map' || l3Busy || dj.isOpen() || !djNear()) return;
+        held.up = held.down = held.left = held.right = false;
+        if (djState.locked) { l3Busy = true; playSfx('click'); dj.open(); return; }   // set locked in: the DJ just refuses
+        openInteractionEncounter('djBooth');   // the usual "You've encountered..." card; its NEXT button opens the pop-up (see confirmEncounter)
+    }
+    function djStartTalking() { l3Busy = true; dj.open(); }
+    // Keyboard / controller: Enter, Space, or whatever "jump / interact" is bound to (the controller's A sends that key) when Olly stands at the booth.
+    if (L3) window.addEventListener('keydown', e => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - djClosedAt < 350) return;
+        if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') { if (djNear() && mode === 'map' && !l3Busy) { e.preventDefault(); openDjBooth(); } }
+    });
+    // THE FADING GUEST LIST (Level 3 curiosity, Main Club). Inspecting it fills the screen and fades one list into another; seeing it
+    // saves 'curio:guestList', which unlocks Tom's journal entry. The picture and timing live in js/engine/guest-list.js.
+    const GL_KEY = 'curio:guestList';
+    let glClosedAt = 0, glNewlySeen = false;
+    const guestList = L3 ? createGuestList({
+        ...GUEST_LIST_SPOT,
+        onOpen: () => { l3Busy = true; held.up = held.down = held.left = held.right = false; playSfx('click'); },
+        onClose: () => {
+            l3Busy = false; glClosedAt = performance.now();
+            if (glNewlySeen) {   // the "special discovery" card waits until the list is put down, so it never sits on top of the page
+                glNewlySeen = false;
+                playSfx('pickup');
+                showSpecialDiscovery({ kicker: 'SPECIAL DISCOVERY · LEVEL 3', name: 'THE FADING GUEST LIST', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
+            }
+        },
+        onMuffle: on => muffleMusic(on),
+        onDiscover: () => {
+            if (journalSeen[GL_KEY]) return;
+            discover(GL_KEY);
+            glNewlySeen = true;
+            saveGame(true);
+        }
+    }) : null;
+    function guestListNear() { return !!guestList && currentRoom === GUEST_LIST_SPOT.room && guestList.canInspect(x, y); }
+    function openGuestList() {
+        if (!guestList || mode !== 'map' || l3Busy || guestList.isOpen() || !guestListNear()) return;
+        guestList.open();
+    }
+    if (L3) window.addEventListener('keydown', e => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - glClosedAt < 500) return;
+        if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') { if (guestListNear() && mode === 'map' && !l3Busy) { e.preventDefault(); openGuestList(); } }
+    });
+    // V11.75: Enter / Space / E / the interact button (a controller's A) also works on a clue or the vault door when Olly stands next to it.
+    if (L3) window.addEventListener('keydown', e => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || mode !== 'map' || l3Busy) return;
+        if (!(e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump')) return;
+        const t = l3Doors().find(d => (d.kind === 'clue' || d.kind === 'vaultSpot') && Math.hypot(x - d.x, y - d.y) < 120);
+        if (t) { e.preventDefault(); l3Activate(t); }
+    });
+    let ritualT0 = null;                                  // when the star was lit (for the glow ramp); null = not lit this session
+    let fadeEl = null;
+    const roomImages = {};
+    function roomImage(id) {
+        const R = LV.rooms[id];
+        if (R.img) return loadMapImage(R.img);            // loaded the first time a room is needed, then kept
+        if (!roomImages[id]) {                            // no picture yet (the Vault): paint a plain dark stone floor
+            const cv = document.createElement('canvas'); cv.width = WORLD_W; cv.height = LV.worldH;
+            const g = cv.getContext('2d');
+            const grad = g.createLinearGradient(0, 0, 0, cv.height); grad.addColorStop(0, '#1a0c1c'); grad.addColorStop(1, '#2e1630');
+            g.fillStyle = grad; g.fillRect(0, 0, cv.width, cv.height);
+            g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 2;
+            for (let gx = 0; gx < cv.width; gx += 96) { g.beginPath(); g.moveTo(gx, 380); g.lineTo(gx - 60, cv.height); g.stroke(); }
+            for (let gy = 380; gy < cv.height; gy += 70) { g.beginPath(); g.moveTo(0, gy); g.lineTo(cv.width, gy); g.stroke(); }
+            g.fillStyle = 'rgba(240,200,225,.5)'; g.font = 'italic 28px Georgia'; g.textAlign = 'center';
+            g.fillText('THE LOST SOULS VAULT  (placeholder room - art to come)', cv.width / 2, 250);
+            const im = new Image(); im.ggReady = false; im.onload = () => { im.ggReady = true; }; im.src = cv.toDataURL();
+            roomImages[id] = im;
+        }
+        return roomImages[id];
+    }
+    function ensureFade() {
+        if (fadeEl) return fadeEl;
+        const wrap = ui.canvas.parentElement;
+        if (wrap && getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
+        fadeEl = document.createElement('div');
+        fadeEl.style.cssText = 'position:absolute;inset:0;background:#05020a;opacity:0;transition:opacity .32s ease;pointer-events:none;z-index:6;';
+        (wrap || document.body).appendChild(fadeEl);
+        return fadeEl;
+    }
+    // Put Olly's world into a room (no fade): swaps the picture and walk grid, and stands him at the named entrance if one is given.
+    function applyRoom(id, entryKey) {
+        const R = LV.rooms[id]; if (!R) return;
+        currentRoom = id;
+        mapBg = roomImage(id);
+        ACTIVE_WALK = decodeWalkRle(R.walk, ACTIVE_ROWS);
+        walkDebugCanvas = null;
+        const e = entryKey && R.entries[entryKey];
+        if (e) { x = e.x; y = e.y; }
+        cameraX = x; cameraY = y - CAM_LEAD_Y;
+        tomX = x; tomY = y;
+        if (id === 'vault') vaultState.visited = true;
+        setTimeout(() => { if (currentRoom === id) R.doors.forEach(d => d.to && roomImage(d.to)); }, 1500);   // quietly fetch the rooms next door (small files) so the next fade is instant
+    }
+    // Walk through a door: fade out, swap rooms, fade in. Nothing else is touched.
+    function changeRoom(to, entryKey) {
+        if (mode !== 'map' || l3Busy || !LV.rooms[to]) return;
+        mode = 'transition';
+        held.up = held.down = held.left = held.right = false;
+        const fade = ensureFade();
+        fade.style.opacity = '1';
+        const img = roomImage(to);
+        setTimeout(() => {
+            const go = tries => {
+                if (!img.ggReady && tries < 160) { setTimeout(() => go(tries + 1), 50); return; }
+                applyRoom(to, entryKey);
+                ui.dialogue.textContent = LV.rooms[to].name.toUpperCase() + '.';
+                fade.style.opacity = '0';
+                setTimeout(() => { if (mode === 'transition') { mode = 'map'; saveGame(true); } }, 340);
+            };
+            go(0);
+        }, 340);
+    }
+    // What is under the click? (doors, the star = Level 3's gate, the vault spot)
+    function l3Doors() {
+        const R = LV.rooms[currentRoom];
+        const list = R.doors.slice();
+        if (currentRoom === 'ritual') list.push({ id: 'star', kind: 'star', x: LV.star.cx, y: LV.star.cy, hint: 'The occult star' });   // V11.73: the gate icon, in the middle of the star on the floor (same job as Level 1's gate and Level 2's orb)
+        if (currentRoom === DJ_BOOTH.room) list.push({ id: 'djBooth', kind: 'djBooth', x: DJ_BOOTH.x, y: DJ_BOOTH.y, hint: DJ_BOOTH.hint });
+        if (currentRoom === GUEST_LIST_SPOT.room) list.push({ id: 'guestList', kind: 'guestList', x: GUEST_LIST_SPOT.x, y: GUEST_LIST_SPOT.y, hint: GUEST_LIST_SPOT.hint });
+        if (currentRoom === 'vault') list.push({ id: 'vaultSpot', kind: 'vaultSpot', x: LV.vault.x, y: LV.vault.y, hint: 'The vault door' });
+        list.push(...vault.clueDoors(currentRoom));   // V11.75: the three vault clues, until each is collected
+        return list;
+    }
+    function l3Target(pt, near) {
+        if (!L3 || mode !== 'map' || l3Busy) return null;
+        for (const d of l3Doors()) {
+            const big = d.kind === 'star';
+            if (near(d.x, d.y, big ? 80 : 62, big ? 170 : 110)) return d;
+        }
+        return null;
+    }
+    function l3Talk(lines, done) {
+        l3Busy = true;
+        playTomTalk({ lines, portrait: 'assets/characters/tom/tom-front.webp', onDone: () => { l3Busy = false; done?.(); } });
+    }
+    function l3Activate(d) {
+        if (d.kind === 'passage' || d.kind === 'vaultDoor') { playSfx('click'); changeRoom(d.to, d.entry); return; }
+        if (d.kind === 'whipping') { playSfx('click'); l3Talk(LV.whippingTalk); return; }
+        if (d.kind === 'star') { playSfx('click'); clickL3Gate(); return; }
+        if (d.kind === 'djBooth') { openDjBooth(); return; }
+        if (d.kind === 'guestList') { openGuestList(); return; }
+        if (d.kind === 'vaultSpot') { playSfx('click'); vault.doorClick(); return; }
+        if (d.kind === 'clue') { vault.collectClue(d.clue); return; }
+    }
+    // V11.73 (Scarlett's gate rules, same as Level 1 and 2): the gate icon sits in the middle of the occult star.
+    //  - Clicking it without the pin in the backpack (tasks unfinished, OR finished but the pin not picked up yet): a still card, only KEEP EXPLORING.
+    //  - With the pin in the backpack: clicking only reminds you to use it. The way through is backpack -> pin -> USE while standing by the star.
+    function clickL3Gate() {
+        if (mode !== 'map' || l3Busy) return;
+        if (gateOpened) { showBossIntro(); return; }   // the cutscene already happened (e.g. came back from SAVE AND QUIT)
+        if (!keyCollected) { openInteractionEncounter('lockedGate'); return; }
+        ui.dialogue.textContent = LV.dialogue.gateLocked.replace('{inv}', actionHint('inventory'));
+    }
+    // USE on the pin, standing by the star: Olly pricks his finger, the floor opens, he falls into the dungeon, Arabella's intro, then her encounter card (I'M READY / SAVE AND QUIT).
+    // PLACEHOLDER cutscene: black screen + text beats, until the real animation and Arabella's intro exist.
+    function playL3GateCutscene() {
+        if (mode !== 'map' || !keyCollected || gateOpened) return;
+        mode = 'cutscene2';
+        gateOpened = true;
+        inventory.key = 0;                 // the pin is used up (it stays "collected" so a reload does not drop a second one)
+        refreshInventoryUI();
+        djState.locked = true;             // the DJ's set is locked in once Olly goes through
+        ritualT0 = performance.now();      // the star blazes
+        playSfx('quiz-win', 1.2);
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:10000;background:#000;opacity:0;transition:opacity 1.6s;display:flex;align-items:center;justify-content:center;padding:8vw;text-align:center;color:#f5dce7;font:italic 26px Georgia,serif;cursor:pointer;';
+        document.body.appendChild(overlay);
+        const beats = LV.gateCutsceneBeats;
+        let i = 0, timer = null, done = false;
+        const finish = () => {
+            if (done) return; done = true; clearTimeout(timer); overlay.remove();
+            mode = 'map';
+            ui.dialogue.textContent = LV.dialogue.gateOpened;
+            stats(); saveGame(true);
+            showBossIntro();
+        };
+        const next = () => { if (i >= beats.length) { finish(); return; } overlay.textContent = beats[i++]; timer = setTimeout(next, 3200); };
+        overlay.addEventListener('click', () => next());   // click to skip ahead
+        setTimeout(() => { overlay.style.opacity = '1'; setTimeout(next, 1700); }, 2200);   // let the star blaze first, then fade to black
+    }
+    function startBurrito() {
+        mode = 'relationship';
+        burrito.runBurrito(r => {
+            mode = 'map';
+            if (r.passed) {
+                relationshipDone = true; stats();
+                const c = LV.relationshipCompleted;
+                showCompletionScreen(c.image, 'Princess Burrito complete', c.title, c.copy, 'KEEP EXPLORING');
+            } else if (r.finished) {
+                const f = LV.relationshipFailed;
+                showCompletionScreen(f.image, 'Princess Burrito failed', f.title, f.copy.replace('{score}', r.score).replace('{total}', r.total).replace('{need}', LV.burritoPass), 'TRY AGAIN', 'fp-retry');
+            } else { ui.dialogue.textContent = 'You leave the burritos to their fate. For now.'; stats(); }
+        }, { pass: LV.burritoPass });
+    }
+    // PLACEHOLDER until the Satanist Goth's own fight exists: opening the gate just ends here.
+    function startSatanistStandIn() {
+        djState.locked = true;
+        bossIntroPending = false;
+        ui.bossIntro.classList.add('hidden');
+        showCompletionScreen(LV.complete.image, 'The Satanist Goth', 'THE SATANIST GOTH IS STILL GETTING READY', LV.complete.sub, 'BACK TO THE CHAMBER');
+    }
+    // ---- drawing (all by code, over Scarlett's pictures, so the pictures never need to change) ----
+    function softGlow(px, py, r, rgb, a) {
+        const g = ctx.createRadialGradient(px, py, 2, px, py, r);
+        g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = g; ctx.fillRect(px - r, py - r, r * 2, r * 2);
+    }
+    function ritualGlowK(t) {
+        if (!gateOpened) return 0;
+        const ramp = ritualT0 == null ? 1 : Math.min(1, (performance.now() - ritualT0) / 2400);
+        return ramp * (0.86 + 0.14 * Math.sin(t * 2.3));
+    }
+    function drawRoomDressing(t) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        if (currentRoom === 'club') {
+            [[58, 345], [186, 322], [312, 292]].forEach(([px, py], i) => softGlow(px, py, 96, '176,84,255', .15 + .09 * Math.sin(t * 1.7 + i * 1.9)));   // the trapped souls breathe
+            softGlow(668, 214, 130, '196,96,255', .13 + .06 * Math.sin(t * 3.1));                                                                         // the ghostly DJ shimmers
+        }
+        if (currentRoom === 'ritual') {
+            const k = ritualGlowK(t);
+            if (k > 0) {
+                const S = LV.star;
+                ctx.save();
+                ctx.translate(S.cx, S.cy); ctx.scale(1, S.circle.ry / S.circle.rx);
+                const g = ctx.createRadialGradient(0, 0, 10, 0, 0, S.circle.rx);
+                g.addColorStop(0, `rgba(255,60,60,${.55 * k})`); g.addColorStop(.7, `rgba(255,24,50,${.24 * k})`); g.addColorStop(1, 'rgba(255,0,0,0)');
+                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, S.circle.rx, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+                ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+                const order = [0, 3, 1, 4, 2, 0];
+                const trace = () => { ctx.beginPath(); order.forEach((i, n) => { const p = S.pts[i]; n ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); };
+                ctx.strokeStyle = `rgba(255,50,60,${.5 * k})`; ctx.lineWidth = 16; ctx.shadowColor = '#ff2030'; ctx.shadowBlur = 36 * k; trace(); ctx.stroke();
+                ctx.strokeStyle = `rgba(255,190,170,${.95 * k})`; ctx.lineWidth = 4; ctx.shadowBlur = 14 * k; trace(); ctx.stroke();
+                ctx.save(); ctx.translate(S.cx, S.cy - 6); ctx.scale(1, S.circle.ry / S.circle.rx);
+                ctx.strokeStyle = `rgba(255,110,100,${.8 * k})`; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, S.circle.rx, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+            }
+        }
+        ctx.restore();
+    }
+    function drawL3Markers(t) {
+        l3Doors().forEach(d => {
+            const bob = Math.sin(t * 4.8) * 4.5;
+            if (d.kind === 'clue') {   // V11.75: a small object on the floor with a gold glint; INSPECT shows once Olly is close
+                vault.drawClue(ctx, d, t);
+                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150) drawInspectPill(ctx, d.x, d.y - (d.clue.h || 84) / 2 - 14);
+                return;
+            }
+            if (d.kind === 'djBooth') {
+                // the DJ's map icon: Scarlett's jukebox (DJ_ICON in level3-djbooth-config.js), standing still on the floor with a soft purple glow
+                if (!djIconImg) { djIconImg = new Image(); djIconImg.src = DJ_ICON; }
+                if (djIconImg.complete && djIconImg.naturalWidth) {
+                    const ih = DJ_ICON_H, iw = ih * djIconImg.naturalWidth / djIconImg.naturalHeight;
+                    ctx.save();
+                    ctx.drawImage(djIconImg, d.x - iw / 2, d.y - ih / 2, iw, ih); ctx.restore();
+                }
+                if (djNear() && !l3Busy) drawInspectPill(ctx, d.x, d.y - DJ_ICON_H / 2 - 16);   // the same INSPECT label as the bat and the dagger
+                if (!djNear() && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + DJ_ICON_H / 2 + 22); ctx.fillText(d.hint, d.x, d.y + DJ_ICON_H / 2 + 22); ctx.restore(); }
+                return;
+            }
+            if (d.kind === 'guestList') {
+                guestList.setDiscovered(!!journalSeen[GL_KEY]);
+                guestList.draw(ctx, guestListNear() && !l3Busy);
+                if (!guestListNear() && !l3Busy && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + 62); ctx.fillText(d.hint, d.x, d.y + 62); ctx.restore(); }
+                return;
+            }
+            if (d.kind === 'whipping') {
+                if (gateLockSprite.complete && gateLockSprite.naturalWidth) {
+                    ctx.save(); ctx.translate(d.x, d.y - bob); ctx.shadowColor = 'rgba(255,146,195,.55)'; ctx.shadowBlur = 14;
+                    const gs = 60 / Math.max(gateLockSprite.naturalWidth, gateLockSprite.naturalHeight);
+                    ctx.drawImage(gateLockSprite, -gateLockSprite.naturalWidth * gs / 2, -gateLockSprite.naturalHeight * gs / 2, gateLockSprite.naturalWidth * gs, gateLockSprite.naturalHeight * gs);
+                    ctx.restore();
+                }
+            } else if (d.kind === 'vaultDoor' || d.kind === 'star' || d.kind === 'vaultSpot') {
+                drawOrbPulse(ctx, d.x, d.y, t);
+            } else {   // an ordinary doorway: a bobbing arrow pointing where it goes
+                ctx.save(); ctx.translate(d.x, d.y - bob);
+                ctx.shadowColor = 'rgba(255,146,195,.8)'; ctx.shadowBlur = 16;
+                ctx.fillStyle = '#ffd2e6'; ctx.strokeStyle = '#a02a62'; ctx.lineWidth = 3;
+                const dir = d.down ? 1 : -1;
+                ctx.beginPath(); ctx.moveTo(0, 16 * dir); ctx.lineTo(-20, -8 * dir); ctx.lineTo(20, -8 * dir); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.restore();
+            }
+            if (d.hint && Math.hypot(x - d.x, y - d.y) < 220) {   // the little name only shows once Olly is close
+                ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8';
+                const ty = d.y + (d.down ? -34 : 44);
+                ctx.strokeText(d.hint, d.x, ty); ctx.fillText(d.hint, d.x, ty); ctx.restore();
+            }
+        });
+    }
 
     function move(dir) {
         setMoveKey(dir, true);
@@ -2331,7 +3103,7 @@ export function createLevel1(ui, opts = {}) {
         // V10.36: Jump (and its sound) still fired while Olly was caught/thrown by Devil's
         // Fingers' grab - he's visually incapacitated and hidden during grab_qte/grab_fail
         // (foe.untargetable()), so Jump has no business working then either.
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered || jumping || heavyAttackAnimUntil > nowMs || nowMs < zombieBiteHoldUntil || nowMs < playerStunUntil || foe?.untargetable(fnow(nowMs)))
+        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered || jumping || heavyAttackAnimUntil > nowMs || nowMs < zombieBiteHoldUntil || nowMs < playerStunUntil || foe?.hidesOlly?.(fnow(nowMs)))   // V11.02: only the grab locks Jump - it used to lock whenever Sophia was vanished, so Olly just ran on the spot
             return;
         jumping = true;
         lastJumpStart = gnow();
@@ -2346,6 +3118,7 @@ export function createLevel1(ui, opts = {}) {
         c.clearRect(0, 0, COMBAT_W, COMBAT_H);
         const foeBg = foe?.background && foe.background.complete && foe.background.naturalWidth > 0 ? foe.background : null;   // V9.96: Sophia's ruins
         const bgImg = (isBoss && patriciaArenaImage.complete && patriciaArenaImage.naturalWidth > 0) ? patriciaArenaImage : (foeBg || combatBackgroundImage);
+        if (foe?.background && !foeBg) { c.fillStyle = '#0d1a0f'; c.fillRect(0, 0, COMBAT_W, COMBAT_H); return; }   // V11.02: her arena is still loading - plain dark, never Level 1's graveyard
         if (bgImg.complete && bgImg.naturalWidth > 0) {
             c.drawImage(bgImg, 0, 0, COMBAT_W, COMBAT_H);
         } else {
@@ -2397,6 +3170,23 @@ export function createLevel1(ui, opts = {}) {
                 drawDir: combatFacing,
                 height: 300,
                 duration: OLLY_HURT_TOTAL_MS
+            };
+        } else if (state === 'shock') {   // V11.71: lightning stun - the new electric-shock clip (spark burst, jolting, then the clench)
+            let acc = 0;
+            const elapsed = Math.max(0, Math.min(OLLY_SHOCK_TOTAL_MS - 1, nowMs - combatAnimationStart));
+            let index = 0;
+            for (let i = 0; i < OLLY_SHOCK_FRAME_MS.length; i++) {
+                acc += OLLY_SHOCK_FRAME_MS[i];
+                if (elapsed < acc) { index = i; break; }
+            }
+            return {
+                img: ollyReactionSprites.shock[index],
+                state: 'hurt',   // drawn exactly like a hurt (recoil + shake), just with different pictures
+                progress: elapsed / OLLY_SHOCK_TOTAL_MS,
+                frameIndex: index,
+                drawDir: combatFacing,
+                kScale: .561,   // one scale for all 9 frames (the sparks are part of the picture), matched to the size of the normal hurt pose
+                duration: OLLY_SHOCK_TOTAL_MS
             };
         } else if (state === 'ko') {
             let acc = 0;
@@ -2530,17 +3320,14 @@ export function createLevel1(ui, opts = {}) {
 
         // V9.20 ring tiers: pink attacks can be interrupted; red and yellow attacks cannot (the hit still does damage).
         if (!isChainFight() && zombieCombatAttackType === 'heavyKick' && (zombieCombatState === 'windup' || zombieCombatState === 'heavyKick')) {
-            zombieHitFlashUntil = nowMs + 115;
             return;
         }
         // Chain Goth cannot be knocked out of her swipe or spin, and she shrugs off hits while dizzy (the hits still count).
         if (isChainFight()) {
             if (zombieCombatState === 'swipe' || zombieCombatState === 'slam' || zombieCombatState === 'windup') {   // V9.98: windup added — her red attack is uninterruptible from start to finish (she still takes damage but the attack continues)
-                zombieHitFlashUntil = nowMs + 115;
                 return;
             }
             if (zombieCombatState === 'stun') {
-                zombieHitFlashUntil = nowMs + 115;
                 return;
             }
             // Earned stun: three hits in quick succession (Heavy Attack = 2) make her dizzy.
@@ -2577,7 +3364,6 @@ export function createLevel1(ui, opts = {}) {
             zombieHitReactionStart = nowMs;
             zombieHitDirection = awayDir;
             zombieHitStrength = strength;
-            zombieHitFlashUntil = nowMs + 115;
             zombieCombatNextDecision = nowMs + duration + 180;
 
             zombieCombatX = Math.max(
@@ -2587,7 +3373,7 @@ export function createLevel1(ui, opts = {}) {
         }
     }
 
-    let cheatGod = false;
+    let cheatGod = !!opts.carry?.god;   // V11.10: the No Damage cheat carries over from Level 1 to Level 2
     function applyZombieDamage(damage, range, pushDistance, nowMs, attackName, ignoreAir = false, ignoreDodge = false, facing = null) {
         const horizontalDistance = Math.abs(zombieCombatX - player.x);
         const airborne = !ignoreAir && (jumping || jumpOffset < -20);
@@ -2613,12 +3399,16 @@ export function createLevel1(ui, opts = {}) {
         playSfx(/HEAVY|SPIN/.test(attackName) || damage >= 15 ? 'olly-hurt-heavy' : 'olly-hurt', .9);
 
         const awayDir = player.x < zombieCombatX ? -1 : 1;
-        playerHurtUntil = nowMs + OLLY_HURT_TOTAL_MS;
-        playerHurtStart = nowMs;
-        playerHurtDirection = awayDir;
-        combatAnimationState = 'hurt';
-        combatAnimationStart = nowMs;
-        combatAnimationUntil = nowMs + OLLY_HURT_TOTAL_MS;
+        const midShock = combatAnimationState === 'shock' && nowMs < combatAnimationUntil && attackName !== 'LIGHTNING STUN';   // V11.71: the lightning zone keeps ticking damage during the stun - those ticks must not cut the shock clip short
+        const shockMs = attackName === 'LIGHTNING STUN' ? OLLY_SHOCK_TOTAL_MS : OLLY_HURT_TOTAL_MS;   // V11.71: the lightning stun plays the electric-shock clip instead of the plain hurt
+        if (!midShock) {
+            playerHurtUntil = nowMs + shockMs;
+            playerHurtStart = nowMs;
+            playerHurtDirection = awayDir;
+            combatAnimationState = attackName === 'LIGHTNING STUN' ? 'shock' : 'hurt';
+            combatAnimationStart = nowMs;
+            combatAnimationUntil = nowMs + shockMs;
+        }
         ui.combatStatus.textContent = `💥 ${attackName}!`;   // V10.71: no damage numbers on screen (Scarlett: bars only, numbers stay internal)
         kickShake(damage >= 15 ? 11 : (damage >= 10 ? 8 : 5), damage >= 15 ? 360 : 240);   // V9.30
         if (isPatriciaFight() && hp > 0 && hp <= maxHp * .3) patSay('kill-you', { once: 'lowOlly', gap: 0 });   // V9.31
@@ -2643,11 +3433,21 @@ export function createLevel1(ui, opts = {}) {
 
     // After Olly has fallen, a short cutscene plays (a hand dragging him away) before the KNOCKED OUT pop-up.
     // File: assets/video/cutscene3/olly-taken.mp4  (a .mov of the same name is tried second). Missing file = skipped silently.
+    // V11.02: cutscenes that are about to play are downloaded in the background first (Sophia's death clip and Tom's story),
+    // so pressing play starts them at once instead of showing a black screen while they load
+    const cutscenePreloads = {};
+    function preloadCutscene(src) {
+        if (!src || cutscenePreloads[src]) return;
+        const v = document.createElement('video'); v.preload = 'auto'; v.playsInline = true; v.src = src; v.load();
+        cutscenePreloads[src] = v;
+    }
     function playTakenCutscene(done, customSources) {
         let finished = false;
         const overlay = document.createElement('div');
         overlay.style.cssText = 'position:fixed;inset:0;z-index:10050;background:#000;display:flex;align-items:center;justify-content:center;';
-        const video = document.createElement('video');
+        const pre = customSources && cutscenePreloads[customSources[0]];
+        if (pre) delete cutscenePreloads[customSources[0]];
+        const video = pre || document.createElement('video');
         video.playsInline = true; video.autoplay = true; video.controls = false; video.preload = 'auto';
         video.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;';
         overlay.appendChild(video);
@@ -2662,7 +3462,7 @@ export function createLevel1(ui, opts = {}) {
         };
         const sources = customSources || ['assets/video/cutscene3/ollytaken.mp4?v=9420', 'assets/video/cutscene3/olly-taken.mp4?v=9420', 'assets/video/cutscene3/ollytaken.mov?v=9420', 'assets/video/cutscene3/olly-taken.mov?v=9420'];
         let i = 0;
-        const next = () => { if (i >= sources.length) { finish(); return; } video.src = sources[i++]; video.load(); video.play().catch(() => {}); };
+        const next = () => { if (i >= sources.length) { finish(); return; } if (pre && i === 0) { i++; if (video.error) { next(); return; } try { video.currentTime = 0; } catch (e) {} video.play().catch(() => {}); return; } video.src = sources[i++]; video.load(); video.play().catch(() => {}); };
         video.addEventListener('error', next);
         video.addEventListener('ended', finish);
         skip.addEventListener('click', finish);
@@ -2760,7 +3560,9 @@ export function createLevel1(ui, opts = {}) {
         give: kind => giveBossReward(kind),
         cutscene: (src, done) => playTakenCutscene(done, [src]),
         finish: () => endCombat(true),
-        music: n => playMusic(n)
+        music: n => playMusic(n),
+        drinkTea: done => { loadDrinkFrames(); drinkAnim = { start: gnow(), healed: false, tea: true, done }; playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS); },   // V11.03: Olly's drink animation, for the tea
+        setPlayerX: v => { player.x = v; }   // V11.02: lets the bow clip park Olly on the spot
     });
     function giveBossReward(kind) {
         if (kind === 'bow') inventory.bow = 1;
@@ -2769,7 +3571,7 @@ export function createLevel1(ui, opts = {}) {
         refreshInventoryUI();
         stats();
     }
-    if (LV) preloadLevel2Foes();   // V10.85: start loading Sophia/Devil's Fingers art with the Level 2 map, so she isn't a see-through blob during the 3-2-1
+    if (LV && !L3) preloadLevel2Foes();   // V10.85: start loading Sophia/Devil's Fingers art with the Level 2 map, so she isn't a see-through blob during the 3-2-1
     function triggerFoeDeath(nowMs) {
         if (!foe || zombieDeathStarted) return;
         zombieDeathStarted = true;
@@ -2824,6 +3626,7 @@ export function createLevel1(ui, opts = {}) {
         inventory.fairyDust = 0;
         refreshInventoryUI();
         closeBag();
+        unlockControl('veil', 'potion');
         playSfx('pickup', 1, .7);
         ui.combatStatus.textContent = '❄️ Frozen solid! Six seconds of free hits. Make them count.';
     }
@@ -2833,6 +3636,7 @@ export function createLevel1(ui, opts = {}) {
     let foeHalfCheckpoint = false, foeResumeHalf = false, foeIntroPending = 0;
     function startBossAftermath() {
         foe = createBossAftermath(LV.boss.aftermath, aftermathApi);
+        preloadCutscene(LV.boss.aftermath.tom?.cutscene);   // V11.02: Tom's story downloads while you take the items
         zombieDeathStarted = false; zombieDeathEndAt = 0;
         target = { ...target, deathCutscene: null };
         setEnemyHudVisible(false);
@@ -2920,20 +3724,26 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
     }
 
+    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11420';
     let lastCountPhase = -1;
+    // V11.55: how long the 3-2-1-FIGHT lasts. Normally four 1.5 s beats; Sophia has her own countdown clip, so she supplies her own length (foe.countdownMs)
+    // and the times the 3, 2, 1 and FIGHT appear (foe.countdownBeats, ms from the start of the count).
+    function introTotalMs() { return foe?.countdownMs || foe?.countdownTotalMs || ZOMBIE_INTRO_TOTAL_MS; }   // V11.60: Sophia uses countdownMs, Devil's Fingers countdownTotalMs
     function drawZombieCountdown(c, nowMs) {
         if (prefightHold) return;
         if (!zombieIntroActive) { lastCountPhase = -1; return; }
         if (foeIntroPending && foe) {   // V10.95: first frame on screen - NOW she starts talking, then the 3-2-1
-            zombieIntroStart = nowMs + foeIntroPending; zombieIntroEndAt = zombieIntroStart + ZOMBIE_INTRO_TOTAL_MS;
+            zombieIntroStart = nowMs + foeIntroPending; zombieIntroEndAt = zombieIntroStart + introTotalMs();
             foeIntroPending = 0; foe.beginIntro?.(fnow(nowMs));
         }
         if (nowMs < zombieIntroStart) return;   // V10.95: Sophia is still saying her intro line
         const elapsed = Math.max(0, nowMs - zombieIntroStart);
-        const phase = Math.min(3, Math.floor(elapsed / ZOMBIE_COUNTDOWN_PHASE_MS));
+        foe?.countdownTick?.(fnow(nowMs), elapsed);   // V11.55: Sophia's clip follows the count
+        const beats = foe?.countdownBeats;
+        const phase = beats ? Math.min(3, beats.filter(b => elapsed >= b).length - 1) : Math.min(3, Math.floor(elapsed / ZOMBIE_COUNTDOWN_PHASE_MS));
         const word = phase === 3 ? S.combatTutorial?.countdownWord?.() : '';   // V10.88: the warm-up ends the count on WARM-UP, not FIGHT
         if (phase !== lastCountPhase) { lastCountPhase = phase; playSfx(phase === 3 ? (word ? 'pickup' : 'fight-shout') : 'countdown-tick', .9); }   // one tick per number, a shout on FIGHT
-        const phaseT = (elapsed % ZOMBIE_COUNTDOWN_PHASE_MS) / ZOMBIE_COUNTDOWN_PHASE_MS;
+        const phaseT = beats ? Math.min(1, (elapsed - beats[phase]) / (((beats[phase + 1] ?? introTotalMs())) - beats[phase])) : (elapsed % ZOMBIE_COUNTDOWN_PHASE_MS) / ZOMBIE_COUNTDOWN_PHASE_MS;
         const img = phase === 0 ? zombieCountdownFrames[3]
             : phase === 1 ? zombieCountdownFrames[2]
             : phase === 2 ? zombieCountdownFrames[1]
@@ -2942,11 +3752,12 @@ export function createLevel1(ui, opts = {}) {
             const pulse = 1 + Math.sin(phaseT * Math.PI) * .07;
             c.save();
             c.translate(COMBAT_W / 2, COMBAT_H / 2 - 50); c.scale(pulse, pulse);
-            c.textAlign = 'center'; c.textBaseline = 'middle';
-            c.font = 'italic 700 118px "Cormorant Garamond", Georgia, serif';
-            c.shadowColor = 'rgba(239,135,170,.8)'; c.shadowBlur = 26;
-            c.lineWidth = 10; c.strokeStyle = '#2a1224'; c.strokeText(word, 0, 0);
-            c.fillStyle = '#ffd9e8'; c.fillText(word, 0, 0);
+            // V11.20: Scarlett's own WARM UP lettering (assets/tutorial/warm-up-title.webp) replaces the typed word
+            if (warmUpTitleImg.complete && warmUpTitleImg.naturalWidth) {
+                const w = Math.min(540, COMBAT_W * .5), h = w * warmUpTitleImg.naturalHeight / warmUpTitleImg.naturalWidth;
+                c.shadowColor = 'rgba(239,135,170,.55)'; c.shadowBlur = 18;
+                c.drawImage(warmUpTitleImg, -w / 2, -h / 2, w, h);
+            }
             c.restore();
             return;
         }
@@ -2986,6 +3797,10 @@ export function createLevel1(ui, opts = {}) {
             cctx.restore();
         } else drawCombatInner();
         if (zoomed) cctx.restore();
+        {   // V11.30: effects on top of the finished arena
+            const nowFx = gnow(), fy = CHAIN_FLOOR_Y + (isBoss ? PAT_FLOOR_SHIFT : 0);
+            fx.combat(cctx, { now: nowFx, floorY: fy, reflect: !LV, hurtUntil: playerHurtUntil, lights: [[player.x, fy - 130, 420, 1], [zombieCombatX, fy - 130, 420, 1]] });
+        }
     }
     function drawCombatInner() {
         if (isBoss) { cctx.save(); cctx.translate(0, PAT_FLOOR_SHIFT); }
@@ -3016,6 +3831,10 @@ export function createLevel1(ui, opts = {}) {
         // V10.71: Level 2 only - a soft shadow on the grass under Olly and the Chain Goth. The forest
         // floor has no hard edges to "stand" on (Level 1 has its stone tiles), so without one they read
         // as floating and flat against the busy background.
+        if (!LV && !isBoss && fxOn()) {   // V11.30: Level 1 stones get soft shadows too
+            if (!foe?.hidesOlly()) { const up = Math.min(1, Math.abs(jumpOffset) / 220); groundShadow(cctx, player.x, CHAIN_FLOOR_Y - 4, 105 - 40 * up, .6 - .35 * up); }
+            if (!zombieDeathStarted) groundShadow(cctx, enemyX, CHAIN_FLOOR_Y - 4, 120, .6);
+        }
         if (LV && !isBoss) {
             const shadow = (sx, w, a) => {
                 const g = cctx.createRadialGradient(sx, 0, 0, sx, 0, w);
@@ -3023,7 +3842,7 @@ export function createLevel1(ui, opts = {}) {
                 cctx.save(); cctx.translate(0, CHAIN_FLOOR_Y - 4); cctx.scale(1, .2); cctx.fillStyle = g;
                 cctx.beginPath(); cctx.arc(sx, 0, w, 0, Math.PI * 2); cctx.fill(); cctx.restore();
             };
-            if (!foe?.hidesOlly()) { const up = Math.min(1, Math.abs(jumpOffset) / 220); shadow(player.x, 110 - 40 * up, .75 - .4 * up); }
+            if (!foe?.hidesOlly() || foe?.ollyAlpha?.(fnow(nowMs)) > 0) { const up = Math.min(1, Math.abs(jumpOffset) / 220); shadow(player.x, 110 - 40 * up, .75 - .4 * up); }
             if (enemyType === 'chain' && !zombieDeathStarted) shadow(enemyX, 125, .75);
         }
 
@@ -3048,7 +3867,14 @@ export function createLevel1(ui, opts = {}) {
                 drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);
                 cctx.restore();
             }
-            else if (!foe?.hidesOlly()) drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);   // V9.96: hidden while Devil's Fingers' grab clip (which has him in it) plays
+            else if (!foe?.hidesOlly() || foe?.ollyAlpha?.(fnow(nowMs)) > 0) {   // V11.22: Sophia's after-fight scene cross-fades Olly between his poses (foe.ollyAlpha 0..1)
+                const oa = foe?.ollyAlpha ? foe.ollyAlpha(fnow(nowMs)) : 1;   // 1 = fully drawn, 0 = hidden
+                const os = foe?.ollyScale ? foe.ollyScale(fnow(nowMs)) : 1;   // V11.55: Devil's Fingers' grab shrinks him to the clip's Olly size while they swap
+                const fy2 = player.y + OLLY_DRAW_FOOT_OFFSET + 20;
+                if (oa < 1 || os !== 1) { cctx.save(); cctx.globalAlpha *= oa; if (os !== 1) { cctx.translate(player.x, fy2); cctx.scale(os, os); cctx.translate(-player.x, -fy2); } }
+                drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);
+                if (oa < 1 || os !== 1) cctx.restore();
+            }   // V9.96: hidden while Devil's Fingers' grab clip (which has him in it) plays
         };
         if (!ollyLate) drawOllyNow();
         if (veilOn) cctx.restore();
@@ -3134,6 +3960,9 @@ export function createLevel1(ui, opts = {}) {
         c.ellipse(0, 20 - offsetY, 46, 10, 0, 0, Math.PI * 2);
         c.fill();
         c.shadowBlur = glowBlur;
+        // V11.65: acid delirium - Olly leans and shuffles dizzily (the floor shadow above stays put), and gets spiral eyes (drawn below)
+        const trip = foe?.acidTrip ? foe.acidTrip(fnow(gnow())) : 0;   // 0 = clear-headed, up to 1 = fully tripping
+        if (trip > 0 && anim?.state !== 'ko') { const sw = acidSway(gnow(), trip); c.translate(sw.shift, 0); c.rotate(sw.tilt); }
         const img = anim?.img;
         if (img && img.complete && img.naturalWidth) {
             const dir = anim.drawDir || combatFacing;
@@ -3166,7 +3995,11 @@ export function createLevel1(ui, opts = {}) {
                 const wUp = nw * kx;
                 c.drawImage(img, 0, 0, nw, split, -wUp / 2, -finalH, wUp, upH + 1);
                 c.drawImage(img, 0, split, nw, nh - split, -wUp / 2, -lowH, wUp, lowH);
-            } else c.drawImage(img, -finalW / 2, -finalH, finalW, finalH);
+                if (trip > 0) drawAcidEyes(c, img, -wUp / 2, -finalH, wUp, nh * kx, trip, gnow());   // V11.65: his head is the top slice, so measure from there
+            } else {
+                c.drawImage(img, -finalW / 2, -finalH, finalW, finalH);
+                if (trip > 0 && anim.state !== 'ko') drawAcidEyes(c, img, -finalW / 2, -finalH, finalW, finalH, trip, gnow());   // V11.65: spiral eyes
+            }
             c.restore();
         }
         c.restore();
@@ -3180,6 +4013,7 @@ export function createLevel1(ui, opts = {}) {
         loadCombatAssets();
         playMusic(target?.music || (bossFight || target?.boss ? 'boss' : 'fight'));   // V10.91: a boss with her own song (Sophia) uses it   // V9.30: Patricia gets her own track (PatriciaBoss.mp3); falls back to the fight music until it exists
         preloadSfx(['punch-1', 'punch-2', 'punch-3', 'goth-pain', ...GOTH_HURT_SFX, 'olly-hurt', 'olly-hurt-heavy', 'olly-ko', 'olly-thud', 'olly-attack', 'olly-heavy-attack', 'olly-jump', 'olly-land', 'olly-dodge-grunt', 'chain-clatter', 'chain-drop', 'chain-rattle', 'chain-spin', 'chain-impact', 'chain-impact-spin', 'breath-recovery', 'countdown-tick', 'fight-shout', 'zombie-death', 'pickup', 'interact', 'tutorial', 'olly-ko']);
+        if (!retryingFight) veilBeforeFight = veilCharges;   // V11.22: remember the veil count at the FIRST start of a fight (a Try Again start must not overwrite it)
         isBoss = bossFight;
         mode = 'combat';
         combatMax = bossFight ? PAT_HP : (target?.maxHp || 50);
@@ -3193,7 +4027,7 @@ export function createLevel1(ui, opts = {}) {
             zombieCombatX = COMBAT_W - 320;
             zombieIntroActive = true;
             zombieIntroStart = introStart;
-            zombieIntroEndAt = introStart + ZOMBIE_INTRO_TOTAL_MS;
+            zombieIntroEndAt = introStart + introTotalMs();
             zombieCombatState = 'intro';
             zombieCombatStateStart = introStart;
             zombieCombatNextDecision = Infinity;
@@ -3212,6 +4046,7 @@ export function createLevel1(ui, opts = {}) {
         if (foe) {
             foe.start(gnow());
             clearFoeFreeze(); setEnemyHudVisible(true);
+            if (target?.deathCutscene) preloadCutscene(target.deathCutscene);   // V11.02
             // V10.95: a boss with a spoken intro (Sophia) holds the 3-2-1 back until she's said her piece -
             // except on a half-health retry, which goes straight to the countdown like Patricia's
             if (foeResumeHalf) foe.resumeHalf?.(gnow());
@@ -3331,6 +4166,7 @@ export function createLevel1(ui, opts = {}) {
             const damage = stunBonus ? 10 : sneakBonus ? 8 : 5;   // V9.92: punch damage tuning, per Scarlett - was 10; V9.99: double during stun; V10.46: sneak attack +60%
             if (S.combatTutorial?.invincible()) S.combatTutorial.noteHit();   // V10.96: tutorial warm-up - she reacts, her bar doesn't move
             else combatHp = Math.max(0, combatHp - damage);
+            fx.hit(enemyX, enemyY - 230, damage >= 10);   // V11.30
             ui.enemyHp.style.width = (combatHp / combatMax * 100) + '%';
             ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`;
             comboCount++;
@@ -3427,6 +4263,7 @@ export function createLevel1(ui, opts = {}) {
             const damage = heavyStunBonus ? 35 : 20;   // V9.99: 75% bonus during stun (was flat 20)
             if (S.combatTutorial?.invincible()) S.combatTutorial.noteHit();
             else combatHp = Math.max(0, combatHp - damage);
+            fx.hit(enemyX, enemyY - 230, damage >= 10);   // V11.30
             ui.enemyHp.style.width = (combatHp / combatMax * 100) + '%';
             ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`;
             playSfx('punch-2', 1); playSfx('olly-hurt-heavy', .5, 1.3);   // a meatier thump so it reads as a big hit
@@ -3459,7 +4296,7 @@ export function createLevel1(ui, opts = {}) {
         if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
             return;
         const nowMs = gnow();
-        if (foe?.untargetable(fnow(nowMs))) return;   // V10.36: same grab-state input lock as Jump
+        if (foe?.hidesOlly?.(fnow(nowMs))) return;   // V10.36: same grab-state input lock as Jump (V11.02: grab only)
         if (nowMs < zombieBiteHoldUntil) return;
         if (nowMs < dodgeUntil) {
             ui.combatStatus.textContent = '↪ Dodge is still recovering.';
@@ -3516,29 +4353,45 @@ export function createLevel1(ui, opts = {}) {
     function combatPotionQuick() {
         if (patReward) return;
         if (pausedAt) return;
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
+        if (mode !== 'combat' || (zombieIntroActive && !foe) || patFrozen() || playerDeathTriggered)   // V11.02: Sophia's long intro no longer swallows the key
             return;
         if (!inventory.potion) { ui.combatStatus.textContent = 'No potion to drink.'; return; }
+        if (hp >= maxHp) { ui.combatStatus.textContent = 'Already at full health. The potion stays in your bag.'; return; }   // V11.15: don't waste it
+        // V11.43: per Scarlett - the quick potion now shows Olly actually drinking (his drink animation, sped up 2.5x = about 1 second),
+        // and the whole fight is frozen while he does it (same freeze the backpack uses), so Patricia can't hit him mid-sip.
+        // The animation runs on the real clock (performance.now) because the fight clock (gnow) is the thing that is frozen.
         inventory.potion = 0;
-        hp = maxHp;
         refreshInventoryUI();
-        stats();
+        loadDrinkFrames();
+        drinkAnim = { start: performance.now(), healed: false, quick: true };
+        holdForBag();
         playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS);
-        ui.combatStatus.textContent = '🧪 Potion! Full HP again.';
+        ui.combatStatus.textContent = '🧪 Glug glug...';
     }
     function combatVeil() {
         if (patReward) return;
         if (pausedAt) return;
         if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
             return;
-        if (veilCharges <= 0) return;   // never had it, or already used all 3 - either way, nothing to do
+        if (veilCharges <= 0) { ui.combatStatus.textContent = 'The veil has no uses left.'; return; }   // V11.15: say so instead of silently doing nothing
         const nowMs = gnow();
         if (nowMs < veilUntil) return;   // already shimmering: can't stack another charge on top
         veilCharges--;
         veilUntil = nowMs + VEIL_IMMUNITY_MS;
         player.invuln = nowMs + VEIL_IMMUNITY_MS;
-        playSfx('olly-jump', .7);   // V9.85: placeholder sfx - swap for a dedicated veil whoosh once Scarlett has one
+        playSfx('moth-veil', .9);   // V11.75: Scarlett's own Moth-Eaten Veil sound (was a borrowed jump sound)
         ui.combatStatus.textContent = `🕸️ VEIL! True invincibility - ${VEIL_IMMUNITY_MS / 1000}s. (${veilCharges} use${veilCharges === 1 ? '' : 's'} left)`;
+        refreshInventoryUI();   // V11.15: the "VEIL ×N" label in the bag and the fight strip count down at once
+    }
+    // V11.15: pressing a quick key (K / D-pad up = slot 1, P / D-pad down = slot 2) uses WHATEVER item sits in that slot.
+    // The player chooses the contents by dragging items around the backpack.
+    function quickSlotUse(i) {
+        if (mode !== 'combat' || patReward) return;
+        const item = bagSlots[i];
+        if (item === 'veil') combatVeil();
+        else if (item === 'potion') combatPotionQuick();
+        else if (item === 'fairyDust') { if (!pausedAt && !zombieIntroActive && !playerDeathTriggered) useFairyDust(); }
+        else ui.combatStatus.textContent = item ? 'That item does nothing in a fight.' : 'Nothing in that quick slot. Open your backpack to put something there.';
     }
     // V10.50: Veil and the Potion quick-deploy now share one key (see js/game.js/js/gamepad.js) -
     // per Scarlett, they're "the same thing" (an emergency item used mid-fight), so one press
@@ -3547,11 +4400,7 @@ export function createLevel1(ui, opts = {}) {
     // button); Potion is the fallback. NOTE for Scarlett: if you ever have both at once and want
     // Potion to take priority instead (e.g. so a near-death hit gets healed rather than dodged),
     // flip the order here - this was a judgment call, not something you asked for explicitly.
-    function combatQuickItem() {
-        const hadVeil = veilCharges > 0 && gnow() >= veilUntil;
-        if (hadVeil) { combatVeil(); return; }
-        combatPotionQuick();
-    }
+    function combatQuickItem() { quickSlotUse(0); }   // V11.15: kept for old callers; the quick slots decide now
     function showHeavyAttackReward() {
         heavyUnlocked = true;
         unlockControl('heavy');   // V10.70
@@ -3617,8 +4466,27 @@ export function createLevel1(ui, opts = {}) {
     }
 
     let completionNextAction = null;
-    function showCompletionScreen(image, alt, title, copy, buttonLabel, nextAction = null) {
+    function showCompletionScreen(image, alt, title, copy, buttonLabel, nextAction = null, fallbackImage = null) {
         completionNextAction = nextAction;
+        // Fail cards (nextAction 'fp-retry') get a second button, KEEP EXPLORING, next to TRY AGAIN. Every other card keeps its one button.
+        let second = document.getElementById('completion-secondary');
+        if (!second) {
+            second = document.createElement('button');
+            second.id = 'completion-secondary';
+            second.type = 'button';
+            second.textContent = 'KEEP EXPLORING';
+            second.addEventListener('click', () => {
+                if (mode !== 'completion') return;
+                ui.completion.classList.add('hidden');
+                completionNextAction = null;
+                mode = 'map';
+                stats();
+            });
+            ui.completionContinue.parentNode.appendChild(second);
+        }
+        second.style.display = nextAction === 'fp-retry' ? '' : 'none';
+        // V11.76: a card may name a stand-in picture in case its own file is missing (never a broken image)
+        ui.completionImage.onerror = fallbackImage ? () => { ui.completionImage.onerror = null; ui.completionImage.src = fallbackImage; } : null;
         ui.completionImage.src = image;
         ui.completionImage.alt = alt;
         ui.completionTitle.textContent = title;
@@ -3651,6 +4519,9 @@ export function createLevel1(ui, opts = {}) {
         ui.combat.classList.add('hidden');
         playMusic('map');
         mode = 'map';
+        // V11.01: after the Devil's Fingers fight Olly drifted backwards on the map with no key pressed - a movement key held during
+        // the fight (or released while a pop-up had the keyboard) stayed "held" for the map. Starting the map with nothing held fixes it.
+        held.up = held.down = held.left = held.right = false; walkPulse = 0;
         if (won) {
             if (isBoss) {
                 hp = maxHp;
@@ -3674,7 +4545,7 @@ export function createLevel1(ui, opts = {}) {
                 const defeatedType = target.type;
                 target.dead = true;
                 target.hp = 0;
-                kills++;
+                if (!target.optional) kills++;   // V11.69: side-quest fights (Soul Vault Zombie Goth) do not count towards the club's goth counter
                 target = null;
 
                 const bothLevel1GothsDefeated = enemies.every(e => e.dead);
@@ -3691,11 +4562,11 @@ export function createLevel1(ui, opts = {}) {
                 if (bothLevel1GothsDefeated && !heavyUnlocked) {
                     heavyUnlocked = true;
                     stats();
-                    showCompletionScreen(defeatArt, defeatTitle, defeatTitle, defeatCopy, 'CONTINUE', 'heavy-reward');
+                    showCompletionScreen(defeatArt, defeatTitle, defeatTitle, defeatCopy, 'CONTINUE', 'heavy-reward', lvDefeat && lvDefeat.fallbackImage);
                     return;
                 }
 
-                showCompletionScreen(defeatArt, defeatTitle, defeatTitle, defeatCopy, 'KEEP EXPLORING');
+                showCompletionScreen(defeatArt, defeatTitle, defeatTitle, defeatCopy, 'KEEP EXPLORING', null, lvDefeat && lvDefeat.fallbackImage);
                 return;
             }
         }
@@ -3711,6 +4582,11 @@ export function createLevel1(ui, opts = {}) {
         stats();
     }
     let retryPending = false;
+    let retryingFight = false;   // V11.22: true only while Try Again is restarting a fight
+    // V11.22: after a knock-out the veil goes back to what it was before the fight (the player only keeps spent uses if they WIN)
+    function restoreVeilAfterKO() {
+        if (veilBeforeFight !== null) { veilCharges = veilBeforeFight; veilUntil = -1e9; player.invuln = 0; refreshInventoryUI(); }
+    }
     function retryCombat() {
         if (retryPending) return;   // V10.75: the screen stays up 0.1s longer now - don't let a double-click start two fights
         // V10.75: the KNOCKED OUT screen now stays up until the fight screen is back. Hiding it first
@@ -3720,6 +4596,7 @@ export function createLevel1(ui, opts = {}) {
         if (!restarting) ui.death.classList.add('hidden');
         kickAudio();   // V9.80: SFX were vanishing on a retry
         hp = Math.max(1, Math.ceil(maxHp * 0.5));
+        restoreVeilAfterKO();   // V11.22
         stats();
         if (combatCheckpoint) {
             x = combatCheckpoint.x;
@@ -3735,7 +4612,8 @@ export function createLevel1(ui, opts = {}) {
             { retryPending = true; setTimeout(() => {
                 retryPending = false;
                 foeResumeHalf = !!(target?.boss && foeHalfCheckpoint);   // V10.95: Sophia's half-health checkpoint
-                startCombat(isBoss, isBoss && patCheckpoint);
+                retryingFight = true;
+                try { startCombat(isBoss, isBoss && patCheckpoint); } finally { retryingFight = false; }   // V11.22
                 if (isBoss && !LV && !patCheckpoint) beginBossPrefight();   // V10.99: dying before half health = back to the very start: her talk, the potion chance, 3-2-1 (after half health you still resume the second half)
                 if (foeResumeHalf) { combatHp = Math.ceil(combatMax / 2); ui.enemyHp.style.width = '50%'; ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`; }
                 foeResumeHalf = false;
@@ -3749,6 +4627,7 @@ export function createLevel1(ui, opts = {}) {
         kickAudio();
         // Knockout recovery: Olly always re-enters the map at 50 HP.
         hp = Math.max(1, Math.ceil(maxHp * 0.5));
+        restoreVeilAfterKO();   // V11.22: leaving a lost fight also gives the veil uses back
         if (combatCheckpoint) {
             x = combatCheckpoint.x;
             y = combatCheckpoint.y;
@@ -3888,6 +4767,7 @@ export function createLevel1(ui, opts = {}) {
     // quiz-win/wrong-buzz stinger rather than replacing it.
     const PRINCESS_Q_RIGHT_LINES = ['princess-q-right-1', 'princess-q-right-2'];
     const PRINCESS_Q_WRONG_LINES = ['princess-q-wrong-1', 'princess-q-wrong-2', 'princess-q-wrong-3'];
+    let lastPrincessWrong = '';
     let princessWrongShuffle = null;   // V9.85: set fresh each time openPrincessQuestion() runs - see there
     function answerPuzzle(answer, slot) {
         if (mode !== 'puzzle')
@@ -3905,28 +4785,36 @@ export function createLevel1(ui, opts = {}) {
             playSfx('wrong-buzz', 1.4);
             // V9.85: 'slot' is which of the (up to 3) wrong buttons was actually clicked, 0-indexed in
             // DOM order - falls back to a plain random pick if it's missing for any reason.
-            const pool = princessWrongShuffle || PRINCESS_Q_WRONG_LINES;
-            const line = Number.isInteger(slot) ? pool[slot % pool.length] : pool[Math.floor(Math.random() * pool.length)];
+            // V11.63: any wrong answer plays one of Scarlett's 3 wrong-answer recordings at random, never the same one twice running.
+            const choices = PRINCESS_Q_WRONG_LINES.filter(n => n !== lastPrincessWrong);
+            const line = choices[Math.floor(Math.random() * choices.length)];
+            lastPrincessWrong = line;
             playVoiceLine(line, 1.1);
-            ui.puzzleFeedback.textContent = '❌ Incorrect. The princess remains imprisoned, and somewhere a goth has just judged you.';
+            // V11.61: Level 3 has its own cheeky reaction per wrong answer (wrong buttons keep their config order, so slot = which one).
+            const wrongData = LV ? LV.princessQuestionData.answers.filter(a => !a.correct) : null;
+            const react = wrongData && Number.isInteger(slot) ? wrongData[slot]?.reaction : null;
+            ui.puzzleFeedback.textContent = react ? '❌ ' + react : '❌ Incorrect. The princess remains imprisoned, and somewhere a goth has just judged you.';
         }
     }
     let bossIntroPending = false;   // true while the Patricia screen is up (also saved, so Load Game brings it back)
     function showBossIntro() {
         bossIntroPending = true;
         mode = 'bossintro';
-        discover('sophia');   // V10.15: Tom's Journal unlocks Sophia's entry once she's encountered
+        if (!L3) discover('sophia');   // V10.15: Tom's Journal unlocks Sophia's entry once she's encountered
         playMusic('map');
         if (!LV) loadPatriciaAssets();   // V9.44: safety net in case the early (level-open) preload hasn't fired yet - gives her one more head start before the player hits "fight"
         ui.bossIntro.classList.remove('hidden');
     }
     let patResumeFromSave = false;
+    // V11.23: every level frozen so far, plus this one as it stands now (without its own copy of the others, so nothing nests).
+    function freezeThisLevel() { const { frozen, ...snap } = buildState(); return { ...frozenLevels, [LV ? LV.number : 1]: snap }; }   // V11.75: was [LV ? 2 : 1], which would have frozen Level 3 over Level 2
     function saveAndQuit() {
         if (isBoss && mode !== 'map') bossIntroPending = true;   // quitting during / after the Patricia fight: Load Game brings you back to her screen
         saveGame(true);
         location.reload();   // back to the title screen; Load Game returns to this screen
     }
     function startBoss() {
+        if (L3) { startSatanistStandIn(); return; }   // V11.40
         if (LV) { startLevel2Boss(); return; }   // V9.94: Sophia, the Chaos Fairy Goth
         bossIntroPending = false;
         ui.bossReady?.classList.add('hidden');
@@ -4057,7 +4945,7 @@ export function createLevel1(ui, opts = {}) {
     // V10.96: the tutorial warm-up is over and she's back in her spot: play the proper 3-2-1 FIGHT! again.
     function restartZombieCountdown(t) {
         setZombieIntroNew(true);
-        zombieIntroActive = true; zombieIntroStart = t; zombieIntroEndAt = t + ZOMBIE_INTRO_TOTAL_MS;
+        zombieIntroActive = true; zombieIntroStart = t; zombieIntroEndAt = t + introTotalMs();
         zombieCombatState = 'intro'; zombieCombatStateStart = t; zombieCombatNextDecision = Infinity; enemyAttackPhase = 'intro';
         ui.combatStatus.textContent = 'GET READY...';
     }
@@ -4065,12 +4953,23 @@ export function createLevel1(ui, opts = {}) {
         const t = gnow();
         prefightHold = false;
         zombieIntroStart = t;
-        zombieIntroEndAt = t + ZOMBIE_INTRO_TOTAL_MS;
+        zombieIntroEndAt = t + introTotalMs();
         ui.combatStatus.textContent = 'GET READY...';
     }
     function updatePrefight(t) {
+        if (drinkAnim && drinkAnim.quick) {   // V11.43: the mid-fight quick potion (real clock, fight frozen meanwhile)
+            const tr = performance.now(), f = Math.floor((tr - drinkAnim.start) / QUICK_DRINK_FRAME_MS);
+            if (f >= DRINK_HEAL_FRAME && !drinkAnim.healed) { drinkAnim.healed = true; drinkAnim.healT = tr; hp = maxHp; stats(); ui.combatStatus.textContent = '🧪 Potion! Full HP again.'; }
+            if (f >= DRINK_FRAMES) { drinkAnim = null; releaseBagHold(); }
+            return;
+        }
         if (drinkAnim) {
             const f = Math.floor((t - drinkAnim.start) / DRINK_FRAME_MS);
+            if (drinkAnim.tea) {   // the reward tea: permanent max HP 150, and no 3-2-1 afterwards
+                if (f >= DRINK_HEAL_FRAME && !drinkAnim.healed) { drinkAnim.healed = true; drinkAnim.healT = t; giveBossReward('tea'); }
+                if (f >= DRINK_FRAMES + 6) { const d = drinkAnim.done; drinkAnim = null; d?.(); }
+                return;
+            }
             if (f >= DRINK_HEAL_FRAME && !drinkAnim.healed) { drinkAnim.healed = true; drinkAnim.healT = t; hp = maxHp; stats(); }
             if (f >= DRINK_FRAMES + 6) { drinkAnim = null; startPrefightCountdown(); }
         }
@@ -4081,7 +4980,8 @@ export function createLevel1(ui, opts = {}) {
         }
     }
     function drawOllyDrink(c, px, py, t) {
-        const f = Math.max(0, Math.min(DRINK_FRAMES - 1, Math.floor((t - drinkAnim.start) / DRINK_FRAME_MS)));
+        if (drinkAnim.quick) t = performance.now();   // V11.43: quick potion runs on the real clock
+        const f = Math.max(0, Math.min(DRINK_FRAMES - 1, Math.floor((t - drinkAnim.start) / (drinkAnim.quick ? QUICK_DRINK_FRAME_MS : DRINK_FRAME_MS))));
         const img = drinkImgs[f];
         const k = DRINK_DRAW_K;
         c.save();
@@ -4099,6 +4999,12 @@ export function createLevel1(ui, opts = {}) {
         if (img && img.complete && img.naturalWidth) {
             c.scale(-1, 1);   // the drink art faces left; Olly faces right in the arena
             c.drawImage(img, -DRINK_ART.centerX * k, -DRINK_ART.feetY * k, DRINK_ART.w * k, DRINK_ART.h * k);
+            const vb = drinkAnim.tea && vialBoxes && vialBoxes[f];
+            if (vb && teaCupImg.complete && teaCupImg.naturalWidth) {   // cup over the vial, tilting toward his mouth as the vial does
+                const cw = 92 * k, ch = cw * teaCupImg.naturalHeight / teaCupImg.naturalWidth, tilt = f < 8 ? -.1 : f < 16 ? -.6 : -.9;   // (we're inside the mirrored drawing, so a negative angle tips it toward his face)
+                c.save(); c.translate((vb[0] - DRINK_ART.centerX) * k, (vb[1] - DRINK_ART.feetY) * k); c.rotate(tilt);
+                c.drawImage(teaCupImg, -cw / 2, -ch / 2, cw, ch); c.restore();
+            }
         }
         c.restore();
     }
@@ -4106,6 +5012,7 @@ export function createLevel1(ui, opts = {}) {
     // Find the Princess (Level 2's relationship challenge) - runs full screen from level2.js.
     function startFindPrincess() {
         mode = 'relationship';
+        if (L3) { startBurrito(); return; }   // V11.40: Level 3's relationship challenge is Princess Burrito
         extras.runFindPrincess(r => {
             mode = 'map';
             if (r.passed) {
@@ -4149,13 +5056,16 @@ export function createLevel1(ui, opts = {}) {
             if (started) return; started = true;
             mode = 'map';
             tomTalking = true;
+            TALK_BOUNDS = LV.tomBounds || null;
             tomX = LV.tomJournal.x + 34; tomY = LV.tomJournal.y + 22;   // he's standing by his hollow
-            playMusic('map');
+            playMusic('tom', 1200);   // V11.00: the map song fades out and Tom's own song fades in
             playTomTalk({
                 lines: LV.tomDialogue,
-                portrait: 'assets/characters/tom/tom-front.webp',
+                portraits: { Tom: 'assets/characters/tom/tom-front.webp', Olly: 'assets/characters/olly-portrait.webp' },   // V11.43: the corner picture follows who is speaking
                 onDone: () => {
+                    playMusic('map', 1200);   // V11.00: and back to the map song
                     tomTalking = false;
+                    TALK_BOUNDS = null;
                     metTom = true;
                     stats();
                     ui.dialogue.textContent = 'Tom the Puffle hops along beside you, journal tucked under one arm.';
@@ -4184,12 +5094,16 @@ export function createLevel1(ui, opts = {}) {
         video.src = LV.tomCutscene;
         video.load();
     }
-    function saveGame(silent = false) {
-        try {
-            const state = {
-                version: 7,   // V9.90: added patriciaDefeated
+    // V11.23: the save, built as a plain object. saveGame() writes it to the slot; carryState() also uses it to freeze a
+    // level's progress when Olly moves on, so a later version can put him back exactly where he was in that level.
+    function buildState() {
+            return {
+                version: 8,   // V9.90: added patriciaDefeated; V11.23: added frozen (the finished levels' progress)
                 savedAt: new Date().toISOString(),
-                level: LV ? 2 : 1,
+                level: LV ? LV.number : 1,
+                room: currentRoom,   // V11.40: Level 3 - which room Olly is in
+                dj: djState,   // V11.61: Level 3 - the DJ's chosen playlist and whether the boss gate has locked it in
+                vault: vaultState,   // V11.40: Level 3 - the optional Lost Souls Vault (visited / finished)
                 metTom,   // V9.94 (Level 2)
                 x,
                 y,
@@ -4197,6 +5111,9 @@ export function createLevel1(ui, opts = {}) {
                 maxHp,
                 heavyCdMul,
                 veilCharges,
+                veilEverGiven,
+                bagSlots: bagSlots.slice(),
+                bagCapacity,
                 kills,
                 relationshipDone,
                 puzzleSolved,
@@ -4208,12 +5125,17 @@ export function createLevel1(ui, opts = {}) {
                 patriciaDefeated,
                 inventory,
                 journalSeen,   // V10.15: Tom's Journal - which entries have been uncovered
+                frozen: frozenLevels,   // V11.23: the other levels' progress, kept for when Olly can travel back
                 checkpoint,
                 enemies: enemies.map(e => ({
                     dead: e.dead,
                     hp: e.hp
                 }))
             };
+    }
+    function saveGame(silent = false) {
+        try {
+            const state = buildState();
             localStorage.setItem(activeKey(), JSON.stringify(state));
             if (!silent) ui.dialogue.textContent = '💾 Game saved. The Goths will have to wait.';
             return true;
@@ -4224,15 +5146,21 @@ export function createLevel1(ui, opts = {}) {
     }
     function loadGame() {
         const state = safeParseSave();
-        if (!state || ![2, 3, 4, 5, 6, 7].includes(state.version))
+        if (!state || ![2, 3, 4, 5, 6, 7, 8].includes(state.version))
             return false;
-        if ((state.level === 2 ? 2 : 1) !== (LV ? 2 : 1)) return false;   // V9.94: a save belongs to one level
+        if (lvOf(state) !== (LV ? LV.number : 1)) return false;   // V9.94: a save belongs to one level
         try {
+            if (L3 && state.room && LV.rooms[state.room]) applyRoom(state.room);   // V11.40: back into the right room BEFORE the position is checked against its walls
+            if (L3 && state.vault && typeof state.vault === 'object') vaultState = { ...vaultState, ...state.vault };
+            if (L3 && state.dj && typeof state.dj === 'object') { djState = { pick: DJ_PLAYLISTS.some(p => p.id === state.dj.pick) ? state.dj.pick : null, locked: !!state.dj.locked }; applyDjMusic(); }
             x = Number.isFinite(state.x) ? Math.min(WORLD_W - 40, Math.max(40, state.x)) : x;
             y = Number.isFinite(state.y) ? Math.min(WORLD_H - 40, Math.max(40, state.y)) : y;
             { const safe = nearestWalkable(x, y); x = safe.x; y = safe.y; }   // V9.23: old saves may be on a spot that is now blocked
             maxHp = Number.isFinite(state.maxHp) ? Math.max(100, state.maxHp) : 100;
             heavyCdMul = Number.isFinite(state.heavyCdMul) ? Math.max(.3, Math.min(1, state.heavyCdMul)) : 1;
+            veilEverGiven = !!state.veilEverGiven;
+            bagSlots = Array.isArray(state.bagSlots) ? state.bagSlots.map(v => (typeof v === 'string' && ITEM_INFO[v] ? v : null)) : [];   // V11.15: older saves have no layout; syncBag fills it in the default order
+            bagCapacity = Number.isFinite(state.bagCapacity) ? Math.max(BAG_CAPACITY, state.bagCapacity) : BAG_CAPACITY;
             veilCharges = state.version >= 6 && Number.isFinite(state.veilCharges) ? Math.max(0, Math.min(3, state.veilCharges)) : 0;   // V9.85: older saves never had the veil - treat as 0, not 3
             if (state.version >= 4) {
                 hp = Number.isFinite(state.hp) ? state.hp : maxHp;
@@ -4248,6 +5176,7 @@ export function createLevel1(ui, opts = {}) {
             gateOpened = !!state.gateOpened;
             keySpawnAnnounced = keyCollected;
             inventory = state.inventory && typeof state.inventory === 'object' ? state.inventory : {};
+            frozenLevels = state.frozen && typeof state.frozen === 'object' ? { ...state.frozen } : {};   // V11.23: older saves have none, and {} is right for them
             journalSeen = state.journalSeen && typeof state.journalSeen === 'object' ? { ...state.journalSeen } : {};   // V10.15: older saves predate this - an empty journal is correct for them
             if (keyCollected && !gateOpened) inventory.key = 1; else inventory.key = 0;   // V9.30: a used key is gone
             checkpoint = state.checkpoint || 'cemetery-entrance';
@@ -4263,7 +5192,7 @@ export function createLevel1(ui, opts = {}) {
             heavyUnlocked = state.version >= 5 ? !!state.heavyUnlocked : false;
             if (enemies.every(e => e.dead))
                 heavyUnlocked = true;
-            if (LV) { heavyUnlocked = true; metTom = !!state.metTom; tomX = x; tomY = y; }   // V9.94
+            if (LV) { heavyUnlocked = true; metTom = L3 || !!state.metTom; tomX = x; tomY = y; }   // V9.94
             patriciaDefeated = state.version >= 7 && !!state.patriciaDefeated;   // V9.90: old saves predate this - nothing to restore, false is correct for them
             // V10.70: a loaded game shows every control that save has already been taught.
             if (enemies.some(e => e.dead) || LV) unlockControl('attack', 'dodge');
@@ -4317,7 +5246,7 @@ export function createLevel1(ui, opts = {}) {
         clearInterval(autosaveTimer);
         autosaveTimer = setInterval(() => { if (mode === 'map') saveGame(true); }, 15000);
         // a brand-new slot gets its first save right away (V9.94: so does a slot that still holds the previous level)
-        setTimeout(() => { const sv = safeParseSave(); if (!stopped && mode === 'map' && (!sv || (sv.level === 2 ? 2 : 1) !== (LV ? 2 : 1))) saveGame(true); }, 2500);
+        setTimeout(() => { const sv = safeParseSave(); if (!stopped && mode === 'map' && (!sv || lvOf(sv) !== (LV ? LV.number : 1))) saveGame(true); }, 2500);
         const flush = () => { if (stopped) return; if (mode === 'map' || mode === 'bossintro') saveGame(true); };   // V9.94: a finished level never saves over the next one
         window.removeEventListener('pagehide', window.__ggFlush || (() => {}));
         window.__ggFlush = flush; window.addEventListener('pagehide', flush);
@@ -4334,6 +5263,11 @@ export function createLevel1(ui, opts = {}) {
 
     const cheat = {
         setIntro: m => { setZombieIntroMode(m); },
+        // V11.75: Vault shortcuts (Level 3 only): collect the clues, stand at the vault door with the guard beaten, open the prison, hand over the Soul Turner
+        vaultClues: () => { if (!L3) return false; vault.dev.allClues(); ui.dialogue.textContent = 'All three vault clues collected.'; return true; },
+        vaultDoor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; const z = enemies.find(e => e.type === 'soulzombie'); if (z) { z.dead = true; z.hp = 0; } applyRoom('vault', 'fromCorridor'); x = 770; y = 640; saveGame(true); return true; },   // stands just in front of the round door
+        vaultPrison: () => { if (!L3 || mode !== 'map' || l3Busy) return false; vault.dev.openPrison(); return true; },
+        giveTurner: () => { inventory.soulTurner = 1; refreshInventoryUI(); saveGame(true); return true; },
         isGod: () => cheatGod,
         setGod: v => { cheatGod = !!v; },
         refillHp: () => { hp = maxHp; stats(); },
@@ -4371,7 +5305,7 @@ export function createLevel1(ui, opts = {}) {
             else if (kind === 'patricia' || kind === 'sophia') { if (!!LV !== (kind === 'sophia')) return false; startBoss(); }
             else {
                 // V9.94: find the enemy by type (Level 2 has no Zombie Goth, and has Devil's Fingers)
-                const want = kind === 'zombie' ? 'shambler' : kind === 'df' ? 'devilsfingers' : 'chain';
+                const want = kind === 'zombie' ? 'shambler' : kind === 'df' ? 'devilsfingers' : (L3 && kind === 'chain') || kind === 'firegoth' ? 'firegoth' : kind === 'soulzombie' ? 'soulzombie' : 'chain';
                 const found = enemies.find(e => e.type === want);
                 if (!found) return false;
                 target = found;
@@ -4387,14 +5321,14 @@ export function createLevel1(ui, opts = {}) {
             return true;
         },
         mode: () => mode,
-        level: () => (LV ? 2 : 1),
+        level: () => (LV ? LV.number : 1),
         // V9.94 Level 2 test shortcuts
         playFindPrincess: () => { if (!LV || mode !== 'map') return false; startFindPrincess(); return true; },
         playTom: () => { if (!LV || mode !== 'map') return false; playTomCutscene(); return true; },
         openPrincessQuestion: () => { if (mode !== 'map') return false; openPrincessQuestion(); return true; },
         givePendant: () => {
             if (mode !== 'map') return false;
-            enemies.forEach(e => { e.dead = true; e.hp = 0; }); kills = enemies.length;
+            enemies.forEach(e => { e.dead = true; e.hp = 0; }); kills = enemies.filter(e => !e.optional).length;
             relationshipDone = true; puzzleSolved = true; metTom = true; tomX = x; tomY = y;
             keyCollected = true; inventory.key = 1; keySpawnAnnounced = true;
             stats(); return true;
@@ -4536,9 +5470,9 @@ export function createLevel1(ui, opts = {}) {
         move,
         setMoveKey: (k, d) => { if (inExtraFight()) extras.setMoveKey(k, d); else setMoveKey(k, d); },
         inExtraFight,
-        levelNumber: LV ? 2 : 1,
+        levelNumber: LV ? LV.number : 1,
         // V9.94: what carries over into the next level
-        carryState: () => ({ maxHp, heavyCdMul, veilCharges, inventory: { ...inventory } }),
+        carryState: () => ({ maxHp, heavyCdMul, veilCharges, veilEverGiven, bagSlots: bagSlots.slice(), bagCapacity, god: cheatGod, inventory: { ...inventory }, frozen: freezeThisLevel(), journalSeen: { ...journalSeen } }),   // V11.10: god = the No Damage cheat survives the jump to Level 2
         primaryAction,
         interact,
         confirmEncounter,
@@ -4548,6 +5482,7 @@ export function createLevel1(ui, opts = {}) {
         combatDodge: () => inExtraFight() ? extras.combatDodge() : combatDodge(),
         combatVeil,
         combatPotionQuick,
+        quickSlotUse,
         bagPause,
         combatQuickItem,
         setCrouch,

@@ -4,11 +4,11 @@
 
    Layout (Xbox style), V10.69 (Scarlett's agreed scheme, 14 Dec):  LEFT STICK ONLY = move during play
      A = jump / interact / select      B = dodge / goes back in a menu      X = punch      Y = heavy attack
-     hold LB = crouch      D-pad up = potion      D-pad down = veil / special ability
+     hold LB = crouch      D-pad up = quick slot 1 (veil to start)      D-pad down = quick slot 2 (potion to start)
      Start = Settings      View (Back) = backpack      RB = free in fights
      In menus the D-pad or stick moves the highlight. Tom's Journal: LB previous page / RB next page.
      LT / RT are kept free for the bow (Level 3). */
-import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=10990';
+import { getBindings, getPadBindings, setUsingPad } from './controls.js?v=11760';
 
 const DEAD = 0.5;                 // stick dead zone
 const BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, VIEW: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
@@ -112,7 +112,7 @@ function nudgeSlider(el, dir) {
 }
 function goBack() {
     if (document.querySelector('.gg-settings.open')) { tapKey('o'); return; }                 // Settings closes with O
-    const back = document.querySelector('.slot-back, .slot-no, #inventory:not(.hidden) #inventory-close, #journal:not(.hidden) #journal-close, #back-map, #encounter-explore');
+    const back = document.querySelector('.vault-back, .slot-back, .slot-no, #inventory:not(.hidden) #inventory-close, #journal:not(.hidden) #journal-close, #back-map, #encounter-explore, .dj-wrap:not(.hidden) .dj-close-btn');
     if (back && visible(back)) back.click();                                                    // pop-ups with a single button: B does nothing
 }
 function tapKey(k) { pressKey(k, 'keydown'); pressKey(k, 'keyup'); }
@@ -179,6 +179,11 @@ function frame(now) {
         if (edgeBtn(pb.heavy)) { const g = document.querySelector('[data-pad-heavy]'); if (g && visible(g)) g.click(); }
         // V10.50: Tom's Journal is a book now - LB/RB turn the page while it's open. Fixed,
         // like Start and the D-pad, not something the player can rebind onto something else.
+        // V11.22: with the bag open, LB / RB put the selected item in quick slot 1 / 2 (a controller cannot drag)
+        if (document.querySelector('#inventory:not(.hidden)')) {
+            if (edgeBtn(BTN.LB)) window.dispatchEvent(new CustomEvent('gg-bag-quick', { detail: 0 }));
+            if (edgeBtn(BTN.RB)) window.dispatchEvent(new CustomEvent('gg-bag-quick', { detail: 1 }));
+        }
         if (document.querySelector('#journal:not(.hidden)')) {
             if (edgeBtn(BTN.LB)) window.ggTurnJournalPage?.(-1);
             if (edgeBtn(BTN.RB)) window.ggTurnJournalPage?.(1);
@@ -221,7 +226,7 @@ export function initGamepad() {
     window.addEventListener('gamepadconnected', e => {
         padIndex = e.gamepad ? e.gamepad.index : padIndex;
         if (!rafId) rafId = requestAnimationFrame(frame);
-        toast('🎮 Controller connected<br>A jump / select · B dodge · X punch · Y heavy · hold LB crouch<br>D-pad up potion · D-pad down veil · Start settings · View backpack');
+        toast('🎮 Controller connected<br>A jump / select · B dodge · X punch · Y heavy · hold LB crouch<br>D-pad up quick slot 1 · D-pad down quick slot 2 · Start settings · View backpack');
     });
     window.addEventListener('gamepaddisconnected', e => {
         if (!e.gamepad || e.gamepad.index !== padIndex) return;

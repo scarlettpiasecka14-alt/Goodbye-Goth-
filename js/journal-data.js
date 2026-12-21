@@ -24,6 +24,10 @@
    occasionally wrong, gently exasperated. Useful without being a walkthrough. */
 
 const always = () => true;
+// V11.75: the Lost Souls Vault clues (Level 3). How many of the three Olly has collected, for the running "Clues found: n/3" line.
+const VAULT_CLUE_KEYS = ['curio:vaultWatch', 'curio:vaultKey', 'curio:vaultKeychain'];
+const vaultClues = s => VAULT_CLUE_KEYS.filter(k => s.seen?.[k]).length;
+const clueLine = s => `Clues found: ${vaultClues(s)}/3. `;
 const seen = key => s => !!s.seen?.[key];
 
 // Attack ring colours, so a profile can show the same coloured dot the fight does.
@@ -45,7 +49,7 @@ export const JOURNAL = {
             id: 'olly', name: 'OLLY', type: 'Homo sapiens (Boyfriendus persistentus)',
             image: 'assets/characters/olly.webp', imageFit: 'contain', unlock: always,
             status: () => 'STILL STANDING',
-            about: "A young man from Bath, currently a very long way from Bath. Arrived in the Goth Abyss in his pyjama-adjacent outfit, with a backpack, no plan and one (1) objective: get his princess back. Fluent in FIFA. Has read The Goth Girl Guide, which explains a great deal about why we are all here.",
+            about: "A young man from Bath, currently a very long way from Bath. Arrived in the Goth Abyss in his pyjama-adjacent outfit, with a backpack, no plan and one (1) objective: get his princess back. Fluent in FIFA. Has no idea why any of this is happening, which makes two of us.",
             abilities: [
                 { id: 'punch', name: 'Punch Combo', unlock: always,
                     text: "Three swings, then he has to stop and catch his breath for a good ten seconds. A well-timed punch interrupts a pink-ring attack entirely. Three is the limit. I have counted. Repeatedly." },
@@ -86,7 +90,7 @@ export const JOURNAL = {
                 { id: 'hiding', name: 'Hiding Under Mushrooms', unlock: seen('relationshipChallenge'),
                     text: "Discovered in the fairy ring. Keep your eyes on the right mushroom. I have no further notes. I don't think anybody does." }
             ],
-            tom: "I asked Olly why the Goths took her. He asked if I'd read The Goth Girl Guide. I said yes. He said, 'Well then.' Having read it, I'd say they weren't exactly flattered."
+            tom: "I asked Olly why the Goths took her. He doesn't know. I'd say that worries me, but he seems to be worrying enough for both of us."
         },
         {
             id: 'zombieGoth', name: 'ZOMBIE GOTH', type: 'Gothica putrefacta',
@@ -158,7 +162,7 @@ export const JOURNAL = {
         },
         {
             id: 'sophia', name: 'SOPHIA, THE CHAOS FAIRY GOTH', type: 'Gothica chaotica', key: 'sophia', quip: "Oh no. She's smiling.",
-            image: 'assets/story/sophia-encounter.png', imagePos: '55% 35%', unlock: seen('sophia'),
+            image: 'assets/encounters/level2/sophia-encounter.webp?v=11560', imagePos: '50% 30%', unlock: seen('sophia'),
             status: s => s.bossDefeated ? 'DEFEATED' : 'AT LARGE',
             about: "Queen Goth of the forest, waiting behind the glowing doorway. Floaty dress, glitter, questionable footwear, a bow and a quiver. Forages for mushrooms, knows six types of hex, will braid your hair and then emotionally devastate you. Approach with caution. And snacks.",
             abilities: [
@@ -296,7 +300,56 @@ export const JOURNAL = {
 
         // Optional environmental lore (master context v10, s.23.4-23.6). The inspect-and-glow system
         // isn't built yet - entries added here unlock from 'curio:<id>' once it is.
-        curiosities: []
+        curiosities: [
+            {
+                id: 'cemetery-bat', name: 'THE CEMETERY BAT', where: 'Level 1 · The Haunted Cemetery', key: 'curio:cemeteryBat',
+                quip: "Fond of visitors. I have decided not to ask why.",
+                image: 'assets/characters/bat/bat-fly.webp', imageFit: 'contain', unlock: seen('curio:cemeteryBat'),
+                about: "A peculiar little creature found wandering the cemetery. It seems rather fond of visitors, although whether this is friendliness or an indication of something more sinister remains to be seen. It leaves a trail of strange purple particles wherever it goes.",
+                tom: "I suspect magic may be involved. I have not yet investigated. I would like that noted somewhere official."
+            },
+            {
+                id: 'vault-watch', name: 'A WATCH STOPPED AT SEVEN', where: 'Level 3 · The Main Club', key: 'curio:vaultWatch',
+                quip: "Seven o'clock. Always seven o'clock.",
+                image: 'assets/level3/clues/clue-watch-seven.webp', imageFit: 'contain', unlock: seen('curio:vaultWatch'),
+                about: s => clueLine(s) + "A pocket watch found near the DJ's corner of the club. It has stopped at seven o'clock, and it looks as though it has been stopped for a very long time.",
+                tom: "A watch that doesn't work. How useful. Still, seven seems rather prominent. I'll make a note."
+            },
+            {
+                id: 'vault-key', name: 'A ROOM KEY MARKED 52A', where: 'Level 3 · The Corridor', key: 'curio:vaultKey',
+                quip: "A key to a room I have not been shown.",
+                image: 'assets/level3/clues/clue-room-key-52a.webp', imageFit: 'contain', unlock: seen('curio:vaultKey'),
+                about: s => clueLine(s) + "An ornate brass key with a tag reading 52A, found on the floor of the Corridor beside the sofa. Nobody has yet explained which room it belongs to.",
+                tom: "Hmm. A rather peculiar room key. I wonder what 52A refers to. Best hold onto this."
+            },
+            {
+                id: 'vault-keychain', name: 'A KEYCHAIN WITH A LETTER D', where: 'Level 3 · The Ritual Chamber', key: 'curio:vaultKeychain',
+                quip: "Somebody's initials. Possibly.",
+                image: 'assets/level3/clues/clue-keychain-d.webp', imageFit: 'contain', unlock: seen('curio:vaultKeychain'),
+                about: s => clueLine(s) + "A large letter D on a chain with a little bat and a ruby, left in the Ritual Chamber. It was not hidden well.",
+                tom: "A single letter? How mysterious. Perhaps somebody's rather unimaginative initials. Let's keep it anyway."
+            },
+            {
+                id: 'lost-souls-club-history', name: 'THE LOST SOULS CLUB: A BRIEF HISTORY', where: 'Level 3 · The Lost Souls Club', key: 'curio:vaultHistory',
+                quip: "I have done some investigating. You are welcome.",
+                image: 'assets/level3/club-crest.webp', imageFit: 'contain', unlock: s => vaultClues(s) >= 3,
+                about: "I've been doing some investigating. Apparently, the club was founded in 752 AD. Interestingly, the Goths seem to have left reminders of the vault's access code scattered around the premises: a watch stopped at seven, a room key marked 52A, and a rather conspicuous letter D. Put them together and you get 752AD.",
+                tom: "I suspect they hid these objects in case one of them forgot the code. Which, frankly, seems entirely plausible."
+            },
+            {
+                id: 'bound-dagger', name: 'THE BOUND DAGGER', where: 'Level 2 · The Great Tree', key: 'curio:boundDagger',
+                quip: "It snapped. I'm told that is normal.",
+                image: 'assets/items/bound-dagger-broken.webp', imageFit: 'contain', unlock: seen('curio:boundDagger'),
+                about: "An unusual fairy blade discovered among the roots of the Great Tree. The dagger appears to be bound to its original owner through an enchantment. When Olly attempted to remove it, the binding reacted, causing the blade to fracture. Such objects cannot simply be claimed by another. The weapon will remain here until its rightful owner returns. Who that owner might be, and what happened to them, remains a mystery.",
+                tom: "Best not to touch strange enchanted weapons. Apparently."
+            },
+            {
+                id: 'fading-guest-list', name: 'THE FADING GUEST LIST', where: 'Level 3 · The Lost Souls Club', key: 'curio:guestList',
+                quip: "The names appear to change when nobody is looking.",
+                image: 'assets/items/guest-list/guest-list-before.webp', imageFit: 'contain', unlock: seen('curio:guestList'),
+                about: "A rather peculiar guest list. The names appear to change when nobody is looking. I could have sworn one of them was still there a moment ago. I wonder where the previous guests have gone\u2026"
+            }
+        ]
     },
 
     // Shown when a category has nothing in it at all yet

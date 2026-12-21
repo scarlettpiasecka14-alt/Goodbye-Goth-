@@ -10,6 +10,8 @@
    It plugs into level1.js's fight screen as a "foe" that can't be hit (passive), so Olly keeps all
    his normal walking and jumping. cfg = LEVEL2.boss.aftermath (level2-config.js). */
 
+import { showRewardPopup } from './reward-chest.js?v=11760';
+
 const PICKUPS = {
     bow: { name: "Sophia's Bow", quip: "It hums, flickers, and quietly decides it belongs to you now. Fairies are like that." },
     fairyDust: { name: "Sophia's Essence", quip: 'A pinch of concentrated chaos. Throw it in a fight and your enemy freezes solid. One use only.' },
@@ -17,12 +19,33 @@ const PICKUPS = {
 };
 const arena = new Image();
 const tomImg = new Image();
+const targetImg = new Image(); targetImg.src = 'assets/items/target-mushroom.webp';   // V11.02: Scarlett's hanging mushroom target (bullseye about 75% of the way down)
+const basketImg = new Image(); basketImg.src = 'assets/items/reward-basket.webp';   // V11.03: the reward chest (Sophia's essence + the tea are inside)
+const ICONS = {};
+for (const [k, f] of [['bow', 'olly-bow'], ['fairyDust', 'fairy-dust'], ['tea', 'immune-tea']]) { ICONS[k] = new Image(); ICONS[k].src = `assets/items/${f}.webp`; }
+const sophiaBowImg = new Image(); sophiaBowImg.src = 'assets/items/sophia-bow.webp';   // V11.02: Scarlett's art for the bow lying on the grass
+// V11.02: Scarlett's green-screen clip of Olly picking up the bow and it changing into his (keyed into a sprite sheet)
+const bowClip = { img: new Image(), data: null, req: false };
+const holdClip = { img: new Image(), data: null, req: false };   // V11.03: Olly pulls the bow off his back and holds it up (Scarlett's frame pack)
+const HOLD_K = .49;   // V11.22: Scarlett wanted Olly slightly bigger here (was .46, +6.5%) so he matches his normal fight size
+// V11.03: Scarlett's bow-and-arrow frames (draw from the back = 0-18, aim and pull = 18-46, release = 54-60), built into a sprite sheet
+const shootClip = { img: new Image(), data: null, req: false };
+const SHOOT_READY = 18, SHOOT_FULL = 46, SHOOT_REL0 = 54, SHOOT_REL1 = 60;
+const NOCK = [-32, -224], ARROW_LEN = 129;   // where the arrow sits (px from his feet, world scale) and how far the bow hand is along it
+const ollyBowImg = new Image(); ollyBowImg.src = 'assets/items/olly-bow.webp';
+const BASKET_OPEN_MS = 3000;   // V11.22: wobble + light before the pop-up (Patricia's chest takes about 4 s)
+const BOW_CLIP_K = .426;   // world px per clip px - sizes the clip's Olly to match the fight Olly (V11.22: +6.5% with HOLD_K, so the two clips stay the same size as each other)
+const OLLY_BOW_PITCH = .85;   // V11.78: Olly reuses Sophia's draw/release recording at a lower pitch (playback rate .85)
+const BLEND_MS = 380;   // V11.22: cross-fade between Olly's different poses (normal stance, bow pick-up, holding the bow, shooting)
 
 export function createBossAftermath(cfg, api) {
     arena.src || (arena.src = 'assets/arenas/cfg-arena.webp');
     if (cfg.tom?.sprite && !tomImg.src) tomImg.src = cfg.tom.sprite;
+    if (cfg.shootClip && !shootClip.req) { shootClip.req = true; shootClip.img.src = cfg.shootClip + '.webp'; fetch(cfg.shootClip + '.json').then(r => r.json()).then(d => { shootClip.data = d; }).catch(() => {}); }
+    if (cfg.holdClip && !holdClip.req) { holdClip.req = true; holdClip.img.src = cfg.holdClip + '.webp'; fetch(cfg.holdClip + '.json').then(r => r.json()).then(d => { holdClip.data = d; }).catch(() => {}); }
+    if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp'; fetch(cfg.bowClip + '.json').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
     const W = api.W, floorY = api.floorY;
-    let phase = 'pickups', phaseAt = 0, banner = null, sparks = [], bowFx = null, ended = false;
+    let holdX = 0, phase = 'pickups', phaseAt = 0, phaseReal = performance.now(), lastActReal = performance.now(), hintedAt = 0, tomArrivedReal = 0, banner = null, sparks = [], bowFx = null, basketFx = null, ended = false;
     const items = (cfg.pickups || []).map((kind, i, all) => ({ kind, x: W * (.5 + .16 * i - .08 * (all.length - 3)), got: false }));
     // bow practice
     const targets = [{ x: W * .58, y: floorY - 360 }, { x: W * .74, y: floorY - 200 }, { x: W * .9, y: floorY - 430 }].map(t => ({ ...t, hit: false, hitAt: 0 }));
@@ -38,16 +61,23 @@ export function createBossAftermath(cfg, api) {
     }
     const onDown = e => {
         const p = toLogical(e);
-        if (phase === 'tom' && tom?.arrived && Math.abs(p.x - tom.x) < 90 && p.y > floorY - 260) { meetTom(); return; }
+        if (phase === 'pickups' && e.button === 0) { const it = itemAt(p); if (it && !bowFx && !basketFx) it.clicked = true; return; }   // V11.02: click an item to take it (no more walking over them)
+        if (phase === 'tom' && tom?.arrived && Math.abs(p.x - tom.x) < 80 && p.y > floorY - 170) { meetTom(); return; }
         if (phase !== 'practice' || (e.button !== 0 && e.button !== 2)) return;
         aimX = p.x; aimY = p.y; startDraw();
     };
-    const onMove = e => { const p = toLogical(e); aimX = p.x; aimY = p.y; };
+    const itemAt = p => items.find(it => !it.got && Math.abs(p.x - it.x) < 80 && p.y > floorY - 140 && p.y < floorY + 50);
+    const onMove = e => {
+        const p = toLogical(e); aimX = p.x; aimY = p.y;
+        const hand = (phase === 'pickups' && !bowFx && !basketFx && !!itemAt(p)) || (phase === 'tom' && tom?.arrived && Math.abs(p.x - tom.x) < 80 && p.y > floorY - 170);   // hand cursor only on clickable things
+        canvas.style.cursor = hand ? 'pointer' : '';
+    };
     const onUp = e => { if (e.button === 0 || e.button === 2) release(); };
     canvas.addEventListener('mousedown', onDown);
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
     function cleanup() {
+        canvas.style.cursor = '';
         canvas.removeEventListener('mousedown', onDown);
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
@@ -55,6 +85,9 @@ export function createBossAftermath(cfg, api) {
 
     // -- helpers ------------------------------------------------------------------------------
     const now0 = () => performance.now();
+    const shootOn = () => !!(shootClip.data && shootClip.img.complete && shootClip.data.frames.length > SHOOT_REL1);
+    let shootIntroAt = 0, relAt = -1e9;
+    function nockPoint() { const p = api.player(), dx = aimX >= p.x ? 1 : -1; return { x: p.x + NOCK[0] * dx, y: floorY - 8 + NOCK[1] + (api.jumpOffset() || 0) }; }
     function chest() { const p = api.player(); return { x: p.x, y: floorY - 165 + (api.jumpOffset() || 0) }; }
     function glitter(x, y, n, now, col) {
         for (let i = 0; i < n; i++) {
@@ -68,20 +101,43 @@ export function createBossAftermath(cfg, api) {
         c.closePath(); c.fill(); c.restore();
     }
     function setPhase(p, now) {
-        phase = p; phaseAt = now;
-        if (p === 'practice') api.status('Bow practice! Hold right-click (or LT) to draw, aim at a lantern, let go to shoot.');
+        phase = p; phaseAt = now; phaseReal = now0(); lastActReal = now0(); hintedAt = 0;
+        if (p === 'hold') { holdX = api.player().x; api.status('Olly takes the bow off his back...'); }
+        if (p === 'practice') shootIntroAt = now0();
+        if (p === 'practice') api.status('Bow practice! Hold right-click (or LT) to draw, aim at the bullseye on a hanging mushroom, let go to shoot.');
         if (p === 'tom') { tom = { x: W + 90, arrived: false }; api.status('Someone is shuffling over...'); }
     }
-    function startDraw() { if (!drawing) { drawing = true; drawStart = now0(); api.sfx('olly-bow-draw', .7); } }
+    function startDraw() { if (!drawing) { drawing = true; drawStart = now0(); api.sfx('sophia-bow-draw-split', .7, OLLY_BOW_PITCH); } }
     function release() {
         if (!drawing) return;
         drawing = false;
         const pull = Math.min(1, (now0() - drawStart) / 900);
         if (pull < .12) return;   // a tap isn't a shot
-        const o = chest(), ang = Math.atan2(aimY - o.y, aimX - o.x), sp = 900 + 900 * pull;
-        arrows.push({ x: o.x, y: o.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, born: now0() });
-        api.sfx('olly-arrow-release', .8);
-        api.sfx('olly-attack', .5, 1.4);
+        const o = shootOn() ? nockPoint() : chest(), ang = Math.atan2(aimY - o.y, aimX - o.x), sp = 900 + 900 * pull;
+        relAt = now0();
+        const ox = shootOn() ? o.x + Math.cos(ang) * ARROW_LEN : o.x, oy = shootOn() ? o.y + Math.sin(ang) * ARROW_LEN : o.y;
+        arrows.push({ x: ox, y: oy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, born: now0() });
+        api.sfx('sophia-arrow-release-split', .8, OLLY_BOW_PITCH);   // V11.78: Scarlett's bow sound (the release half), lower than Sophia's so they differ
+        api.sfx('olly-arrow-whoosh', .8);   // V11.74: the whoosh half of Scarlett's whoosh + impact file, as the arrow leaves
+    }
+    function showBasketRewards() {
+        api.status('The basket is full of surprises. Read them, take them.');
+        showRewardPopup({
+            kicker: 'THE BASKET OPENS', sfx: api.sfx,
+            rewards: [
+                { id: 'tea', img: 'assets/items/immune-tea.webp', name: PICKUPS.tea.name, desc: PICKUPS.tea.quip },
+                { id: 'essence', img: 'assets/items/fairy-dust.webp', name: PICKUPS.fairyDust.name, desc: PICKUPS.fairyDust.quip, apply: () => api.give('fairyDust') }
+            ],
+            onDone: () => {
+                if (!basketFx) return;
+                basketFx.stage = 2;   // Olly drinks the tea (his drink animation) - that is what lifts max HP to 150
+                api.status('Olly drinks the tea...');
+                let finished = false;
+                const finish = () => { if (finished) return; finished = true; if (basketFx) basketFx = null; };
+                api.drinkTea(finish);
+                setTimeout(finish, 6000);   // safety net: whatever happens to the drink animation, the scene moves on
+            }
+        });
     }
     function meetTom() {
         if (phase !== 'tom' || ended) return;
@@ -94,13 +150,20 @@ export function createBossAftermath(cfg, api) {
     // -- drawing the bits on the floor (placeholders until Scarlett's item art exists) --------
     function drawItem(c, kind, x, y, s = 1, now = 0) {
         c.save(); c.translate(x, y); c.scale(s, s);
-        if (kind === 'bow') {
+        if (kind === 'bow' && sophiaBowImg.complete && sophiaBowImg.naturalWidth) {
+            c.shadowColor = '#ffb347'; c.shadowBlur = 16;
+            c.drawImage(sophiaBowImg, -78, -134, 156, 156);
+        } else if (kind === 'bow') {
             c.shadowColor = '#ffb347'; c.shadowBlur = 14;
             c.strokeStyle = '#4a2c18'; c.lineWidth = 7; c.lineCap = 'round';
             c.beginPath(); c.moveTo(-60, -6); c.quadraticCurveTo(0, -46, 60, -6); c.stroke();
             c.strokeStyle = 'rgba(240,230,210,.8)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-60, -6); c.lineTo(60, -6); c.stroke();
             c.strokeStyle = '#3b2416'; c.lineWidth = 3; c.beginPath(); c.moveTo(-40, 4); c.lineTo(46, 2); c.stroke();   // an arrow beside it
             c.fillStyle = '#ffc46b'; c.beginPath(); c.moveTo(56, 2); c.lineTo(44, -4); c.lineTo(44, 8); c.closePath(); c.fill();
+        } else if (kind === 'basket' && basketImg.complete && basketImg.naturalWidth) {
+            c.shadowColor = '#fff0b0'; c.shadowBlur = 12 + 8 * Math.sin(now / 300);
+            const w = 150, h = w * basketImg.naturalHeight / basketImg.naturalWidth;
+            c.drawImage(basketImg, -w / 2, -h + 10, w, h);
         } else if (kind === 'fairyDust') {
             const glow = .6 + .4 * Math.sin(now / 200);
             c.shadowColor = '#ff9ad2'; c.shadowBlur = 24 * glow;
@@ -120,6 +183,18 @@ export function createBossAftermath(cfg, api) {
         c.restore();
     }
     function drawLantern(c, t, now) {
+        if (targetImg.complete && targetImg.naturalWidth) {   // V11.03: her art - it swings from its rope, the bullseye is what counts
+            const H = 200, Wd = H * targetImg.naturalWidth / targetImg.naturalHeight, drop = H * .75;
+            const ang = Math.sin(now / 700 + t.x) * .06, px = t.x, py = t.y - drop;   // px,py = where the rope is tied (above the bullseye)
+            const bx = px + Math.sin(ang) * drop, by = py + Math.cos(ang) * drop;
+            c.save();
+            if (t.hit) c.globalAlpha = 1 - Math.min(1, (now - t.hitAt) / 400);
+            c.strokeStyle = 'rgba(120,85,50,.9)'; c.lineWidth = 4; c.beginPath(); c.moveTo(px, 0); c.lineTo(px, py); c.stroke();   // the rope up to the top of the screen
+            c.translate(px, py); c.rotate(ang);
+            c.drawImage(targetImg, -Wd * .485, 0, Wd, H);
+            c.restore();
+            return bx;
+        }
         const sway = Math.sin(now / 700 + t.x) * 10;
         const x = t.x + sway, y = t.y;
         c.save();
@@ -145,14 +220,100 @@ export function createBossAftermath(cfg, api) {
         c.beginPath(); c.moveTo(14, 0); c.lineTo(-6, -7); c.lineTo(-2, 0); c.lineTo(-6, 7); c.closePath(); c.fill();
         c.restore();
     }
+    function shooterParams() {   // where Olly is and which frame of Scarlett's shooting clip he is on right now
+        const D = shootClip.data, p = api.player(), t = now0(), dir = aimX >= p.x ? 1 : -1;
+        let fi;
+        if (t - shootIntroAt < SHOOT_READY / 24 * 1000) fi = Math.floor((t - shootIntroAt) / 1000 * 24);      // taking the bow off his back
+        else if (drawing) fi = SHOOT_READY + Math.min(1, (t - drawStart) / 900) * (SHOOT_FULL - SHOOT_READY);   // the string comes back as he holds
+        else if (t - relAt < (SHOOT_REL1 - SHOOT_REL0 + 1) * 50) fi = SHOOT_REL0 + Math.floor((t - relAt) / 50);   // let go
+        else fi = SHOOT_READY;
+        fi = Math.max(0, Math.min(SHOOT_REL1, Math.floor(fi)));
+        const fx = p.x, fy = floorY - 8 + (api.jumpOffset() || 0);
+        const nx = fx + NOCK[0] * dir, ny = fy + NOCK[1];
+        const th = Math.max(-.28, Math.min(.28, .5 * Math.atan2(aimY - ny, Math.abs(aimX - nx))));   // only a gentle lean - tipping the whole boy further looked odd
+        return { D, fi, dir, fx, fy, nx, ny, th };
+    }
+    function renderShooter(c, alpha, P) {   // Olly drawn from Scarlett's frames, tipped to follow where he's aiming
+        const { D, fi, dir, fx, fy, nx, ny, th } = P, f = D.frames[fi], k = HOLD_K / D.scale;
+        c.save(); c.globalAlpha *= alpha; c.translate(nx, ny); c.rotate(dir * th); c.scale(dir, 1); c.translate(-(fx + NOCK[0]), -(fy + NOCK[1]));
+        c.drawImage(shootClip.img, f[0], f[1], f[2], f[3], fx + f[4] * HOLD_K, fy + f[5] * HOLD_K, f[2] * k, f[3] * k);
+        c.restore();
+    }
+    function drawShootGuide(c) {
+        const P = shooterParams(), t = now0();
+        const { nx, ny } = P;
+        if (drawing) {   // a short dotted guide while practising
+            const pull = Math.min(1, (t - drawStart) / 900), sp = 900 + 900 * pull, ang = Math.atan2(aimY - ny, aimX - nx);
+            let px = nx + Math.cos(ang) * ARROW_LEN, py = ny + Math.sin(ang) * ARROW_LEN, vx = Math.cos(ang) * sp, vy = Math.sin(ang) * sp;
+            c.save(); c.fillStyle = 'rgba(255,230,180,.55)';
+            for (let i = 0; i < 12; i++) { const dt = .03; vy += 1100 * dt; px += vx * dt; py += vy * dt; if (i > 2) { c.beginPath(); c.arc(px, py, 3, 0, Math.PI * 2); c.fill(); } }
+            c.restore();
+        }
+    }
+    // -- V11.22: smooth blends between Olly's poses ----------------------------------------------
+    // Olly is drawn from three different clips (picking the bow up, holding it up and smiling, shooting) and, in between,
+    // from his normal fight sprite. Each used to switch on the very frame the next began, so he popped from one pose
+    // to the next. Now, whenever the pose source changes, the old pose (frozen on its last frame) fades out while the
+    // new one fades in over BLEND_MS. The normal fight sprite takes part through ollyAlpha(), which level1.js reads.
+    let curKey = null, lastSnap = null, blend = null;
+    const bowOn = () => !!(bowFx && bowFx.clip && bowClip.data && bowClip.img.complete);
+    const holdOn = () => phase === 'hold' && !!holdClip.data && holdClip.img.complete;
+    const clipKey = () => bowOn() ? 'bow' : holdOn() ? 'hold' : (phase === 'practice' && shootOn()) ? 'shoot' : null;
+    function syncBlend() {
+        const key = clipKey();
+        if (key === curKey) return;
+        blend = { at: now0(), from: curKey ? lastSnap : null };   // from = a function that redraws the pose we are leaving, or null for the normal sprite
+        curKey = key;
+    }
+    const blendK = () => { if (!blend) return 1; const k = (now0() - blend.at) / BLEND_MS; if (k >= 1) { blend = null; return 1; } return k * k * (3 - 2 * k); };
+    function renderFrame(c, a, D, img, fi, x, K) {   // one frame of a pick-up/hold clip, standing at x
+        const f = D.frames[fi], k = K / D.scale;
+        c.save(); c.globalAlpha *= a;
+        c.drawImage(img, f[0], f[1], f[2], f[3], x + f[4] * K, floorY - 8 + f[5] * K, f[2] * k, f[3] * k);
+        c.restore();
+    }
+    function drawClipLayer(c, now) {
+        syncBlend();
+        const k = blendK();
+        if (blend?.from) blend.from(c, curKey ? 1 : 1 - k);   // the pose we are leaving: stays solid under the new clip, or fades out over his normal sprite (a fade of both at once left him see-through halfway)
+        if (!curKey) return;
+        const a = blend ? k : 1;
+        if (curKey === 'bow') {
+            const D = bowClip.data, fi = Math.min(D.frames.length - 1, Math.floor((now - bowFx.at) / 1000 * D.fps)), x = bowFx.x;
+            renderFrame(c, a, D, bowClip.img, fi, x, BOW_CLIP_K);
+            lastSnap = (cc, aa) => renderFrame(cc, aa, D, bowClip.img, fi, x, BOW_CLIP_K);
+        } else if (curKey === 'hold') {
+            const D = holdClip.data, fi = Math.min(D.frames.length - 1, Math.floor((now - phaseAt) / 1000 * D.fps)), x = holdX;
+            renderFrame(c, a, D, holdClip.img, fi, x, HOLD_K);
+            lastSnap = (cc, aa) => renderFrame(cc, aa, D, holdClip.img, fi, x, HOLD_K);
+        } else {
+            const P = shooterParams();
+            renderShooter(c, a, P);
+            lastSnap = (cc, aa) => renderShooter(cc, aa, P);
+        }
+    }
+    function ollyAlpha() {   // how visible his normal fight sprite should be (level1.js multiplies the sprite by this)
+        syncBlend();
+        blendK();
+        if (curKey) return blend && !blend.from ? 1 : 0;   // his normal sprite sits solid underneath while a clip fades in over it, and is hidden once a clip is fully up
+        return 1;
+    }
+    function bowOverlayAlpha() { syncBlend(); const k = blendK(); return !curKey && blend ? k : 1; }   // the bow in his hands fades in as he settles back to his normal sprite
     function drawOllyBow(c, now) {   // the bow in Olly's hands, pointed where he's aiming (until his bow animation exists)
         const o = chest(), ang = Math.atan2(aimY - o.y, aimX - o.x);
         const pull = drawing ? Math.min(1, (now0() - drawStart) / 900) : 0;
         c.save(); c.translate(o.x, o.y); c.rotate(ang);
+        if (ollyBowImg.complete && ollyBowImg.naturalWidth) {   // Olly's own bow (Scarlett's art), belly toward the target, string pulled back as he draws
+            c.shadowColor = '#ffb347'; c.shadowBlur = drawing ? 14 : 0;
+            c.save(); c.translate(34, 0); c.scale(-1, 1); c.drawImage(ollyBowImg, -95, -100, 190, 190); c.restore();
+            c.shadowBlur = 0; c.strokeStyle = 'rgba(240,230,210,.9)'; c.lineWidth = 1.5;
+            c.beginPath(); c.moveTo(26, -88); c.lineTo(26 - 40 * pull, 0); c.lineTo(26, 88); c.stroke();
+        } else {
         c.strokeStyle = '#4a2c18'; c.lineWidth = 6; c.lineCap = 'round'; c.shadowColor = '#ffb347'; c.shadowBlur = drawing ? 14 : 6;
         c.beginPath(); c.moveTo(30, -62); c.quadraticCurveTo(62, 0, 30, 62); c.stroke();
         c.shadowBlur = 0; c.strokeStyle = 'rgba(240,230,210,.85)'; c.lineWidth = 1.5;
         c.beginPath(); c.moveTo(30, -62); c.lineTo(30 - 40 * pull, 0); c.lineTo(30, 62); c.stroke();
+        }
         c.restore();
         if (drawing) {
             drawArrow(c, o.x + Math.cos(ang) * (40 - 40 * pull + 60), o.y + Math.sin(ang) * (40 - 40 * pull + 60), ang);
@@ -166,14 +327,16 @@ export function createBossAftermath(cfg, api) {
     }
     function drawBanner(c, now) {
         if (!banner) return;
-        const t = now - banner.at, life = banner.life || 3800;
+        const t = now0() - banner.at, life = banner.life || 3800;   // V11.22: banners run on the real clock (see the note in update())
         if (t > life) { banner = null; return; }
         const a = Math.min(1, t / 250, (life - t) / 400);
         const bw = 760, bh = 130, bx = W / 2 - bw / 2, by = 60;
         c.save(); c.globalAlpha = a;
         c.fillStyle = 'rgba(24,14,28,.92)'; c.strokeStyle = 'rgba(239,183,201,.7)'; c.lineWidth = 2;
         c.beginPath(); c.roundRect ? c.roundRect(bx, by, bw, bh, 16) : c.rect(bx, by, bw, bh); c.fill(); c.stroke();
-        if (banner.kind) drawItem(c, banner.kind, bx + 80, by + 92, 1, now);
+        const icon = ICONS[banner.kind];
+        if (icon && icon.complete && icon.naturalWidth) c.drawImage(icon, bx + 26, by + 12, 106, 106);   // Scarlett's item icons
+        else if (banner.kind) drawItem(c, banner.kind, bx + 80, by + 92, 1, now);
         c.fillStyle = '#f3c6d6'; c.font = '700 28px "Cormorant Garamond", Georgia, serif'; c.textAlign = 'left';
         c.fillText(banner.title, bx + 160, by + 48);
         c.fillStyle = '#fbeef6'; c.font = '600 19px "Cormorant Garamond", Georgia, serif';
@@ -186,14 +349,15 @@ export function createBossAftermath(cfg, api) {
     return {
         name: '', hitRange: 0, bodyGap: 0, background: arena, hurtRate: 1,
         passive: true,                          // nothing to punch, dodge-roll is off (right-click is the bow here)
-        hidesOlly: () => false,
+        hidesOlly: () => clipKey() !== null,
+        ollyAlpha,   // the clip has Olly in it
         untargetable: () => true,
         consumePunch: () => true,
         onDodge() {}, onHit() {},
         start(now) {
             phaseAt = now;
             api.setX(-400);   // the fight's enemy position is parked off-screen
-            api.status("Sophia's gone. She's left a few things behind... walk over them to pick them up.");
+            api.status("Sophia's gone. She's left a few things behind... click each one to pick it up.");
             if (!items.length) setPhase(cfg.practice ? 'practice' : 'tom', now);
         },
         ready() {}, die() { return 0; },
@@ -202,20 +366,41 @@ export function createBossAftermath(cfg, api) {
             for (const p of sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy = p.vy * .97 + 60 * dt; }
             const p = api.player();
             if (phase === 'pickups') {
-                if (bowFx) {   // the bow lifts, spins and becomes Olly's (placeholder for Scarlett's transform clip)
-                    if (now - bowFx.at > 1800 && !bowFx.done) { bowFx.done = true; glitter(bowFx.x, floorY - 260, 40, now); api.give('bow'); banner = { at: now, kind: 'bow', title: "Olly's Bow", text: PICKUPS.bow.quip }; }
-                    if (now - bowFx.at > 2200) bowFx = null;
+                if (bowFx) {
+                    api.setPlayerX?.(bowFx.x - 20);   // Olly picks the bow up and it changes into his (Scarlett's clip), or the placeholder spin until the clip loads
+                    const clipOn = bowFx.clip && bowClip.data && bowClip.img.complete, len = clipOn ? bowClip.data.frames.length / bowClip.data.fps * 1000 : 1800;
+                    const overdue = now0() - bowFx.realAt > len + 4000;   // V11.22: safety net on the real clock
+                    if ((now - bowFx.at > len || overdue) && !bowFx.done) { bowFx.done = true; glitter(bowFx.x, floorY - 260, 40, now); api.give('bow'); banner = { at: now0(), kind: 'bow', title: "Olly's Bow", text: PICKUPS.bow.quip }; }
+                    if (now - bowFx.at > len + 400 || now0() - bowFx.realAt > len + 5000) { bowFx = null; lastActReal = now0(); }
                     return;
                 }
+                if (basketFx) {   // V11.22: the basket opens the way Patricia's chest does: it wobbles, golden light pours out, then the REWARDS pop-up (tea first, then the essence), then Olly drinks the tea
+                    const bt = now - basketFx.at;
+                    if (basketFx.stage === 0 && bt > BASKET_OPEN_MS) { basketFx.stage = 1; basketFx.realAt = now0(); showBasketRewards(); }
+                    return;
+                }
+                if (!items.every(it => it.got)) {   // V11.22: never leave the player on a screen with nothing to do
+                    const idle = now0() - lastActReal, left = items.filter(it => !it.got);
+                    if (idle > 15000 && now0() - hintedAt > 15000) { hintedAt = now0(); api.status(`Click the glowing ${left[0].kind === 'basket' ? 'basket' : 'bow'} on the grass to pick it up.`); }
+                    if (idle > 40000) { left[0].clicked = true; }   // still nothing after 40 s: Olly just takes it
+                }
                 for (const it of items) {
-                    if (it.got || Math.abs(p.x - it.x) > 70 || (api.jumpOffset() || 0) < -30) continue;
+                    if (it.got || !it.clicked) continue;
+                    lastActReal = now0();
                     it.got = true;
                     api.sfx('pickup', 1);
                     glitter(it.x, floorY - 40, 18, now);
-                    if (it.kind === 'bow') { bowFx = { at: now, x: it.x }; api.status('The bow starts to glow...'); }
-                    else { api.give(it.kind); banner = { at: now, kind: it.kind, title: PICKUPS[it.kind]?.name || it.kind, text: PICKUPS[it.kind]?.quip || '' }; }
+                    if (it.kind === 'bow') { bowFx = { at: now, realAt: now0(), x: it.x, clip: !!cfg.bowClip }; api.setPlayerX?.(it.x - 20); api.status('Olly picks the bow up... and it starts to glow.'); }
+                    else if (it.kind === 'basket') { basketFx = { at: now, x: it.x, stage: 0 }; api.sfx('chest-open', 1); api.status('You open the basket...'); }
+                    else { api.give(it.kind); banner = { at: now0(), kind: it.kind, title: PICKUPS[it.kind]?.name || it.kind, text: PICKUPS[it.kind]?.quip || '' }; }
                 }
-                if (!bowFx && items.every(it => it.got) && (!banner || now - banner.at > 2600)) setPhase(cfg.practice ? 'practice' : 'tom', now);
+                if (!bowFx && !basketFx && items.every(it => it.got) && (!banner || now0() - banner.at > 2600)) setPhase(cfg.holdClip && holdClip.data ? 'hold' : cfg.practice ? 'practice' : 'tom', now);
+                return;
+            }
+            if (phase === 'hold') {
+                const D = holdClip.data;
+                api.setPlayerX?.(holdX);
+                if (D && (now - phaseAt > D.frames.length / D.fps * 1000 + 900 || now0() - phaseReal > D.frames.length / D.fps * 1000 + 5000)) setPhase(cfg.practice ? 'practice' : 'tom', now);
                 return;
             }
             if (phase === 'practice') {
@@ -238,15 +423,18 @@ export function createBossAftermath(cfg, api) {
                     a.vy += 1100 * dt; a.x += a.vx * dt; a.y += a.vy * dt;
                     for (const t of targets) {
                         if (t.hit) continue;
-                        const tx = t.x + Math.sin(now / 700 + t.x) * 10;
-                        if (Math.hypot(a.x - tx, a.y - t.y) < 58) {
+                        const tx = t.x + Math.sin(Math.sin(now / 700 + t.x) * .06) * 150;   // matches the swing drawn in drawLantern
+                        if (Math.hypot(a.x - tx, a.y - t.y) < 52) {
                             t.hit = true; t.hitAt = now; a.dead = true;
-                            glitter(tx, t.y, 26, now); api.sfx('target-hit', .9); api.sfx('round-ok', .9);
+                            glitter(tx, t.y, 26, now); api.sfx('target-hit', .9);   // V11.74: Scarlett's wood impact (the old round-ok chime is gone)
                             const left = targets.filter(q => !q.hit).length;
                             api.status(left ? `Got one! ${left} to go.` : 'Not bad at all. Robin Hood would be mildly impressed.');
                         }
                     }
                 }
+                const pReal = now0() - phaseReal;   // V11.22: safety nets on the real clock - a hint after 45 s, and after 2.5 minutes Tom turns up anyway
+                if (pReal > 45000 && now0() - hintedAt > 30000 && targets.some(t => !t.hit)) { hintedAt = now0(); api.status('Hold right-click (or LT) to draw the bow, aim at the bullseye on a hanging mushroom, let go to shoot.'); }
+                if (pReal > 150000) { drawing = false; api.status("Tom has lost patience with your archery and is coming over."); setPhase(cfg.tom ? 'tom' : 'done', now); if (!cfg.tom) meetTom(); return; }
                 arrows = arrows.filter(a => !a.dead && a.y < floorY + 40 && a.x > -100 && a.x < W + 100);
                 if (targets.every(t => t.hit) && now - Math.max(...targets.map(t => t.hitAt)) > 1600) { drawing = false; setPhase(cfg.tom ? 'tom' : 'done', now); if (!cfg.tom) meetTom(); }
                 return;
@@ -255,8 +443,10 @@ export function createBossAftermath(cfg, api) {
                 const stopX = Math.min(W - 160, Math.max(p.x + 260, W * .7));
                 if (!tom.arrived) {
                     tom.x = Math.max(stopX, tom.x - 95 * dt);
-                    if (tom.x <= stopX + .5) { tom.arrived = true; api.status('Tom shuffles over, looking unusually serious. Go and see what he wants.'); }
+                    if (tom.x <= stopX + .5) { tom.arrived = true; tomArrivedReal = now0(); api.status('Tom shuffles over, looking unusually serious. Go and see what he wants.'); }
                 } else if (Math.abs(p.x - tom.x) < 110) meetTom();
+                else if (now0() - tomArrivedReal > 25000) meetTom();   // V11.22: safety net - after 25 s Tom just starts talking
+                else if (now0() - tomArrivedReal > 10000 && now0() - hintedAt > 10000) { hintedAt = now0(); api.status('Walk over to Tom, or click him. He has something to say.'); }
             }
         },
         draw(c, now) {
@@ -268,7 +458,17 @@ export function createBossAftermath(cfg, api) {
                     c.fillStyle = g; c.beginPath(); c.arc(it.x, floorY - 20, 70, 0, Math.PI * 2); c.fill();
                     drawItem(c, it.kind, it.x, floorY - 6, 1, now);
                 }
-                if (bowFx) {
+                if (basketFx && basketFx.stage < 2) {   // V11.22: the basket opening, with the same pink-to-golden glow and light pouring out as Patricia's chest
+                    const bt = now - basketFx.at, open = Math.min(1, bt / BASKET_OPEN_MS), glowK = Math.max(0, Math.min(1, (open - .3) / .5)), fy = floorY - 6, bx = basketFx.x;
+                    const wob = Math.sin(bt / 55) * 3.5 * Math.min(1, bt / 400) * (1 - open * .6);
+                    c.save(); c.globalCompositeOperation = 'lighter';
+                    const g = c.createRadialGradient(bx, fy - 70, 10, bx, fy - 70, 90 + glowK * 260);
+                    g.addColorStop(0, `rgba(255,214,120,${.2 + .5 * glowK})`); g.addColorStop(1, 'rgba(255,170,60,0)');
+                    c.fillStyle = g; c.fillRect(bx - 400, fy - 450, 800, 560); c.restore();
+                    drawItem(c, 'basket', bx + wob, fy - 10 * Math.sin(Math.min(1, bt / 300) * Math.PI) * (1 - open), 1 + .06 * glowK, now);
+                    if (glowK > 0) for (let i = 0; i < 2; i++) glitter(bx + (Math.random() - .5) * 90, fy - 90, 1, now, '255,226,150');
+                }
+                if (bowFx && !bowOn()) {   // placeholder spin until Scarlett's clip has loaded
                     const t = Math.min(1, (now - bowFx.at) / 1800);
                     c.save(); c.translate(bowFx.x, floorY - 10 - 250 * Math.sin(t * Math.PI / 2)); c.rotate(t * Math.PI * 4);
                     const g = c.createRadialGradient(0, 0, 4, 0, 0, 90 + 60 * t); g.addColorStop(0, `rgba(255,230,170,${.4 + .5 * t})`); g.addColorStop(1, 'rgba(255,200,120,0)');
@@ -282,11 +482,13 @@ export function createBossAftermath(cfg, api) {
                 for (const t of targets) if (!t.hit || now - t.hitAt < 400) drawLantern(c, t, now);
                 for (const a of arrows) drawArrow(c, a.x, a.y, Math.atan2(a.vy, a.vx));
             }
-            if ((phase === 'practice' || phase === 'tom') && api.player()) drawOllyBow(c, now);
+            drawClipLayer(c, now);   // V11.22: whichever of his clips is up (or fading), cross-faded
+            if (phase === 'practice' && shootOn() && api.player()) drawShootGuide(c);
+            else if ((phase === 'practice' || phase === 'tom') && api.player()) { c.save(); c.globalAlpha = bowOverlayAlpha(); drawOllyBow(c, now); c.restore(); }
             if (phase === 'tom' && tom && tomImg.complete && tomImg.naturalWidth) {
-                const h = 190, w = h * tomImg.naturalWidth / tomImg.naturalHeight, bob = tom.arrived ? Math.sin(now / 400) * 3 : Math.abs(Math.sin(now / 140)) * -10;
+                const h = 118, w = h * tomImg.naturalWidth / tomImg.naturalHeight, bob = tom.arrived ? Math.sin(now / 400) * 3 : Math.abs(Math.sin(now / 140)) * -10;
                 c.drawImage(tomImg, tom.x - w / 2, floorY - 10 - h + bob, w, h);
-                if (tom.arrived) { c.save(); c.globalAlpha = .5 + .3 * Math.sin(now / 250); c.strokeStyle = '#ffd9e8'; c.lineWidth = 3; c.beginPath(); c.ellipse(tom.x, floorY - 6, 60, 12, 0, 0, Math.PI * 2); c.stroke(); c.restore(); }
+                if (tom.arrived) { c.save(); c.globalAlpha = .5 + .3 * Math.sin(now / 250); c.strokeStyle = '#ffd9e8'; c.lineWidth = 3; c.beginPath(); c.ellipse(tom.x, floorY - 6, 40, 9, 0, 0, Math.PI * 2); c.stroke(); c.restore(); }
             }
             for (const p of sparks) { const t = (now - p.born) / p.life; star(c, p.x, p.y, 4 + 6 * (1 - t), p.col, 1 - t); }
         },

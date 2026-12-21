@@ -868,8 +868,8 @@ html,body,#app{height:100%;overflow:hidden}
 .typing-story-text .typing-story-small{font-size:.62em;opacity:.85;letter-spacing:.04em}
 
 /* V9.75: Level 1 complete - Congratulations stands alone big, the rest small + stretched wide */
-.level-complete{width:min(1400px,98vw);display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0 24px;text-align:center}
-.level-complete-art{display:block;width:auto;max-width:100%;max-height:64vh;object-fit:contain;border-radius:12px;border:1px solid rgba(239,135,170,.35)}
+.level-complete{width:min(1400px,98vw);display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 16px;text-align:center}
+.level-complete-art{display:block;width:auto;max-width:100%;max-height:44vh;   /* V11.10: was 64vh - at 1280x720 the Ready / Save and Quit buttons ended up below the screen edge */ object-fit:contain;border-radius:12px;border:1px solid rgba(239,135,170,.35)}
 .level-complete-text{margin:0;max-width:1320px;display:flex;flex-direction:column;align-items:center;gap:8px;color:#f5eaf0}
 .level-complete-text .lc-big{margin:0;font:800 clamp(30px,4.6vw,58px)/1.05 Georgia,serif;color:#f8eaf0;letter-spacing:.01em}
 .level-complete-text .lc-sub{margin:0;max-width:1300px;font:italic 500 clamp(15px,1.55vw,20px)/1.45 Georgia,serif;color:#efd9e6}

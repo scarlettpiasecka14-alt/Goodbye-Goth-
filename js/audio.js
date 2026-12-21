@@ -247,6 +247,50 @@ export function playThunder(gain = 1) {
     const og = c.createGain(); og.gain.setValueAtTime(0, t0); og.gain.linearRampToValueAtTime(v * .55, t0 + .05); og.gain.exponentialRampToValueAtTime(.001, t0 + .65);
     osc.connect(og); og.connect(sfxGain); osc.start(t0 + .02); osc.stop(t0 + .66);
 }
+// Find the Princess (Level 2), 21 Dec: the mushroom sounds are made in code, so there are no files to send.
+// Deliberately NOT voice-like (Olly's jump/land clips have a "huh" in them). They repeat a lot across 12 rounds,
+// so both are quiet and each play is nudged a little in pitch so it never sounds like the same clip twice.
+// playMushroomShuffle: a soft earthy rustle/slide (filtered brown noise whose tone drifts upward), ~0.4 s max, shorter when the swap is quick.
+export function playMushroomShuffle(swapSeconds = .4, gain = 1) {
+    const c = getCtx();
+    if (!c || (c.state !== 'running' && !held)) return;
+    wake();
+    const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
+    if (v <= 0) return;
+    const t0 = c.currentTime, dur = Math.max(.18, Math.min(.4, swapSeconds * .9));
+    const pitch = .85 + Math.random() * .3;   // +/- 15% so no two shuffles match
+    const buf = c.createBuffer(1, Math.round(c.sampleRate * dur), c.sampleRate), d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) { last = (last + (Math.random() * 2 - 1) * .08) / 1.02; d[i] = last * 6; }   // brown noise = dull, earthy rumble
+    const noise = c.createBufferSource(); noise.buffer = buf;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .9;
+    bp.frequency.setValueAtTime(380 * pitch, t0); bp.frequency.exponentialRampToValueAtTime(900 * pitch, t0 + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * .2, t0 + dur * .3); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
+    noise.connect(bp); bp.connect(g); g.connect(sfxGain); noise.start(t0); noise.stop(t0 + dur + .01);
+}
+// playMushroomHop: 'up' = a soft rubbery boing as she leaps (~0.3 s); 'land' = a short low thump as she drops under the new mushroom (~0.15 s).
+export function playMushroomHop(kind = 'up', gain = 1) {
+    const c = getCtx();
+    if (!c || (c.state !== 'running' && !held)) return;
+    wake();
+    const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
+    if (v <= 0) return;
+    const t0 = c.currentTime, pitch = .92 + Math.random() * .16;
+    const osc = c.createOscillator(); osc.type = 'sine';
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    const g = c.createGain();
+    if (kind === 'up') {
+        osc.frequency.setValueAtTime(170 * pitch, t0); osc.frequency.exponentialRampToValueAtTime(380 * pitch, t0 + .14); osc.frequency.exponentialRampToValueAtTime(240 * pitch, t0 + .3);
+        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * .22, t0 + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + .3);
+        osc.start(t0); osc.stop(t0 + .31);
+    } else {
+        osc.frequency.setValueAtTime(150 * pitch, t0); osc.frequency.exponentialRampToValueAtTime(60 * pitch, t0 + .15);
+        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * .3, t0 + .01); g.gain.exponentialRampToValueAtTime(.001, t0 + .16);
+        osc.start(t0); osc.stop(t0 + .17);
+    }
+    osc.connect(lp); lp.connect(g); g.connect(sfxGain);
+}
 export function playRandomSfx(names, gain = 1) { playSfx(names[Math.floor(Math.random() * names.length)], gain); }
 export function preloadSfx(names) { names.forEach(loadBuffer); }
 // V9.46: download + decode EVERY sound effect straight away (about 1.3 MB in all). Before, only a handful were ready at the start, and any other sound that played before it had finished decoding went through
@@ -258,7 +302,7 @@ const ALL_SFX = ['punch-1', 'punch-2', 'punch-3', 'goth-hurt-1', 'goth-hurt-2', 
     'patricia-check-backpack', 'patricia-hey', 'patricia-kill-you', 'patricia-nice-try-cutie', 'patricia-nice-try', 'patricia-not-funny', 'patricia-pay-for-that', 'patricia-trying-hard',
     'patricia-ugh-stop-it', 'patricia-unfair-fight', 'patricia-who-do-you', 'patricia-grunt-1', 'patricia-grunt-3', 'patricia-grunt-4', 'patricia-grunt-5', 'patricia-grunt-6', 'patricia-grunt-7', 'patricia-grunt-8', 'patricia-grunt-9',
     'princess-q-right-1', 'princess-q-right-2', 'princess-q-wrong-1', 'princess-q-wrong-2', 'princess-q-wrong-3', 'disclaimer-voice',
-    'Drinking_potion'];
+    'Drinking_potion', 'olly-arrow-whoosh', 'target-hit', 'sophia-bow-draw-split', 'sophia-arrow-release-split', 'moth-veil', 'book-open', 'book-close', 'page-turn', 'backpack-open'];   // V11.74: Scarlett's bow draw + release sounds
 ALL_SFX.forEach((n, i) => setTimeout(() => loadBuffer(n), i * 15));
 
 /* Music "pools": each name plays one file (looping) or a playlist that moves to the next track when one ends.
@@ -268,6 +312,8 @@ const MUSIC = {
     map: ['BackgroundMusicTrack1.mp3', 'BackgroundTrack2.mp3', 'BackgroundTrack3.mp3', 'BackgroundTrack4.mp3'],
     fight: ['FightMusic1.mp3', 'FightMusic2.mp3'],
     boss: ['BossFight1.mp3', 'FightMusic1.mp3', 'FightMusic2.mp3'],   // V9.34: Patricia's fight starts with BossFight1, then alternates the two fight tracks
+    club: [],   // V11.61: the Level 3 DJ booth's chosen playlist (see setClubPlaylist below); empty until the player asks the DJ for something
+    tom: ['TomTalk.mp3'],   // V11.00: plays under the conversation with Tom (the map song fades out and back in around it)
     sophia: ['SophiaFight1.mp3'],   // V10.91: each boss gets her own song(s). Add 'SophiaFight2.mp3' here when it exists and they'll take turns.
     disclaimer: ['Disclaimer.mp3']   // V9.84: vintage-jazz bed under the disclaimer screen (Scarlett's own reading plays over it as a voice line)
 };
@@ -300,13 +346,42 @@ function startTrack(name, token, list, i) {
     if (startOffset > 0) { const off = startOffset; startOffset = 0; el.addEventListener('loadedmetadata', () => { try { el.currentTime = off; } catch (e) {} }, { once: true }); }
     el.loop = list.length === 1; el.volume = 0; el.preload = 'auto';
     el.addEventListener('ended', () => { if (token === musicToken && list.length > 1) { musicEl = null; startTrack(name, token, list, nextIdx(name, list, i)); } });
-    el.addEventListener('error', () => { if (token === musicToken && list.length > 1) startTrack(name, token, list, nextIdx(name, list, i)); });
+    el.addEventListener('error', () => {
+        if (token !== musicToken) return;
+        if (name === 'club' && list === MUSIC.club) { startTrack(name, token, MUSIC.map, clubFallback % MUSIC.map.length); return; }   // V11.61: the DJ's MP3 does not exist yet -> a normal map song stands in for it
+        if (list.length > 1) startTrack(name, token, list, nextIdx(name, list, i));
+    });
     _allMusicEls.add(el);   // V10.64: track it so playMusic can kill orphans
     el.play().then(() => { musicBusy = false; if (token !== musicToken) { el.pause(); _allMusicEls.delete(el); return; } musicEl = el; musicName = name; fadeTo(el, musicTarget(), 900); if (list.length > 1) preloadTrack(list[nextIdx(name, list, i)]); }).catch(() => { musicBusy = false; _allMusicEls.delete(el); });
 }
 /* playMusic('menu' | 'map' | 'fight' | '') - '' stops the music. Browsers only allow sound after a click/tap, so this retries on the next one. */
 export function playMusicFrom(name, seconds, fadeMs = 300) { startOffset = seconds; playMusic(name, fadeMs); }
+// V11.61: the Level 3 DJ booth. While the "club" alias is on, the map song IS the DJ's chosen playlist (if one has been chosen).
+let clubAlias = false, clubFallback = 0;
+export function setClubAlias(on) { clubAlias = !!on; if (!clubAlias) MUSIC.club = []; }
+export function setClubPlaylist(file, fallbackIdx = 0) {   // file: path inside assets/audio/music/ (or '' to go back to the normal map songs)
+    MUSIC.club = file ? [file] : []; clubFallback = fallbackIdx;
+    if (wantMusic === 'club' || wantMusic === 'map') { musicName = ''; playMusic('map', 700); }   // restart the map song so the new playlist starts straight away
+}
+// V11.62: the DJ's playlist list - hear a short preview of a playlist while the club music is quietly ducked.
+let previewEl = null;
+export function stopPreview() { if (previewEl) { clearTimeout(previewEl._t); try { previewEl.pause(); } catch (e) {} previewEl = null; } }
+export function previewTrack(file, fallbackIdx = 0, onEnd, ms = 12000) {   // plays the first `ms` of the file (or a map song if the file does not exist yet)
+    stopPreview();
+    const begin = (f, isFallback) => {
+        const a = new Audio(`assets/audio/music/${f}`); a.volume = Math.max(0, Math.min(1, musicTarget()));
+        previewEl = a;
+        a.addEventListener('error', () => { if (previewEl === a && !isFallback) begin(MUSIC.map[fallbackIdx % MUSIC.map.length], true); });
+        a.addEventListener('ended', () => { if (previewEl === a) { previewEl = null; onEnd?.(); } });
+        a._t = setTimeout(() => { if (previewEl === a) { stopPreview(); onEnd?.(); } }, ms);
+        a.play().catch(() => {});
+    };
+    begin(file, false);
+}
+export function muffleMusic(on) { if (musicEl) fadeTo(musicEl, on ? musicTarget() * .3 : musicTarget(), 1400); }   // Guest List curiosity: the club noise dips to about a third while the list is held, then comes back
+export function duckMusic(on) { if (musicEl) fadeTo(musicEl, on ? 0 : musicTarget(), 400); }
 export function playMusic(name, fadeMs = 500) {
+    if (name === 'map' && clubAlias && MUSIC.club.length) name = 'club';
     wantMusic = name;
     if (name === musicName && musicEl && !musicEl.paused) return;
     const token = ++musicToken;

@@ -1,0 +1,177 @@
+// Goodbye Goth V11.42 - Fire Goth (Level 3's Main Club fight): her art, attacks, AI and drawing.
+// She runs on Level 1's fight screen exactly like Devil's Fingers: level1.js hands her `api` (positions, damage, rings, sounds) and she does the rest.
+// Art (Scarlett, 17 Dec): her walk and Ring of Fire are green-screen videos turned into transparent frame sheets by tools/build_firegoth_assets.py
+// (assets/characters/firegoth/); the standing "claw" pose is her still picture (firegoth-pose.webp). Numbers marked PROVISIONAL are for Scarlett to tune.
+
+const DIR = 'assets/characters/firegoth';
+const atlases = {};
+let requested = false;
+const pose = new Image();
+export function preloadFireGoth() {
+    if (requested) return;
+    requested = true;
+    pose.src = `${DIR}/firegoth-pose.webp?v=11420`;
+    fetch(`${DIR}/atlas_data.json?v=11420`).then(r => r.json()).then(data => {
+        for (const name of ['walk', 'ring']) {
+            const d = data[name]; if (!d) continue;
+            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11420`;
+            atlases[name] = { img, frames: d.frames, scale: d.scale };
+        }
+    }).catch(() => {});
+}
+// Rows are [atlasX, atlasY, w, h, offX, offY] in original video pixels from her boots. The videos face RIGHT.
+function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '', sx = 1, sy = 1) {
+    const pack = atlases[name];
+    if (!pack?.img?.complete || !pack.img.naturalWidth || !pack.frames?.length) return false;
+    const n = pack.frames.length, f = pack.frames[Math.max(0, Math.min(n - 1, Math.floor(index)))];
+    const k = rs / pack.scale;
+    c.save();
+    c.globalAlpha = Math.max(0, Math.min(1, alpha));
+    if (filter) c.filter = filter;
+    c.translate(Math.round(x), Math.round(floorY));
+    c.scale((face === 'right' ? 1 : -1) * sx, sy);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(pack.img, f[0], f[1], f[2], f[3], Math.round(f[4] * rs), Math.round(f[5] * rs), Math.round(f[2] * k), Math.round(f[3] * k));
+    c.restore();
+    return true;
+}
+
+export function createFireGoth(api) {
+    preloadFireGoth();
+    const RS = .45;                       // her size next to Olly (about 310 px tall, Olly is 300) PROVISIONAL
+    const WALK_MS = 1000 / 12, RING_SPD = 1.25, RING_MS = 1000 / 12 / RING_SPD;   // her Ring of Fire plays 25% faster than the video
+    const RING_FRAMES = 61, WALK_FRAMES = 49;
+    // Ring of Fire (Scarlett's video): she raises her arms, a ring of flame spreads along the floor in front of her (and a little behind), holds, then dies down.
+    const FIRE_ON = 28, FIRE_OFF = 43;                // frame numbers (12 fps frames of the video) between which the flames are fully burning
+    const RING_DMG = 14, BURN_DMG = 5, BURN_TICK = 450;
+    const ZONE_BACK = 105, ZONE_FRONT = 400;           // how far the flames reach behind / ahead of her at their widest (px, matches the video)
+    // Claw (her still picture): she crouches back, lunges and swipes. A standard pink attack: can be interrupted.
+    const CLAW_WIND = 800, CLAW_HIT = 960, CLAW_END = 1500, CLAW_DMG = 12, CLAW_REACH = 300;
+    const POOL = ['claw', 'ring'];
+    let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
+    let flashUntil = 0, hurtAt = 0, deathStart = 0, burnAt = 0, askedPink = false, askedYellow = false, embers = [];
+    const clampX = v => Math.max(200, Math.min(api.W - 200, v));
+    function set(s, now) { state = s; start = now; hitDone = false; burnAt = 0; }
+    function toIdle(now, wait = 800) { set('idle', now); nextAt = now + wait; }
+    function pick(near) {
+        // close up she prefers the claw; at range the Ring of Fire (its flames reach ~400 px), never the same twice in a row
+        const pool = POOL.filter(id => id !== last);
+        const id = pool[Math.floor(Math.random() * pool.length)];
+        last = id; return id;
+    }
+    function begin(id, now) {
+        if (id === 'ring') { if (!askedYellow) { askedYellow = true; api.queueRingTutorial('yellow'); } api.status('She raises her arms... FLAMES! Get out of the yellow ring, or jump over it!'); api.sfx('olly-heavy-attack', .3, 1.4); }
+        else { if (!askedPink) { askedPink = true; api.queueRingTutorial('pink'); } api.status('Fire Goth crouches back... DODGE or hit her first!'); }
+        set(id, now);
+    }
+    // where the flames are right now: x range in front of / behind her (from the real frame so the damage matches what you see)
+    function fireZone(idx) {
+        const dir = face === 'right' ? 1 : -1, x = api.getX();
+        const a = x - dir * ZONE_BACK, b = x + dir * ZONE_FRONT;
+        return { lo: Math.min(a, b), hi: Math.max(a, b), cx: (a + b) / 2, r: (ZONE_BACK + ZONE_FRONT) / 2 };
+    }
+    return {
+        name: 'FIRE GOTH',
+        hitRange: 300,
+        bodyGap: 140,
+        background: null,   // Level 3's own fight background (Scarlett's Fire Goth arena)
+        hurtRate: 1,
+        hidesOlly: () => false,
+        untargetable: () => state === 'death',
+        onDodge() {},
+        onHit(now) {
+            flashUntil = now + 140; hurtAt = now;
+            if (state === 'claw' && !hitDone && now - start < CLAW_HIT) { api.status('Interrupted!'); toIdle(now, 1100); return; }   // pink attacks can be interrupted; the Ring of Fire (yellow) cannot
+            if (state === 'idle') { nextAt = Math.max(nextAt, now + 450); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
+        },
+        start(now) { toIdle(now, 1000); api.setX(api.W - 320); face = 'left'; },
+        ready(now) { toIdle(now, 600); },
+        die(now) { set('death', now); deathStart = now; api.status('Fire Goth goes out in a hiss of smoke.'); return 2200; },
+        update(dt, now) {
+            const x = api.getX(), px = api.playerX(), elapsed = now - start;
+            if (state === 'idle' || state === 'claw') face = px < x ? 'left' : 'right';
+            embers = embers.filter(e => now - e.born < e.life);
+            for (const e of embers) { e.x += e.vx * dt; e.y += e.vy * dt; }
+            if (state === 'death') { if (Math.random() < dt * 60) embers.push({ x: x + (Math.random() - .5) * 120, y: api.floorY - Math.random() * 300, vx: (Math.random() - .5) * 40, vy: -60 - Math.random() * 120, born: now, life: 700 + Math.random() * 600, r: 2 + Math.random() * 3 }); return; }
+            if (state === 'idle') {
+                // she walks up to striking distance (220-300 px) - you cannot hide at the far wall
+                const d = px - x, want = Math.abs(d) > 300 ? Math.sign(d) : Math.abs(d) < 220 ? -Math.sign(d) : 0;
+                walking = want !== 0;
+                api.setX(clampX(x + want * (Math.abs(d) > 500 ? 240 : 170) * dt));
+                if (now >= nextAt && (Math.abs(d) <= 330 || now >= nextAt + 1500)) begin(pick(Math.abs(d) < 250), now);
+                return;
+            }
+            walking = false;
+            if (state === 'claw') {
+                if (elapsed >= CLAW_HIT && !hitDone) {
+                    hitDone = true;
+                    api.setX(clampX(x + (face === 'right' ? 1 : -1) * 70));   // she lunges forward as she swipes
+                    api.hurt(CLAW_DMG, CLAW_REACH, 'FLAME CLAW', { push: 40 });
+                    api.shake?.(.2);
+                }
+                if (elapsed >= CLAW_END) toIdle(now, 900);
+                return;
+            }
+            if (state === 'ring') {
+                const idx = elapsed / RING_MS;
+                if (idx >= FIRE_ON && idx <= FIRE_OFF) {
+                    const z = fireZone(idx), inZone = px >= z.lo && px <= z.hi;
+                    const safe = api.isAirborne?.() || api.isDodging(now);
+                    if (!hitDone) { hitDone = true; burnAt = now; api.shake?.(.35); if (inZone && !safe) api.hurtDirect(RING_DMG, 'RING OF FIRE'); }
+                    else if (now - burnAt >= BURN_TICK) { burnAt = now; if (inZone && !safe) api.hurtDirect(BURN_DMG, 'BURNING'); }
+                    if (Math.random() < dt * 40) embers.push({ x: z.lo + Math.random() * (z.hi - z.lo), y: api.floorY - 10, vx: (Math.random() - .5) * 30, vy: -80 - Math.random() * 120, born: now, life: 600 + Math.random() * 400, r: 2 + Math.random() * 3 });
+                }
+                if (idx >= RING_FRAMES - 1) toIdle(now, 1100);
+            }
+        },
+        draw(c, now) {
+            const elapsed = now - start, x = api.getX(), floorY = api.floorY;
+            // warnings: a yellow ring over the flames' zone before the Ring of Fire; a pink ring in front of her before the claw
+            if (state === 'ring') {
+                const idx = elapsed / RING_MS;
+                if (idx < FIRE_ON) { const z = fireZone(idx); api.ring(c, z.cx, z.r, 'yellow', Math.min(1, idx / FIRE_ON), false, now, FIRE_ON * RING_MS); }
+            }
+            if (state === 'claw' && !hitDone) {
+                const p = Math.min(1, elapsed / CLAW_HIT), dir = face === 'right' ? 1 : -1;
+                api.ring(c, x + dir * 130, 190, 'pink', p, false, now, CLAW_HIT);
+            }
+            const hp_ = Math.max(0, Math.min(1, (now - hurtAt) / 340)), hurtOn = hurtAt && hp_ < 1 && state !== 'death';
+            const away = x >= api.playerX() ? 1 : -1;
+            const jolt = hurtOn ? away * 16 * Math.pow(1 - hp_, 2) : 0;
+            const sqx = hurtOn ? 1 + .09 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1, sqy = hurtOn ? 1 - .1 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1;
+            const filter = now < flashUntil ? 'brightness(1.9) saturate(.6)' : (hurtOn ? 'brightness(1.25)' : '');
+            let ok = true, alpha = 1;
+            const bob = state === 'idle' && !walking ? Math.sin(now / 380) * 3 : 0;
+            if (state === 'ring') ok = drawAtlas(c, 'ring', elapsed / RING_MS, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
+            else if (state === 'claw') {   // her still picture: crouches back, then lunges
+                const t = elapsed, lean = t < CLAW_WIND ? -Math.sin(Math.min(1, t / CLAW_WIND) * Math.PI / 2) * 26 : -26 + Math.min(1, (t - CLAW_WIND) / 160) * 70;
+                const dir = face === 'right' ? 1 : -1;
+                ok = drawPose(c, x + dir * lean + jolt, floorY, face, filter, sqx, sqy, 1);
+                if (t >= CLAW_HIT - 40 && t < CLAW_HIT + 240) {   // flame swipe arc
+                    const q = (t - CLAW_HIT + 40) / 280; c.save(); c.globalAlpha = Math.max(0, 1 - q);
+                    c.translate(x + dir * 200, floorY - 150); c.scale(dir, 1);
+                    const g = c.createRadialGradient(0, 0, 20, 0, 0, 170); g.addColorStop(0, 'rgba(255,230,140,.9)'); g.addColorStop(.5, 'rgba(255,110,30,.6)'); g.addColorStop(1, 'rgba(255,40,10,0)');
+                    c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 170, 120, -.5 + q, 0, Math.PI * 2); c.fill(); c.restore();
+                }
+            } else if (state === 'death') {
+                alpha = 1 - Math.max(0, (now - deathStart - 500) / 1500);
+                ok = drawAtlas(c, 'ring', 0, x, floorY, face, RS, alpha, 'brightness(1.4) sepia(1) saturate(4) hue-rotate(-20deg)');
+            } else if (walking) ok = drawAtlas(c, 'walk', now / WALK_MS % WALK_FRAMES, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);
+            else ok = drawAtlas(c, 'ring', 0, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);   // standing: the first frame of her Ring of Fire clip
+            if (!ok && state !== 'death') { c.fillStyle = 'rgba(255,110,40,.4)'; c.beginPath(); c.ellipse(x, floorY - 150, 90, 150, 0, 0, Math.PI * 2); c.fill(); }
+            c.save(); c.globalCompositeOperation = 'lighter';
+            for (const e of embers) { const t = (now - e.born) / e.life; c.fillStyle = `rgba(255,${150 + 80 * (1 - t) | 0},60,${.9 * (1 - t)})`; c.beginPath(); c.arc(e.x, e.y, e.r * (1 - t * .5), 0, Math.PI * 2); c.fill(); }
+            c.restore();
+        },
+        playerSpeedMul: () => 1,
+        drawOver() {}
+    };
+    function drawPose(c, x, floorY, face, filter, sx, sy, alpha) {   // the still picture faces LEFT; its boots sit near the bottom edge
+        if (!pose.complete || !pose.naturalWidth) return false;
+        const h = 330, w = h * pose.naturalWidth / pose.naturalHeight;
+        c.save(); c.globalAlpha = alpha; if (filter) c.filter = filter;
+        c.translate(Math.round(x), Math.round(floorY + 8)); c.scale((face === 'left' ? 1 : -1) * sx, sy);
+        c.imageSmoothingQuality = 'high'; c.drawImage(pose, -w / 2, -h, w, h); c.restore();
+        return true;
+    }
+}

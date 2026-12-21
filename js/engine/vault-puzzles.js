@@ -1,0 +1,325 @@
+/* Goodbye Goth V11.75 - the three Lost Souls Vault puzzles, plus the shared keypad, hint button and "you seem to be having trouble" banner.
+
+   Every puzzle is a full-screen pop-up built from ordinary <button>s, so the mouse, the keyboard AND the controller (D-pad moves the highlight, A presses,
+   B goes back) all work without anything special. Each puzzle is made like this:
+       const p = crestPuzzle({ speak, onSolved, onClose });   p.el = the screen to show, p.onKey(e) = keyboard help (returns true if it used the key)
+   Rules every puzzle follows (Scarlett, 21 Dec):
+     * Hints are OPTIONAL: a small ? icon. Clicking it makes Tom say the hint (speak(text)). Nothing pops up by itself.
+     * After 3 failed tries a banner offers an EASIER version.
+     * No art is needed: everything is drawn by code (the crest picture is the only picture, and it is Scarlett's).                                          */
+
+const CSS = `
+.vp-wrap{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(52,22,58,.96),rgba(10,4,14,.98));color:#f6e8d2;font-family:var(--gg-font,Georgia,serif)}
+.vp-frame{position:relative;width:min(960px,96vw);max-height:96vh;overflow:auto;padding:22px 26px 26px;border-radius:16px;border:2px solid #b9893a;background:linear-gradient(rgba(34,16,38,.96),rgba(18,8,22,.96));box-shadow:0 14px 50px rgba(0,0,0,.7),inset 0 0 0 4px rgba(185,137,58,.16);text-align:center}
+.vp-title{font:800 clamp(16px,2.2vw,24px)/1.2 Georgia,serif;letter-spacing:.16em;color:#e9c46a;margin:0 0 4px}
+.vp-sub{font:italic 600 clamp(13px,1.5vw,17px)/1.4 Georgia,serif;color:#d9c3d2;margin:0 0 14px}
+.vp-top{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none}
+.vp-top>*{pointer-events:auto}
+.vp-btn{appearance:none;cursor:pointer;padding:8px 16px;border-radius:9px;border:1px solid #b9893a;background:#3a1b3f;color:#fff2d8;font:800 13px Georgia,serif;letter-spacing:.12em}
+.vp-btn:hover,.vp-btn:focus-visible,.vp-btn.gg-pad-focus{background:#5a2a5e;outline:2px solid #e9c46a}
+.vp-hint{appearance:none;cursor:pointer;width:38px;height:38px;border-radius:50%;border:2px solid #e9c46a;background:#2a1230;color:#e9c46a;font:900 20px Georgia,serif;position:relative;box-shadow:0 0 12px rgba(233,196,106,.35)}
+.vp-hint:hover,.vp-hint:focus-visible,.vp-hint.gg-pad-focus{background:#4b2650;outline:2px solid #fff2d8}
+.vp-hint::after{content:'HINT';position:absolute;top:44px;right:0;padding:2px 8px;border-radius:6px;background:#1a0b1f;border:1px solid #b9893a;font:700 11px Georgia,serif;letter-spacing:.12em;opacity:0;pointer-events:none;transition:opacity .15s}
+.vp-hint:hover::after,.vp-hint:focus-visible::after,.vp-hint.gg-pad-focus::after{opacity:1}
+.vp-trouble{margin:12px auto 0;max-width:560px;padding:10px 14px;border-radius:10px;border:1px dashed #e9c46a;background:rgba(233,196,106,.08);font:italic 600 15px Georgia,serif}
+.vp-trouble .vp-btn{margin-left:10px}
+.vp-keys{display:grid;gap:7px;justify-content:center;margin:14px auto 0}
+.vp-key{appearance:none;cursor:pointer;min-width:0;padding:0;height:46px;border-radius:9px;border:1px solid #b9893a;background:linear-gradient(#5b3a22,#33200f);color:#ffe9b8;font:800 19px Georgia,serif;box-shadow:inset 0 1px 0 rgba(255,236,190,.25),0 2px 4px rgba(0,0,0,.5)}
+.vp-key:hover,.vp-key:focus-visible,.vp-key.gg-pad-focus{background:linear-gradient(#7a4f2c,#46290f);outline:2px solid #fff2d8}
+.vp-key:active{transform:translateY(1px)}
+.vp-key.vp-wide{font-size:12px;letter-spacing:.04em}
+.vp-shake{animation:vpShake .4s}
+@keyframes vpShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.vp-win{animation:vpWin .9s ease-out}
+@keyframes vpWin{0%{filter:brightness(1)}40%{filter:brightness(1.8) drop-shadow(0 0 22px #e9c46a)}100%{filter:brightness(1)}}
+/* the crest */
+.cr-row{display:flex;gap:22px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.cr-board{position:relative;width:min(520px,72vw,62vh);aspect-ratio:1;border:3px solid #b9893a;border-radius:6px;background:#05020a;box-shadow:0 0 24px rgba(0,0,0,.6)}
+.cr-tile{position:absolute;appearance:none;padding:0;margin:0;cursor:pointer;border:1px solid rgba(233,196,106,.85);box-sizing:border-box;background-color:#000;transition:left .13s,top .13s}
+.cr-tile:hover,.cr-tile:focus-visible,.cr-tile.gg-pad-focus{outline:3px solid #fff2d8;z-index:2}
+.cr-goal{width:150px}
+.cr-goal img{width:100%;border:2px solid #b9893a;border-radius:4px;display:block}
+.cr-goal div{font:700 12px Georgia,serif;letter-spacing:.14em;color:#d9c3d2;margin-top:4px}
+/* the cipher */
+.ci-msg{font:800 clamp(18px,2.6vw,30px)/1.5 Georgia,serif;letter-spacing:.12em;color:#2b1a0a;background:linear-gradient(#ecd9a6,#d2b878);border:2px solid #8a6424;border-radius:8px;padding:14px 18px;margin:6px auto 0;max-width:720px;box-shadow:inset 0 0 22px rgba(120,80,20,.35)}
+.ci-msg .ci-first{color:#8c1d46}
+.ci-slots{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.ci-slot{width:46px;height:56px;border-radius:7px;border:2px solid #b9893a;background:#1a0b1f;font:900 28px Georgia,serif;line-height:52px;color:#ffe9b8}
+.ci-decoded{margin-top:10px;font:italic 700 17px Georgia,serif;color:#ffe9b8}
+.ci-decoded b{color:#ff9ac0;font-size:1.2em}
+/* the conduits */
+.cd-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:min(500px,76vw,58vh);aspect-ratio:1;margin:8px auto 0;padding:8px;border:3px solid #b9893a;border-radius:8px;background:#0d0612}
+.cd-cell{appearance:none;padding:0;margin:0;cursor:pointer;border:1px solid rgba(185,137,58,.4);border-radius:6px;background:#1b0d22;position:relative;overflow:hidden}
+.cd-cell svg,.cd-fixed svg{width:100%;height:100%;display:block}
+.cd-cell:hover,.cd-cell:focus-visible,.cd-cell.gg-pad-focus{outline:3px solid #fff2d8;z-index:2}
+.cd-fixed{border-radius:6px;background:#140a1a;border:1px solid rgba(185,137,58,.4);position:relative}
+.cd-rot{transition:transform .18s;transform-origin:50% 50%}
+`;
+let styled = false;
+function ensureCss() { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+export function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+// The shared screen: title, the ? hint button, a back button, and a slot for the "having trouble" banner.
+function makeFrame({ title, sub, speak, getHint, onClose, closeLabel = '◂ BACK' }) {
+    ensureCss();
+    const wrap = el('div', 'vp-wrap');
+    const frame = el('div', 'vp-frame');
+    frame.innerHTML = `<div class="vp-top"><button type="button" class="vp-btn vault-back">${closeLabel}</button><button type="button" class="vp-hint" aria-label="Hint" title="Hint">?</button></div>
+      <h2 class="vp-title">${title}</h2><p class="vp-sub">${sub || ''}</p><div class="vp-body"></div><div class="vp-trouble-slot"></div>`;
+    wrap.appendChild(frame);
+    frame.querySelector('.vault-back').addEventListener('click', () => onClose?.());
+    frame.querySelector('.vp-hint').addEventListener('click', () => { const t = getHint(); if (t) speak(t); });
+    const body = frame.querySelector('.vp-body'), slot = frame.querySelector('.vp-trouble-slot');
+    return {
+        wrap, frame, body,
+        trouble(text, label, fn) {   // show (once) the "you seem to be having trouble" banner with one button
+            if (slot.firstChild) return;
+            const b = el('div', 'vp-trouble', `<span>${text}</span>`);
+            const btn = el('button', 'vp-btn', label); btn.type = 'button';
+            btn.addEventListener('click', () => { slot.innerHTML = ''; fn(); });
+            b.appendChild(btn); slot.appendChild(b);
+        },
+        clearTrouble() { slot.innerHTML = ''; }
+    };
+}
+export function makeKeypad(rows, onPress, cols) {
+    const g = el('div', 'vp-keys');
+    g.style.gridTemplateColumns = `repeat(${cols}, 56px)`;
+    rows.flat().forEach(k => {
+        const b = el('button', 'vp-key' + (k.wide ? ' vp-wide' : ''), k.label); b.type = 'button'; b.dataset.v = k.v;
+        if (k.span) b.style.gridColumn = `span ${k.span}`;
+        b.addEventListener('click', () => onPress(k.v));
+        g.appendChild(b);
+    });
+    return g;
+}
+// What a typed key means for a keypad screen: a letter/digit, Backspace = delete, Enter = enter. (Controller buttons press the real buttons instead.)
+export function keyToValue(e) {
+    if (e.key === 'Backspace' || e.key === 'Delete') return 'DEL';
+    if (e.key === 'Enter') return 'ENTER';
+    if (e.key.length === 1 && /[a-z0-9]/i.test(e.key)) return e.key.toUpperCase();
+    return null;
+}
+
+/* ========================================================================== THE LOST CLUB CREST (sliding tiles) */
+export function crestPuzzle({ img, speak, onSolved, onClose }) {
+    let cols = 3, rows = 3, tiles = [], fails = 0, moves = 0, solved = false, easy = false, dead = false;
+    const hints = ['Start with the banner along the bottom. Once the lettering reads, the rest tends to behave.',
+        'The four corners are rather alike, being mostly black. Compare them with the small picture beside the board.'];
+    let hi = 0;
+    const F = makeFrame({ title: 'THE LOST CLUB CREST', sub: 'Slide the pieces until the club\'s emblem is whole again.', speak, onClose, getHint: () => hints[Math.min(hi++, hints.length - 1)] });
+    const row = el('div', 'cr-row'); F.body.appendChild(row);
+    const board = el('div', 'cr-board'); row.appendChild(board);
+    const side = el('div', 'cr-goal', `<img src="${img}" alt="The finished crest" draggable="false"><div>THE GOAL</div>`);
+    const resetBtn = el('button', 'vp-btn', 'SHUFFLE AGAIN'); resetBtn.type = 'button'; resetBtn.style.marginTop = '14px'; resetBtn.style.display = 'block';
+    side.appendChild(resetBtn); row.appendChild(side);
+    const blank = () => tiles.indexOf(tiles.length - 1);
+    const adj = (a, b) => { const ar = Math.floor(a / cols), ac = a % cols, br = Math.floor(b / cols), bc = b % cols; return Math.abs(ar - br) + Math.abs(ac - bc) === 1; };
+    function shuffle() {
+        const n = cols * rows; tiles = [...Array(n).keys()];
+        let prev = -1;
+        for (let i = 0; i < 160 || tiles.every((v, k) => v === k); i++) {
+            const b = blank(), opts = [];
+            const r = Math.floor(b / cols), c = b % cols;
+            if (r > 0) opts.push(b - cols); if (r < rows - 1) opts.push(b + cols); if (c > 0) opts.push(b - 1); if (c < cols - 1) opts.push(b + 1);
+            const pool = opts.filter(o => o !== prev); const pick = pool[Math.floor(Math.random() * pool.length)];
+            prev = b; [tiles[b], tiles[pick]] = [tiles[pick], tiles[b]];
+        }
+        moves = 0;
+    }
+    function render() {
+        board.innerHTML = '';
+        tiles.forEach((t, pos) => {
+            if (t === tiles.length - 1) return;   // the empty space
+            const b = el('button', 'cr-tile'); b.type = 'button'; b.setAttribute('aria-label', 'Crest piece');
+            b.style.left = (pos % cols) * 100 / cols + '%'; b.style.top = Math.floor(pos / cols) * 100 / rows + '%';
+            b.style.width = 100 / cols + '%'; b.style.height = 100 / rows + '%';
+            const tc = t % cols, tr = Math.floor(t / cols);
+            b.style.backgroundImage = `url(${img})`; b.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+            b.style.backgroundPosition = `${cols > 1 ? tc * 100 / (cols - 1) : 0}% ${rows > 1 ? tr * 100 / (rows - 1) : 0}%`;
+            b.addEventListener('click', () => move(pos));
+            board.appendChild(b);
+        });
+    }
+    function move(pos) {
+        if (solved || dead) return;
+        const b = blank(); if (!adj(pos, b)) return;
+        [tiles[pos], tiles[b]] = [tiles[b], tiles[pos]]; moves++;
+        if (moves % 100 === 0) { fails++; checkTrouble(); }
+        render();
+        if (tiles.every((v, k) => v === k)) {
+            solved = true; board.classList.add('vp-win'); F.clearTrouble();
+            // fill the gap with the last piece so the crest looks complete
+            const n = tiles.length - 1, tc = n % cols, tr = Math.floor(n / cols);
+            const b2 = el('div', 'cr-tile'); b2.style.cursor = 'default';
+            b2.style.left = tc * 100 / cols + '%'; b2.style.top = tr * 100 / rows + '%'; b2.style.width = 100 / cols + '%'; b2.style.height = 100 / rows + '%';
+            b2.style.backgroundImage = `url(${img})`; b2.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
+            b2.style.backgroundPosition = `${cols > 1 ? tc * 100 / (cols - 1) : 0}% ${rows > 1 ? tr * 100 / (rows - 1) : 0}%`;
+            board.appendChild(b2);
+            setTimeout(() => { if (!dead) onSolved(); }, 1100);
+        }
+    }
+    function checkTrouble() {
+        if (fails >= 3 && !easy && !solved) F.trouble('You seem to be having trouble. Want an easier version, with fewer pieces?', 'EASIER VERSION', () => { easy = true; cols = 2; rows = 3; fails = 0; shuffle(); render(); });
+    }
+    resetBtn.addEventListener('click', () => { if (solved) return; fails++; shuffle(); render(); checkTrouble(); });
+    shuffle(); render();
+    return {
+        el: F.wrap,
+        destroy() { dead = true; },
+        onKey(e) {   // arrow keys slide the piece next to the gap in that direction
+            const dir = { ArrowRight: [-1, 0], ArrowLeft: [1, 0], ArrowDown: [0, -1], ArrowUp: [0, 1] }[e.key];
+            if (!dir) return false;
+            const b = blank(), r = Math.floor(b / cols) + dir[1], c = (b % cols) + dir[0];
+            if (r >= 0 && r < rows && c >= 0 && c < cols) move(r * cols + c);
+            return true;
+        }
+    };
+}
+
+/* ========================================================================== THE FORBIDDEN CIPHER */
+export const CIPHER_PLAIN = 'All roads to evil mean instant sorrow';
+export const CIPHER_ANSWER = 'ARTEMIS';
+const shiftLetter = (ch, k) => /[a-z]/i.test(ch) ? String.fromCharCode((ch.toUpperCase().charCodeAt(0) - 65 + k + 26) % 26 + 65) : ch;
+export function cipherPuzzle({ speak, onSolved, onClose }) {
+    let typed = '', fails = 0, easy = false, solved = false, dead = false, hi = 0;
+    const hints = ["Perhaps the letters aren't quite where they're supposed to be.", 'Try moving every letter two places backwards.', 'Now look at the beginning of each word.'];
+    const F = makeFrame({ title: 'THE FORBIDDEN CIPHER', sub: 'A message has been scratched into the lock. The answer is a name.', speak, onClose, getHint: () => hints[Math.min(hi++, hints.length - 1)] });
+    const enc = CIPHER_PLAIN.split(' ').map(w => [...w].map(c => shiftLetter(c, 2)).join(''));
+    F.body.appendChild(el('div', 'ci-msg', enc.join(' ')));
+    const decoded = el('div', 'ci-decoded'); F.body.appendChild(decoded);
+    const slots = el('div', 'ci-slots'); F.body.appendChild(slots);
+    const rowsL = ['ABCDEFG', 'HIJKLMN', 'OPQRSTU', 'VWXYZ'].map(r => [...r].map(c => ({ label: c, v: c })));
+    rowsL[3].push({ label: '⌫', v: 'DEL' }, { label: 'ENTER', v: 'ENTER', wide: true });
+    const pad = makeKeypad(rowsL, press, 7); F.body.appendChild(pad);
+    function draw() { slots.innerHTML = ''; for (let i = 0; i < CIPHER_ANSWER.length; i++) slots.appendChild(el('div', 'ci-slot', typed[i] || '')); }
+    function press(v) {
+        if (solved || dead) return;
+        if (v === 'DEL') typed = typed.slice(0, -1);
+        else if (v === 'ENTER') return submit();
+        else if (/^[A-Z]$/.test(v) && typed.length < CIPHER_ANSWER.length) typed += v;
+        draw();
+    }
+    function submit() {
+        if (typed.length < 1) return;
+        if (typed === CIPHER_ANSWER) { solved = true; slots.classList.add('vp-win'); F.clearTrouble(); setTimeout(() => { if (!dead) onSolved(); }, 1100); return; }
+        fails++; slots.classList.remove('vp-shake'); void slots.offsetWidth; slots.classList.add('vp-shake'); typed = ''; draw();
+        if (fails >= 3 && !easy) F.trouble('You seem to be having trouble. Want the easier version? It shows what the words say, with the first letters picked out.', 'EASIER VERSION', () => {
+            easy = true;
+            decoded.innerHTML = CIPHER_PLAIN.split(' ').map(w => `<b>${w[0].toUpperCase()}</b>${w.slice(1)}`).join(' ');
+        });
+    }
+    draw();
+    return {
+        el: F.wrap, destroy() { dead = true; },
+        onKey(e) { const v = keyToValue(e); if (!v || /^[0-9]$/.test(v)) return false; press(v); return true; }
+    };
+}
+
+/* ========================================================================== THE SOUL CONDUITS (rotate the pipes) */
+const N = 1, E = 2, S = 4, W = 8;
+const DIRS = [[N, 0, -1, S], [E, 1, 0, W], [S, 0, 1, N], [W, -1, 0, E]];   // bit, dx, dy, the opposite bit
+const rotMask = (m, k) => { let r = m; for (let i = 0; i < ((k % 4) + 4) % 4; i++) r = ((r << 1) | (r >> 3)) & 15; return r; };   // 1 quarter-turn clockwise: N->E->S->W->N
+// The right answer: three chambers wired to the release in the middle. `want` = which sides the piece must open to.
+const PATH = [{ c: 1, r: 1, want: E | W }, { c: 2, r: 1, want: W | S }, { c: 1, r: 3, want: E | W }, { c: 2, r: 3, want: W | N }, { c: 3, r: 2, want: E | W }];
+const CHAMBERS = [{ c: 0, r: 1, m: E, tint: '#ff7ab8' }, { c: 0, r: 3, m: E, tint: '#6fa8ff' }, { c: 4, r: 2, m: W, tint: '#b46bff' }];
+export function conduitPuzzle({ speak, onSolved, onClose }) {
+    let cells = [], fails = 0, rotations = 0, easy = false, solved = false, dead = false, hi = 0;
+    const hints = ['All three chambers need a route to the glowing centre. Start in the middle and work outwards.',
+        'Straight pieces run in a line and corners turn. Click a piece to turn it, and watch where the glow stops.'];
+    const F = makeFrame({ title: 'THE SOUL CONDUITS', sub: 'The club drinks from the chambers. Turn the pipes so that the flow runs the other way.', speak, onClose, getHint: () => hints[Math.min(hi++, hints.length - 1)] });
+    const grid = el('div', 'cd-grid'); F.body.appendChild(grid);
+    const resetBtn = el('button', 'vp-btn', 'SCRAMBLE AGAIN'); resetBtn.type = 'button'; resetBtn.style.marginTop = '12px'; F.body.appendChild(resetBtn);
+    const at = (c, r) => (c >= 0 && c < 5 && r >= 0 && r < 5) ? cells[r * 5 + c] : null;
+    function build() {
+        cells = [];
+        for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+            const base = [5, 3, 7][Math.floor(Math.random() * 3)];
+            cells.push({ c, r, base, rot: Math.floor(Math.random() * 4), deg: 0, fixed: false });
+        }
+        const rel = at(2, 2); rel.fixed = 'release'; rel.base = 15; rel.rot = 0;
+        CHAMBERS.forEach((ch, i) => { const x = at(ch.c, ch.r); x.fixed = 'chamber'; x.base = ch.m; x.rot = 0; x.tint = ch.tint; x.idx = i; });
+        PATH.forEach(p => {
+            const x = at(p.c, p.r); x.want = p.want; x.base = (p.want === (E | W)) ? 5 : 3; x.fixed = false;
+            let right = 0; for (let k = 0; k < 4; k++) if (rotMask(x.base, k) === p.want) { right = k; break; }
+            x.right = right; x.rot = (right + 1 + Math.floor(Math.random() * 3)) % 4;   // always starts wrong
+        });
+        if (easy) {   // easier version: most pipes are already the right way round; two are left to turn
+            const path = PATH.map(p => at(p.c, p.r)); path.forEach(x => { x.rot = x.right; });
+            const wrong = path.slice().sort(() => Math.random() - .5).slice(0, 2); wrong.forEach(x => { x.rot = (x.right + 1) % 4; });
+        }
+        cells.forEach(x => { x.deg = x.rot * 90; });
+        solved = false; rotations = 0;
+    }
+    const maskOf = x => rotMask(x.base, x.rot);
+    function lit() {
+        const seen = new Set(), q = [at(2, 2)]; seen.add(q[0]);
+        while (q.length) {
+            const a = q.shift();
+            for (const [bit, dx, dy, opp] of DIRS) {
+                if (!(maskOf(a) & bit)) continue;
+                const b = at(a.c + dx, a.r + dy);
+                if (b && !seen.has(b) && (maskOf(b) & opp)) { seen.add(b); q.push(b); }
+            }
+        }
+        return seen;
+    }
+    function pipeSvg(x, on) {
+        const col = on ? '#ffd9f2' : '#9a6a2c', glow = on ? 'filter:drop-shadow(0 0 5px #ff8fd0)' : '';
+        const seg = { 1: '50,50 50,0', 2: '50,50 100,50', 4: '50,50 50,100', 8: '50,50 0,50' };
+        let lines = ''; for (const bit of [1, 2, 4, 8]) if (x.base & bit) lines += `<polyline points="${seg[bit]}" />`;
+        return `<g class="cd-rot" style="transform:rotate(${x.deg}deg);${glow}"><g stroke="${col}" stroke-width="15" stroke-linecap="round" fill="none">${lines}</g><circle cx="50" cy="50" r="9" fill="${col}"/></g>`;
+    }
+    function fixedSvg(x, on) {
+        if (x.fixed === 'release') {
+            const c = on ? '#fff2a8' : '#c9993e';
+            return `<svg viewBox="0 0 100 100"><g stroke="#9a6a2c" stroke-width="15" stroke-linecap="round"><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/></g>
+              <circle cx="50" cy="50" r="30" fill="#2b1236" stroke="${c}" stroke-width="5" style="${on ? 'filter:drop-shadow(0 0 8px #ffe27a)' : ''}"/><path d="M50 28 L56 44 L72 50 L56 56 L50 72 L44 56 L28 50 L44 44Z" fill="${c}"/></svg>`;
+        }
+        const t = x.tint, seg = (x.base & E) ? '50,50 100,50' : '50,50 0,50';
+        return `<svg viewBox="0 0 100 100"><polyline points="${seg}" stroke="${on ? '#ffd9f2' : '#9a6a2c'}" stroke-width="15" stroke-linecap="round" fill="none"/>
+          <circle cx="50" cy="50" r="30" fill="${on ? t : '#3a2744'}" opacity="${on ? .95 : .85}" stroke="#c9993e" stroke-width="4" style="${on ? `filter:drop-shadow(0 0 9px ${t})` : ''}"/>
+          <circle cx="50" cy="42" r="7" fill="#f6e8f0" opacity=".85"/><path d="M38 66 Q50 44 62 66Z" fill="#f6e8f0" opacity=".85"/></svg>`;
+    }
+    function render() {
+        const on = lit();
+        grid.innerHTML = '';
+        cells.forEach(x => {
+            if (x.fixed) { const d = el('div', 'cd-fixed', fixedSvg(x, on.has(x))); grid.appendChild(d); return; }
+            const b = el('button', 'cd-cell', `<svg viewBox="0 0 100 100">${pipeSvg(x, on.has(x))}</svg>`); b.type = 'button'; b.setAttribute('aria-label', 'Pipe: turn it');
+            b.addEventListener('click', () => turn(x, b));
+            grid.appendChild(b);
+        });
+        if (!solved && CHAMBERS.every((ch, i) => on.has(at(ch.c, ch.r)))) {
+            solved = true; grid.classList.add('vp-win'); F.clearTrouble();
+            setTimeout(() => { if (!dead) onSolved(); }, 1200);
+        }
+    }
+    function turn(x, btn) {
+        if (solved || dead) return;
+        x.rot = (x.rot + 1) % 4; x.deg += 90; rotations++;
+        if (rotations % 40 === 0) { fails++; checkTrouble(); }
+        const idx = cells.indexOf(x); render();
+        grid.children[idx]?.focus?.({ preventScroll: true });   // keep the highlight where the player was
+    }
+    function checkTrouble() {
+        if (fails >= 3 && !easy && !solved) F.trouble('You seem to be having trouble. Want an easier version, with most of the pipes already turned?', 'EASIER VERSION', () => { easy = true; fails = 0; build(); render(); });
+    }
+    resetBtn.addEventListener('click', () => { if (solved) return; fails++; build(); render(); checkTrouble(); });
+    build(); render();
+    return {
+        el: F.wrap, destroy() { dead = true; },
+        onKey(e) {   // arrows move between pieces, Enter/Space turn the one you are on (the keyboard fallback; a controller uses the menu highlight)
+            const btns = [...grid.querySelectorAll('.cd-cell')];
+            const cur = btns.indexOf(document.activeElement);
+            if (e.key === 'Enter' || e.key === ' ') { if (cur >= 0) { btns[cur].click(); return true; } return false; }
+            const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+            if (!d) return false;
+            const idxs = [...grid.children]; const here = idxs.indexOf(document.activeElement);
+            let pos = here >= 0 ? here : 6; let c = pos % 5 + d[0], r = Math.floor(pos / 5) + d[1];
+            while (c >= 0 && c < 5 && r >= 0 && r < 5) { const ch = idxs[r * 5 + c]; if (ch.classList.contains('cd-cell')) { ch.focus(); return true; } c += d[0]; r += d[1]; }
+            return true;
+        }
+    };
+}
+export { makeFrame };
