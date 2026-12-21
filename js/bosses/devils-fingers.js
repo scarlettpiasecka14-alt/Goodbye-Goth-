@@ -131,7 +131,7 @@ export function createDevilsFingers(api) {
     const UP_AT = 40 * 125 / SPD;         // starts bursting out
 
     let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null;
-    let mash = 0, qteUntil = 0, acidUntil = 0, flashUntil = 0, deathStart = 0, face = 'left';
+    let mash = 0, qteUntil = 0, acidUntil = 0, deathStart = 0, face = 'left';
     const askedRing = {};
     let purpleAsked = false, hurtAt = 0, trail = [];
     let grabDir = -1, grabAnchor = 0;         // grabDir: -1 = Olly is on her left
@@ -251,7 +251,7 @@ export function createDevilsFingers(api) {
             if (state === 'grab_warn') { toIdle(now, 1400); api.status('Olly dodges the grab entirely!'); }
         },
         onHit(now) {   // V11.01: a real hurt reaction (she had only a white flash): a jolt away from Olly, a squash and a short flinch
-            flashUntil = now + 140; hurtAt = now;
+            hurtAt = now;   // V11.75: no white flash on hit (project rule); the jolt + squash below is the reaction
             // V11.02: pink attacks (tentacle swipe, crawl charge) can be interrupted by a hit before they land; red ones can't
             const at = ATTACKS[state];
             if (at && at.ring === 'pink' && !hitDone && now - start < at.hitMs) { api.status('Interrupted!'); toIdle(now, 1100); return; }
@@ -415,7 +415,7 @@ export function createDevilsFingers(api) {
                 if (gt >= 1 || gt < 0) ghost = null;
                 else { drawAtlas(c, ghost.clip, ghost.idx, ghost.at, ghost.y, ghost.f, ghost.rs, alpha); mainAlpha = alpha * gt; }
             }
-            const ok = drawAtlas(c, clip, idx, at + shake + jolt, floorY + bob, f, rsNow, mainAlpha, now < flashUntil ? 'brightness(1.9) saturate(.6)' : (hurtOn ? 'brightness(1.25)' : ''), sqx, sqy);
+            const ok = drawAtlas(c, clip, idx, at + shake + jolt, floorY + bob, f, rsNow, mainAlpha, '', sqx, sqy);
             if (!ok && state !== 'death') {   // still loading
                 c.fillStyle = 'rgba(160,60,90,.5)';
                 c.beginPath(); c.ellipse(x, floorY - 150, 110, 170, 0, 0, Math.PI * 2); c.fill();

@@ -241,14 +241,7 @@ export function createFx(theme = 1) {
             // V11.61: the white "glow burst" where a punch lands is GONE. Its timer used the real clock while the fight uses the game clock
             // (which stops while the game is paused), so after any pause the burst looked billions of ms "in the future", grew enormous and
             // covered the whole arena in white. Enemies now flash by tinting their own sprite instead (see drawCombatImage in level1.js).
-            // Olly hit: the edges of the screen flash red, then fade
-            if (o.hurtUntil > o.now && !calm()) {
-                if (o.hurtUntil !== hurtSeen) hurtSeen = o.hurtUntil;
-                const p = Math.min(1, (o.hurtUntil - o.now) / 450);
-                c.save(); c.globalAlpha = .5 * p; c.drawImage(S.vig, 0, 0, W, H); c.restore();
-                c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .22 * p;
-                c.drawImage(S.red, -200, -200, W + 400, H + 400); c.restore();
-            }
+            // V11.75: the red screen-edge flash when Olly is hit is gone (project rule: no white or coloured flash on any hit; Olly's own recoil + hurt frames show the hit)
             if (darknessOn()) darkness(c, c.canvas.width, c.canvas.height, o.lights.map(([x, y, r, a]) => [x * k, y * k, r * k, a]), .62);
             c.save(); c.globalAlpha = .62; c.drawImage(S.vig, 0, 0, W, H); c.restore();
         },
