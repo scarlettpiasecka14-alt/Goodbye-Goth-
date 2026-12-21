@@ -1885,7 +1885,7 @@ export function createLevel1(ui, opts = {}) {
         onDiscover() {
             discover(BAT_KEY);
             playSfx('pickup');
-            showSpecialDiscovery({ name: 'THE CEMETERY BAT', line: "You've found Bruno the bat, maybe the only creature here that doesn't bite. If only you had somewhere to write this down." });
+            showSpecialDiscovery({ name: 'THE CEMETERY BAT', line: "Behold: Boris the Bat, the only resident here who has not yet tried to bite you. Noteworthy. Pity about your lack of writing facilities." });
             ui.dialogue.textContent = '🦇 The bat circles Olly once, then settles back down as if nothing happened.';
             saveGame(true);
         }
