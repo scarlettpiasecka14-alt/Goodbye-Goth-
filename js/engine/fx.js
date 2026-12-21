@@ -100,7 +100,7 @@ function drawField(c, f, t, k) {   // k = how big a particle is in these units (
         const turn = Math.cos(t * (1.1 + p.s * .5) + p.ph * 2);                 // -1..1: face-on, edge-on, then showing its back
         const v = PS[Math.floor(p.ph * 10) % PS.length];
         const img = turn >= 0 ? v.front : v.back;
-        const sz = 18 * k * Math.min(1.5, Math.max(.8, p.s * (p.big || 1)));        // petal length in map pixels (about 22-40 on the map; was 15*, tiny)
+        const sz = 10 * k * Math.min(1.4, Math.max(.7, p.s * (p.big || 1)));        // petal length in map pixels (about 22-40 on the map; was 15*, tiny)
         c.globalAlpha = .95;
         c.save(); c.translate(p.x, p.y);
         c.rotate(Math.sin(t * .9 + p.ph) * .7 + p.ph * 5 + Math.sin(t * .4 + p.ph * 2) * .5);           // slow tumble plus a side-to-side flutter

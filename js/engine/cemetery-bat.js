@@ -14,8 +14,8 @@
 const FLY_SRC = 'assets/characters/bat/bat-fly.webp?v=11270';
 const PERCH_SRC = 'assets/characters/bat/bat-perched.webp?v=11540';        // V11.54: Scarlett's sleepy picture: wings folded, eyes closed and smiling
 const PERCH_OPEN_SRC = 'assets/characters/bat/bat-perched-open.webp?v=11540';   // V11.54: the same pose with wide heart eyes (he looks up when Olly comes near)
-const PERCH_H = 100;               // V11.61: was 56, which made him a dark speck on the dark cobbles
-const DRAW_H = 96;                 // map pixels tall, flying
+const PERCH_H = 45;                // V11.77: sitting height in map pixels (was 100, Scarlett: bigger than Olly; at least 50% smaller)
+const DRAW_H = 72;                 // map pixels tall, flying
 const NOTICE_R = 190;              // Olly must be this close to a perched bat to inspect him
 const GREET_WAKE = 1.0, GREET_LOOP = 3.6;   // seconds: waking hop, then the circle (was .6 and 1.8)
 const FLAP_HZ = 4.5;   // V11.61: was 9, which looked frantic
@@ -169,7 +169,7 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
         }
         ctx.restore();
         // the INSPECT prompt
-        if (canInspectNow) drawInspectPill(ctx, B.x, B.y - DRAW_H - 22);
+        if (canInspectNow) drawInspectPill(ctx, B.x, B.y - B.h - (f < 1 ? DRAW_H : PERCH_H) - 24);
     }
 
     // ---- what level1.js asks ----------------------------------------------------------------
@@ -177,7 +177,7 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
         update, draw,
         setDiscovered(v) { discovered = !!v; },
         canInspect(ollyX, ollyY) { return !discovered && B.state === 'perched' && Math.hypot(ollyX - B.x, ollyY - B.y) < NOTICE_R; },
-        hit(px, py) { return Math.hypot(px - B.x, py - (B.y - DRAW_H * .5)) < 62; },
+        hit(px, py) { return Math.hypot(px - B.x, py - (B.y - DRAW_H * .5)) < 46; },
         inspect(ollyX, ollyY) {
             if (discovered || B.state !== 'perched') return false;
             discovered = true;
@@ -191,7 +191,7 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
 // The "special discovery" card: shown top-centre for a few seconds, ignores the mouse, and never mentions the journal
 // (the player does not know Tom yet).
 let cardStyled = false;
-export function showSpecialDiscovery({ kicker = 'SPECIAL DISCOVERY', name, line }) {
+export function showSpecialDiscovery({ kicker = 'SPECIAL DISCOVERY', name, line, ms = 12000 }) {   // V11.77: stays on screen 12 s (was 5.2 s)
     if (!cardStyled) {
         cardStyled = true;
         const st = document.createElement('style');
@@ -208,6 +208,6 @@ export function showSpecialDiscovery({ kicker = 'SPECIAL DISCOVERY', name, line 
     const l = document.createElement('div'); l.className = 'l'; l.textContent = line;
     d.append(k, n, l); document.body.appendChild(d);
     requestAnimationFrame(() => d.classList.add('on'));
-    setTimeout(() => d.classList.remove('on'), 5200);
-    setTimeout(() => d.remove(), 5900);
+    setTimeout(() => d.classList.remove('on'), ms);
+    setTimeout(() => d.remove(), ms + 700);
 }

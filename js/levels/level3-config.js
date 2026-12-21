@@ -11,7 +11,7 @@
 
    PLACEHOLDERS (marked "placeholder"): Fire Goth is Chain Goth's fight in disguise until Scarlett's Fire Goth art/animation exists,
    the Lost Souls Vault has no art yet, and the Satanist Goth fight is a stand-in screen. */
-import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11760';
+import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11761';
 
 const IMG = 'assets/environment/level3/';
 const ENC = 'assets/encounters/level1/';   // placeholder: Level 1's encounter screens until Level 3's own art exists
@@ -232,7 +232,7 @@ export const LEVEL3 = {
     ],
 
     defeat: {
-        firegoth: { image: 'assets/characters/firegoth/fire-goth-defeated.webp?v=11760', fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
+        firegoth: { image: 'assets/characters/firegoth/fire-goth-defeated.webp?v=11761', fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
             copy: "The Fire Goth goes out with a sulky little hiss. The DJ, to his credit, does not miss a beat." },
         soulzombie: { image: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690', title: 'SOUL VAULT ZOMBIE GOTH DEFEATED!',
             copy: "She finally lies still. The souls in the vault applaud politely, in the way of the dead. Somewhere, something old and sandy stirs, but not yet." }
