@@ -81,7 +81,7 @@ export const LEVEL3 = {
     ],
     relationshipChallenge: { x: 770, y: 740, room: 'club' },   // Princess Burrito: now in the main club hall (Scarlett, 21 Dec; was the corridor)
     princessQuestion: { x: 560, y: 700, room: 'corridor' },         // now in the corridor (Scarlett, 21 Dec; was the club floor)
-    key: { x: 1290, y: 775, room: 'corridor' },                    // V11.78 (Scarlett, 21 Dec): the crimson pin drops at the far (vault) end of the corridor once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
+    key: { x: 900, y: 545, room: 'corridor' },                     // V11.78 (Scarlett, 21 Dec): the crimson pin drops in the corridor beside the door to the Ritual Chamber (the end away from the vault door) once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
     gate: { x: 770, y: 610, room: 'ritual' },                       // THE GATE: the occult star in the Ritual Chamber (the "boss" mechanism in the engine's words). Scarlett: "gate" = whatever takes Olly to the boss fight - L1 gate, L2 portal, L3 the star he pricks his finger on
     gateNear: { x: 770, y: 650, r: 230 },
     gateCutsceneBeats: [   // PLACEHOLDER words for the gate cutscene (Olly pricks his finger, the floor opens, he falls into the dungeon, Arabella's intro)
