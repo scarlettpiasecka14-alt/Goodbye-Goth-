@@ -23,6 +23,7 @@ const INGREDIENTS = [
     { id: 'tomato', label: 'TOMATO', color: '#e2503c' },
     { id: 'love', label: 'LOVE', color: '#ef6fa8' }
 ];
+const VEGAN_CHIP = { id: 'vegan', label: 'VEGAN SCARLETT', color: '#8bc34a' };   // secret extra: replaces Scarlett in the 5th customer's order
 const SCARLETT_CHIP = { id: 'scarlett', label: 'SCARLETT', color: '#caa6ff' };
 
 const BURRITO_ORDERS = [
@@ -30,7 +31,8 @@ const BURRITO_ORDERS = [
     { round: 2, customer: 'Moody Vampire', kind: 'goth', line: "Scarlett and sour cream. Nothing red. I'm trying to be good.", items: ['scarlett', 'sourcream'] },
     { round: 2, customer: 'Lost Soul', kind: 'soul', line: "Scarlett and tomato, please. I used to eat vegetables. I miss them.", items: ['scarlett', 'tomato'] },
     { round: 2, customer: 'Satanist on Her Lunch', kind: 'goth', line: "Cheese AND sour cream. Do not disappoint the Dark Lord. Or me.", items: ['scarlett', 'cheese', 'sourcream'] },
-    { round: 3, customer: 'Sentimental Goth', kind: 'goth', line: "Cheese, tomato, extra love. The playlist has made me soft.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
+    // The 5th customer is the secret one: she orders a VEGAN SCARLETT instead of the normal Scarlett. The Vegan Scarlett chip only appears in the tray for her order.
+    { round: 3, customer: 'Sentimental Goth', kind: 'goth', line: "A Vegan Scarlett, tomato, extra love. No dairy. The playlist has made me ethical.", items: ['vegan', 'tomato', 'love'] },
     { round: 3, customer: 'Hopeless Romantic', kind: 'soul', line: "Just love. Hold everything else. Yes, I am crying, it is the eyeliner.", items: ['scarlett', 'love'] },
     { round: 3, customer: 'Fussy Poser', kind: 'goth', line: "Everything except sour cream. I read it was 'problematic' online.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
     { round: 3, customer: 'Big Spender', kind: 'soul', line: "All four. I have a lot of cash and no impulse control.", items: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love'] },
@@ -41,7 +43,7 @@ const BURRITO_ORDERS = [
 const ART_DIR = 'assets/minigames/burrito/';
 const ART_FILES = { bg: 'stall-bg.png', bgOld: 'kitchen-bg.png',   // stall-bg is the new name; kitchen-bg still works if that is what exists
     tortilla: 'tortilla.png', cheese: 'cheese.png', sourcream: 'sourcream.png',
-    tomato: 'tomato.png', love: 'love.png', scarlett: 'scarlett.png',
+    tomato: 'tomato.png', love: 'love.png', scarlett: 'scarlett.webp', vegan: 'vegan-scarlett.webp', head_vegan: 'head-vegan.webp',
     // Princess Scarlett's head for the rolled-up burrito. head-neutral.webp is cropped from her sprite; the other three are optional art (until they exist, code effects show the mood).
     head_neutral: 'head-neutral.webp', head_grumpy: 'head-grumpy.webp', head_happy: 'head-happy.webp', head_delighted: 'head-delighted.webp' };
 const ART = {};
@@ -82,7 +84,7 @@ export function createLevel3(ui, hostOpts = null) {
         const roundOrders = BURRITO_ORDERS.filter(o => o.round === order.round);
         return `${roundOrders.indexOf(order) + 1}/${roundOrders.length}`;
     }
-    function labelFor(id) { return id === 'scarlett' ? SCARLETT_CHIP.label : (INGREDIENTS.find(i => i.id === id)?.label || id); }
+    function labelFor(id) { return id === 'scarlett' ? SCARLETT_CHIP.label : id === 'vegan' ? VEGAN_CHIP.label : (INGREDIENTS.find(i => i.id === id)?.label || id); }
 
     function startBurritoOrder() {
         bgPhase = 'reveal';
@@ -115,16 +117,17 @@ export function createLevel3(ui, hostOpts = null) {
     // V11.66: ingredients can be placed freely (right or wrong); the player then presses SERVE, the tortilla rolls up into a burrito
     // with Princess Scarlett's head poking out, and only then is the order judged (the exact ingredients must match). Her mood
     // comes from what is inside, whether or not it is what the customer asked for.
-    const MOOD_POINTS = { scarlett: 0, cheese: -1, sourcream: -1, tomato: 1, love: 2 };
+    const MOOD_POINTS = { scarlett: 0, vegan: 0, cheese: -1, sourcream: -1, tomato: 1, love: 2 };
     const MOODS = ['grumpy', 'neutral', 'happy', 'delighted'];
     function moodFor(items) {
+        if (items.includes('vegan') && (items.includes('cheese') || items.includes('sourcream'))) return 'grumpy';   // Vegan Scarlett is offended by dairy, whatever else is in there
         const t = items.reduce((n, id) => n + (MOOD_POINTS[id] || 0), 0);
         return t <= -2 ? 'grumpy' : t <= 0 ? 'neutral' : t <= 2 ? 'happy' : 'delighted';
     }
-    let bgMood = 'neutral';
+    let bgMood = 'neutral', bgVeganHead = false;
     function placeBurritoItem(id) {
         if (bgPhase !== 'assemble') return;
-        if (bgPlaced.length === 0 && id !== 'scarlett') { playSfx('wrong-buzz'); return; }
+        if (bgPlaced.length === 0 && id !== 'scarlett' && id !== 'vegan') { playSfx('wrong-buzz'); return; }
         if (bgPlaced.includes(id)) { playSfx('wrong-buzz'); return; }
         playSfx('click');
         bgPlaced.push(id);
@@ -135,6 +138,7 @@ export function createLevel3(ui, hostOpts = null) {
         const order = currentOrder();
         bgResolveOk = bgPlaced.length === order.items.length && order.items.every(i => bgPlaced.includes(i));
         bgMood = moodFor(bgPlaced);
+        bgVeganHead = bgPlaced.includes('vegan');
         bgPhase = 'roll';
         bgPhaseT = 0;
         playSfx('click');
@@ -158,10 +162,11 @@ export function createLevel3(ui, hostOpts = null) {
             rect: { x: vw / 2 - trayTotalW / 2 + i * (chipW + gap), y: vh - 80, w: chipW, h: chipH }
         }));
         const scarlettChip = { ...SCARLETT_CHIP, rect: { x: 24, y: vh * 0.56, w: Math.min(140, chipW + 10), h: chipH } };
+        const veganChip = currentOrder()?.items.includes('vegan') ? { ...VEGAN_CHIP, rect: { x: 24, y: vh * 0.56 + chipH + 12, w: 176, h: chipH } } : null;
         const exitRect = { x: 20, y: 14, w: 168, h: 34 };
         const beltBottom = vh * .34 + Math.max(140, vh * .21);
         const serveRect = { x: vw / 2 - 70, y: beltBottom + 16, w: 140, h: 44 };
-        return { tray, scarlettChip, exitRect, serveRect };
+        return { tray, scarlettChip, veganChip, exitRect, serveRect };
     }
 
     function roundRect(px, py, w, h, r) {
@@ -212,6 +217,11 @@ export function createLevel3(ui, hostOpts = null) {
         } else if (id === 'love') {       // a pink heart
             ctx.fillStyle = '#ef6fa8'; ctx.beginPath(); ctx.moveTo(0, 16); ctx.bezierCurveTo(-26, -2, -14, -20, 0, -8); ctx.bezierCurveTo(14, -20, 26, -2, 0, 16); ctx.fill(); ctx.stroke();
             ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(-8, -8, 3, 2, -.6, 0, 7); ctx.fill();
+        } else if (id === 'vegan') {      // Scarlett with a lettuce collar
+            ctx.fillStyle = '#7cb342'; ctx.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * 6.283, r = 19 + Math.sin(a * 5) * 2.5; ctx.lineTo(Math.cos(a) * r, 8 + Math.sin(a) * r * .55); } ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#4a2c1a'; ctx.beginPath(); ctx.arc(0, -2, 15, 3.14, 0); ctx.lineTo(15, 10); ctx.lineTo(-15, 10); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#f2d3c4'; ctx.beginPath(); ctx.ellipse(0, 2, 10, 12, 0, 0, 7); ctx.fill();
+            ctx.fillStyle = '#1b1020'; ctx.beginPath(); ctx.arc(-4, 0, 1.6, 0, 7); ctx.arc(4, 0, 1.6, 0, 7); ctx.fill();
         } else if (id === 'scarlett') {   // a little cartoon Scarlett: face, black bob, red lips
             ctx.fillStyle = '#1b1020'; ctx.beginPath(); ctx.arc(0, -2, 17, 3.14, 0); ctx.lineTo(17, 14); ctx.lineTo(-17, 14); ctx.closePath(); ctx.fill();
             ctx.fillStyle = '#f2d3c4'; ctx.beginPath(); ctx.ellipse(0, 2, 11, 13, 0, 0, 7); ctx.fill();
@@ -306,7 +316,7 @@ export function createLevel3(ui, hostOpts = null) {
     }
     // Princess Scarlett's head, drawn by code, with an expression for each mood. (Art would replace this: one head per mood.)
     function drawScarlettHead(cx, cy, size, mood, t) {
-        const real = ART['head_' + mood] || ART.head_neutral;
+        const real = ART['head_' + mood] || (bgVeganHead && ART.head_vegan) || ART.head_neutral;   // with a Vegan Scarlett inside, her lettuce-collar head is used
         if (real) {   // her real picture; moods without their own picture get code effects on top of the neutral one
             const k = size * 1.9 / real.width, w = real.width * k, h = real.height * k;
             ctx.save(); ctx.translate(cx, cy);
@@ -441,7 +451,7 @@ export function createLevel3(ui, hostOpts = null) {
 
         const bgArt = ART.bg || ART.bgOld; if (bgArt) ctx.drawImage(bgArt, 0, 0, vw, vh); else drawStall(vw, vh);
 
-        const { tray, scarlettChip, exitRect, serveRect } = burritoLayout(vw, vh);
+        const { tray, scarlettChip, veganChip, exitRect, serveRect } = burritoLayout(vw, vh);
 
         ctx.fillStyle = 'rgba(255,255,255,.1)';
         roundRect(exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8); ctx.fill();
@@ -514,6 +524,7 @@ export function createLevel3(ui, hostOpts = null) {
         drawTortilla(tortPos.x, tortPos.y);
 
         drawChip(scarlettChip, bgPlaced.includes('scarlett') ? 'placed' : 'normal');
+        if (veganChip) drawChip(veganChip, bgPlaced.includes('vegan') ? 'placed' : 'normal');
         tray.forEach(c => {
             const state = bgPlaced.includes(c.id) ? 'placed' : (bgPlaced.length === 0 ? 'disabled' : 'normal');
             drawChip(c, state);
@@ -530,7 +541,7 @@ export function createLevel3(ui, hostOpts = null) {
             ctx.fillStyle = '#241018'; ctx.font = '700 17px Georgia'; ctx.textAlign = 'center'; ctx.fillText('SERVE ♥', serveRect.x + serveRect.w / 2, serveRect.y + 28);
         }
         // keyboard selection ring + dragged ingredient
-        const all = [scarlettChip, ...tray, { rect: serveRect }];
+        const all = [scarlettChip, ...(veganChip ? [veganChip] : []), ...tray, { rect: serveRect }];
         if (!drag && bgPhase === 'assemble' && selIdx < all.length) {
             const r = all[selIdx].rect; ctx.strokeStyle = '#ffe9b8'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); roundRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 12); ctx.stroke(); ctx.setLineDash([]);
         }
@@ -558,11 +569,11 @@ export function createLevel3(ui, hostOpts = null) {
     // V11.65: DRAG AND DROP. Press on a tray item and drag it onto the tortilla. A plain click (no drag) still places it, as before.
     function handleClick(e) {
         const p = canvasPointLogical(e);
-        const { tray, scarlettChip, exitRect, serveRect } = layoutNow();
+        const { tray, scarlettChip, veganChip, exitRect, serveRect } = layoutNow();
         if (pointInRect(p, exitRect)) { if (hostB) finishBurrito(false); else ui.onExit?.(); return; }
         if (bgPhase === 'gameEnd') { if (hostB) finishBurrito(true); else restartGame(); return; }
         if (bgPhase === 'assemble' && bgPlaced.length && pointInRect(p, serveRect)) { serveBurrito(); return; }
-        const hit = pointInRect(p, scarlettChip.rect) ? scarlettChip : tray.find(c => pointInRect(p, c.rect));
+        const hit = pointInRect(p, scarlettChip.rect) ? scarlettChip : (veganChip && pointInRect(p, veganChip.rect)) ? veganChip : tray.find(c => pointInRect(p, c.rect));
         if (!hit) return;
         drag = { id: hit.id, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false };
         try { ui.canvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -582,13 +593,13 @@ export function createLevel3(ui, hostOpts = null) {
     // Keyboard: Left/Right (or A/D) choose, Enter/Space place the chosen one, 1-5 place directly (1 = Scarlett). Controller can map to the same keys later.
     function handleKey(e) {
         if (!hostB && !raf) return;
-        const ids = ['scarlett', ...INGREDIENTS.map(i => i.id), 'serve'];
+        const ids = ['scarlett', ...(currentOrder()?.items.includes('vegan') ? ['vegan'] : []), ...INGREDIENTS.map(i => i.id), 'serve'];
         if (bgPhase === 'gameEnd') { if (e.key === 'Enter' || e.key === ' ') { if (hostB) finishBurrito(true); else restartGame(); e.preventDefault(); } return; }
         if (e.key === 'ArrowLeft' || e.key === 'a') selIdx = (selIdx + ids.length - 1) % ids.length;
         else if (e.key === 'ArrowRight' || e.key === 'd') selIdx = (selIdx + 1) % ids.length;
         else if (e.key === 'Enter' || e.key === ' ') { if (ids[selIdx] === 'serve') serveBurrito(); else placeBurritoItem(ids[selIdx]); }
-        else if (/^[1-5]$/.test(e.key)) placeBurritoItem(ids[+e.key - 1]);
-        else if (e.key === '6') serveBurrito();
+        else if (/^[1-6]$/.test(e.key) && ids[+e.key - 1] && ids[+e.key - 1] !== 'serve') placeBurritoItem(ids[+e.key - 1]);
+        else if (e.key === '7') serveBurrito();
         else return;
         e.preventDefault(); e.stopPropagation();
     }
