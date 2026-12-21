@@ -145,6 +145,8 @@ function createChaosFairy(api) {
     const FLY_LOOP = 18, IDLE_LIFT = 24;   // V11.70: her hover clip repeats every 18 frames (1.5 s); she floats 24 px above the floor
     const VINE_R = 150, VINE_LIFE = 3800, VINE_TICK = 600, VINE_DMG = 7;   // V11.70: the pink arrow's poisonous vines: how wide, how long, how often they sting, and for how much
     let vines = [], blinkFrom = 1;
+    let chargeSfx = true;   // V11.75: has this lightning arrow's charge+zap sound started yet
+    const ZAP_AT = 1570;    // ms into 'sophia-lightning-charge.mp3' (1.91 s long) where its loudest zap peaks (measured, not heard), so it starts that long before the arrow leaves
     let firedAt = -1e9;   // when the last arrow left her bow (for the little recoil)
     let hurtDur = 0, staggerReadyAt = 0, hurtClip = 'cfg_hurt';   // hurtClip = which of her two hurt clips this stagger plays
     let halfSaid = false;   // V11.58: has her half-health line been said yet in this half-health moment
@@ -192,7 +194,7 @@ function createChaosFairy(api) {
             const how = lane === 'high' ? 'aimed HIGH - crouch!' : 'aimed LOW - jump!';
             if (id === 'shot') { api.status(`She draws her bow... ${how}`); sfx('sophia-bow-draw', .7); }
             else if (id === 'heavy') { api.status('Her arrow drips with poison - it will strike the ground where you stand. Keep moving!'); sfx('sophia-bow-draw', .8, .9); }
-            else { api.status(`The air crackles... lightning arrow, ${how}`); sfx('sophia-lightning-charge', .8); }
+            else { api.status(`The air crackles... lightning arrow, ${how}`); chargeSfx = false; }   // V11.75: the charge+zap sound is started from update() so its zap lands on the release
         } else if (id === 'vanish') {
             tut('purple');
             api.status("She's twirling - she's about to vanish!");
@@ -257,7 +259,6 @@ function createChaosFairy(api) {
         firedAt = now;
         const tx = api.playerX();   // the pink arrow dives into the ground where Olly is standing at this moment
         arrows.push({ x: x + dir * bx, x0: x + dir * bx, y0: by, span: state === 'heavy' ? Math.max(200, Math.abs(tx - (x + dir * bx))) : span, lane, vx: dir * a.speed, dmg: a.dmg, id: state, label: a.label, born: now, done: false, tx });
-        if (state === 'electric') sfx('sophia-lightning-release', .9, 1, ['chain-impact', .5, 1.6]);
         else sfx(state === 'heavy' ? 'sophia-arrow-heavy' : 'sophia-arrow-release', .85);
     }
     function arrowY(ar) {   // V11.31: every arrow starts exactly at her bow hand; what happens next depends on the arrow
@@ -571,6 +572,7 @@ function createChaosFairy(api) {
             }
             const a = ATTACKS[state];
             if (a) {
+                if (state === 'electric' && !chargeSfx && !fired && elapsed >= a.fireAt - ZAP_AT) { chargeSfx = true; sfx('sophia-lightning-charge', .9); }
                 if (!fired && elapsed >= a.fireAt) { fired = true; fireArrow(a, now); if (state === 'electric') boltFlash = now + 140; }
                 if (elapsed >= a.end) { set('idle', now); nextAt = now + (half ? 950 : 1300); }
             }
