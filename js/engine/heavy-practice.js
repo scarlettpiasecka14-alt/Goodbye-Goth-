@@ -152,7 +152,7 @@ export function mountHeavyPractice(box, onDone) {
         } else if (state === 'swing') {   // swing: wind-up, strike, follow-through
             const e = now - heavyAt; let acc = 0, i = 2;
             for (let k = 0; k < HEAVY_MS.length; k++) { acc += HEAVY_MS[k]; if (e < acc) { i = k; break; } }
-            drawOlly(heavy[i], .8);
+            drawOlly(heavy[i], .6);   // .6 = the same fixed scale the real fights use for these frames (level1.js OLLY_ANIMATIONS.heavy kScale); .8 made him swell
             if (!hitAt && e >= HEAVY_MS[0]) smashStone(now);
             if (e > acc + 120) state = 'after';
         } else drawOlly(idle, 300 / 1283);
