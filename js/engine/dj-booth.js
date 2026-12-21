@@ -14,7 +14,7 @@ function addStyle() {
 @keyframes djIn{from{opacity:0}to{opacity:1}}
 .dj-wrap.hidden{display:none}
 .dj-card{display:flex;gap:28px;align-items:center;max-width:min(1040px,94vw);max-height:94vh;padding:22px 26px;border:2px solid #ef87aa;border-radius:18px;background:rgba(20,8,30,.92);box-shadow:0 0 40px rgba(196,96,255,.35)}
-.dj-pic{flex:0 0 auto;width:min(300px,30vw);height:min(300px,30vw);border-radius:12px;background:#0d0516;border:1px solid rgba(239,135,170,.5);object-fit:contain}
+.dj-pic{flex:0 0 auto;width:min(440px,40vw);height:auto;border-radius:12px;background:#0d0516;border:1px solid rgba(239,135,170,.5);object-fit:contain}
 .dj-right{display:flex;flex-direction:column;gap:10px;min-width:min(440px,52vw)}
 .dj-say{font-size:clamp(26px,3.4vw,40px);font-weight:700;font-style:italic;color:#ffd2e6;text-shadow:0 0 14px rgba(255,120,190,.5)}
 .dj-sub{font-size:clamp(14px,1.5vw,18px);opacity:.8;margin-bottom:4px}
@@ -25,7 +25,7 @@ function addStyle() {
 .dj-opt:hover,.dj-opt:focus,.dj-opt.gg-pad-focus,.dj-opt.sel{outline:none;border-color:#ff9bd0;background:rgba(92,28,92,.95);box-shadow:0 0 14px rgba(255,130,200,.55)}
 .dj-opt .dj-now{float:right;font-size:.75em;letter-spacing:.08em;color:#ffb5dd}
 .dj-close{margin-top:4px;background:transparent;border-style:dashed}
-@media (max-width:760px){.dj-card{flex-direction:column}.dj-pic{width:40vw;height:40vw}}`;
+@media (max-width:760px){.dj-card{flex-direction:column}.dj-pic{width:80vw;height:auto}}`;
     document.head.appendChild(st);
 }
 
@@ -72,6 +72,15 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
     if (DJ_IMAGE) { pic = new Image(); pic.src = DJ_IMAGE; pic.alt = 'The DJ'; }
     else { pic = document.createElement('canvas'); pic.width = pic.height = 480; paintPlaceholderDj(pic); }
     pic.className = 'dj-pic'; slot.appendChild(pic);
+    // The DJ's reaction still (playlist.image). Shown in place of the normal picture once it has loaded; if the file does not exist yet, nothing changes.
+    const react = new Image(); react.className = 'dj-pic'; react.alt = 'The DJ reacts'; react.style.display = 'none'; slot.appendChild(react);
+    function showReaction(src) {
+        react.style.display = 'none'; pic.style.display = '';
+        if (!src) return;
+        react.onload = () => { react.style.display = ''; pic.style.display = 'none'; };
+        react.onerror = () => { react.style.display = 'none'; pic.style.display = ''; };
+        react.src = src;
+    }
     let open = false, idx = 0, previewing = null;
 
     function buttons() { return [...list.querySelectorAll('button')]; }
@@ -80,6 +89,7 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
     function endPreview() { stopPreview(); previewing = null; duckMusic(false); buttons().forEach(b => { if (b.dataset.prev) b.textContent = DJ_TEXT.preview; }); }
 
     function showAsk() {   // screen 1: the DJ speaks
+        showReaction(null);
         list.textContent = ''; say.textContent = DJ_TEXT.greeting; sub.textContent = '';
         list.appendChild(mk(DJ_TEXT.next, 'dj-opt', showList)); list.lastChild.classList.add('dj-primary');
         focusAt(0);
@@ -97,6 +107,7 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
             const b = mk(p.name, 'dj-opt', () => {
                 const same = getPick() === p.id; endPreview(); onPick(p, same);
                 showList(same ? DJ_TEXT.sameAgain : (p.reaction || DJ_TEXT.picked.replace('{name}', p.name)));
+                showReaction(p.image);
                 focusAt(i * 2);
             });
             if (cur === p.id) { const n = document.createElement('span'); n.className = 'dj-now'; n.textContent = 'PLAYING'; b.appendChild(n); }
