@@ -1079,6 +1079,14 @@ export function createLevel1(ui, opts = {}) {
             const w = 320 * c.s, h = 160 * c.s, bob = Math.sin(t / 2300 + c.ph) * 4 * mot;
             let clear = 1;   // V11.72: thin the smoke over the jukebox and DJ stage (GF.keepClear in fog-config.js) so they stay visible
             if (GF.keepClear && currentRoom === (GF.stage?.room || currentRoom)) for (const k of GF.keepClear) { const f = Math.min(1, Math.hypot(c.x - k.x, (c.y - k.y) * 1.3) / k.r); clear = Math.min(clear, k.min + (1 - k.min) * f); }
+            // V11.77 FIX: fog Olly has already cleared stays clear. A cloud over ground he has walked through fades away (it checks 3 spots across the cloud against the "explored" grid), and every cloud thins out right around Olly so he is never hidden in it.
+            if (FOG_COVER) {
+                let seen = 0;
+                for (let q = -1; q <= 1; q++) { const col = Math.floor((c.x + q * w * .25) / GRID), row = Math.floor(c.y / GRID); if (row >= 0 && row < ROWS && col >= 0 && col < COLS && revealed[row][col]) seen++; }
+                c.vis = (c.vis ?? 1) + ((1 - seen / 3) - (c.vis ?? 1)) * Math.min(1, dt * 2.5);
+                clear *= c.vis;
+            }
+            clear *= Math.max(0, Math.min(1, (Math.hypot(c.x - x, (c.y - y) * 1.4) - 70) / (w * .5 + 60)));   // thin near Olly: fully clear at his feet, full strength a cloud-width away
             ctx.globalAlpha = Math.min(1, base * c.age * lightPulse * clear * (c.stage ? (GF.stageBoost || 1.3) : 1));
             ctx.drawImage(spr, c.x - w / 2, c.y - h / 2 + bob, w, h);
         }
