@@ -68,9 +68,10 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
     const [prevBtn, nextBtn] = root.querySelectorAll('.tj-nav-btn');
 
     tabs.forEach(b => b.addEventListener('click', () => {
+        const before = section;
         if (b.dataset.tab === 'inhabitants') section = 'inhabitants';
         else if (SECTIONS.find(s => s.id === section)?.tab !== 'abyss') section = 'places';
-        playSfx('page-turn', .7);
+        if (section !== before) playSfx('page-turn', .7);   // only when the page actually changes
         render();
     }));
     prevBtn.addEventListener('click', () => turn(-1));
@@ -87,7 +88,7 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
         // Sub-categories only inside The Goth Abyss
         subtabs.innerHTML = S.tab === 'abyss' ? SECTIONS.filter(s => s.tab === 'abyss').map(s =>
             `<button type="button" class="tj-subtab${s.id === section ? ' tj-on' : ''}" role="tab" aria-selected="${s.id === section}" data-sec="${s.id}">${esc(s.label)}</button>`).join('') : '';
-        subtabs.querySelectorAll('.tj-subtab').forEach(b => b.addEventListener('click', () => { section = b.dataset.sec; render(); }));
+        subtabs.querySelectorAll('.tj-subtab').forEach(b => b.addEventListener('click', () => { if (section !== b.dataset.sec) playSfx('page-turn', .7); section = b.dataset.sec; render(); }));
 
         const found = list.filter(e => isUnlocked(e)).length;
         countEl.textContent = list.length ? `${found} of ${list.length} discovered` : '';
@@ -96,7 +97,7 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
             const on = isUnlocked(e);
             return `<li><button type="button" class="tj-index-item${on ? '' : ' tj-locked'}${i === selected[section] ? ' tj-on' : ''}" data-i="${i}">${on ? esc(titleCase(e.name)) : '? ? ?'}</button></li>`;
         }).join('');
-        index.querySelectorAll('.tj-index-item').forEach(b => b.addEventListener('click', () => { selected[section] = +b.dataset.i; render(); }));
+        index.querySelectorAll('.tj-index-item').forEach(b => b.addEventListener('click', () => { if (selected[section] !== +b.dataset.i) playSfx('page-turn', .7); selected[section] = +b.dataset.i; render(); }));
         index.querySelector('.tj-on')?.scrollIntoView?.({ block: 'nearest' });
 
         if (!list.length) {
