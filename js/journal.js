@@ -13,6 +13,7 @@
    section, Escape closes. Controller LB/RB = previous/next entry (gamepad.js), D-pad + A for the
    tabs, B closes. */
 import { JOURNAL, RINGS } from './journal-data.js?v=11743';
+import { playSfx } from './audio.js?v=11743';
 
 const SECTIONS = [
     { id: 'inhabitants', tab: 'inhabitants', label: 'The Inhabitants', where: 'The Inhabitants', list: () => JOURNAL.inhabitants },
@@ -69,6 +70,7 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
     tabs.forEach(b => b.addEventListener('click', () => {
         if (b.dataset.tab === 'inhabitants') section = 'inhabitants';
         else if (SECTIONS.find(s => s.id === section)?.tab !== 'abyss') section = 'places';
+        playSfx('page-turn', .7);
         render();
     }));
     prevBtn.addEventListener('click', () => turn(-1));
@@ -165,22 +167,26 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
         const list = sec().list(), next = selected[section] + dir;
         if (next < 0 || next >= list.length) return;
         selected[section] = next;
+        playSfx('page-turn', .7);   // 21 Dec: Scarlett's page-turn sound
         render();
     }
     function cycleSection(dir) {
         if (root.classList.contains('hidden')) return;
         const i = SECTIONS.findIndex(s => s.id === section);
         section = SECTIONS[(i + dir + SECTIONS.length) % SECTIONS.length].id;
+        playSfx('page-turn', .7);
         render();
     }
     function toggle(forceOpen) {
         const willOpen = forceOpen !== undefined ? forceOpen : root.classList.contains('hidden');
         if (willOpen) {
             render();
+            playSfx('book-open', .8);   // 21 Dec: one cropped variation of Scarlett's book-open sound
             onOpen?.();
             root.classList.remove('hidden');
             root.setAttribute('aria-hidden', 'false');
         } else {
+            if (!root.classList.contains('hidden')) playSfx('book-close', .8);
             root.classList.add('hidden');
             root.setAttribute('aria-hidden', 'true');
         }

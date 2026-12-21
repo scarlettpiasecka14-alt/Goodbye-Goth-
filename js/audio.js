@@ -247,6 +247,50 @@ export function playThunder(gain = 1) {
     const og = c.createGain(); og.gain.setValueAtTime(0, t0); og.gain.linearRampToValueAtTime(v * .55, t0 + .05); og.gain.exponentialRampToValueAtTime(.001, t0 + .65);
     osc.connect(og); og.connect(sfxGain); osc.start(t0 + .02); osc.stop(t0 + .66);
 }
+// Find the Princess (Level 2), 21 Dec: the mushroom sounds are made in code, so there are no files to send.
+// Deliberately NOT voice-like (Olly's jump/land clips have a "huh" in them). They repeat a lot across 12 rounds,
+// so both are quiet and each play is nudged a little in pitch so it never sounds like the same clip twice.
+// playMushroomShuffle: a soft earthy rustle/slide (filtered brown noise whose tone drifts upward), ~0.4 s max, shorter when the swap is quick.
+export function playMushroomShuffle(swapSeconds = .4, gain = 1) {
+    const c = getCtx();
+    if (!c || (c.state !== 'running' && !held)) return;
+    wake();
+    const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
+    if (v <= 0) return;
+    const t0 = c.currentTime, dur = Math.max(.18, Math.min(.4, swapSeconds * .9));
+    const pitch = .85 + Math.random() * .3;   // +/- 15% so no two shuffles match
+    const buf = c.createBuffer(1, Math.round(c.sampleRate * dur), c.sampleRate), d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) { last = (last + (Math.random() * 2 - 1) * .08) / 1.02; d[i] = last * 6; }   // brown noise = dull, earthy rumble
+    const noise = c.createBufferSource(); noise.buffer = buf;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .9;
+    bp.frequency.setValueAtTime(380 * pitch, t0); bp.frequency.exponentialRampToValueAtTime(900 * pitch, t0 + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * .2, t0 + dur * .3); g.gain.exponentialRampToValueAtTime(.001, t0 + dur);
+    noise.connect(bp); bp.connect(g); g.connect(sfxGain); noise.start(t0); noise.stop(t0 + dur + .01);
+}
+// playMushroomHop: 'up' = a soft rubbery boing as she leaps (~0.3 s); 'land' = a short low thump as she drops under the new mushroom (~0.15 s).
+export function playMushroomHop(kind = 'up', gain = 1) {
+    const c = getCtx();
+    if (!c || (c.state !== 'running' && !held)) return;
+    wake();
+    const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
+    if (v <= 0) return;
+    const t0 = c.currentTime, pitch = .92 + Math.random() * .16;
+    const osc = c.createOscillator(); osc.type = 'sine';
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    const g = c.createGain();
+    if (kind === 'up') {
+        osc.frequency.setValueAtTime(170 * pitch, t0); osc.frequency.exponentialRampToValueAtTime(380 * pitch, t0 + .14); osc.frequency.exponentialRampToValueAtTime(240 * pitch, t0 + .3);
+        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * .22, t0 + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + .3);
+        osc.start(t0); osc.stop(t0 + .31);
+    } else {
+        osc.frequency.setValueAtTime(150 * pitch, t0); osc.frequency.exponentialRampToValueAtTime(60 * pitch, t0 + .15);
+        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * .3, t0 + .01); g.gain.exponentialRampToValueAtTime(.001, t0 + .16);
+        osc.start(t0); osc.stop(t0 + .17);
+    }
+    osc.connect(lp); lp.connect(g); g.connect(sfxGain);
+}
 export function playRandomSfx(names, gain = 1) { playSfx(names[Math.floor(Math.random() * names.length)], gain); }
 export function preloadSfx(names) { names.forEach(loadBuffer); }
 // V9.46: download + decode EVERY sound effect straight away (about 1.3 MB in all). Before, only a handful were ready at the start, and any other sound that played before it had finished decoding went through
@@ -258,7 +302,7 @@ const ALL_SFX = ['punch-1', 'punch-2', 'punch-3', 'goth-hurt-1', 'goth-hurt-2', 
     'patricia-check-backpack', 'patricia-hey', 'patricia-kill-you', 'patricia-nice-try-cutie', 'patricia-nice-try', 'patricia-not-funny', 'patricia-pay-for-that', 'patricia-trying-hard',
     'patricia-ugh-stop-it', 'patricia-unfair-fight', 'patricia-who-do-you', 'patricia-grunt-1', 'patricia-grunt-3', 'patricia-grunt-4', 'patricia-grunt-5', 'patricia-grunt-6', 'patricia-grunt-7', 'patricia-grunt-8', 'patricia-grunt-9',
     'princess-q-right-1', 'princess-q-right-2', 'princess-q-wrong-1', 'princess-q-wrong-2', 'princess-q-wrong-3', 'disclaimer-voice',
-    'Drinking_potion', 'olly-arrow-whoosh', 'target-hit', 'moth-veil'];   // V11.74: Scarlett's bow draw + release sounds
+    'Drinking_potion', 'olly-arrow-whoosh', 'target-hit', 'moth-veil', 'book-open', 'book-close', 'page-turn'];   // V11.74: Scarlett's bow draw + release sounds
 ALL_SFX.forEach((n, i) => setTimeout(() => loadBuffer(n), i * 15));
 
 /* Music "pools": each name plays one file (looping) or a playlist that moves to the next track when one ends.
