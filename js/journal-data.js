@@ -45,7 +45,7 @@ export const JOURNAL = {
             id: 'olly', name: 'OLLY', type: 'Homo sapiens (Boyfriendus persistentus)',
             image: 'assets/characters/olly.webp', imageFit: 'contain', unlock: always,
             status: () => 'STILL STANDING',
-            about: "A young man from Bath, currently a very long way from Bath. Arrived in the Goth Abyss in his pyjama-adjacent outfit, with a backpack, no plan and one (1) objective: get his princess back. Fluent in FIFA. Has read The Goth Girl Guide, which explains a great deal about why we are all here.",
+            about: "A young man from Bath, currently a very long way from Bath. Arrived in the Goth Abyss in his pyjama-adjacent outfit, with a backpack, no plan and one (1) objective: get his princess back. Fluent in FIFA. Has no idea why any of this is happening, which makes two of us.",
             abilities: [
                 { id: 'punch', name: 'Punch Combo', unlock: always,
                     text: "Three swings, then he has to stop and catch his breath for a good ten seconds. A well-timed punch interrupts a pink-ring attack entirely. Three is the limit. I have counted. Repeatedly." },
@@ -86,7 +86,7 @@ export const JOURNAL = {
                 { id: 'hiding', name: 'Hiding Under Mushrooms', unlock: seen('relationshipChallenge'),
                     text: "Discovered in the fairy ring. Keep your eyes on the right mushroom. I have no further notes. I don't think anybody does." }
             ],
-            tom: "I asked Olly why the Goths took her. He asked if I'd read The Goth Girl Guide. I said yes. He said, 'Well then.' Having read it, I'd say they weren't exactly flattered."
+            tom: "I asked Olly why the Goths took her. He doesn't know. I'd say that worries me, but he seems to be worrying enough for both of us."
         },
         {
             id: 'zombieGoth', name: 'ZOMBIE GOTH', type: 'Gothica putrefacta',

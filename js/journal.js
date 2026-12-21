@@ -136,7 +136,7 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
             <p class="tj-about">${esc(e.about)}</p>
             ${abil ? `<h3 class="tj-sub">Attacks &amp; Abilities</h3><ul class="tj-abilities">${abil}</ul>` : ''}
             ${e.weakness ? `<h3 class="tj-sub">Worth Knowing</h3><p class="tj-about">${esc(e.weakness)}</p>` : ''}
-            ${e.tom ? `<div class="tj-note"><span class="tj-note-by">Tom's notes:</span> ${esc(e.tom)}</div>` : ''}
+            ${e.tom ? `<div class="tj-note"><span class="tj-note-by">Key notes:</span> ${esc(e.tom)}</div>` : ''}
           </div>`;
     }
     function abyssHTML(e) {
@@ -147,7 +147,7 @@ export function createJournal({ root, getStatus, inFight, onOpen }) {
             ${e.where ? `<div class="tj-type">${esc(e.where)}</div>` : ''}
             <div class="tj-divider">${FLOURISH}</div>
             <p class="tj-about">${esc(e.about)}</p>
-            ${e.tom ? `<div class="tj-note"><span class="tj-note-by">Tom's notes:</span> ${esc(e.tom)}</div>` : ''}
+            ${e.tom ? `<div class="tj-note"><span class="tj-note-by">Key notes:</span> ${esc(e.tom)}</div>` : ''}
           </div>`;
     }
     function lockedHTML() {

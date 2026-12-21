@@ -160,7 +160,7 @@ export const LEVEL2 = {
         { speaker: 'Tom', text: 'Well, I’ve been through almost every inch of the Abyss. I know you’re searching for your princess, and… the Goths took something of mine too.' },   // Scarlett's wording, 14 Dec
         { speaker: 'Olly', text: '...Fine. You can explain along the way.' },
         { speaker: 'Tom', text: 'Fine, I guess you can carry my book. It was getting rather heavy anyway.' },
-        { item: true, image: 'assets/icons/tom-journal.webp', title: "NEW ITEM: TOM'S JOURNAL", text: "Tom's notes have been added to your inventory. Read Tom's Journal to learn more about the Goths, enemies and the goth abyss." }
+        { item: true, image: 'assets/icons/tom-journal.webp', title: "NEW ITEM: TOM'S JOURNAL", text: "Tom's Journal has been added to your inventory. Read Tom's Journal to learn more about the Goths, enemies and the goth abyss." }
     ],
 
     princessQuestionData: {
