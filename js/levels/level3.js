@@ -59,18 +59,20 @@ for (const k in ART_FILES) {
 }
 const ROUND_TIMING = { 1: { reveal: 4, assemble: 9 }, 2: { reveal: 3, assemble: 7.5 }, 3: { reveal: 2, assemble: 6.5 } };
 
-// ONE PLACE for every layout number (screen 2, the top-down prep table), so it is easy to line up with Scarlett's table art later.
-// 'f' values are fractions of the screen width/height; the rest are pixels at a 1280x720 screen.
+// ONE PLACE for every layout number (screen 2, the top-down prep table). Everything is a FRACTION of the table picture (fx/fy = centre,
+// fw/fh = size), so it stays lined up with Scarlett's table-bg art at any window size. The picture is shown whole (never cropped).
 const LAYOUT = {
-    popup:    { w: 780, y: 14, h: 118, portrait: 92 },              // customer pop-up at the top: portrait on the left, name, line, order
-    tortilla: { fx: .5, fy: .50, scale: 2.0, dropW: 440, dropH: 270 }, // the tortilla in the middle of the table; dropW/H = the area an ingredient can be dropped on
-    serve:    { fx: .83, fy: .50, w: 150, h: 48 },
-    trays:    { fy: .865, w: 132, h: 104, gap: 14,                  // the row of ingredient trays along the bottom (centred)
-                order: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love', 'vegan'] },   // 'vegan' is the hidden 6th tray, only shown once unlocked
+    popup:    { fx: .5, fy: .27, fw: .5, fh: .17 },          // customer pop-up: on the table's top edge, under the neon sign (not over it)
+    tortilla: { fx: .5, fy: .55, scale: 1.8, dropFw: .34, dropFh: .30 },    // the tortilla; dropFw/Fh = the area an ingredient can be dropped on
+    serve:    { fx: .79, fy: .56, w: 150, h: 48 },
+    // The six steel tray slots in table-bg-vegan.webp (centres and sizes as fractions of the 1672x941 picture). Trays 1-5 are always there; slot 6 is
+    // Vegan Scarlett's and is covered over until she unlocks.
+    trays: { slots: [[.107, .816], [.266, .816], [.422, .816], [.580, .816], [.733, .816], [.895, .816]].map(([fx, fy]) => ({ fx, fy, fw: .130, fh: .215 })),
+             order: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love', 'vegan'] },
     exit:     { x: 20, y: 14, w: 168, h: 34 },
-    start:    { fy: .80, w: 200, h: 52, artFy: .865 }   // artFy = how far down her intro picture the START plate sits (fraction of the picture)                            // START button on the intro screen
+    start:    { fy: .80, w: 200, h: 52, artFy: .865 }   // START on the intro screen; artFy = how far down her intro picture it sits (fraction of the picture)
 };
-const LAYOUT_RT = { start: null };   // where START really is right now (it follows the intro picture's position)
+const LAYOUT_RT = { start: null, scale: 1 };   // where START really is right now (it follows the intro picture's position)
 const SH = a => `rgba(0,0,0,${a})`;
 
 export function createLevel3(ui, hostOpts = null) {
@@ -175,16 +177,25 @@ export function createLevel3(ui, hostOpts = null) {
         else if (bgPhase === 'resolve' && bgPhaseT >= 1.8) advanceBurritoOrder();
     }
 
+    // The rectangle the table picture occupies (fit whole inside the window, centred); with no picture it is simply the whole window.
+    function sceneRect(vw, vh) {
+        const a = (veganUnlocked() && ART.table) || ART.tableVegan || ART.table;
+        if (!a) return { x: 0, y: 0, w: vw, h: vh };
+        const k = Math.min(vw / a.width, vh / a.height), w = a.width * k, h = a.height * k;
+        return { x: (vw - w) / 2, y: (vh - h) / 2, w, h };
+    }
+    const fracRect = (sc, f) => ({ x: sc.x + sc.w * (f.fx - f.fw / 2), y: sc.y + sc.h * (f.fy - f.fh / 2), w: sc.w * f.fw, h: sc.h * f.fh });
     // Secret ingredient: Vegan Scarlett's tray appears from the 5th customer (the first order that asks for her) and stays for the rest of the shift.
     function veganUnlocked() { const k = BURRITO_ORDERS.findIndex(o => o.items.includes('vegan')); return k >= 0 && bgOrderIdx >= k; }
     function burritoLayout(vw, vh) {
-        const T = LAYOUT.trays, ids = T.order.filter(id => id !== 'vegan' || veganUnlocked());
-        const total = ids.length * T.w + (ids.length - 1) * T.gap, y = vh * T.fy - T.h / 2;
-        const trays = ids.map((id, i) => ({ id, rect: { x: vw / 2 - total / 2 + i * (T.w + T.gap), y, w: T.w, h: T.h } }));
-        const S = LAYOUT.serve, serveRect = { x: vw * S.fx - S.w / 2, y: vh * S.fy - S.h / 2, w: S.w, h: S.h };
+        const sc = sceneRect(vw, vh), T = LAYOUT.trays;
+        LAYOUT_RT.scale = sc.w / 1280;
+        const all = T.order.map((id, i) => ({ id, slot: fracRect(sc, T.slots[i]) }));
+        const trays = all.filter(t => t.id !== 'vegan' || veganUnlocked()).map(t => ({ id: t.id, rect: { x: t.slot.x + t.slot.w * .05, y: t.slot.y + t.slot.h * .05, w: t.slot.w * .9, h: t.slot.h * .9 } }));
+        const S = LAYOUT.serve, serveRect = { x: sc.x + sc.w * LAYOUT.serve.fx - S.w / 2, y: sc.y + sc.h * LAYOUT.serve.fy - S.h / 2, w: S.w, h: S.h };
         const B = LAYOUT.start, startRect = { x: vw / 2 - B.w / 2, y: vh * B.fy, w: B.w, h: B.h };
-        const P = LAYOUT.popup, popup = { x: vw / 2 - P.w / 2, y: P.y, w: P.w, h: P.h };
-        return { trays, exitRect: LAYOUT.exit, serveRect, startRect, popup };
+        const popup = fracRect(sc, LAYOUT.popup);
+        return { trays, exitRect: LAYOUT.exit, serveRect, startRect, popup, sc, lockedSlot: veganUnlocked() ? null : all[5].slot };
     }
 
     function roundRect(px, py, w, h, r) {
@@ -317,19 +328,19 @@ export function createLevel3(ui, hostOpts = null) {
     }
     // One ingredient tray, seen from above: a steel tray with the ingredient piled in it. state: 'normal' | 'placed' | 'disabled'.
     function drawTray(tr, state) {
-        const r = tr.rect, c = chipOf(tr.id), t = performance.now() / 1000;
+        const r = tr.rect, c = chipOf(tr.id), t = performance.now() / 1000, hasArt = !!(ART.tableVegan || ART.table);
         ctx.save();
-        ctx.globalAlpha = state === 'disabled' ? .45 : 1;
-        ctx.fillStyle = '#2b2430'; roundRect(r.x, r.y, r.w, r.h, 12); ctx.fill();
-        ctx.fillStyle = '#17121b'; roundRect(r.x + 6, r.y + 6, r.w - 12, r.h - 12, 8); ctx.fill();
-        ctx.strokeStyle = state === 'placed' ? '#ffffff' : c.color; ctx.lineWidth = state === 'placed' ? 3 : 2; roundRect(r.x, r.y, r.w, r.h, 12); ctx.stroke();
-        if (tr.id === 'vegan') { ctx.shadowColor = '#8bc34a'; ctx.shadowBlur = 10 + Math.sin(t * 3) * 4; ctx.stroke(); ctx.shadowBlur = 0; }
+        ctx.globalAlpha = state === 'disabled' ? .55 : 1;
+        if (!hasArt) {   // stand-in tray frame (her table picture already has the steel trays)
+            ctx.strokeStyle = state === 'placed' ? '#ffffff' : c.color; ctx.lineWidth = 2; roundRect(r.x, r.y, r.w, r.h, 12); ctx.stroke();
+        } else if (state === 'placed') { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; roundRect(r.x, r.y, r.w, r.h, 12); ctx.stroke(); }
+        if (tr.id === 'vegan') { ctx.strokeStyle = '#8bc34a'; ctx.lineWidth = 3; ctx.shadowColor = '#8bc34a'; ctx.shadowBlur = 10 + Math.sin(t * 3) * 4; roundRect(r.x, r.y, r.w, r.h, 12); ctx.stroke(); ctx.shadowBlur = 0; }
         if (state === 'placed') ctx.globalAlpha *= .35;
-        const cx = r.x + r.w / 2, cy = r.y + r.h / 2 - 8;
-        if (tr.id === 'scarlett' || tr.id === 'vegan') drawIngredient(tr.id, cx, cy, 58);
-        else for (const [dx, dy] of [[-18, 6], [16, 8], [-2, -10], [-24, -14], [22, -12]]) drawIngredient(tr.id, cx + dx, cy + dy, 30);   // a small pile
-        ctx.globalAlpha = state === 'disabled' ? .45 : 1;
-        ctx.fillStyle = '#f9e3ee'; ctx.font = '700 11px Georgia'; ctx.textAlign = 'center'; ctx.fillText(c.label, cx, r.y + r.h - 9);
+        const cx = r.x + r.w / 2, cy = r.y + r.h / 2 - 6, u = r.w / 118;
+        if (tr.id === 'scarlett' || tr.id === 'vegan') drawIngredient(tr.id, cx, cy, 58 * u);
+        else for (const [dx, dy] of [[-18, 6], [16, 8], [-2, -10], [-24, -14], [22, -12]]) drawIngredient(tr.id, cx + dx * u, cy + dy * u, 30 * u);   // a small pile
+        ctx.globalAlpha = state === 'disabled' ? .55 : 1;
+        ctx.fillStyle = '#ffe3f0'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.font = `700 ${Math.max(10, 11 * u)}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(c.label, cx, r.y + r.h - 8 * u);
         ctx.restore();
     }
     // Princess Scarlett's head, drawn by code, with an expression for each mood. (Art would replace this: one head per mood.)
@@ -422,7 +433,7 @@ export function createLevel3(ui, hostOpts = null) {
         }
         ctx.globalAlpha = alpha;
         ctx.rotate(rot);
-        ctx.scale(scale * LAYOUT.tortilla.scale, scale * LAYOUT.tortilla.scale);   // V11.65: the tortilla is big, it is the star of the counter
+        ctx.scale(scale * LAYOUT.tortilla.scale * LAYOUT_RT.scale, scale * LAYOUT.tortilla.scale * LAYOUT_RT.scale);   // V11.65: the tortilla is big, it is the star of the counter
         if (bgPhase === 'roll' || bgPhase === 'resolve') {
             const p = bgPhase === 'roll' ? Math.min(1, bgPhaseT / 1.5) : 1;
             if (bgPhase === 'roll') {   // ingredients are still visible while it folds, fading as it closes
@@ -455,16 +466,28 @@ export function createLevel3(ui, hostOpts = null) {
     }
 
     // Screen 2's background: the top-down prep table (code stand-in). Real art: table-bg.webp (+ table-bg-vegan.webp once the 6th tray is unlocked).
-    function drawTable(vw, vh) {
-        const art = (veganUnlocked() && ART.tableVegan) || ART.table;
-        if (art) { ctx.drawImage(art, 0, 0, vw, vh); return; }
+    function drawTable(vw, vh, sc, lockedSlot) {
+        const art = (veganUnlocked() && ART.table) || ART.tableVegan || ART.table;
+        ctx.fillStyle = '#12060d'; ctx.fillRect(0, 0, vw, vh);
+        if (art) {
+            ctx.drawImage(art, sc.x, sc.y, sc.w, sc.h);
+            if (lockedSlot && !(veganUnlocked() && ART.table)) {   // no separate 5-tray picture: cover the 6th tray until Vegan Scarlett unlocks
+                const r = lockedSlot, pad = 6;
+                ctx.fillStyle = 'rgba(24,6,18,.93)'; roundRect(r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2, 14); ctx.fill();
+                ctx.fillStyle = 'rgba(255,140,190,.25)'; ctx.font = '700 12px Georgia'; ctx.textAlign = 'center'; ctx.fillText('? ? ?', r.x + r.w / 2, r.y + r.h / 2 + 4);
+            }
+            return;
+        }
         const g = ctx.createLinearGradient(0, 0, 0, vh); g.addColorStop(0, '#2a1d2e'); g.addColorStop(1, '#1b1320');
         ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
         ctx.strokeStyle = 'rgba(255,255,255,.035)'; ctx.lineWidth = 2;   // table planks
         for (let y = 140; y < vh; y += 56) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(vw, y); ctx.stroke(); }
-        ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.beginPath(); ctx.ellipse(vw * LAYOUT.tortilla.fx, vh * LAYOUT.tortilla.fy + 4, 260, 150, 0, 0, 7); ctx.fill();   // placemat under the tortilla
-        ctx.strokeStyle = 'rgba(239,111,168,.25)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(vw * LAYOUT.tortilla.fx, vh * LAYOUT.tortilla.fy + 4, 260, 150, 0, 0, 7); ctx.stroke();
-        ctx.fillStyle = '#241a28'; ctx.fillRect(0, vh * LAYOUT.trays.fy - LAYOUT.trays.h / 2 - 22, vw, LAYOUT.trays.h + 44);   // the tray shelf
+        ctx.fillStyle = '#241a28'; ctx.fillRect(0, sc.y + sc.h * .7, vw, sc.h * .3);   // the tray shelf
+        LAYOUT.trays.slots.forEach((f, i) => {
+            if (i === 5 && !veganUnlocked()) return;
+            const r = fracRect(sc, f); ctx.fillStyle = '#2b2430'; roundRect(r.x, r.y, r.w, r.h, 12); ctx.fill();
+            ctx.fillStyle = '#17121b'; roundRect(r.x + 6, r.y + 6, r.w - 12, r.h - 12, 8); ctx.fill();
+        });
     }
     // Screen 1: the intro still. Real art: intro-still.webp. Stand-in: the stall, a stressed Olly and a long queue of the club's regulars.
     function drawIntro(vw, vh, startRect) {
@@ -534,7 +557,7 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.save();
         ctx.scale(sx, sy);
 
-        const { trays, exitRect, serveRect, startRect, popup } = burritoLayout(vw, vh);
+        const { trays, exitRect, serveRect, startRect, popup, sc, lockedSlot } = burritoLayout(vw, vh);
         const drawExit = () => {
             ctx.fillStyle = 'rgba(255,255,255,.1)'; roundRect(exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8); ctx.fill();
             ctx.fillStyle = '#f3dce8'; ctx.font = '600 13px Georgia'; ctx.textAlign = 'center';
@@ -542,7 +565,7 @@ export function createLevel3(ui, hostOpts = null) {
         };
 
         if (bgPhase === 'intro') { drawIntro(vw, vh, startRect); drawExit(); ctx.restore(); return; }
-        drawTable(vw, vh);
+        drawTable(vw, vh, sc, lockedSlot);
 
         if (bgPhase === 'gameEnd') {   // only reached outside the game (the Level 3 version goes straight to its own completion card)
             drawExit();
@@ -561,7 +584,7 @@ export function createLevel3(ui, hostOpts = null) {
         // --- customer pop-up at the top: portrait, name, what they say, and the written order (shown for a few seconds, then hidden)
         ctx.fillStyle = 'rgba(20,12,24,.92)'; roundRect(popup.x, popup.y, popup.w, popup.h, 14); ctx.fill();
         ctx.strokeStyle = '#6f4a61'; ctx.lineWidth = 2; roundRect(popup.x, popup.y, popup.w, popup.h, 14); ctx.stroke();
-        const pr = LAYOUT.popup.portrait, pRect = { x: popup.x + 12, y: popup.y + (popup.h - pr) / 2, w: pr, h: pr };
+        const pr = popup.h - 24, pRect = { x: popup.x + 12, y: popup.y + (popup.h - pr) / 2, w: pr, h: pr };
         drawPortrait(pRect, bgOrderIdx);
         const tx = pRect.x + pr + 18;
         ctx.textAlign = 'left'; ctx.fillStyle = '#c9a3b8'; ctx.font = '600 11px Georgia';
@@ -581,10 +604,10 @@ export function createLevel3(ui, hostOpts = null) {
         }
 
         // --- the tortilla in the middle of the table
-        tortPos = { x: vw * LAYOUT.tortilla.fx, y: vh * LAYOUT.tortilla.fy };
+        tortPos = { x: sc.x + sc.w * LAYOUT.tortilla.fx, y: sc.y + sc.h * LAYOUT.tortilla.fy, rx: sc.w * LAYOUT.tortilla.dropFw / 2, ry: sc.h * LAYOUT.tortilla.dropFh / 2 };
         if (drag && drag.moved && bgPhase === 'assemble') {   // glow the drop area while an ingredient is being dragged
             ctx.fillStyle = overTortilla(drag) ? 'rgba(255,233,184,.22)' : 'rgba(255,255,255,.06)';
-            ctx.beginPath(); ctx.ellipse(tortPos.x, tortPos.y, LAYOUT.tortilla.dropW / 2, LAYOUT.tortilla.dropH / 2, 0, 0, 7); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(tortPos.x, tortPos.y, tortPos.rx, tortPos.ry, 0, 0, 7); ctx.fill();
         }
         drawTortilla(tortPos.x, tortPos.y);
 
@@ -606,7 +629,7 @@ export function createLevel3(ui, hostOpts = null) {
         if (!drag && bgPhase === 'assemble' && selIdx < all.length) {
             const r = all[selIdx].rect; ctx.strokeStyle = '#ffe9b8'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); roundRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 12); ctx.stroke(); ctx.setLineDash([]);
         }
-        if (drag && drag.moved) { ctx.save(); ctx.globalAlpha = .9; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 10; drawIngredient(drag.id, drag.x, drag.y, 54); ctx.restore(); }
+        if (drag && drag.moved) { ctx.save(); ctx.globalAlpha = .9; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 10; drawIngredient(drag.id, drag.x, drag.y, 54 * LAYOUT_RT.scale); ctx.restore(); }
 
         ctx.restore();
     }
@@ -620,7 +643,7 @@ export function createLevel3(ui, hostOpts = null) {
         return { x: (e.clientX - rect.left) * (vw / rect.width), y: (e.clientY - wrapRect.top) * (vh / wrapRect.height) };
     }
     function pointInRect(p, r) { return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h; }
-    function overTortilla(d) { return Math.abs(d.x - tortPos.x) < LAYOUT.tortilla.dropW / 2 && Math.abs(d.y - tortPos.y) < LAYOUT.tortilla.dropH / 2; }
+    function overTortilla(d) { return Math.abs(d.x - tortPos.x) < tortPos.rx && Math.abs(d.y - tortPos.y) < tortPos.ry; }
     function layoutNow() {
         const vw = ui.canvas.clientWidth || 1000;
         const wrap = ui.canvas.parentElement;
