@@ -25,7 +25,7 @@ export const LEVEL3 = {
     rooms3: true,            // tells the engine this level is made of rooms
     noFog: true,             // an indoor level: no cemetery mist
     mapZoom: 1.05,
-    ollyMapScale: 1.0,
+    ollyMapScale: 1.0,   // (not used any more: V11.78 gave Olly one map size on every level, see OLLY_MAP_DRAW_SCALE in level1.js)
     startRoom: 'club',
     mapBg: IMG + 'club.webp?v=11420',   // the first room (the engine's "mapBg" slot); later rooms are loaded when Olly goes there
     walkRle: LEVEL3_WALK_CLUB,
@@ -95,11 +95,11 @@ export const LEVEL3 = {
     // V11.75: the three vault clues (Scarlett, 21 Dec). Each is a small picture lying on the map, in its own room. Inspect it: it is collected, vanishes, Tom comments and
     // it goes in his Journal (never the backpack). Together they spell the vault code 752AD. x, y = world pixels on the 1536 x 864 room.
     vaultClues: [
-        { id: 'watch', room: 'club', x: 520, y: 420, h: 84, img: 'assets/level3/clues/clue-watch-seven.webp', journalKey: 'curio:vaultWatch', name: 'A WATCH STOPPED AT SEVEN',
+        { id: 'watch', room: 'club', x: 520, y: 420, h: 56, img: 'assets/level3/clues/clue-watch-seven.webp', journalKey: 'curio:vaultWatch', name: 'A WATCH STOPPED AT SEVEN',
           tom: [{ speaker: 'Tom', text: 'A watch that doesn\'t work. How useful. Still, seven seems rather prominent. I\'ll make a note.' }] },
-        { id: 'key', room: 'corridor', x: 588, y: 570, h: 84, img: 'assets/level3/clues/clue-room-key-52a.webp', journalKey: 'curio:vaultKey', name: 'A ROOM KEY MARKED 52A',
+        { id: 'key', room: 'corridor', x: 588, y: 570, h: 56, img: 'assets/level3/clues/clue-room-key-52a.webp', journalKey: 'curio:vaultKey', name: 'A ROOM KEY MARKED 52A',
           tom: [{ speaker: 'Tom', text: 'Hmm. A rather peculiar room key. I wonder what 52A refers to. Best hold onto this.' }] },
-        { id: 'keychain', room: 'ritual', x: 1400, y: 560, h: 84, img: 'assets/level3/clues/clue-keychain-d.webp', journalKey: 'curio:vaultKeychain', name: 'A KEYCHAIN WITH A LETTER D',
+        { id: 'keychain', room: 'ritual', x: 1400, y: 560, h: 56, img: 'assets/level3/clues/clue-keychain-d.webp', journalKey: 'curio:vaultKeychain', name: 'A KEYCHAIN WITH A LETTER D',
           tom: [{ speaker: 'Tom', text: 'A single letter? How mysterious. Perhaps somebody\'s rather unimaginative initials. Let\'s keep it anyway.' }] }
     ],
     // The star's glow is drawn by code over the picture: five points of the pentagram (world px) and its circle.

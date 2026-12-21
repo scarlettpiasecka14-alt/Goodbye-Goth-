@@ -22,6 +22,7 @@ import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11770';
 import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11770';
 import { createBoundDagger } from '../engine/bound-dagger.js?v=11770';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
 import { drawInspectPill } from '../engine/cemetery-bat.js?v=11770';
+import { drawCuriosityGlow, flushCuriosityHum } from '../engine/curiosity-glow.js?v=11770';   // V11.78: purple sparks + hum instead of an always-on INSPECT label
 import { createGuestList } from '../engine/guest-list.js?v=11770';   // the Fading Guest List curiosity (Level 3)
 import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11770';   // V11.61: the DJ booth pop-up (Level 3)
 import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11770';
@@ -571,7 +572,7 @@ export function createLevel1(ui, opts = {}) {
     if (!LV) setTimeout(preloadLevel2Map, 15000);
     const keySprite = LV ? Object.assign(new Image(), { src: LV.keyItem.mapImg || LV.keyItem.img }) : goldenKeySprite;   // V11.71: Level 3's pin has a wide map sprite and a square backpack icon
     if (LV) ITEM_INFO.key = { ...ITEM_INFO.key, ...LV.keyItem };
-    const OLLY_MAP_DRAW_SCALE = LV ? LV.ollyMapScale : .92;
+    const OLLY_MAP_DRAW_SCALE = 1.0;   // V11.78: ONE Olly size on every level (Scarlett 21 Dec). It was .92 / .80 / 1.0. Tom is sized from this too (see drawTomFollower).
     // Level 2 borrows Find the Princess / Devil's Fingers / Sophia from level2.js (its own overlay + canvas).
     let extras = null;
     if (LV && !L3) {
@@ -1079,6 +1080,14 @@ export function createLevel1(ui, opts = {}) {
             const w = 320 * c.s, h = 160 * c.s, bob = Math.sin(t / 2300 + c.ph) * 4 * mot;
             let clear = 1;   // V11.72: thin the smoke over the jukebox and DJ stage (GF.keepClear in fog-config.js) so they stay visible
             if (GF.keepClear && currentRoom === (GF.stage?.room || currentRoom)) for (const k of GF.keepClear) { const f = Math.min(1, Math.hypot(c.x - k.x, (c.y - k.y) * 1.3) / k.r); clear = Math.min(clear, k.min + (1 - k.min) * f); }
+            // V11.77 FIX: fog Olly has already cleared stays clear. A cloud over ground he has walked through fades away (it checks 3 spots across the cloud against the "explored" grid), and every cloud thins out right around Olly so he is never hidden in it.
+            if (FOG_COVER) {
+                let seen = 0;
+                for (let q = -1; q <= 1; q++) { const col = Math.floor((c.x + q * w * .25) / GRID), row = Math.floor(c.y / GRID); if (row >= 0 && row < ROWS && col >= 0 && col < COLS && revealed[row][col]) seen++; }
+                c.vis = (c.vis ?? 1) + ((1 - seen / 3) - (c.vis ?? 1)) * Math.min(1, dt * 2.5);
+                clear *= c.vis;
+            }
+            clear *= Math.max(0, Math.min(1, (Math.hypot(c.x - x, (c.y - y) * 1.4) - 70) / (w * .5 + 60)));   // thin near Olly: fully clear at his feet, full strength a cloud-width away
             ctx.globalAlpha = Math.min(1, base * c.age * lightPulse * clear * (c.stage ? (GF.stageBoost || 1.3) : 1));
             ctx.drawImage(spr, c.x - w / 2, c.y - h / 2 + bob, w, h);
         }
@@ -1924,11 +1933,13 @@ export function createLevel1(ui, opts = {}) {
         ...LV.boundDagger,
         onCrack() { playMagicZap('launch', .9); },
         onDiscover() {
+            holdJournalNotes(true);
             discover(DAGGER_KEY);
             playSfx('pickup');
-            showSpecialDiscovery({ kicker: 'SPECIAL DISCOVERY · LEVEL 2', name: 'THE BOUND DAGGER', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
+            showSpecialDiscovery({ kicker: 'CURIOSITY FOUND · LEVEL 2', name: 'THE BOUND DAGGER', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
             ui.dialogue.textContent = '🗡️ The blade snaps in two. Olly decides that is quite enough touching for one day.';
             saveGame(true);
+            holdJournalNotes(false, 1800);
         }
     }) : null;
     function drawWorld(t, dt = 1 / 60) {
@@ -2023,7 +2034,9 @@ export function createLevel1(ui, opts = {}) {
         }
         if (dagger) {   // V11.26: on the ground, so it is drawn before Olly
             if (mode === 'map') { dagger.setDiscovered(!!journalSeen[DAGGER_KEY]); dagger.update(dt); }
-            dagger.draw(ctx, mode === 'map' && dagger.canInspect(x, y));
+            const dn = mode === 'map' && dagger.canInspect(x, y);
+            if (mode === 'map' && dagger.available()) { const dp = dagger.pos(); drawCuriosityGlow(ctx, dp.x, dp.y, 40, t / 1000, Math.hypot(x - dp.x, y - dp.y)); }
+            dagger.draw(ctx, dn, dn && mouseOver(dagger.pos().x, dagger.pos().y, 52));
         }
         const mapMoving = mode === 'map' && (held.up || held.down || held.left || held.right);
         const tomOn = LV && (metTom || tomTalking);
@@ -2033,8 +2046,11 @@ export function createLevel1(ui, opts = {}) {
         if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
         if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
             if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
-            bat.draw(ctx, mode === 'map' && bat.canInspect(x, y));
+            const bn = mode === 'map' && bat.canInspect(x, y);
+            if (mode === 'map' && bat.available()) { const bp = bat.pos(); drawCuriosityGlow(ctx, bp.x, bp.y - 28, 44, t / 1000, Math.hypot(x - bp.x, y - bp.y)); }
+            bat.draw(ctx, bn, bn && mouseOver(bat.pos().x, bat.pos().y - 28, 62));
         }
+        flushCuriosityHum();   // V11.78: set the hum's volume from the nearest glowing thing (0 when nothing glows nearby, or when this is not the map)
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
         updateFogParting(t);
@@ -2118,8 +2134,8 @@ export function createLevel1(ui, opts = {}) {
     }
     // Tom hops along behind Olly once he's been met (front-on art only for now).
     function drawTomFollower(c, t, dt, walking) {
-        const TOM_IDLE_GAP = 48;   // V11.67: THE one number - how far Tom sits to the side when Olly is standing still (was 66, too far; ~45 is where Olly's shoes stop covering him)
-        const side = walking ? 32 : TOM_IDLE_GAP;
+        const TOM_IDLE_GAP = 60;   // V11.67: THE one number - how far Tom sits to the side when Olly is standing still (was 66, too far; ~45 is where Olly's shoes stop covering him)
+        const side = walking ? 40 : TOM_IDLE_GAP;
         const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' ? -side : side), targetY = tomTalking ? LV.tomJournal.y + 22 : y + (walking ? 18 : 8);   // V10.82: waits by the hollow while you're chatting
         const k = 1 - Math.exp(-12 * Math.min(dt || .016, .05));   // V11.00: was 5 - at Olly's speed that left Tom ~100px behind; 12 keeps him close
         tomX += (targetX - tomX) * k;
@@ -2130,7 +2146,7 @@ export function createLevel1(ui, opts = {}) {
         c.fillStyle = SH(.3);
         c.beginPath(); c.ellipse(0, 20 + hop, 16, 5, 0, 0, Math.PI * 2); c.fill();
         if (tomSprite.complete && tomSprite.naturalWidth) {
-            const h = 31, w = h * (tomSprite.naturalWidth / tomSprite.naturalHeight);   // V10.27: Scarlett - too big next to Olly, 50% smaller
+            const h = 31 * (OLLY_MAP_DRAW_SCALE / .8), w = h * (tomSprite.naturalWidth / tomSprite.naturalHeight);   // V10.27: Scarlett - too big next to Olly, 50% smaller
             c.drawImage(tomSprite, -w / 2, -h * .82, w, h);
         }
         c.restore();
@@ -2183,8 +2199,16 @@ export function createLevel1(ui, opts = {}) {
         // else is only recorded in Level 2, exactly as before.
         if (!LV && !key.startsWith('curio:')) return false;
         journalSeen[key] = true;
-        if (LV && metTom) ui.journalNotify?.(key);
+        if (LV && metTom) { if (noteHold) heldNotes.push(key); else ui.journalNotify?.(key); }
         return true;
+    }
+    // V11.78 (Scarlett 21 Dec): Tom's speech and the "new journal entry" note used to pop up together and block each other. While Tom is talking (or a
+    // curiosity card is up) the note now waits in a queue, and appears once he has finished (plus an optional pause).
+    let noteHold = false; const heldNotes = [];
+    function holdJournalNotes(on, delayMs = 0) {
+        if (on) { noteHold = true; return; }
+        const go = () => { noteHold = false; heldNotes.splice(0).forEach(k => ui.journalNotify?.(k)); };
+        delayMs ? setTimeout(go, delayMs) : go();
     }
     // Things the journal can work out from Olly's state rather than an event (rewards carried over
     // from Level 1, the potion, the pendant, the boss being beaten). Silent - no pop-up.
@@ -2502,6 +2526,12 @@ export function createLevel1(ui, opts = {}) {
     let mapPointer = null;
     ui.canvas.addEventListener('pointermove', e => { mapPointer = { clientX: e.clientX, clientY: e.clientY }; });
     ui.canvas.addEventListener('pointerleave', () => { mapPointer = null; ui.canvas.style.cursor = ''; });
+    // V11.78: is the mouse resting on this spot of the map? (the INSPECT label only appears on hover, and only when Olly is also close enough to use it)
+    function mouseOver(px, py, r) {
+        if (!mapPointer || mode !== 'map') return false;
+        const pt = canvasPointToWorld(mapPointer);
+        return Math.hypot(pt.x - px, pt.y - py) < r;
+    }
     function mapClickable(e) {
         const pt = canvasPointToWorld(e);
         const near = (px, py, r, pad = 60) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
@@ -2647,12 +2677,14 @@ export function createLevel1(ui, opts = {}) {
             if (glNewlySeen) {   // the "special discovery" card waits until the list is put down, so it never sits on top of the page
                 glNewlySeen = false;
                 playSfx('pickup');
-                showSpecialDiscovery({ kicker: 'SPECIAL DISCOVERY · LEVEL 3', name: 'THE FADING GUEST LIST', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
+                showSpecialDiscovery({ kicker: 'CURIOSITY FOUND · LEVEL 3', name: 'THE FADING GUEST LIST', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
             }
+            holdJournalNotes(false, 1800);
         },
         onMuffle: on => muffleMusic(on),
         onDiscover: () => {
             if (journalSeen[GL_KEY]) return;
+            holdJournalNotes(true);   // the note waits until the list is put down and the "curiosity found" card has appeared
             discover(GL_KEY);
             glNewlySeen = true;
             saveGame(true);
@@ -2758,7 +2790,8 @@ export function createLevel1(ui, opts = {}) {
     }
     function l3Talk(lines, done) {
         l3Busy = true;
-        playTomTalk({ lines, portrait: 'assets/characters/tom/tom-front.webp', onDone: () => { l3Busy = false; done?.(); } });
+        holdJournalNotes(true);   // Tom speaks first; the journal note follows once he has finished
+        playTomTalk({ lines, portrait: 'assets/characters/tom/tom-front.webp', onDone: () => { l3Busy = false; done?.(); holdJournalNotes(false, 500); } });
     }
     function l3Activate(d) {
         if (d.kind === 'passage' || d.kind === 'vaultDoor') { playSfx('click'); changeRoom(d.to, d.entry); return; }
@@ -2869,26 +2902,27 @@ export function createLevel1(ui, opts = {}) {
         l3Doors().forEach(d => {
             const bob = Math.sin(t * 4.8) * 4.5;
             if (d.kind === 'clue') {   // V11.75: a small object on the floor with a gold glint; INSPECT shows once Olly is close
+                if (!l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 38, t, Math.hypot(x - d.x, y - d.y));
                 vault.drawClue(ctx, d, t);
-                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150) drawInspectPill(ctx, d.x, d.y - (d.clue.h || 84) / 2 - 14);
+                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150 && mouseOver(d.x, d.y, 48)) drawInspectPill(ctx, d.x, d.y - (d.clue.h || 56) / 2 - 14);
                 return;
             }
             if (d.kind === 'djBooth') {
                 // the DJ's map icon: Scarlett's jukebox (DJ_ICON in level3-djbooth-config.js), standing still on the floor with a soft purple glow
                 if (!djIconImg) { djIconImg = new Image(); djIconImg.src = DJ_ICON; }
+                if (!l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 52, t, Math.hypot(x - d.x, y - d.y));
                 if (djIconImg.complete && djIconImg.naturalWidth) {
                     const ih = DJ_ICON_H, iw = ih * djIconImg.naturalWidth / djIconImg.naturalHeight;
                     ctx.save();
                     ctx.drawImage(djIconImg, d.x - iw / 2, d.y - ih / 2, iw, ih); ctx.restore();
                 }
-                if (djNear() && !l3Busy) drawInspectPill(ctx, d.x, d.y - DJ_ICON_H / 2 - 16);   // the same INSPECT label as the bat and the dagger
-                if (!djNear() && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + DJ_ICON_H / 2 + 22); ctx.fillText(d.hint, d.x, d.y + DJ_ICON_H / 2 + 22); ctx.restore(); }
+                if (djNear() && !l3Busy && mouseOver(d.x, d.y, DJ_ICON_H * .6)) drawInspectPill(ctx, d.x, d.y - DJ_ICON_H / 2 - 16);   // only on hover (V11.78); no name label under it any more
                 return;
             }
             if (d.kind === 'guestList') {
                 guestList.setDiscovered(!!journalSeen[GL_KEY]);
-                guestList.draw(ctx, guestListNear() && !l3Busy);
-                if (!guestListNear() && !l3Busy && Math.hypot(x - d.x, y - d.y) < 400) { ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8'; ctx.strokeText(d.hint, d.x, d.y + 62); ctx.fillText(d.hint, d.x, d.y + 62); ctx.restore(); }
+                if (!journalSeen[GL_KEY] && !l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 38, t, Math.hypot(x - d.x, y - d.y));   // glows until it has been read
+                guestList.draw(ctx, guestListNear() && !l3Busy, guestListNear() && !l3Busy && mouseOver(d.x, d.y, 60));   // INSPECT only on hover; no name label ("A guest list") any more
                 return;
             }
             if (d.kind === 'whipping') {
@@ -2908,11 +2942,7 @@ export function createLevel1(ui, opts = {}) {
                 ctx.beginPath(); ctx.moveTo(0, 16 * dir); ctx.lineTo(-20, -8 * dir); ctx.lineTo(20, -8 * dir); ctx.closePath(); ctx.fill(); ctx.stroke();
                 ctx.restore();
             }
-            if (d.hint && Math.hypot(x - d.x, y - d.y) < 220) {   // the little name only shows once Olly is close
-                ctx.save(); ctx.font = '700 15px Georgia'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,4,16,.85)'; ctx.fillStyle = '#fff3f8';
-                const ty = d.y + (d.down ? -34 : 44);
-                ctx.strokeText(d.hint, d.x, ty); ctx.fillText(d.hint, d.x, ty); ctx.restore();
-            }
+            // V11.78: no name labels on Level 3 doors or objects (Scarlett 21 Dec: the player works it out; Levels 1 and 2 never had them)
         });
     }
 
