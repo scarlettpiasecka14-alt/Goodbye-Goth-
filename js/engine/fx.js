@@ -152,7 +152,7 @@ export function createFx(theme = 1) {
     const S = getSprites();
     const map = makeField(theme, 1536, 1024, 1);
     const arena = makeField(theme, 1440, 810, 1.1);
-    let lastT = 0;
+    let lastT = 0, ambLast = 0;   // ambLast: the real-clock time of the last ambient-particle step in a fight
     let hurtSeen = 0;
     const dark = makeCanvas(2, 2), dcx = dark.getContext('2d');
     const refl = makeCanvas(2, 2), rcx = refl.getContext('2d');
@@ -236,8 +236,11 @@ export function createFx(theme = 1) {
                 c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .45; c.imageSmoothingEnabled = true;
                 c.drawImage(refl, 0, fy + 4, W, hh); c.restore();
             }
-            stepField(arena, dt, t);
-            drawField(c, arena, t, .9);
+            // V11.77: the drifting petals/embers/dust now run on the REAL clock, not the game clock. The game clock stops whenever the fight is
+            // held (tutorial pop-ups, pauses, hit-stop), and with it the old code froze every petal in mid-air like heart-shaped confetti.
+            const realT = performance.now() / 1000, realDt = ambLast ? Math.min(.05, Math.max(0, realT - ambLast)) : .016; ambLast = realT;
+            stepField(arena, realDt, realT);
+            drawField(c, arena, realT, .9);
             // V11.61: the white "glow burst" where a punch lands is GONE. Its timer used the real clock while the fight uses the game clock
             // (which stops while the game is paused), so after any pause the burst looked billions of ms "in the future", grew enormous and
             // covered the whole arena in white. Enemies now flash by tinting their own sprite instead (see drawCombatImage in level1.js).
