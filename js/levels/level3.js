@@ -47,8 +47,8 @@ const ART_DIR = 'assets/minigames/burrito/';
 const ART_FILES = { intro: 'intro-still.webp', table: 'table-bg.webp', tableVegan: 'table-bg-vegan.webp',
     goth1: 'goth-1.png', goth2: 'goth-2.png', goth3: 'goth-3.png', goth4: 'goth-4.png', goth5: 'goth-5.png',
     soul1: 'soul-1.png', soul2: 'soul-2.png', soul3: 'soul-3.png', soul4: 'soul-4.png',
-    tortilla: 'tortilla.png', cheese: 'cheese.png', sourcream: 'sourcream.png',
-    tomato: 'tomato.png', love: 'love.png', scarlett: 'scarlett.webp', vegan: 'vegan-scarlett.webp', head_vegan: 'head-vegan.webp',
+    tortilla: 'tortilla.webp', cheese: 'cheese.webp', sourcream: 'sourcream.webp',
+    tomato: 'tomato.webp', love: 'love.webp', scarlett: 'scarlett.webp', vegan: 'vegan-scarlett.webp', head_vegan: 'head-vegan.webp',
     // Princess Scarlett's head for the rolled-up burrito. head-neutral.webp is cropped from her sprite; the other three are optional art (until they exist, code effects show the mood).
     head_neutral: 'head-neutral.webp', head_grumpy: 'head-grumpy.webp', head_happy: 'head-happy.webp', head_delighted: 'head-delighted.webp' };
 const ART = {};
@@ -63,7 +63,7 @@ const ROUND_TIMING = { 1: { reveal: 4, assemble: 9 }, 2: { reveal: 3, assemble: 
 // fw/fh = size), so it stays lined up with Scarlett's table-bg art at any window size. The picture is shown whole (never cropped).
 const LAYOUT = {
     popup:    { fx: .5, fy: .27, fw: .5, fh: .17 },          // customer pop-up: on the table's top edge, under the neon sign (not over it)
-    tortilla: { fx: .5, fy: .55, scale: 1.8, dropFw: .34, dropFh: .30 },    // the tortilla; dropFw/Fh = the area an ingredient can be dropped on
+    tortilla: { fx: .5, fy: .54, scale: 1.25, dropFw: .34, dropFh: .30 },    // the tortilla; dropFw/Fh = the area an ingredient can be dropped on
     serve:    { fx: .79, fy: .56, w: 150, h: 48 },
     // The six steel tray slots in table-bg-vegan.webp (centres and sizes as fractions of the 1672x941 picture). Trays 1-5 are always there; slot 6 is
     // Vegan Scarlett's and is covered over until she unlocks.
@@ -338,6 +338,7 @@ export function createLevel3(ui, hostOpts = null) {
         if (state === 'placed') ctx.globalAlpha *= .35;
         const cx = r.x + r.w / 2, cy = r.y + r.h / 2 - 6, u = r.w / 118;
         if (tr.id === 'scarlett' || tr.id === 'vegan') drawIngredient(tr.id, cx, cy, 58 * u);
+        else if (ART[tr.id]) drawIngredient(tr.id, cx, cy, 86 * u);   // her picture of the ingredient, one generous pile
         else for (const [dx, dy] of [[-18, 6], [16, 8], [-2, -10], [-24, -14], [22, -12]]) drawIngredient(tr.id, cx + dx * u, cy + dy * u, 30 * u);   // a small pile
         ctx.globalAlpha = state === 'disabled' ? .55 : 1;
         ctx.fillStyle = '#ffe3f0'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.font = `700 ${Math.max(10, 11 * u)}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(c.label, cx, r.y + r.h - 8 * u);
@@ -437,16 +438,16 @@ export function createLevel3(ui, hostOpts = null) {
         if (bgPhase === 'roll' || bgPhase === 'resolve') {
             const p = bgPhase === 'roll' ? Math.min(1, bgPhaseT / 1.5) : 1;
             if (bgPhase === 'roll') {   // ingredients are still visible while it folds, fading as it closes
-                if (ART.tortilla) ctx.drawImage(ART.tortilla, -80, -46, 160, 92); else { ctx.fillStyle = '#e8c383'; ctx.beginPath(); ctx.ellipse(0, 0, 80, 46, 0, 0, 7); ctx.fill(); }
+                if (ART.tortilla) ctx.drawImage(ART.tortilla, -76, -76 * ART.tortilla.height / ART.tortilla.width, 152, 152 * ART.tortilla.height / ART.tortilla.width); else { ctx.fillStyle = '#e8c383'; ctx.beginPath(); ctx.ellipse(0, 0, 80, 46, 0, 0, 7); ctx.fill(); }
                 ctx.save(); ctx.globalAlpha = 1 - Math.min(1, p / .4);
-                bgPlaced.forEach((id, i) => { const n = bgPlaced.length, x = n === 1 ? 0 : -50 + i * (100 / (n - 1)); drawIngredient(id, x, Math.sin(i * 2.1) * 7, 34); });
+                bgPlaced.forEach((id, i) => { const n = bgPlaced.length, x = n === 1 ? 0 : -50 + i * (100 / (n - 1)); drawIngredient(id, x, Math.sin(i * 2.1) * 7, ART[id] ? 54 : 34); });
                 ctx.restore();
                 if (p > .15) { ctx.save(); ctx.globalAlpha = Math.min(1, (p - .15) / .3); drawBurrito(p, bgMood); ctx.restore(); }
             } else drawBurrito(1, bgMood);
             ctx.restore();
             return;
         }
-        if (ART.tortilla) ctx.drawImage(ART.tortilla, -80, -46, 160, 92);
+        if (ART.tortilla) ctx.drawImage(ART.tortilla, -76, -76 * ART.tortilla.height / ART.tortilla.width, 152, 152 * ART.tortilla.height / ART.tortilla.width);
         else {
             ctx.fillStyle = '#e8c383';
             ctx.beginPath(); ctx.ellipse(0, 0, 80, 46, 0, 0, Math.PI * 2); ctx.fill();
@@ -459,7 +460,7 @@ export function createLevel3(ui, hostOpts = null) {
             const n = bgPlaced.length, x = n === 1 ? 0 : -50 + i * (100 / (n - 1)), y = Math.sin(i * 2.1) * 7;
             const age = Math.min(1, (now - (bgPlacedT[i] || 0)) / 260), e = 1 - Math.pow(1 - age, 3);
             ctx.save(); ctx.globalAlpha *= Math.min(1, age * 3);
-            drawIngredient(id, x, y - (1 - e) * 60, 34 * (1 + (1 - e) * .4));
+            drawIngredient(id, x, y - (1 - e) * 60, (ART[id] ? 54 : 34) * (1 + (1 - e) * .4));
             ctx.restore();
         });
         ctx.restore();
