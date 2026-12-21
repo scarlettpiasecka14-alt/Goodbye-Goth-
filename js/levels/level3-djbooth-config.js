@@ -4,7 +4,7 @@
    "You've encountered..." card appears; NEXT, then the DJ says "Any requests?"; NEXT again shows the playlists below, each with a PREVIEW button. The one you pick becomes the club's music. You can come back and change it as often
    as you like, right up until you go through the gate into the boss fight, which locks the choice in.
 
-   TO ADD YOUR REAL PLAYLISTS LATER: edit the DJ_PLAYLISTS list below (name, blurb, file, the DJ's reaction line, and image = the still of the DJ reacting; if that picture file does not exist yet the normal DJ picture is shown instead). Nothing else in the game needs touching. There are 4 playlists.
+   TO ADD YOUR REAL PLAYLISTS LATER: edit the DJ_PLAYLISTS list below (name, blurb, file, the DJ's reaction line, still = what his expression should be, and image = the still of the DJ reacting; if that picture file does not exist yet the normal DJ picture is shown instead). Nothing else in the game needs touching. There are 4 playlists.
      - file = a path inside assets/audio/music/ (an MP3). Until the file exists the game plays one of the normal map songs instead,
        so every placeholder still sounds different and you can test the whole mechanism.
      - You can have any number of playlists (the menu grows), though 5 fits the screen nicely.
@@ -13,14 +13,18 @@
 export const DJ_IMAGE = 'assets/characters/dj/dj-encounter.webp';   // the DJ encounter still (16:9, 1672 x 941). Reaction stills use playlist.image below.
 
 export const DJ_PLAYLISTS = [
-    { id: 'p1', name: 'PLACEHOLDER 1: Brooding Synth Classics', blurb: 'Eleven minutes of one man being sad at a keyboard.',      file: 'club/playlist-1.mp3', image: 'assets/characters/dj/reaction-1.webp',
-      reaction: "Ah, the sad keyboard one. Eleven minutes of feelings, coming right up." },
-    { id: 'p2', name: 'PLACEHOLDER 2: Eyeliner & Sorrow',       blurb: 'Reliable. Moody. Slightly smudged.',                       file: 'club/playlist-2.mp3', image: 'assets/characters/dj/reaction-2.webp',
-      reaction: "Safe choice. Nobody has ever been thrown out for eyeliner." },
-    { id: 'p3', name: 'PLACEHOLDER 3: Industrial Brunch',       blurb: 'Clanking, but with a lovely poached egg.',                 file: 'club/playlist-3.mp3', image: 'assets/characters/dj/reaction-3.webp',
-      reaction: "Loud, clanky and somehow bacon-adjacent. Respect." },
-    { id: 'p4', name: 'PLACEHOLDER 4: Deathrock for Dancing',   blurb: 'Technically for dancing. Nobody has ever managed it.',     file: 'club/playlist-4.mp3', image: 'assets/characters/dj/reaction-4.webp',
-      reaction: "Brave. Nobody has ever danced to it, but it gets better, bro." }
+    { id: 'p1', name: 'Metal Meltdown', blurb: 'Heavy metal. Loud, sincere and slightly sweaty.', file: 'club/playlist-1.mp3', image: 'assets/characters/dj/reaction-1.webp',
+      reaction: "Bro... it gets better.",
+      still: "Extremely concerned: eyebrows raised, eyes wide, one hand pressed dramatically to his chest, as if about to stage an intervention." },
+    { id: 'p2', name: 'After Hours', blurb: 'Moody late-night R&B. A nod to a certain T-shirt.', file: 'club/playlist-2.mp3', image: 'assets/characters/dj/reaction-2.webp',
+      reaction: "Oh, good choice, bro.",
+      still: "Very approving: smug grin, one eyebrow raised, a little nod of respect." },
+    { id: 'p3', name: 'The British Invasion', blurb: 'The Beatles and friends. Tea optional.', file: 'club/playlist-3.mp3', image: 'assets/characters/dj/reaction-3.webp',
+      reaction: "Wow. A British icon. Respect.",
+      still: "Over-the-top admiration: hand over heart, starry eyes, perhaps a little respectful bow." },
+    { id: 'p4', name: 'Digital Heartbreak', blurb: 'Hyperpop. Glitter, glitches and feelings.', file: 'club/playlist-4.mp3', image: 'assets/characters/dj/reaction-4.webp',
+      reaction: "THIS IS MY JAM!",
+      still: "Absolutely ecstatic: huge grin, sparkling eyes, headphones lifted, one arm thrown into the air. The greatest moment of his afterlife." }
 ];
 
 // Where the booth is in the Main Club (world pixels on the 1536 x 864 room; the DJ's purple glow is drawn at 668, 214),
