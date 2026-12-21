@@ -68,8 +68,9 @@ const LAYOUT = {
     trays:    { fy: .865, w: 132, h: 104, gap: 14,                  // the row of ingredient trays along the bottom (centred)
                 order: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love', 'vegan'] },   // 'vegan' is the hidden 6th tray, only shown once unlocked
     exit:     { x: 20, y: 14, w: 168, h: 34 },
-    start:    { fy: .80, w: 200, h: 52 }                            // START button on the intro screen
+    start:    { fy: .80, w: 200, h: 52, artFy: .865 }   // artFy = how far down her intro picture the START plate sits (fraction of the picture)                            // START button on the intro screen
 };
+const LAYOUT_RT = { start: null };   // where START really is right now (it follows the intro picture's position)
 const SH = a => `rgba(0,0,0,${a})`;
 
 export function createLevel3(ui, hostOpts = null) {
@@ -467,7 +468,15 @@ export function createLevel3(ui, hostOpts = null) {
     }
     // Screen 1: the intro still. Real art: intro-still.webp. Stand-in: the stall, a stressed Olly and a long queue of the club's regulars.
     function drawIntro(vw, vh, startRect) {
-        if (ART.intro) ctx.drawImage(ART.intro, 0, 0, vw, vh); else {
+        let artRect = null;
+        if (ART.intro) {   // her real still, shown whole (never cropped): scaled to fit, with dark bars if the window is a different shape
+            ctx.fillStyle = '#0a0710'; ctx.fillRect(0, 0, vw, vh);
+            const k = Math.min(vw / ART.intro.width, vh / ART.intro.height), w = ART.intro.width * k, h = ART.intro.height * k;
+            artRect = { x: (vw - w) / 2, y: (vh - h) / 2, w, h };
+            ctx.drawImage(ART.intro, artRect.x, artRect.y, w, h);
+            LAYOUT_RT.start = { x: artRect.x + artRect.w * .5 - startRect.w / 2, y: artRect.y + artRect.h * LAYOUT.start.artFy - startRect.h / 2, w: startRect.w, h: startRect.h };
+        } else {
+            LAYOUT_RT.start = null;
             drawStall(vw, vh);
             const t = performance.now() / 1000;
             for (let i = 0; i < 9; i++) {   // the queue, going back into the club
@@ -489,13 +498,17 @@ export function createLevel3(ui, hostOpts = null) {
             ctx.restore();
             ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, vw, 0);
         }
-        ctx.textAlign = 'center'; ctx.fillStyle = '#f3dce8'; ctx.font = '700 30px Georgia'; ctx.shadowColor = '#000'; ctx.shadowBlur = 8;
-        ctx.fillText('PRINCESS BURRITO', vw / 2, vh * .2);
-        ctx.font = 'italic 15px Georgia'; ctx.fillStyle = '#e3b9cf';
-        ctx.fillText('The queue has reached the dance floor. Olly has one pair of hands and a deep sense of regret.', vw / 2, vh * .2 + 30);
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#ef6fa8'; roundRect(startRect.x, startRect.y, startRect.w, startRect.h, 12); ctx.fill();
-        ctx.fillStyle = '#241018'; ctx.font = '700 20px Georgia'; ctx.fillText('START ♥', startRect.x + startRect.w / 2, startRect.y + 33);
+        if (!artRect) {   // the stand-in has no title of its own (her still has the neon sign), so write one
+            ctx.textAlign = 'center'; ctx.fillStyle = '#f3dce8'; ctx.font = '700 30px Georgia'; ctx.shadowColor = '#000'; ctx.shadowBlur = 8;
+            ctx.fillText('PRINCESS BURRITO', vw / 2, vh * .2);
+            ctx.font = 'italic 15px Georgia'; ctx.fillStyle = '#e3b9cf';
+            ctx.fillText('The queue has reached the dance floor. Olly has one pair of hands and a deep sense of regret.', vw / 2, vh * .2 + 30);
+            ctx.shadowBlur = 0;
+        }
+        const sr = LAYOUT_RT.start || startRect;   // START: a small translucent plate on the counter's front panel, so it never hides Olly or the sign
+        ctx.fillStyle = artRect ? 'rgba(20,6,24,.62)' : '#ef6fa8'; roundRect(sr.x, sr.y, sr.w, sr.h, 12); ctx.fill();
+        if (artRect) { ctx.strokeStyle = '#ff8fc0'; ctx.lineWidth = 2; roundRect(sr.x, sr.y, sr.w, sr.h, 12); ctx.stroke(); }
+        ctx.textAlign = 'center'; ctx.fillStyle = artRect ? '#ffe3f0' : '#241018'; ctx.font = '700 20px Georgia'; ctx.fillText('START ♥', sr.x + sr.w / 2, sr.y + 33);
     }
     // The customer's portrait in the pop-up: art if it exists (goth-1..5 / soul-1..4, by the order the customers come in), else the code-drawn one.
     function portraitKey(idx) { const k = BURRITO_ORDERS[idx].kind; return k + (BURRITO_ORDERS.slice(0, idx + 1).filter(o => o.kind === k).length); }
@@ -619,7 +632,7 @@ export function createLevel3(ui, hostOpts = null) {
         const p = canvasPointLogical(e);
         const { trays, exitRect, serveRect, startRect } = layoutNow();
         if (pointInRect(p, exitRect)) { if (hostB) finishBurrito(false); else ui.onExit?.(); return; }
-        if (bgPhase === 'intro') { if (pointInRect(p, startRect)) startBurritoOrder(); return; }
+        if (bgPhase === 'intro') { if (pointInRect(p, LAYOUT_RT.start || startRect)) startBurritoOrder(); return; }
         if (bgPhase === 'gameEnd') { if (hostB) finishBurrito(true); else restartGame(); return; }
         if (bgPhase === 'assemble' && bgPlaced.length && pointInRect(p, serveRect)) { serveBurrito(); return; }
         const hit = trays.find(c => pointInRect(p, c.rect));
