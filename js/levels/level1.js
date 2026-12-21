@@ -4269,7 +4269,7 @@ export function createLevel1(ui, opts = {}) {
         veilCharges--;
         veilUntil = nowMs + VEIL_IMMUNITY_MS;
         player.invuln = nowMs + VEIL_IMMUNITY_MS;
-        playSfx('olly-jump', .7);   // V9.85: placeholder sfx - swap for a dedicated veil whoosh once Scarlett has one
+        playSfx('moth-veil', .9);   // V11.75: Scarlett's own Moth-Eaten Veil sound (was a borrowed jump sound)
         ui.combatStatus.textContent = `🕸️ VEIL! True invincibility - ${VEIL_IMMUNITY_MS / 1000}s. (${veilCharges} use${veilCharges === 1 ? '' : 's'} left)`;
         refreshInventoryUI();   // V11.15: the "VEIL ×N" label in the bag and the fight strip count down at once
     }
