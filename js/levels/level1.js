@@ -4411,7 +4411,7 @@ export function createLevel1(ui, opts = {}) {
     }
 
     let completionNextAction = null;
-    function showCompletionScreen(image, alt, title, copy, buttonLabel, nextAction = null) {
+    function showCompletionScreen(image, alt, title, copy, buttonLabel, nextAction = null, fallbackImage = null) {
         completionNextAction = nextAction;
         // Fail cards (nextAction 'fp-retry') get a second button, KEEP EXPLORING, next to TRY AGAIN. Every other card keeps its one button.
         let second = document.getElementById('completion-secondary');
@@ -4430,6 +4430,8 @@ export function createLevel1(ui, opts = {}) {
             ui.completionContinue.parentNode.appendChild(second);
         }
         second.style.display = nextAction === 'fp-retry' ? '' : 'none';
+        // V11.76: a card may name a stand-in picture in case its own file is missing (never a broken image)
+        ui.completionImage.onerror = fallbackImage ? () => { ui.completionImage.onerror = null; ui.completionImage.src = fallbackImage; } : null;
         ui.completionImage.src = image;
         ui.completionImage.alt = alt;
         ui.completionTitle.textContent = title;
@@ -4505,11 +4507,11 @@ export function createLevel1(ui, opts = {}) {
                 if (bothLevel1GothsDefeated && !heavyUnlocked) {
                     heavyUnlocked = true;
                     stats();
-                    showCompletionScreen(defeatArt, defeatTitle, defeatTitle, defeatCopy, 'CONTINUE', 'heavy-reward');
+                    showCompletionScreen(defeatArt, defeatTitle, defeatTitle, defeatCopy, 'CONTINUE', 'heavy-reward', lvDefeat && lvDefeat.fallbackImage);
                     return;
                 }
 
-                showCompletionScreen(defeatArt, defeatTitle, defeatTitle, defeatCopy, 'KEEP EXPLORING');
+                showCompletionScreen(defeatArt, defeatTitle, defeatTitle, defeatCopy, 'KEEP EXPLORING', null, lvDefeat && lvDefeat.fallbackImage);
                 return;
             }
         }
