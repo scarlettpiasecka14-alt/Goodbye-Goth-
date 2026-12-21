@@ -2,11 +2,11 @@
 // drawing, death cutscene and reward chest.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=11760';
-import { actionHint, unlockControl } from '../controls.js?v=11760';
-import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=11760';
-import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=11760';
-import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=11760';
+import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=11770';
+import { actionHint, unlockControl } from '../controls.js?v=11770';
+import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=11770';
+import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=11770';
+import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=11770';
 
 /* V9.1: Chain Goth combat animation packs.
    Each pack is ONE small image holding the chosen frames of an animation (built from the
@@ -289,6 +289,10 @@ const PAT_STAGE2_SEG = [   // V10.49: rebuilt again from Scarlett's newest refer
                             // so the voice line (2650ms) has time to finish before she rises. With 600ms delay before the
                             // voice starts, it ends at 600+2650=3250ms into the 3450ms kneel — she stays down 200ms after
                             // the line finishes, then rises.
+    // V11.77: per Scarlett - her voice line finished before her mouth moved. Checked the frames: her lips stay closed until picture 37, where she opens her
+    // mouth, then she talks through 37-46. So the kneel hold is split at 37: the closed-mouth part (24-36) stays 150ms a picture, and the talking part
+    // (37-46) is a touch slower (175ms) so the whole ~1.7s line fits inside her talking, and the voice now starts when picture 37 appears (PAT_STAGE2_SPEAK_AT).
+    { from: 37, ms: 175 },
     { from: 47, ms: 45 },   // rising back to feet: 8 frames × 45ms = 360ms — quick and punchy
     { from: 55, ms: 55 },   // aggressive battle stance hold: 10 frames × 55ms = 550ms — she glares, then lightning starts
     { from: 65, ms: 0 }
@@ -299,7 +303,11 @@ const PAT_STAGE2_SEG = [   // V10.49: rebuilt again from Scarlett's newest refer
 // Root cause: 2200ms delay + 2650ms voice = 4850ms, but the kneel hold was only 2944ms — she was
 // rising with 1900ms of speech still to go. Fix: cut delay to 600ms (still a dramatic beat) and
 // stretched the kneel hold to 3450ms (150ms/frame) so voice finishes 200ms before she rises.
-const PAT_STAGE2_SPEAK_AT = PAT_STAGE2_SEG[0].ms * (PAT_STAGE2_SEG[1].from - PAT_STAGE2_SEG[0].from) + PAT_STAGE2_SEG[1].ms * (PAT_STAGE2_SEG[2].from - PAT_STAGE2_SEG[1].from) + 600;
+const PAT_STAGE2_SPEAK_AT = (() => {   // V11.77: the moment picture 37 (her mouth opens) appears, a hair early so the first sound lines up with the lips
+    let t = 0;
+    for (let i = 0; i < PAT_STAGE2_SEG.length - 1 && PAT_STAGE2_SEG[i].from < 37; i++) t += PAT_STAGE2_SEG[i].ms * (Math.min(37, PAT_STAGE2_SEG[i + 1].from) - PAT_STAGE2_SEG[i].from);
+    return t - 40;
+})();
 const PAT_STAGE2_MS = (() => {
     let t = 0;
     for (let i = 0; i < PAT_STAGE2_SEG.length - 1; i++) t += PAT_STAGE2_SEG[i].ms * (PAT_STAGE2_SEG[i + 1].from - PAT_STAGE2_SEG[i].from);
@@ -375,11 +383,15 @@ const PAT_LIGHT_RANGE = 620;   // V9.93: bumped from 520 — per Scarlett lightn
 // V10.62: per Scarlett - "the loop feels off, maybe like it's a bit too fast and it's skipping
 // some frames." Slowed from 50ms/frame to 75ms/frame. The loop duration stays at 1500ms so the
 // attack is active for the same total time (fewer visual cycles but each one reads clearly).
-const PAT_LIGHT_SLAM_MS = 170, PAT_XFADE_LIGHT_MS = 420;   // V10.77: the slam into the ground (4 new full-speed pictures)
+const PAT_LIGHT_SLAM_MS = 170, PAT_XFADE_LIGHT_MS = 650;   // V10.77: the slam into the ground (4 new full-speed pictures)
 // V11.43: per Scarlett - the clip never comes back down (she was still in mid-air when it ended, then flashed to the floor). So after the lift-off
 // (pictures 30-46) the same pictures now play BACKWARDS, 46 down to 14, so she spins back the other way and lands; then the wind-up (13 down to 0) plays
 // backwards as the settle. 47 -> 40 ms a picture (slightly quicker, as asked). Total = slam 170 + discharge bounce 500 + lift 17x40 + return 33x36.
-const PAT_LIGHT_PIC_MS = 40, PAT_LIGHT_PP_MS = 500, PAT_LIGHT_REV_PIC_MS = 36, PAT_LIGHT_LOOP_MS = 2540, PAT_LIGHT_SETTLE_MS = 520, PAT_LIGHT_HIT_WINDOW_MS = 620;
+// V11.77: per Scarlett - the landing and the drop back to the normal sprites felt rushed, and the attack overall was a touch slow. Reworked the pacing:
+// the bolt loop is now one clean bounce (forward, back, forward = 33 pictures at 24ms) that ends exactly on picture 29, where the lift-off starts, so
+// there is no jump between them; the lift is a little quicker (28ms), the landing is a little quicker too (30ms) but the final settle onto the ground
+// is a lot slower (520 -> 820ms), and the dissolve into her normal standing pose is longer (see PAT_XFADE_LIGHT_MS).
+const PAT_LIGHT_PIC_MS = 28, PAT_LIGHT_PP_MS = 33 * 24, PAT_LIGHT_REV_PIC_MS = 30, PAT_LIGHT_LOOP_MS = 170 + 33 * 24 + 17 * 28 + 33 * 30, PAT_LIGHT_SETTLE_MS = 820, PAT_LIGHT_HIT_WINDOW_MS = 620;
 // V10.64: settle was 300ms — too fast, looked like she "flashed" back to the ground. 520ms gives
 // each of the 11 reverse frames ~47ms (vs ~27ms before), so the descent reads as a smooth landing.
 // V9.84: a flat tick (same damage anywhere in the ring) read as "standing right in the visible
@@ -1110,7 +1122,7 @@ export function createPatriciaFight(S) {
                 // then pictures 30-46 (she lifts out of it) play once at the end, and she dissolves into standing.
                 const first = PAT_LIGHT_WINDUP_FRAMES + 4, loopN = 12, endFrames = patAtlas.lightning.frames.length - (first + loopN);
                 const endMs = endFrames * PAT_LIGHT_PIC_MS, tt = t - PAT_LIGHT_SLAM_MS;
-                if (tt < PAT_LIGHT_PP_MS) return mkPingPong(patAtlas.lightning, tt / PAT_LIGHT_PIC_MS, loopN, first);
+                if (tt < PAT_LIGHT_PP_MS) return mkPingPong(patAtlas.lightning, tt / 24, loopN, first);   // V11.77: 24ms a picture, 33 pictures: ends on picture 29
                 if (tt < PAT_LIGHT_PP_MS + endMs) return mk(patAtlas.lightning, (tt - PAT_LIGHT_PP_MS) / PAT_LIGHT_PIC_MS, endFrames, false, first + loopN);   // lift-off: pictures 30-46
                 // V11.43: the way back down: pictures 46 -> 14 in reverse, so she lands exactly where the slam started
                 const last = patAtlas.lightning.frames.length - 1, rp = (tt - PAT_LIGHT_PP_MS - endMs) / PAT_LIGHT_REV_PIC_MS, ri = Math.min(last - PAT_LIGHT_WINDUP_FRAMES, Math.floor(rp));
