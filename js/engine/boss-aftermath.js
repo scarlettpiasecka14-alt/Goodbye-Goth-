@@ -10,7 +10,7 @@
    It plugs into level1.js's fight screen as a "foe" that can't be hit (passive), so Olly keeps all
    his normal walking and jumping. cfg = LEVEL2.boss.aftermath (level2-config.js). */
 
-import { showRewardPopup } from './reward-chest.js?v=11750';
+import { showRewardPopup } from './reward-chest.js?v=11780';
 
 const PICKUPS = {
     bow: { name: "Sophia's Bow", quip: "It hums, flickers, and quietly decides it belongs to you now. Fairies are like that." },
@@ -35,6 +35,7 @@ const NOCK = [-32, -224], ARROW_LEN = 129;   // where the arrow sits (px from hi
 const ollyBowImg = new Image(); ollyBowImg.src = 'assets/items/olly-bow.webp';
 const BASKET_OPEN_MS = 3000;   // V11.22: wobble + light before the pop-up (Patricia's chest takes about 4 s)
 const BOW_CLIP_K = .426;   // world px per clip px - sizes the clip's Olly to match the fight Olly (V11.22: +6.5% with HOLD_K, so the two clips stay the same size as each other)
+const OLLY_BOW_PITCH = .85;   // V11.78: Olly reuses Sophia's draw/release recording at a lower pitch (playback rate .85)
 const BLEND_MS = 380;   // V11.22: cross-fade between Olly's different poses (normal stance, bow pick-up, holding the bow, shooting)
 
 export function createBossAftermath(cfg, api) {
@@ -106,7 +107,7 @@ export function createBossAftermath(cfg, api) {
         if (p === 'practice') api.status('Bow practice! Hold right-click (or LT) to draw, aim at the bullseye on a hanging mushroom, let go to shoot.');
         if (p === 'tom') { tom = { x: W + 90, arrived: false }; api.status('Someone is shuffling over...'); }
     }
-    function startDraw() { if (!drawing) { drawing = true; drawStart = now0(); api.sfx('olly-bow-draw', .7); } }
+    function startDraw() { if (!drawing) { drawing = true; drawStart = now0(); api.sfx('sophia-bow-draw-split', .7, OLLY_BOW_PITCH); } }
     function release() {
         if (!drawing) return;
         drawing = false;
@@ -116,8 +117,7 @@ export function createBossAftermath(cfg, api) {
         relAt = now0();
         const ox = shootOn() ? o.x + Math.cos(ang) * ARROW_LEN : o.x, oy = shootOn() ? o.y + Math.sin(ang) * ARROW_LEN : o.y;
         arrows.push({ x: ox, y: oy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, born: now0() });
-        api.sfx('olly-arrow-release', .8);
-        api.sfx('olly-attack', .5, 1.4);   // stand-in for the release (there is no olly-arrow-release file yet): his punch grunt, pitched up
+        api.sfx('sophia-arrow-release-split', .8, OLLY_BOW_PITCH);   // V11.78: Scarlett's bow sound (the release half), lower than Sophia's so they differ
         api.sfx('olly-arrow-whoosh', .8);   // V11.74: the whoosh half of Scarlett's whoosh + impact file, as the arrow leaves
     }
     function showBasketRewards() {
