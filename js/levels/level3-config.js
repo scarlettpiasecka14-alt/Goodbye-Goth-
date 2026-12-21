@@ -81,7 +81,13 @@ export const LEVEL3 = {
     key: { x: 770, y: 500, room: 'club' },                          // the crimson pin drops on the club's pentagram once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
     gate: { x: 770, y: 610, room: 'ritual' },                       // THE GATE: the occult star in the Ritual Chamber (the "boss" mechanism in the engine's words). Scarlett: "gate" = whatever takes Olly to the boss fight - L1 gate, L2 portal, L3 the star he pricks his finger on
     gateNear: { x: 770, y: 650, r: 230 },
-    sealedGate: { x: 770, y: 330, room: 'ritual' },                 // only the light that streams down the far wall when the star (the gate) blazes: a visual, not a separate gate
+    gateCutsceneBeats: [   // PLACEHOLDER words for the gate cutscene (Olly pricks his finger, the floor opens, he falls into the dungeon, Arabella's intro)
+        'Olly pricks his finger on the pin.',
+        'The star drinks one small drop and blazes red.',
+        'The floor opens.',
+        'He falls.',
+        '(Placeholder cutscene. Arabella\'s intro goes here.)'
+    ],
     vault: { x: 770, y: 560, room: 'vault' },                       // PLACEHOLDER spot in the vault for the side quest
     // The star's glow is drawn by code over the picture: five points of the pentagram (world px) and its circle.
     star: { cx: 770, cy: 608, circle: { rx: 455, ry: 160 },
@@ -94,8 +100,8 @@ export const LEVEL3 = {
         start: 'You come to in the middle of a goth club, standing on a pentagram, which feels like a bad sign. The DJ has not acknowledged you. The souls in the cages have, but only to sigh.',
         keyAppears: '📍 Something crimson has clattered onto the pentagram in the middle of the club. The club, it seems, considers your chores done. Go and have a look.',
         keyPickup: '📍 A crimson pin, ribbon and all, with a ruby on the end and a point that is very much a point. This is exactly what a ritual would be missing. Keep it in your backpack ({inv}).',
-        gateLocked: 'The star waits. Perhaps something in your backpack ({inv}) belongs in it.',
-        gateOpened: 'Olly pricks his finger on the pin. The star drinks one small drop, blazes red. The gate is open. Something on the other side is expecting you.',
+        gateLocked: 'The star waits, and the pin is in your bag. Open your backpack ({inv}), select the pin and press USE while standing beside the star.',
+        gateOpened: 'The floor has opened and swallowed Olly. Something down here has been expecting him.',
         loaded: '📂 Game loaded. The club is exactly as loud as you left it.',
         retreat: 'You retreat to the dance floor. The Goths are still waiting.'
     },
@@ -125,7 +131,8 @@ export const LEVEL3 = {
             image: ENC + 'princess-question-encounter.webp',
             text: 'Answer it correctly or the pin stays wherever pins go to be mysterious. Are you ready?'
         },
-        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: ENC + 'gate-interaction.webp', text: 'The gate is the star in the Ritual Chamber. It is waiting for something sharp.' }
+        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: 'assets/environment/level3/ritual.webp',   // PLACEHOLDER still: the ritual room art
+            text: 'An empty room. A star on the floor that does nothing. This cannot be where it ends. There must be something you have not finished.' }
     },
 
     // V11.61: the final Princess Question (Scarlett's wording and answers; reactions are in the Goth Girl Guide voice).
