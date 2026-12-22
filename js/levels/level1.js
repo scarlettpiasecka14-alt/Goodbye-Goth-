@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11810';
+import { playSfx, playMagicZap, playDaggerSnap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11810';
 import { activeKey } from '../saves.js?v=11810';
 import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11810';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -1932,7 +1932,7 @@ export function createLevel1(ui, opts = {}) {
     const DAGGER_KEY = 'curio:boundDagger';
     const dagger = LV?.boundDagger ? createBoundDagger({
         ...LV.boundDagger,
-        onCrack() { playMagicZap('launch', .9); },
+        onCrack() { playDaggerSnap(1); playMagicZap('launch', .4); },   // 22 Dec: a sharp snap at the exact moment the blade breaks (the old magic zap stays underneath, quieter)
         onDiscover() {
             holdJournalNotes(true);
             discover(DAGGER_KEY);
@@ -3556,6 +3556,7 @@ export function createLevel1(ui, opts = {}) {
             setTimeout(() => {
                 if (!playerDeathTriggered || mode !== 'combat') return;
                 if (isPatriciaFight()) { /* V9.30: no zombie groan for Patricia */ }
+                else if (foe?.winSfx) foe.winSfx();   // 22 Dec: a foe with its own victory sound (Sophia) uses that, never the old Zombie Goth groan
                 else if (isChainFight()) playSfx(GOTH_HURT_SFX[0], .8, .82);
                 else playSfx(GOTH_HURT_SFX[Math.floor(Math.random() * GOTH_HURT_SFX.length)], .8);
             }, 1100);
@@ -3964,6 +3965,7 @@ export function createLevel1(ui, opts = {}) {
             drawOllyNow();
             if (veilOn) cctx.restore();
         }
+        if (veilOn) drawVeilCover(cctx, player.x, player.y + jumpOffset + OLLY_DRAW_FOOT_OFFSET, nowMs, veilUntil - nowMs);   // 22 Dec: the visible Moth-Eaten Veil
         drawZombieCountdown(cctx, nowMs);
 
         // (Olly's HP now lives in the HTML HUD top-left, so the old canvas panel is gone.)
@@ -3989,6 +3991,52 @@ export function createLevel1(ui, opts = {}) {
         el.classList.toggle('tired', cooling);
         el.querySelectorAll('.combo-pips i').forEach((pip, i) => pip.classList.toggle('on', !cooling && i < comboCount));
         el.querySelector('#combo-text').textContent = cooling ? `Resting ${secs.toFixed(1)}s` : 'Combo';
+    }
+
+    // 22 Dec: the Moth-Eaten Veil is now something you can SEE: a pale lavender gauze that wraps round Olly like a cloak of netting, with ragged moth-holes
+    // you can see him through, a bright rim that breathes, a band of light that sweeps across it every second, and sparkles drifting round it.
+    // In its last 2 seconds it flickers faster so you know it is about to give out. Everything here is drawn by code (no art needed).
+    const VEIL_HOLES = [[-.45, -.55, .17], [.35, -.2, .13], [-.2, .15, .11], [.5, .45, .15], [-.5, .5, .1], [.05, -.8, .09], [.15, .75, .12]];   // [x, y, size] as fractions of the veil's width/height
+    function drawVeilCover(c, x, footY, nowMs, leftMs) {
+        const rx = crouching ? 120 : 112, ry = crouching ? 118 : 178, cy = footY - ry + 8;
+        const warn = leftMs < 2000 ? (Math.sin(nowMs / 55) > 0 ? .45 : 1) : 1;   // the flicker in the last 2 s
+        const breathe = .75 + .25 * Math.sin(nowMs / 190);
+        c.save(); c.translate(x, cy);
+        const gauze = new Path2D();
+        // the cloth's edge is wavy and torn (a ragged hem at the bottom), not a clean oval; the holes are jagged too
+        for (let i = 0; i <= 48; i++) {
+            const a = i / 48 * Math.PI * 2, low = Math.sin(a) > 0 ? Math.sin(a) : 0;   // low = how far round the bottom half we are
+            const r = 1 + .035 * Math.sin(a * 7 + nowMs / 500) + low * .05 * Math.sin(a * 19 + nowMs / 260 + i);
+            gauze[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rx * r, Math.sin(a) * ry * r);
+        }
+        gauze.closePath();
+        VEIL_HOLES.forEach(([hx, hy, hs], n) => {
+            const dx = Math.sin(nowMs / 900 + hx * 9) * 4, dy = Math.cos(nowMs / 1100 + hy * 7) * 4;
+            for (let k = 0; k < 9; k++) { const an = k / 9 * Math.PI * 2, rr = hs * (k % 2 ? .6 : 1.05) * (.8 + .4 * ((k * 5 + n * 3) % 4) / 3); gauze[k ? 'lineTo' : 'moveTo'](hx * rx + dx + Math.cos(an) * rr * rx, hy * ry + dy + Math.sin(an) * rr * ry * .85); }
+            gauze.closePath();
+        });
+        c.globalAlpha = warn;
+        const g = c.createRadialGradient(0, 0, ry * .15, 0, 0, ry);   // nearly clear in the middle, milky at the edge
+        g.addColorStop(0, 'rgba(215,190,255,.10)'); g.addColorStop(.7, 'rgba(205,175,255,.30)'); g.addColorStop(1, 'rgba(235,215,255,.55)');
+        c.fillStyle = g; c.fill(gauze, 'evenodd');
+        c.save(); c.clip(gauze, 'evenodd');   // the sweeping band of light, clipped to the gauze
+        const sweep = ((nowMs / 1100) % 1) * (rx * 2.6) - rx * 1.3;
+        const sg = c.createLinearGradient(sweep - 50, -ry, sweep + 50, ry);
+        sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.55)'); sg.addColorStop(1, 'rgba(255,255,255,0)');
+        c.globalCompositeOperation = 'lighter'; c.fillStyle = sg; c.fillRect(-rx - 60, -ry - 10, rx * 2 + 120, ry * 2 + 20);
+        c.restore();
+        c.globalCompositeOperation = 'lighter';
+        c.strokeStyle = `rgba(225,200,255,${.55 * breathe})`; c.lineWidth = 3.5; c.shadowColor = 'rgba(205,175,255,1)'; c.shadowBlur = 16;
+        c.stroke(gauze);   // the bright, breathing rim (and the edges of the holes)
+        c.shadowBlur = 0;
+        for (let i = 0; i < 16; i++) {   // sparkles twinkling round and across the veil
+            const a = nowMs / (1700 + (i % 5) * 230) + i * 2.4, rr = .55 + .5 * ((i * .37) % 1), tw = .5 + .5 * Math.sin(nowMs / 90 + i * 5);
+            const px = Math.cos(a) * rx * rr, py = Math.sin(a * 1.3) * ry * rr, sz = 3 + 4 * tw;
+            c.fillStyle = `rgba(255,245,255,${.9 * tw})`; c.beginPath();
+            for (let k = 0; k < 8; k++) { const r2 = k % 2 ? sz * .3 : sz, an = k * Math.PI / 4; c.lineTo(px + Math.cos(an) * r2, py + Math.sin(an) * r2); }
+            c.closePath(); c.fill();
+        }
+        c.restore();
     }
 
     function drawOllyWorldCombat(c, px, py, anim, t, hurt, offsetY=0) {
