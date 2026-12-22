@@ -1,15 +1,15 @@
-import { StoryController } from './story.js?v=11763';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11763';
-import { LEVEL2 } from './levels/level2-config.js?v=11763';   // V9.94: Level 2 runs on the Level 1 engine
-import { LEVEL3 } from './levels/level3-config.js?v=11763';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=11763';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11763';
-import { initSettings, openSettings } from './settings.js?v=11763';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11763';
-import { initCheats, registerCheats } from './cheats.js?v=11763';
-import { initGamepad } from './gamepad.js?v=11763';
-import { createJournal } from './journal.js?v=11763';
-import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11763';
+import { StoryController } from './story.js?v=11760';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11760';
+import { LEVEL2 } from './levels/level2-config.js?v=11760';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL3 } from './levels/level3-config.js?v=11760';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11760';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11760';
+import { initSettings, openSettings } from './settings.js?v=11760';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11760';
+import { initCheats, registerCheats } from './cheats.js?v=11760';
+import { initGamepad } from './gamepad.js?v=11760';
+import { createJournal } from './journal.js?v=11760';
+import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11760';
 
 const root = document.getElementById('game-root');
 
