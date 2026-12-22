@@ -10,22 +10,24 @@ function addStyle() {
     if (styled) return; styled = true;
     const st = document.createElement('style');
     st.textContent = `
-.dj-wrap{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(48,12,64,.88),rgba(6,2,12,.96));font-family:var(--gg-font,'Cormorant Garamond',Georgia,serif);color:#fbeaf4;animation:djIn .25s ease}
+.dj-wrap{position:fixed;inset:0;z-index:5300;display:flex;align-items:center;justify-content:center;overflow-y:auto;background:radial-gradient(ellipse at 50% 40%,rgba(48,12,64,.97),rgba(6,2,12,.99));font-family:var(--gg-font,'Cormorant Garamond',Georgia,serif);color:#fbeaf4;animation:djIn .25s ease}
 @keyframes djIn{from{opacity:0}to{opacity:1}}
 .dj-wrap.hidden{display:none}
-.dj-card{display:flex;gap:28px;align-items:center;max-width:min(1040px,94vw);max-height:94vh;padding:22px 26px;border:2px solid #ef87aa;border-radius:18px;background:rgba(20,8,30,.92);box-shadow:0 0 40px rgba(196,96,255,.35)}
-.dj-pic{flex:0 0 auto;width:min(440px,40vw);height:auto;border-radius:12px;background:#0d0516;border:1px solid rgba(239,135,170,.5);object-fit:contain}
-.dj-right{display:flex;flex-direction:column;gap:10px;min-width:min(440px,52vw)}
-.dj-say{font-size:clamp(26px,3.4vw,40px);font-weight:700;font-style:italic;color:#ffd2e6;text-shadow:0 0 14px rgba(255,120,190,.5)}
-.dj-sub{font-size:clamp(14px,1.5vw,18px);opacity:.8;margin-bottom:4px}
-.dj-list{display:flex;flex-direction:column;gap:6px}
-.dj-row{display:flex;gap:8px;align-items:stretch}.dj-row .dj-opt{width:auto}.dj-row .dj-opt:first-child{flex:1 1 0;min-width:0}.dj-prev{flex:0 0 auto;white-space:nowrap;font-weight:700;border-color:#c460ff;align-self:stretch;display:flex!important;align-items:center}
-.dj-opt{display:block;text-align:left;width:100%;padding:7px 14px;border-radius:10px;border:1.5px solid #8a4a78;background:rgba(40,16,52,.9);color:#fff3f8;font:inherit;font-size:clamp(15px,1.6vw,19px);cursor:pointer}
-.dj-opt small{display:block;opacity:.65;font-size:.78em;font-style:italic;margin-top:1px}
+.dj-card{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(1100px,94vw);margin:auto;padding:14px 0;text-align:center}
+.dj-pic{display:none;width:min(96vw,1440px);max-width:100%;max-height:62dvh;object-fit:contain;border-radius:12px}
+.dj-wrap.react .dj-pic{display:block}
+.dj-say{font-size:clamp(26px,3.4vw,44px);font-weight:700;font-style:italic;color:#ffd2e6;text-shadow:0 0 14px rgba(255,120,190,.5)}
+.dj-sub{font-size:clamp(16px,1.9vw,24px);opacity:.9;max-width:900px;white-space:pre-line}
+.dj-list{display:flex;flex-direction:column;gap:10px;width:100%;align-items:center}
+.dj-wrap.react .dj-list{flex-direction:row;justify-content:center;flex-wrap:wrap}
+.dj-wrap.pick .dj-list{width:min(900px,94vw)}
+.dj-row{display:flex;gap:10px;align-items:stretch;width:100%}.dj-row .dj-opt{width:auto}.dj-row .dj-opt:first-child{flex:1 1 0;min-width:0}.dj-prev{flex:0 0 auto;white-space:nowrap;font-weight:700;border-color:#c460ff;align-self:stretch;display:flex!important;align-items:center}
+.dj-opt{display:block;text-align:left;width:100%;padding:12px 18px;border-radius:10px;border:1.5px solid #8a4a78;background:rgba(40,16,52,.9);color:#fff3f8;font:inherit;font-size:clamp(17px,2vw,26px);cursor:pointer}
+.dj-wrap.react .dj-opt{width:auto;text-align:center;padding:12px 28px}
+.dj-opt small{display:block;opacity:.65;font-size:.72em;font-style:italic;margin-top:1px}
 .dj-opt:hover,.dj-opt:focus,.dj-opt.gg-pad-focus,.dj-opt.sel{outline:none;border-color:#ff9bd0;background:rgba(92,28,92,.95);box-shadow:0 0 14px rgba(255,130,200,.55)}
 .dj-opt .dj-now{float:right;font-size:.75em;letter-spacing:.08em;color:#ffb5dd}
-.dj-close{margin-top:4px;background:transparent;border-style:dashed}
-@media (max-width:760px){.dj-card{flex-direction:column}.dj-pic{width:80vw;height:auto}}`;
+.dj-close{background:transparent;border-style:dashed;text-align:center!important}`;
     document.head.appendChild(st);
 }
 
@@ -65,21 +67,13 @@ export function djCardImage() {
 export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
     addStyle();
     const wrap = document.createElement('div'); wrap.className = 'dj-wrap hidden'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-label', 'The DJ booth');
-    wrap.innerHTML = `<div class="dj-card"><div class="dj-picslot"></div><div class="dj-right"><div class="dj-say"></div><div class="dj-sub"></div><div class="dj-list"></div></div></div>`;
+    wrap.innerHTML = `<div class="dj-card"><img class="dj-pic" alt="The DJ"><div class="dj-say"></div><div class="dj-sub"></div><div class="dj-list"></div></div>`;
     document.body.appendChild(wrap);
-    const slot = wrap.querySelector('.dj-picslot'), say = wrap.querySelector('.dj-say'), sub = wrap.querySelector('.dj-sub'), list = wrap.querySelector('.dj-list');
-    let pic;
-    if (DJ_IMAGE) { pic = new Image(); pic.src = DJ_IMAGE; pic.alt = 'The DJ'; }
-    else { pic = document.createElement('canvas'); pic.width = pic.height = 480; paintPlaceholderDj(pic); }
-    pic.className = 'dj-pic'; slot.appendChild(pic);
-    // The DJ's reaction still (playlist.image). Shown in place of the normal picture once it has loaded; if the file does not exist yet, nothing changes.
-    const react = new Image(); react.className = 'dj-pic'; react.alt = 'The DJ reacts'; react.style.display = 'none'; slot.appendChild(react);
-    function showReaction(src) {
-        react.style.display = 'none'; pic.style.display = '';
-        if (!src) return;
-        react.onload = () => { react.style.display = ''; pic.style.display = 'none'; };
-        react.onerror = () => { react.style.display = 'none'; pic.style.display = ''; };
-        react.src = src;
+    const pic = wrap.querySelector('.dj-pic'), say = wrap.querySelector('.dj-say'), sub = wrap.querySelector('.dj-sub'), list = wrap.querySelector('.dj-list');
+    // The big picture shows only on the reaction screen. If a reaction still is missing, the normal DJ picture stands in (never a broken image).
+    function showPic(src) {
+        pic.onerror = () => { pic.onerror = null; pic.src = djCardImage(); };
+        pic.src = src || djCardImage();
     }
     let open = false, idx = 0, previewing = null;
 
@@ -88,27 +82,34 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
     function mk(label, cls, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.addEventListener('click', fn); return b; }
     function endPreview() { stopPreview(); previewing = null; duckMusic(false); buttons().forEach(b => { if (b.dataset.prev) b.textContent = DJ_TEXT.preview; }); }
 
-    function showAsk() {   // screen 1: the DJ speaks
-        showReaction(null);
-        list.textContent = ''; say.textContent = DJ_TEXT.greeting; sub.textContent = '';
-        list.appendChild(mk(DJ_TEXT.next, 'dj-opt', showList)); list.lastChild.classList.add('dj-primary');
+    // The booth has three screens. (1) the encounter card in level1.js (big picture, "any requests?", NEXT / KEEP EXPLORING) comes BEFORE this pop-up.
+    // (2) showList: full-screen playlists, no picture. (3) showReaction: big picture of the DJ reacting, his reaction written underneath,
+    // then PICK A NEW PLAYLIST or KEEP EXPLORING.
+    function setMode(m) { wrap.classList.remove('pick', 'react'); wrap.classList.add(m); }
+    function showLocked() {
+        setMode('react'); showPic(DJ_IMAGE);
+        list.textContent = ''; say.textContent = DJ_TEXT.lockedLine; sub.textContent = DJ_TEXT.lockedSub;
+        list.appendChild(mk(DJ_TEXT.keepExploring, 'dj-opt dj-close', close)); focusAt(0);
+    }
+    function showReaction(p, same) {
+        endPreview(); setMode('react'); showPic(p.image);
+        list.textContent = '';
+        say.textContent = '';
+        sub.textContent = same ? DJ_TEXT.sameAgain : (p.narration || DJ_TEXT.picked.replace('{name}', p.name));
+        list.appendChild(mk(DJ_TEXT.newPlaylist, 'dj-opt', () => showList()));
+        list.appendChild(mk(DJ_TEXT.keepExploring, 'dj-opt dj-close', close));
         focusAt(0);
     }
-    function showLocked() {
-        list.textContent = ''; say.textContent = DJ_TEXT.lockedLine; sub.textContent = DJ_TEXT.lockedSub;
-        list.appendChild(mk(DJ_TEXT.keepExploring, 'dj-opt dj-close dj-close-btn', close)); focusAt(0);
-    }
-    function showList(reply) {   // screen 2: the playlists. `reply` = the DJ's answer to the last pick (a string), if any
+    function showList() {
+        setMode('pick');
         list.textContent = '';
         const cur = getPick();
-        say.textContent = typeof reply === 'string' ? reply : DJ_TEXT.greeting; sub.textContent = DJ_TEXT.listPrompt;
+        say.textContent = DJ_TEXT.listTitle; sub.textContent = DJ_TEXT.listPrompt;
         DJ_PLAYLISTS.forEach((p, i) => {
             const row = document.createElement('div'); row.className = 'dj-row';
             const b = mk(p.name, 'dj-opt', () => {
                 const same = getPick() === p.id; endPreview(); onPick(p, same);
-                showList(same ? DJ_TEXT.sameAgain : (p.reaction || DJ_TEXT.picked.replace('{name}', p.name)));
-                showReaction(p.image);
-                focusAt(i * 2);
+                showReaction(p, same);
             });
             if (cur === p.id) { const n = document.createElement('span'); n.className = 'dj-now'; n.textContent = 'PLAYING'; b.appendChild(n); }
             const sm = document.createElement('small'); sm.textContent = p.blurb; b.appendChild(sm);
@@ -120,7 +121,7 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
             pv.dataset.prev = '1';
             row.append(b, pv); list.appendChild(row);
         });
-        list.appendChild(mk(DJ_TEXT.keepExploring, 'dj-opt dj-close dj-close-btn', close));
+        list.appendChild(mk(DJ_TEXT.keepExploring, 'dj-opt dj-close', close));
         focusAt(Math.max(0, DJ_PLAYLISTS.findIndex(p => p.id === cur)) * 2);
     }
     function onKey(e) {
@@ -136,7 +137,7 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
     }
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('keyup', onKey, true);
-    function openIt() { if (open) return; open = true; wrap.classList.remove('hidden'); isLocked() ? showLocked() : showAsk(); }
+    function openIt() { if (open) return; open = true; wrap.classList.remove('hidden'); isLocked() ? showLocked() : showList(); }
     function close() { if (!open) return; endPreview(); open = false; wrap.classList.add('hidden'); onClose?.(); }
     return { open: openIt, close, isOpen: () => open };
 }
