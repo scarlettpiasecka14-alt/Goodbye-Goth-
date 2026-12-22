@@ -145,8 +145,11 @@ export const LEVEL3 = {
             image: ENC + 'princess-question-encounter.webp',
             text: 'Answer it correctly or the pin stays wherever pins go to be mysterious. Are you ready?'
         },
-        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: 'assets/environment/level3/ritual.webp',   // PLACEHOLDER still: the ritual room art
-            text: 'An empty room. A star on the floor that does nothing. This cannot be where it ends. There must be something you have not finished.' }
+        // V11.79: Scarlett's picture (Olly stepping into the occult star). Shown for BOTH "tasks not done" and "tasks done but no pin yet"; only KEEP EXPLORING.
+        // If the picture is missing, the old ritual-room still stands in, so it is never a blank screen.
+        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: 'assets/environment/level3/star-step-in.webp',
+            fallbackImage: 'assets/environment/level3/ritual.webp',
+            text: 'You step into the occult star, hold your breath and wait for the inevitable, only... nothing happens. Strange, you must be missing something.' }
     },
 
     // V11.61: the final Princess Question (Scarlett's wording and answers; reactions are in the Goth Girl Guide voice).
