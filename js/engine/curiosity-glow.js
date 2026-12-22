@@ -31,6 +31,19 @@ export function drawCuriosityGlow(ctx, px, py, r, t, ollyDistance, gold = false)
         ctx.fillStyle = gold ? (i % 3 ? '#ffd76a' : '#fff6cf') : (i % 3 ? '#d9a6ff' : '#fff0ff');
         ctx.beginPath(); ctx.arc(sx, sy, 1.2 + (i % 3) * .7, 0, Math.PI * 2); ctx.fill();
     }
+    // V11.78: every few seconds a little GOLD shimmer pops on the thing (like the perched bat in Level 1), so the eye is drawn to it.
+    // Each thing has its own timing (from its position), so they never all twinkle at once. Calm mode skips it.
+    if (!calm) {
+        const period = 3.4 + (Math.abs(px * 7 + py * 3) % 20) / 10, u = ((t + (px * .013 + py * .007)) % period) / period;
+        if (u < .2) {
+            const k = Math.sin(Math.PI * u / .2), n = Math.floor((t + px) / period), cx = px + Math.sin(n * 2.7 + px) * r * .45, cy = py + Math.cos(n * 1.9 + py) * r * .35 - r * .15, sz = (6 + r * .18) * k;
+            ctx.globalAlpha = k; ctx.fillStyle = '#ffe27a';
+            ctx.beginPath(); ctx.moveTo(cx, cy - sz); ctx.lineTo(cx + sz * .22, cy - sz * .22); ctx.lineTo(cx + sz, cy); ctx.lineTo(cx + sz * .22, cy + sz * .22);
+            ctx.lineTo(cx, cy + sz); ctx.lineTo(cx - sz * .22, cy + sz * .22); ctx.lineTo(cx - sz, cy); ctx.lineTo(cx - sz * .22, cy - sz * .22); ctx.closePath(); ctx.fill();
+            const gg = ctx.createRadialGradient(cx, cy, 0, cx, cy, sz * 1.6); gg.addColorStop(0, 'rgba(255,226,122,.55)'); gg.addColorStop(1, 'rgba(255,226,122,0)');
+            ctx.fillStyle = gg; ctx.fillRect(cx - sz * 1.6, cy - sz * 1.6, sz * 3.2, sz * 3.2);
+        }
+    }
     ctx.restore();
 }
 
