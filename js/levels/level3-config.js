@@ -45,13 +45,15 @@ export const LEVEL3 = {
             ]
         },
         corridor: {
-            name: 'The Corridor', img: IMG + 'corridor.webp?v=11420', walk: LEVEL3_WALK_CORRIDOR,
+            name: 'The Corridor', img: IMG + 'corridor.webp?v=11790', walk: LEVEL3_WALK_CORRIDOR,
             entries: { fromClub: { x: 770, y: 735 }, fromRitual: { x: 810, y: 520 }, fromVault: { x: 1370, y: 745 } },
             doors: [
                 { id: 'toClub', kind: 'passage', x: 770, y: 806, to: 'club', entry: 'fromCorridor', hint: 'Back to the Main Club', down: true },
                 { id: 'toRitual', kind: 'passage', x: 810, y: 468, to: 'ritual', entry: 'fromCorridor', hint: 'To the Ritual Chamber' },
-                { id: 'whipping', kind: 'whipping', x: 222, y: 648, hint: 'The Whipping Room' },
-                { id: 'toVault', kind: 'vaultDoor', x: 1392, y: 690, to: 'vault', entry: 'fromCorridor', hint: 'The Lost Souls Vault' }
+                { id: 'whipping', kind: 'whipping', x: 222, y: 648, hint: 'The Whipping Room',
+                  keySprite: { img: 'assets/level3/corridor-key-whip.webp?v=11794', x: 271, y: 362, w: 93, h: 92, cx: 317, cy: 408 } },   // V11.79: the whip-handle key sits in the lock (x,y = top-left of the picture, cx,cy = where you click),
+                { id: 'toVault', kind: 'vaultDoor', x: 1392, y: 690, to: 'vault', entry: 'fromCorridor', hint: 'The Lost Souls Vault',
+                  keySprite: { img: 'assets/level3/corridor-key-vault.webp?v=11794', x: 1360, y: 391, w: 83, h: 54, cx: 1401, cy: 418 } }   // the birdcage key in the vault lock
             ]
         },
         ritual: {
