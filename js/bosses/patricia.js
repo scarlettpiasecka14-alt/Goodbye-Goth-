@@ -1242,10 +1242,10 @@ export function createPatriciaFight(S) {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'inventory-slot inventory-filled gg-reward';
             b.innerHTML = `<img src="${r.img}?v=9420" alt="${r.name}" draggable="false" style="width:112px;height:112px;object-fit:contain;display:block;margin:0 auto"><span style="font-size:.95rem!important;max-width:100%">${r.name}</span>`;
-            b.style.aspectRatio = 'auto'; b.style.padding = '14px 8px'; b.style.cursor = 'pointer';
+            b.style.aspectRatio = 'auto'; b.style.padding = '14px 8px'; b.style.cursor = 'default';
             b.addEventListener('mouseenter', () => { note.textContent = r.desc; });
-            b.addEventListener('click', () => {
-                if (taken.has(r.id)) return; taken.add(r.id); r.apply(); playSfx('pickup', 1);
+            b.addEventListener('click', () => {   // V11.79: only TAKE ALL takes things; clicking an item just reads it
+                if (!b.dataset.takeAll || taken.has(r.id)) return; taken.add(r.id); r.apply(); playSfx('pickup', 1);
                 b.style.opacity = '.45'; b.querySelector('span').textContent = r.name + ' ✓'; note.textContent = r.desc;
                 if (r.id === 'veil') { unlockControl('veil'); note.textContent = r.desc + ' Press ' + actionHint('veil') + ' in a fight to put it on. (It sits in quick slot 1; you can move it in your backpack.)'; }   // V10.70: introduces the veil button
                 if (taken.size === PAT_REWARDS.length) done.disabled = false;
@@ -1254,7 +1254,7 @@ export function createPatriciaFight(S) {
         });
         const takeAll = document.createElement('button');
         takeAll.type = 'button'; takeAll.textContent = 'TAKE ALL'; takeAll.className = 'inventory-close-button';
-        takeAll.addEventListener('click', () => { grid.querySelectorAll('.gg-reward').forEach(b => b.click()); });
+        takeAll.addEventListener('click', () => { grid.querySelectorAll('.gg-reward').forEach(b => { b.dataset.takeAll = '1'; b.click(); }); });
         box.insertBefore(takeAll, done);
         done.addEventListener('click', finish);
         ov.appendChild(box); document.body.appendChild(ov);

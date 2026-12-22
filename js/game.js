@@ -497,7 +497,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       <div id="win" class="overlay hidden" style="z-index:60;background:#07040a;align-items:center;justify-content:center;overflow:auto"><div class="level-complete">
         <img class="level-complete-art" src="assets/story/level1-complete.webp?v=9820" alt="Level 1 complete: Olly stands victorious while Patricia sits defeated on the cobbles.">
         <div class="level-complete-text" id="win-text"><h2 class="lc-big">Congratulations</h2><p class="lc-sub">You've defeated 1 (one) absolutely terrifying, fishnet-clad, eyeliner-obsessed menace of a woman. At least she didn't make you listen to The Cure. You're one step closer to finding your princess... maybe.</p><p class="lc-ask">Ready for Level 2?</p></div>
-        <div class="level-complete-btns"><button id="win-ready" class="primary" type="button">Ready</button><button id="win-save-quit" type="button">Save and Quit</button></div>
+        <div class="level-complete-btns"><button id="win-ready" class="primary" type="button">I'M READY</button><button id="win-save-quit" type="button">Save and Quit</button></div>
       </div></div>
     </section>`;
 

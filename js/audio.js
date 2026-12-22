@@ -319,7 +319,10 @@ const MUSIC = {
 };
 let musicEl = null, musicName = '', wantMusic = '', fadeTimer = null, musicToken = 0, musicBusy = false;
 const _allMusicEls = new Set();   // V10.64: tracks EVERY audio element playMusic ever created so we can kill orphans
-function musicTarget() { return Math.max(0, Math.min(1, vol.master * vol.music)); }
+function musicTarget() { return Math.max(0, Math.min(1, vol.master * vol.music * (musicEl && musicEl._trim || .5))); }
+// V11.79: the songs were mastered far louder than the cutscene videos (about -12 to -16 LUFS against -22 to -42), so Scarlett had to turn everything up for cutscenes and then the music blasted back in. Cutscene audio is now evened out to about -18 LUFS (in the mp4 files), and each song is turned down to land around -21 LUFS here. The numbers are measured loudness; a louder song gets a smaller multiplier.
+const MUSIC_TRIM = { 'BackgroundMusicTrack1.mp3': .5, 'BackgroundTrack2.mp3': .5, 'BackgroundTrack3.mp3': .5, 'BackgroundTrack4.mp3': .5, 'BossFight1.mp3': .35, 'FightMusic1.mp3': .55, 'FightMusic2.mp3': .33, 'Menu.mp3': .38, 'SophiaFight1.mp3': .7, 'TomTalk.mp3': .6, 'Disclaimer.mp3': .48 };
+const trimFor = file => MUSIC_TRIM[file] || .5;
 // V9.44: every song has its OWN fade timer. There used to be one shared timer, so when a new song started fading in while the old one was still fading out,
 // the old one's fade was cancelled half-way: it was never stopped, kept playing quietly for ever, and the Music slider could not reach it (the "intro music in the fight" bug).
 function fadeTo(el, to, ms, done) {
@@ -344,7 +347,7 @@ function startTrack(name, token, list, i) {
     const el = preloaded[file] || new Audio(`assets/audio/music/${file}`);
     delete preloaded[file];
     if (startOffset > 0) { const off = startOffset; startOffset = 0; el.addEventListener('loadedmetadata', () => { try { el.currentTime = off; } catch (e) {} }, { once: true }); }
-    el.loop = list.length === 1; el.volume = 0; el.preload = 'auto';
+    el.loop = list.length === 1; el.volume = 0; el.preload = 'auto'; el._trim = trimFor(file);
     el.addEventListener('ended', () => { if (token === musicToken && list.length > 1) { musicEl = null; startTrack(name, token, list, nextIdx(name, list, i)); } });
     el.addEventListener('error', () => {
         if (token !== musicToken) return;
@@ -369,7 +372,7 @@ export function stopPreview() { if (previewEl) { clearTimeout(previewEl._t); try
 export function previewTrack(file, fallbackIdx = 0, onEnd, ms = 12000) {   // plays the first `ms` of the file (or a map song if the file does not exist yet)
     stopPreview();
     const begin = (f, isFallback) => {
-        const a = new Audio(`assets/audio/music/${f}`); a.volume = Math.max(0, Math.min(1, musicTarget()));
+        const a = new Audio(`assets/audio/music/${f}`); a.volume = Math.max(0, Math.min(1, vol.master * vol.music * trimFor(f)));
         previewEl = a;
         a.addEventListener('error', () => { if (previewEl === a && !isFallback) begin(MUSIC.map[fallbackIdx % MUSIC.map.length], true); });
         a.addEventListener('ended', () => { if (previewEl === a) { previewEl = null; onEnd?.(); } });

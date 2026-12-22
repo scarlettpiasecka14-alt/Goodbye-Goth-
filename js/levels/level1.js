@@ -1748,7 +1748,7 @@ export function createLevel1(ui, opts = {}) {
         let finished = false;
         let attemptedFallback = false;
         const sources = [
-            'assets/video/level2-gate/level2-gate.mp4?v=10960',
+            'assets/video/level2-gate/level2-gate.mp4?v=11790',
             'assets/video/level2-gate/level2-gate.mov?v=10190'
         ];
 
@@ -2388,7 +2388,7 @@ export function createLevel1(ui, opts = {}) {
         try {
             const v = document.createElement('video');
             v.preload = 'auto'; v.muted = true; v.playsInline = true;
-            v.src = 'assets/video/cutscene2/cutscene2.mp4?v=9420';
+            v.src = 'assets/video/cutscene2/cutscene2.mp4?v=11790';
             v.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;';
             v.load(); document.body.appendChild(v); gatePreloadVid = v;
         } catch (e) {}
@@ -2443,7 +2443,7 @@ export function createLevel1(ui, opts = {}) {
         let finished = false;
         let attemptedFallback = false;
         const sources = [
-            'assets/video/cutscene2/cutscene2.mp4?v=9420',
+            'assets/video/cutscene2/cutscene2.mp4?v=11790',
             'assets/video/cutscene2/cutscene2.mov?v=9420'
         ];
 
@@ -3514,7 +3514,7 @@ export function createLevel1(ui, opts = {}) {
             try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}
             overlay.remove(); done();
         };
-        const sources = customSources || ['assets/video/cutscene3/ollytaken.mp4?v=9420', 'assets/video/cutscene3/olly-taken.mp4?v=9420', 'assets/video/cutscene3/ollytaken.mov?v=9420', 'assets/video/cutscene3/olly-taken.mov?v=9420'];
+        const sources = customSources || ['assets/video/cutscene3/ollytaken.mp4?v=11790', 'assets/video/cutscene3/olly-taken.mp4?v=9420', 'assets/video/cutscene3/ollytaken.mov?v=9420', 'assets/video/cutscene3/olly-taken.mov?v=9420'];
         let i = 0;
         const next = () => { if (i >= sources.length) { finish(); return; } if (pre && i === 0) { i++; if (video.error) { next(); return; } try { video.currentTime = 0; } catch (e) {} video.play().catch(() => {}); return; } video.src = sources[i++]; video.load(); video.play().catch(() => {}); };
         video.addEventListener('error', next);
@@ -5055,7 +5055,7 @@ export function createLevel1(ui, opts = {}) {
             c.drawImage(img, -DRINK_ART.centerX * k, -DRINK_ART.feetY * k, DRINK_ART.w * k, DRINK_ART.h * k);
             const vb = drinkAnim.tea && vialBoxes && vialBoxes[f];
             if (vb && teaCupImg.complete && teaCupImg.naturalWidth) {   // cup over the vial, tilting toward his mouth as the vial does
-                const cw = 92 * k, ch = cw * teaCupImg.naturalHeight / teaCupImg.naturalWidth, tilt = f < 8 ? -.1 : f < 16 ? -.6 : -.9;   // (we're inside the mirrored drawing, so a negative angle tips it toward his face)
+                const cw = 125 * k, ch = cw * teaCupImg.naturalHeight / teaCupImg.naturalWidth, tilt = f < 8 ? .15 : f < 18 ? .15 + (f - 8) / 10 * 1.5 : 1.65;   // V11.79: bigger (92 -> 125) and tipped the right way: the art is drawn before the mirror flip, so a positive angle turns the cup's open rim down toward his mouth (it used to tip it away from him, like pouring tea on himself)
                 c.save(); c.translate((vb[0] - DRINK_ART.centerX) * k, (vb[1] - DRINK_ART.feetY) * k); c.rotate(tilt);
                 c.drawImage(teaCupImg, -cw / 2, -ch / 2, cw, ch); c.restore();
             }

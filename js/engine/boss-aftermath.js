@@ -74,6 +74,9 @@ export function createBossAftermath(cfg, api) {
         canvas.style.cursor = hand ? 'pointer' : '';
     };
     const onUp = e => { if (e.button === 0 || e.button === 2) release(); };
+    let takeKey = false, padAWas = false;
+    const onKey = e => { if (!e.repeat && (e.code === 'KeyE' || e.code === 'Enter')) takeKey = true; };
+    window.addEventListener('keydown', onKey);
     canvas.addEventListener('mousedown', onDown);
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
@@ -82,6 +85,7 @@ export function createBossAftermath(cfg, api) {
         canvas.removeEventListener('mousedown', onDown);
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        window.removeEventListener('keydown', onKey);
     }
 
     // -- helpers ------------------------------------------------------------------------------
@@ -384,8 +388,14 @@ export function createBossAftermath(cfg, api) {
                 }
                 if (!items.every(it => it.got)) {   // V11.22: never leave the player on a screen with nothing to do
                     const idle = now0() - lastActReal, left = items.filter(it => !it.got);
-                    if (idle > 15000 && now0() - hintedAt > 15000) { hintedAt = now0(); api.status(`Click the glowing ${left[0].kind === 'basket' ? 'basket' : 'bow'} on the grass to pick it up.`); }
-                    if (idle > 40000) { left[0].clicked = true; }   // still nothing after 40 s: Olly just takes it
+                    if (idle > 15000 && now0() - hintedAt > 15000) { hintedAt = now0(); api.status(`Click the glowing ${left[0].kind === 'basket' ? 'basket' : 'bow'} on the grass to pick it up (or stand next to it and press E / the A button).`); }
+                    // V11.79: the old "after 40 s Olly just takes it" is gone. It opened the basket on its own while Scarlett was still looking round (she had not clicked it). Now it only ever hints.
+                    const pad = navigator.getGamepads?.()[0], padA = !!(pad && pad.buttons[0]?.pressed);
+                    if ((takeKey || (padA && !padAWas)) && !bowFx && !basketFx) {   // keyboard E or Enter, or controller A takes the item Olly is standing next to (controller players have no mouse)
+                        const near = left.find(it => Math.abs(p.x - it.x) < 220);
+                        if (near) near.clicked = true; else api.status('Walk up to it first, then press the button.');
+                    }
+                    padAWas = padA; takeKey = false;
                 }
                 for (const it of items) {
                     if (it.got || !it.clicked) continue;
@@ -448,8 +458,8 @@ export function createBossAftermath(cfg, api) {
                     tom.x = Math.max(stopX, tom.x - 95 * dt);
                     if (tom.x <= stopX + .5) { tom.arrived = true; tomArrivedReal = now0(); api.status('Tom shuffles over, looking unusually serious. Go and see what he wants.'); }
                 } else if (Math.abs(p.x - tom.x) < 110) meetTom();
-                else if (now0() - tomArrivedReal > 25000) meetTom();   // V11.22: safety net - after 25 s Tom just starts talking
-                else if (now0() - tomArrivedReal > 10000 && now0() - hintedAt > 10000) { hintedAt = now0(); api.status('Walk over to Tom, or click him. He has something to say.'); }
+                // V11.79: no more "after 25 s Tom just starts talking" - his cutscene started by itself before Scarlett had gone over to him. Walking up to him or clicking him is the only trigger; the hint below nudges her.
+                else if (now0() - tomArrivedReal > 10000 && now0() - hintedAt > 10000) { hintedAt = now0(); api.status('Walk over to Tom, or click him. He has something to say.'); }   // (hint repeats every 10 s)
             }
         },
         draw(c, now) {
