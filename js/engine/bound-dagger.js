@@ -67,7 +67,7 @@ export function createBoundDagger({ x, y, onCrack, onDiscover }) {
         ctx.restore();
     }
 
-    function draw(ctx, canInspectNow) {
+    function draw(ctx, canInspectNow, showPill = canInspectNow) {
         if (!ready(whole) || !ready(broken)) return;
         const t = performance.now() / 1000;
         // glow behind the blade: steady shimmer, building during the reach, weak and flickering once broken
@@ -101,13 +101,15 @@ export function createBoundDagger({ x, y, onCrack, onDiscover }) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         for (const m of motes) { const k = 1 - m.t / m.max; ctx.globalAlpha = Math.max(0, k) * (D.state === 'broken' ? .55 : .9); ctx.fillStyle = m.c; ctx.beginPath(); ctx.arc(m.x, m.y, m.r * (.5 + k * .6), 0, Math.PI * 2); ctx.fill(); }
         ctx.restore();
-        if (canInspectNow) drawInspectPill(ctx, x, y - 30);
+        if (showPill) drawInspectPill(ctx, x, y - 30);
     }
 
     return {
         update, draw,
         // A saved game that already has the discovery: go straight to the broken dagger.
         setDiscovered(v) { if (v && D.state === 'idle') { D.state = 'broken'; D.t = 0; D.done = true; } },
+        available() { return D.state === 'idle'; },   // V11.78: still something to find (drives the purple glow)
+        pos: () => ({ x, y }),
         canInspect(ox, oy) { return D.state === 'idle' && Math.hypot(ox - x, oy - y) < NOTICE_R; },
         hit(px, py) { return Math.hypot(px - x, py - y) < 44 * Math.max(.8, DAGGER_SCALE); },
         inspect(ox, oy) {

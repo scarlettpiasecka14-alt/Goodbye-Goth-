@@ -89,13 +89,10 @@ export function createVault({ cfg, host }) {
         const im = clueImg(d.clue);
         const bob = Math.sin(t * 3 + d.x) * 3;
         ctx.save();
-        // a soft gold glint so a small object is easy to spot on a big map
-        const g = ctx.createRadialGradient(d.x, d.y + 4, 2, d.x, d.y + 4, 58);
-        g.addColorStop(0, `rgba(255,226,140,${.34 + .14 * Math.sin(t * 3.4)})`); g.addColorStop(1, 'rgba(255,226,140,0)');
-        ctx.fillStyle = g; ctx.fillRect(d.x - 60, d.y - 56, 120, 120);
+        // V11.78: the purple glow and sparks are drawn by level1.js (curiosity-glow.js), so the old gold glint is gone
         if (im.complete && im.naturalWidth) {
             const h = d.clue.h || 84, w = h * im.naturalWidth / im.naturalHeight;
-            ctx.shadowColor = 'rgba(255,226,140,.7)'; ctx.shadowBlur = 14;
+            
             ctx.drawImage(im, d.x - w / 2, d.y - h / 2 + bob, w, h);
         }
         ctx.restore();
@@ -103,17 +100,17 @@ export function createVault({ cfg, host }) {
     function collectClue(c) {
         if (V().clues[c.id]) return;
         V().clues[c.id] = true;
-        host.discover(c.journalKey);
         host.sfx('pickup');
         const n = clueCount();
         const lines = [...c.tom];
-        if (n === 3) {
-            host.discover('curio:vaultHistory');
-            lines.push({ speaker: 'Tom', text: 'That is all three. I have put together a little history of the club in my journal. It is mostly about a number.' });   // MINE
-        }
+        if (n === 3) lines.push({ speaker: 'Tom', text: 'That is all three. I have put together a little history of the club in my journal. It is mostly about a number.' });   // MINE
+        // V11.78: Tom's speech starts FIRST, and only then are the journal entries recorded. The "new entry" note is held back until he has finished talking
+        // (see holdJournalNotes in level1.js), so the two never sit on top of each other.
+        host.talk(lines, () => host.say(`Clues found: ${n}/3.`));
+        host.discover(c.journalKey);
+        if (n === 3) host.discover('curio:vaultHistory');
         host.say(`\uD83D\uDD0D ${c.name.charAt(0) + c.name.slice(1).toLowerCase()} collected. Clues found: ${n}/3. Tom has it in his journal.`);
         host.save();
-        host.talk(lines, () => host.say(`Clues found: ${n}/3.`));
     }
 
     // ---------------------------------------------------------------- 2. the round door

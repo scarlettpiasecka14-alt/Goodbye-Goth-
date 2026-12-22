@@ -25,7 +25,7 @@ export const LEVEL2 = {
     // V10.82: .92 was Level 1's number, but this map is drawn zoomed in more (1.9 vs Level 1's 1.5), so he came
     // out 27% bigger on screen than in Level 1 and oversized next to the forest art. .73 x 1.9 = .92 x 1.5:
     // the same size on screen as Level 1, and smaller next to the cottages and mushrooms.
-    ollyMapScale: .80,   // V11.00: Scarlett - a bit small, +10% (was .73)
+    ollyMapScale: .80,   // (not used any more: V11.78 gave Olly one map size on every level, see OLLY_MAP_DRAW_SCALE in level1.js)   // V11.00: Scarlett - a bit small, +10% (was .73)
     // V10.4: moved to match Scarlett's hand-drawn X on her latest screenshot - up and left of
     // the old spot, under the big mossy archway near the top of the map.
     // V10.38: nudged down slightly - he was reading as floating above the ground at the start spot.

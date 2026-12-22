@@ -13,10 +13,11 @@
    level1.js owns the saving ('curio:guestList') and the journal entry. */
 
 import { drawInspectPill } from './cemetery-bat.js?v=11760';
+import { getVolumes } from '../audio.js?v=11760';
 
 const DIR = 'assets/items/guest-list/';
 const SRC = { before: DIR + 'guest-list-before.webp?v=1', during: DIR + 'guest-list-during.webp?v=1', after: DIR + 'guest-list-after.webp?v=1' };
-const ICON_H = 100;         // how tall the list is drawn on the club floor (world px)
+const ICON_H = 68;          // how tall the list is drawn on the club floor (world px)
 const NOTICE_R = 170;       // how close Olly must stand to inspect it
 const PW = 657, PH = 724;   // the pictures' size
 
@@ -25,17 +26,17 @@ const ROW_Y = [245, 297, 351, 405, 458, 510, 565], ROW_HALF = 26, ROW_X = 120, R
 const FLICKER_ROW = 3;      // the name that appears too early, then goes (the fourth line)
 
 // Timeline in seconds. All slow on purpose: the horror is in realising what you are looking at.
-const T = {
-    expand: 1.6,            // the list lifts and grows to fill the screen
-    hold: 2.8,              // it sits there as the original list (nothing happens yet)
-    fadeStart: 2.8, fadeEnd: 9.0,         // before -> during: original names fade, wisps appear
-    writeStart: 10.0,       // new names start writing themselves in, line by line
-    rowGap: 0.95, rowDur: 2.4,
-    flickerAt: 10.6, flickerUp: .7, flickerDown: 1.5, flickerPeak: .5,   // the wrong name: up to 50% then gone
-    wispsOutStart: 12.5, wispsOutEnd: 18.0,                              // the purple wisps and the last of the old paper settle
-    done: 18.5              // fully settled: prompt shows, discovery counts
+const T = {   // V11.78: roughly 40% faster than before (Scarlett 21 Dec: "feels a bit slow"); the whole thing now takes about 10 seconds
+    expand: 1.2,            // the list lifts and grows to fill the screen
+    hold: 1.4,              // it sits there as the original list (nothing happens yet)
+    fadeStart: 1.4, fadeEnd: 5.0,         // before -> during: original names fade, wisps appear
+    writeStart: 5.6,        // new names start writing themselves in, line by line
+    rowGap: 0.55, rowDur: 1.5,
+    flickerAt: 6.0, flickerUp: .5, flickerDown: .9, flickerPeak: .5,   // the wrong name: up to 50% then gone
+    wispsOutStart: 7.2, wispsOutEnd: 10.0,                              // the purple wisps and the last of the old paper settle
+    done: 10.5              // fully settled: prompt shows, discovery counts
 };
-const CLOSE_EARLY_COUNTS_AFTER = 12;   // closing after this many seconds still counts as having seen it
+const CLOSE_EARLY_COUNTS_AFTER = 7.5;   // closing after this many seconds still counts as having seen it
 
 const ready = im => im && im.complete && im.naturalWidth > 0;
 const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -57,10 +58,38 @@ function addStyle() {
     document.head.appendChild(st);
 }
 
+
+// V11.78: a pen-scribble sound made in code (no sound file needed yet). One short scratchy burst per line as it writes itself in.
+// If Scarlett supplies a real recording later, swap the body of scribble() for playing that file.
+let sAc = null, sNoise = null;
+function scribble(durSec, strength = 1) {
+    try {
+        const v = getVolumes(), level = (v.master ?? 1) * (v.sfx ?? .8) * .11 * strength;
+        if (level <= 0) return null;
+        sAc = sAc || new (window.AudioContext || window.webkitAudioContext)();
+        if (sAc.state === 'suspended') sAc.resume();
+        if (!sNoise) { sNoise = sAc.createBuffer(1, sAc.sampleRate, sAc.sampleRate); const d = sNoise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+        const t0 = sAc.currentTime, src = sAc.createBufferSource(); src.buffer = sNoise; src.loop = true;
+        const bp = sAc.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3600; bp.Q.value = 1.3;
+        const g = sAc.createGain(); g.gain.setValueAtTime(0, t0);
+        // pen strokes: a little scratchy swell every ~0.12 s, each slightly different in loudness and pitch
+        for (let t = 0, n = 0; t < durSec; t += .08 + Math.random() * .1, n++) {
+            const a = level * (.45 + Math.random() * .55) * Math.min(1, (durSec - t) / .25 + .3);
+            g.gain.linearRampToValueAtTime(a, t0 + t + .03); g.gain.linearRampToValueAtTime(a * .15, t0 + t + .09);
+            bp.frequency.setValueAtTime(3000 + Math.random() * 1800, t0 + t);
+        }
+        g.gain.linearRampToValueAtTime(0, t0 + durSec + .05);
+        src.connect(bp); bp.connect(g); g.connect(sAc.destination);
+        src.start(t0); src.stop(t0 + durSec + .1);
+        return src;
+    } catch (e) { return null; }
+}
+
 export function createGuestList({ x, y, onOpen, onClose, onDiscover, onMuffle }) {
     const img = {}; for (const k in SRC) { img[k] = new Image(); img[k].src = SRC[k]; }
     let discovered = false, hidden = false;   // hidden = the list has been lifted off the floor (overlay open)
     let el = null, cv = null, foot = null, t0 = 0, raf = 0, counted = false, openedAt = 0;
+    let scribbles = [], scribbleSrc = [];   // timers for the pen sounds, and the sounds playing now (so closing the page cuts them off)
 
     // ---- the picture, composed for time t (seconds since the overlay opened) ---------------------
     function compose(g, t) {
@@ -120,6 +149,10 @@ export function createGuestList({ x, y, onOpen, onClose, onDiscover, onMuffle })
         const g = cv.getContext('2d');
         hidden = true; counted = false; openedAt = performance.now(); t0 = openedAt;
         onOpen?.(); onMuffle?.(true);
+        // the pen: one scribble as each new line starts writing (the odd line out writes at its own time, last)
+        const lead = T.expand * .4 * 1000;
+        [0, 1, 2, 3, 4, 5].forEach(i => scribbles.push(setTimeout(() => { const n = scribble(T.rowDur * .8); if (n) scribbleSrc.push(n); }, lead + (T.writeStart + i * T.rowGap) * 1000)));
+        scribbles.push(setTimeout(() => { const n = scribble(T.rowDur * .8, .8); if (n) scribbleSrc.push(n); }, lead + (T.writeStart + 6 * T.rowGap) * 1000));
         requestAnimationFrame(() => requestAnimationFrame(() => el && el.classList.add('on')));
         const tick = () => {
             if (!el) return;
@@ -142,12 +175,13 @@ export function createGuestList({ x, y, onOpen, onClose, onDiscover, onMuffle })
         const t = (performance.now() - t0) / 1000;
         if (!counted && t > CLOSE_EARLY_COUNTS_AFTER) { counted = true; discovered = true; onDiscover?.(); }
         cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey, true);
+        scribbles.forEach(clearTimeout); scribbles = []; scribbleSrc.forEach(n => { try { n.stop(); } catch (e) {} }); scribbleSrc = [];
         const gone = el; el = null; gone.classList.remove('on'); setTimeout(() => gone.remove(), 1300);
         hidden = false; onMuffle?.(false); onClose?.();
     }
 
     // ---- the map icon ---------------------------------------------------------------------------
-    function draw(ctx, canInspectNow) {
+    function draw(ctx, canInspectNow, showPill = canInspectNow) {
         const im = discovered ? img.after : img.before;
         const w = ICON_H * PW / PH;
         if (!hidden) {
@@ -168,7 +202,7 @@ export function createGuestList({ x, y, onOpen, onClose, onDiscover, onMuffle })
                 ctx.restore();
             }
         }
-        if (canInspectNow && !hidden) drawInspectPill(ctx, x, y - ICON_H / 2 - 16);
+        if (showPill && !hidden) drawInspectPill(ctx, x, y - ICON_H / 2 - 16);
     }
 
     return {

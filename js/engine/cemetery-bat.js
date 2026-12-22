@@ -121,7 +121,7 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
     }
     function star(ctx, x, y, r) { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * .3, y - r * .3); ctx.lineTo(x + r, y); ctx.lineTo(x + r * .3, y + r * .3); ctx.lineTo(x, y + r); ctx.lineTo(x - r * .3, y + r * .3); ctx.lineTo(x - r, y); ctx.lineTo(x - r * .3, y - r * .3); ctx.closePath(); ctx.fill(); }
 
-    function draw(ctx, canInspectNow) {
+    function draw(ctx, canInspectNow, showPill = canInspectNow) {
         if (!ready(fly)) return;
         const f = fold(), aspect = fly.naturalWidth / fly.naturalHeight, W = DRAW_H * aspect;
         // soft shadow on the ground: smaller and fainter the higher he is
@@ -169,13 +169,14 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
         }
         ctx.restore();
         // the INSPECT prompt
-        if (canInspectNow) drawInspectPill(ctx, B.x, B.y - DRAW_H - 22);
+        if (showPill) drawInspectPill(ctx, B.x, B.y - DRAW_H - 22);
     }
 
     // ---- what level1.js asks ----------------------------------------------------------------
     return {
         update, draw,
         setDiscovered(v) { discovered = !!v; },
+        available() { return !discovered && B.state === 'perched'; },   // V11.78: still something to find (drives the purple glow)
         canInspect(ollyX, ollyY) { return !discovered && B.state === 'perched' && Math.hypot(ollyX - B.x, ollyY - B.y) < NOTICE_R; },
         hit(px, py) { return Math.hypot(px - B.x, py - (B.y - DRAW_H * .5)) < 62; },
         inspect(ollyX, ollyY) {
@@ -191,7 +192,7 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
 // The "special discovery" card: shown top-centre for a few seconds, ignores the mouse, and never mentions the journal
 // (the player does not know Tom yet).
 let cardStyled = false;
-export function showSpecialDiscovery({ kicker = 'SPECIAL DISCOVERY', name, line }) {
+export function showSpecialDiscovery({ kicker = 'CURIOSITY FOUND', name, line }) {
     if (!cardStyled) {
         cardStyled = true;
         const st = document.createElement('style');

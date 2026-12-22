@@ -30,7 +30,7 @@ export const DJ_PLAYLISTS = [
 // Where the booth is in the Main Club (world pixels on the 1536 x 864 room; the DJ's purple glow is drawn at 668, 214),
 // and how close Olly has to stand. Use ?level=3&walk=1 to see where he can walk.
 export const DJ_ICON = 'assets/characters/dj/jukebox.webp';   // Scarlett's neon goth jukebox: the map icon you click to meet the DJ
-export const DJ_ICON_H = 120;                                  // how tall it is drawn in the club (world px)
+export const DJ_ICON_H = 92;                                  // how tall it is drawn in the club (world px)
 // x, y = the CENTRE of the jukebox (it stands on the floor just in front of and left of the DJ stage, where Scarlett marked it); reach = how close Olly must be.
 export const DJ_BOOTH = { x: 426, y: 300, room: 'club', hint: 'The Jukebox', reach: 190 };
 
