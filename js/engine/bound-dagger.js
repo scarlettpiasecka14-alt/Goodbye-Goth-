@@ -7,7 +7,7 @@
    Two pictures from Scarlett: bound-dagger.webp (whole) and bound-dagger-broken.webp (snapped). Everything else
    (glow, drifting particles, shake, flash, the halves separating) is drawn by code. */
 
-import { drawInspectPill } from './cemetery-bat.js?v=11742';
+import { drawInspectPill } from './cemetery-bat.js?v=11760';
 
 const WHOLE_SRC = 'assets/items/bound-dagger.webp?v=11260';
 const BROKEN_SRC = 'assets/items/bound-dagger-broken.webp?v=11260';
