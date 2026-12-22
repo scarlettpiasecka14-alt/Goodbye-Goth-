@@ -12,6 +12,7 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
+import { playSophiaMagic } from '../audio.js?v=11810';
 import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11810';
 import { createSoulZombie } from '../bosses/soul-zombie.js?v=11810';   // V11.69: Level 3's Soul Vault Zombie Goth
 import { createFireGoth } from '../bosses/fire-goth.js?v=11810';   // V11.42: Level 3's Fire Goth
@@ -93,6 +94,7 @@ const ARROW_W = 150;   // V11.70: ONE size for every arrow (plain, pink, lightni
 const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-lightning-charge',
     'sophia-vanish', 'sophia-appear', 'sophia-storm', 'sophia-hurt-1', 'sophia-hurt-2', 'sophia-hurt-3', 'sophia-hurt-heavy', 'sophia-giggle-1'];
 const sophiaSfxHave = {};
+const CODE_MADE = { 'sophia-vanish': 'vanish', 'sophia-appear': 'appear', 'sophia-storm': 'storm' };
 let sophiaSfxChecked = false;
 function checkSophiaSfx() {   // which of her sound files exist yet (checked once; missing ones are simply skipped)
     if (sophiaSfxChecked) return;
@@ -173,6 +175,7 @@ function createChaosFairy(api) {
     function sfx(name, v = .8, r = 1, fallback = null) {
         if (sophiaSfxHave[name]) api.sfx(name, v, r);
         else if (fallback) api.sfx(fallback[0], fallback[1], fallback[2]);
+        else if (CODE_MADE[name]) playSophiaMagic(CODE_MADE[name], v);   // 22 Dec: made in code until her own MP3 exists
     }
     function tut(kind) { if (!seen[kind]) { seen[kind] = true; api.queueRingTutorial(kind); } }
     function set(s, now) { if (now > 0) { prevFrame = frame(now); prevAt = now; } state = s; start = now; fired = false; interrupted = false; }

@@ -291,6 +291,50 @@ export function playMushroomHop(kind = 'up', gain = 1) {
     }
     osc.connect(lp); lp.connect(g); g.connect(sfxGain);
 }
+// 22 Dec: Sophia's vanish / appear / storm sounds made in code (no files to send). Sophia's fight code uses a real
+// assets/audio/sfx/sophia-vanish.mp3 (etc.) instead the moment one exists. All three are soft, sparkly and airy, nothing voice-like.
+// 'vanish' ~1 s: a soft airy whoosh sweeping upward, with three tiny falling chimes.
+// 'appear' ~1 s: a soft puff of air, then one bright sparkle chime that rings out.
+// 'storm' ~2 s: a swirl that rises in pitch and volume, light fizz on top, a shimmer of chimes at the peak.
+export function playSophiaMagic(kind = 'appear', gain = 1) {
+    const c = getCtx();
+    if (!c || (c.state !== 'running' && !held)) return;
+    wake();
+    const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
+    if (v <= 0) return;
+    const t0 = c.currentTime;
+    const noiseBuf = (dur) => { const b = c.createBuffer(1, Math.round(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+    const chime = (at, freq, len, level) => {   // a tiny bell: a sine plus a quieter octave-and-a-bit partial, fast attack, long soft fade
+        for (const [m, lv] of [[1, 1], [2.76, .25]]) {
+            const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = freq * m;
+            const g = c.createGain(); g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v * level * lv, t0 + at + .008); g.gain.exponentialRampToValueAtTime(.001, t0 + at + len);
+            o.connect(g); g.connect(sfxGain); o.start(t0 + at); o.stop(t0 + at + len + .02);
+        }
+    };
+    const air = (dur, f0, f1, q, peak, attack, tail) => {   // a band of airy noise whose tone sweeps from f0 to f1
+        const n = c.createBufferSource(); n.buffer = noiseBuf(dur);
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q;
+        bp.frequency.setValueAtTime(f0, t0); bp.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+        const g = c.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * peak, t0 + attack); g.gain.setValueAtTime(v * peak, t0 + dur - tail); g.gain.linearRampToValueAtTime(0, t0 + dur);
+        n.connect(bp); bp.connect(g); g.connect(sfxGain); n.start(t0); n.stop(t0 + dur);
+    };
+    if (kind === 'vanish') {
+        air(1, 500, 3800, 2, .2, .25, .55);
+        [2637, 2093, 1568].forEach((f, i) => chime(.2 + i * .17, f, .45, .07));   // E7, C7, G6: falling
+    } else if (kind === 'storm') {
+        air(2, 300, 3200, 1.6, .24, 1.5, .35);   // swirl rises in tone and volume
+        air(2, 5200, 7000, 5, .06, .8, .4);       // light fizz on top
+        const o = c.createOscillator(); o.type = 'triangle';   // a faint rising hum under the swirl
+        o.frequency.setValueAtTime(220, t0); o.frequency.exponentialRampToValueAtTime(880, t0 + 1.8);
+        const og = c.createGain(); og.gain.setValueAtTime(0, t0); og.gain.linearRampToValueAtTime(v * .05, t0 + 1.4); og.gain.linearRampToValueAtTime(0, t0 + 2);
+        o.connect(og); og.connect(sfxGain); o.start(t0); o.stop(t0 + 2.01);
+        [1568, 2093, 2637, 3136, 2637, 3520].forEach((f, i) => chime(1.1 + i * .13, f, .5, .05 + i * .006));
+    } else {   // 'appear'
+        air(.35, 900, 400, 1, .2, .03, .25);   // soft puff
+        chime(.12, 3136, .85, .12);              // one sparkle chime (G7)
+        chime(.12, 4186, .5, .03);
+    }
+}
 export function playRandomSfx(names, gain = 1) { playSfx(names[Math.floor(Math.random() * names.length)], gain); }
 export function preloadSfx(names) { names.forEach(loadBuffer); }
 // V9.46: download + decode EVERY sound effect straight away (about 1.3 MB in all). Before, only a handful were ready at the start, and any other sound that played before it had finished decoding went through
