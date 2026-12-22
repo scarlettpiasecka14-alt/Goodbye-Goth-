@@ -76,13 +76,23 @@ function loadBuffer(name, tries = 0) {
         .then(buf => { buffers[name] = buf; })
         .catch(() => { delete loading[name]; if (tries < 15) setTimeout(() => loadBuffer(name, tries + 1), Math.min(6000, 800 * (tries + 1))); });
 }
+/* 22 Dec: SOUND BALANCE. Every sound file was recorded at a different loudness, so a few were far quieter or louder than their neighbours (Olly's ordinary "ouch" was 12 dB quieter than his heavy one; Sophia's loudest line was 5 dB
+   louder than Patricia's). SFX_TRIM_DB nudges individual files up (+) or down (-) by that many decibels, measured from the actual files (loudest 50 ms of each, and the peak so nothing clips).
+   +6 dB = twice as loud to the sound engine, -6 dB = half. A file that is not listed is untouched. NOT changed on purpose: tutorial, olly-heavy-attack, olly-thud, fight-shout and pickup (the heavy-attack tutorial sounds Scarlett approved). */
+const SFX_TRIM_DB = {
+    'olly-hurt': 10, 'click': 6, 'round-ok': 9, 'quiz-win': 8, 'minigame-win': 6, 'wrong-buzz': 6, 'Drinking_potion': 7, 'breath-recovery': 12, 'zombie-death': 14, 'backpack-open': 5,
+    'punch-2': -4.5,
+    'sophia-ugh-whatever': -6, 'sophia-oops-behind-you-again-haha': -5.5, 'sophia-ouch-that-hurt': -5, 'sophia-this-is-going-to-be-fun': -3.5, 'sophia-youll-pay-for-that': -3,
+    'patricia-pay-for-that': 4, 'princess-q-right-1': 3, 'princess-q-right-2': -3, 'princess-q-wrong-1': 3, 'princess-q-wrong-3': 4
+};
+const trimOf = name => { const d = SFX_TRIM_DB[name]; return d ? Math.pow(10, d / 20) : 1; };
 const fallbackCache = {};
 // Returns the <audio> element it tried to play (or null on failure), plus the play() promise,
 // so a caller that needs to know whether it actually started (playVoiceLine) can wait for it.
 function fallbackPlay(name, v) {
     try {
         if (!fallbackCache[name]) { fallbackCache[name] = new Audio(`assets/audio/sfx/${name}.mp3?v=9911`); fallbackCache[name].preload = 'auto'; }
-        const a = fallbackCache[name].cloneNode(); a.volume = v;
+        const a = fallbackCache[name].cloneNode(); a.volume = Math.min(1, v * trimOf(name));
         const p = a.play();
         (p && p.catch ? p : Promise.resolve()).catch(() => {});
         return { el: a, promise: p && p.then ? p : Promise.resolve() };
@@ -97,9 +107,9 @@ export function playSfx(name, gain = 1, rate = 1, maxMs = 0) {
     if (c && buffers[name] && (c.state === 'running' || held)) {
         wake();
         const src = c.createBufferSource(), g = c.createGain();
-        src.buffer = buffers[name]; src.playbackRate.value = rate; g.gain.value = v;
+        src.buffer = buffers[name]; src.playbackRate.value = rate; g.gain.value = v * trimOf(name);
         src.connect(g); g.connect(sfxGain); src.start(0);
-        if (maxMs > 0) { const end = c.currentTime + maxMs / 1000; g.gain.setValueAtTime(v, end - .25); g.gain.linearRampToValueAtTime(0, end); src.stop(end); }
+        if (maxMs > 0) { const end = c.currentTime + maxMs / 1000; g.gain.setValueAtTime(v * trimOf(name), end - .25); g.gain.linearRampToValueAtTime(0, end); src.stop(end); }
     } else {
         if (c && c.state !== 'running') wake(); loadBuffer(name);
         const fb = fallbackPlay(name, v);
@@ -136,7 +146,7 @@ export function playVoiceLine(name, gain = 1, onEnded) {
     if (c && buffers[name] && (c.state === 'running' || held)) {
         wake();
         const src = c.createBufferSource(), g = c.createGain();
-        src.buffer = buffers[name]; g.gain.value = v;
+        src.buffer = buffers[name]; g.gain.value = v * trimOf(name);
         src.connect(g); g.connect(sfxGain); src.start(0);
         voiceSrc = src;
         src.onended = () => { if (voiceSrc === src) voiceSrc = null; if (myToken === voiceToken) onEnded?.(); };
@@ -390,8 +400,14 @@ function startTrack(name, token, list, i) {
     const file = list[i];
     const el = preloaded[file] || new Audio(`assets/audio/music/${file}`);
     delete preloaded[file];
-    if (startOffset > 0) { const off = startOffset; startOffset = 0; el.addEventListener('loadedmetadata', () => { try { el.currentTime = off; } catch (e) {} }, { once: true }); }
+    if (startOffset > 0) {
+        const off = startOffset; startOffset = 0;
+        // 22 Dec: if the song's details have already loaded (a preloaded song, or a resume) the 'loadedmetadata' event has already fired and would never come, so jump straight there instead.
+        if (el.readyState >= 1) { try { el.currentTime = off; } catch (e) {} }
+        else el.addEventListener('loadedmetadata', () => { try { el.currentTime = off; } catch (e) {} }, { once: true });
+    }
     el.loop = list.length === 1; el.volume = 0; el.preload = 'auto'; el._trim = trimFor(file);
+    el._list = list; el._i = i;   // 22 Dec: remembered so the DJ's playlist can be resumed from exactly this song and second
     el.addEventListener('ended', () => { if (token === musicToken && list.length > 1) { musicEl = null; startTrack(name, token, list, nextIdx(name, list, i)); } });
     el.addEventListener('error', () => {
         if (token !== musicToken) return;
@@ -405,9 +421,16 @@ function startTrack(name, token, list, i) {
 export function playMusicFrom(name, seconds, fadeMs = 300) { startOffset = seconds; playMusic(name, fadeMs); }
 // V11.61: the Level 3 DJ booth. While the "club" alias is on, the map song IS the DJ's chosen playlist (if one has been chosen).
 let clubAlias = false, clubFallback = 0;
-export function setClubAlias(on) { clubAlias = !!on; if (!clubAlias) MUSIC.club = []; }
+// 22 Dec: where the DJ's playlist was when something else (a fight, Tom's chat, a cutscene) took over the music: which song list, which song, how many seconds in.
+// 'sig' says which playlist pick it belongs to, so choosing a different playlist at the booth throws the old position away.
+let clubResume = null;
+const clubSig = () => (MUSIC.club[0] || '') + '|' + clubFallback;
+export function setClubAlias(on) { clubAlias = !!on; if (!clubAlias) { MUSIC.club = []; clubResume = null; } }
 export function setClubPlaylist(file, fallbackIdx = 0) {   // file: path inside assets/audio/music/ (or '' to go back to the normal map songs)
+    const before = clubSig();
     MUSIC.club = file ? [file] : []; clubFallback = fallbackIdx;
+    if (clubSig() === before) return;   // 22 Dec: same pick again -> leave the music alone (it used to restart the song)
+    clubResume = null;                   // a new pick starts from the top
     if (wantMusic === 'club' || wantMusic === 'map') { musicName = ''; playMusic('map', 700); }   // restart the map song so the new playlist starts straight away
 }
 // V11.62: the DJ's playlist list - hear a short preview of a playlist while the club music is quietly ducked.
@@ -427,16 +450,29 @@ export function previewTrack(file, fallbackIdx = 0, onEnd, ms = 12000) {   // pl
 }
 export function muffleMusic(on) { if (musicEl) fadeTo(musicEl, on ? musicTarget() * .3 : musicTarget(), 1400); }   // Guest List curiosity: the club noise dips to about a third while the list is held, then comes back
 export function duckMusic(on) { if (musicEl) fadeTo(musicEl, on ? 0 : musicTarget(), 400); }
-export function playMusic(name, fadeMs = 500) {
+export function playMusic(name, fadeMs) {
     if (name === 'map' && clubAlias && MUSIC.club.length) name = 'club';
     wantMusic = name;
     if (name === musicName && musicEl && !musicEl.paused) return;
+    // 22 Dec: swapping between calm music and fight music gets a gentler fade (about a second) unless the caller asked for a specific length.
+    const fightish = n => n === 'fight' || n === 'boss' || n === 'sophia';
+    if (fadeMs === undefined) fadeMs = (fightish(name) !== fightish(musicName) && (name || musicName)) ? 1100 : 500;
+    // 22 Dec: the DJ's playlist is being interrupted (fight, Tom, cutscene): remember exactly where it was so it can fade back in from that second.
+    if (musicName === 'club' && musicEl && name !== 'club' && musicEl._list) {
+        clubResume = { sig: clubSig(), list: musicEl._list, i: musicEl._i, pos: musicEl.currentTime || 0 };
+    }
     const token = ++musicToken;
     musicBusy = true;   // V9.44: true for the whole crossfade (old track fading out, new one starting); the unlock() retry below must not mistake the gap for "nothing is playing"
     const begin = () => {
         if (token !== musicToken) { musicBusy = false; return; }
         const list = MUSIC[name];
         if (!name || !list) { musicName = ''; musicBusy = false; return; }
+        // 22 Dec: coming back to the DJ's playlist after an interruption -> same pick, same song, same second.
+        if (name === 'club' && clubResume && clubResume.sig === clubSig()) {
+            const r = clubResume; clubResume = null;
+            startOffset = r.pos; startTrack(name, token, r.list, r.i);
+            return;
+        }
         const first = name === 'boss' ? 0 : (list.length > 1 ? Math.floor(Math.random() * list.length) : 0);
         startTrack(name, token, list, first);
     };
