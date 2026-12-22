@@ -7,7 +7,7 @@ import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '.
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=11760';
 import { createLevel2 } from './level2.js?v=11760';
-import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11781';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11760';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11760';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11760';   // V11.67: one fog settings block per level
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11760';   // V11.30: glow, particles, vignette, reflections, optional darkness
