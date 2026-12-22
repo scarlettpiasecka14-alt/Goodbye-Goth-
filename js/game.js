@@ -10,6 +10,7 @@ import { initCheats, registerCheats } from './cheats.js?v=11760';
 import { initGamepad } from './gamepad.js?v=11760';
 import { createJournal } from './journal.js?v=11760';
 import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11760';
+import { SLOT_COUNT, MAX_POINTS, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11760';
 
 const root = document.getElementById('game-root');
 
@@ -490,14 +491,14 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
         <div class="patricia-card">
           <div class="patricia-title">You've encountered Patricia, The Classic Goth <span class="patricia-species">(Gothicus Tradicionalis)</span>.</div>
           <p>She loves watching you squirm and thinks you're rather adorable. She's terribly bored, so she'll humour you with a fight. Not that you stand much chance of surviving.</p>
-          <div class="patricia-btns"><button id="boss-start" class="primary" type="button">I'm Ready</button><button id="boss-save-quit" type="button">Save and Quit</button></div>
+          <div class="patricia-btns"><button id="boss-start" class="primary" type="button">I'M READY</button><button id="boss-save-quit" type="button">SAVE AND QUIT</button></div>
         </div>
       </div>
 
       <div id="win" class="overlay hidden" style="z-index:60;background:#07040a;align-items:center;justify-content:center;overflow:auto"><div class="level-complete">
         <img class="level-complete-art" src="assets/story/level1-complete.webp?v=9820" alt="Level 1 complete: Olly stands victorious while Patricia sits defeated on the cobbles.">
         <div class="level-complete-text" id="win-text"><h2 class="lc-big">Congratulations</h2><p class="lc-sub">You've defeated 1 (one) absolutely terrifying, fishnet-clad, eyeliner-obsessed menace of a woman. At least she didn't make you listen to The Cure. You're one step closer to finding your princess... maybe.</p><p class="lc-ask">Ready for Level 2?</p></div>
-        <div class="level-complete-btns"><button id="win-ready" class="primary" type="button">I'M READY</button><button id="win-save-quit" type="button">Save and Quit</button></div>
+        <div class="level-complete-btns"><button id="win-ready" class="primary" type="button">I'M READY</button><button id="win-save-quit" type="button">SAVE AND QUIT</button></div>
       </div></div>
     </section>`;
 
