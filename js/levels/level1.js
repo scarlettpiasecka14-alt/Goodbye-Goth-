@@ -3784,7 +3784,7 @@ export function createLevel1(ui, opts = {}) {
 
     const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11780';
     let lastCountPhase = -1;
-    // V11.55: how long the 3-2-1-FIGHT lasts. Normally four 1.5 s beats; Sophia has her own countdown clip, so she supplies her own length (foe.countdownMs)
+    // V11.55: how long the 3-2-1-FIGHT lasts. Every fight now uses the same four beats of ZOMBIE_COUNTDOWN_PHASE_MS (V11.85); a foe CAN still supply its own length (foe.countdownMs)
     // and the times the 3, 2, 1 and FIGHT appear (foe.countdownBeats, ms from the start of the count).
     function introTotalMs() { return foe?.countdownMs || foe?.countdownTotalMs || ZOMBIE_INTRO_TOTAL_MS; }   // V11.60: Sophia uses countdownMs, Devil's Fingers countdownTotalMs
     function drawZombieCountdown(c, nowMs) {

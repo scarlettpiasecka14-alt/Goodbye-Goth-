@@ -15,7 +15,7 @@ import { showRewardPopup } from './reward-chest.js?v=11810';
 const PICKUPS = {
     bow: { name: "Sophia's Bow", quip: "It hums, flickers, and quietly decides it belongs to you now. Fairies are like that." },
     fairyDust: { name: "Sophia's Essence", quip: 'A pinch of concentrated chaos. Throw it in a fight and your enemy freezes solid. One use only.' },
-    tea: { name: 'Immune System Tea', quip: "A wicker basket of something herbal and faintly smug. You drink the lot. Max HP is now 150." }
+    tea: { name: 'Immune System Tea', quip: "A wicker basket of something herbal and faintly smug. You are about to drink the lot. Max HP will then be 150." }
 };
 const arena = new Image();
 const tomImg = new Image();
