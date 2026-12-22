@@ -62,7 +62,8 @@ export function createDevilsFingers(api) {
     api.preload?.(['devils-fingers-321']);   // V11.56: the countdown clip's own sound
     // V10.85: Scarlett found her too slow, so every attack clip plays SPD times faster (the grab clips keep their speed).
     const SPD = 1.6;   // V11.01: 1.3 -> 1.6, still a bit slow (Scarlett, 15 Dec)
-    const MS = { df_disappear: 125 / SPD, df_grab: 1000 / 12, df_hurt: 55, df_death: 1000 / 12, df_intro: 1000 / 12, df_creepycrawl: 1000 / 12 / SPD, df_dfcrawl: 1000 / 12 / SPD, df_flick: 1000 / 12 / SPD, df_acidtrip: 1000 / 12 / SPD };
+    const DEATH_SLOW = 1.3;   // V11.86 (Scarlett, 22 Dec): her death plays 30% slower (each picture stays up 30% longer), so the thrash, droop and turn to stone can be seen
+    const MS = { df_disappear: 125 / SPD, df_grab: 1000 / 12, df_hurt: 55, df_death: 1000 / 12 * DEATH_SLOW, df_intro: 1000 / 12, df_creepycrawl: 1000 / 12 / SPD, df_dfcrawl: 1000 / 12 / SPD, df_flick: 1000 / 12 / SPD, df_acidtrip: 1000 / 12 / SPD };
     const COUNT = { df_disappear: 65, df_grab: 73, df_hurt: 20, df_death: 40, df_intro: 37, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
     const RS = .5;               // her size next to Level 1's Olly
     // V11.01: "she keeps changing size". Each clip was filmed at a slightly different zoom - her mossy base is 367px wide in the
@@ -81,7 +82,7 @@ export function createDevilsFingers(api) {
         // not 1.7 seconds after she's already standing there.
         disappear: { clip: 'df_disappear', dmg: 15, hitMs: 42 * 125 / SPD, label: 'BURROWING', ring: 'red' },   // V11.02: ring colours follow Scarlett's system - pink = standard (dodge or interrupt), red = heavier (can't be interrupted), yellow = ranged zone, purple = special
         dfcrawl: { clip: 'df_dfcrawl', dmg: 8, hitMs: 3350 / SPD, label: 'CRAWLING', ring: 'pink' },
-        flick: { clip: 'df_flick', dmg: 12, hitMs: 2450 / SPD, label: 'TENTACLE SWIPE', ring: 'pink' },
+        flick: { clip: 'df_flick', dmg: 12, hitMs: 2450 / SPD, label: 'TENTACLE SWIPE', ring: 'pink', warnMs: 800 },   // V11.86: warnMs = a creaking rumble starts this long before the slam lands
         acidtrip: { clip: 'df_acidtrip', dmg: 0, hitMs: null, label: 'ACID BOMBS: THE TRIP' }   // V11.01: no single hit any more - the bombs below do the damage
     };
     const POOL = ['disappear', 'creepycrawl', 'flick', 'acidtrip', 'grab'];
@@ -117,7 +118,7 @@ export function createDevilsFingers(api) {
     const CATCH_END = 28;           // df_grab frame where the cocoon has just closed (frames 0-27 = the catch)
     const COCOON_IDX = 31;          // a frame in the middle of the sealed cocoon (28-35): held still while he mashes
     const RELEASE_FROM = 36;        // df_grab frame where the cocoon opens and spits him out (36-72 = spit, land, sit up, stand)
-    const DEATH_MS = 39 * 1000 / 12;   // V11.52: the death clip's moving part (39 of its 40 packed frames; the 40th is the final held still)
+    const DEATH_MS = 39 * 1000 / 12 * DEATH_SLOW;   // V11.52: the death clip's moving part (39 of its 40 packed frames; the 40th is the final held still)
     // V11.56: her 3-2-1 (devilsfingers321.mp4, 3.04s, with its own sound). The clip plays in real time from the moment the fight starts; level1.js
     // shows the numbers on the beats below (ms from the start of the clip): 3 right away, 2 and 1 on the even beats, FIGHT! on the loudest sound in the clip
     // (2.05s - she spreads her tentacles wide and the roar hits), and the clip's last second plays out under FIGHT!.
@@ -130,7 +131,7 @@ export function createDevilsFingers(api) {
     const LOCK_AT = 33 * 125 / SPD;       // stops homing in on Olly; her tips peek out after this
     const UP_AT = 40 * 125 / SPD;         // starts bursting out
 
-    let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null;
+    let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null, warnDone = false;
     let mash = 0, qteUntil = 0, acidUntil = 0, deathStart = 0, face = 'left';
     const askedRing = {};
     let purpleAsked = false, hurtAt = 0, trail = [];
@@ -138,7 +139,7 @@ export function createDevilsFingers(api) {
     let burrowFrom = 0, burrowTo = 0, burrowSide = 0, dirt = [], faceAt = 0;
     let ghost = null, drawn = null, ollyFadeAt = 0;   // V11.22: cross-fade bookkeeping (see draw)
 
-    function set(s, now) { state = s; start = now; hitDone = false; }
+    function set(s, now) { state = s; start = now; hitDone = false; warnDone = false; }
     function toIdle(now, wait = 750) { set('idle', now); nextAt = now + wait; }
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     // Can she get to the grab spot (400px from Olly, on her side of him) without leaving the arena?
@@ -351,8 +352,11 @@ export function createDevilsFingers(api) {
             }
             const a = ATTACKS[state];
             if (a) {
+                // V11.86: the slam's WARNING sound. A rising creak-and-rumble starts warnMs before the hit so Olly has time to react (the pink ring is the picture of the same warning).
+                if (a.warnMs && !warnDone && elapsed >= a.hitMs - a.warnMs) { warnDone = true; api.warnSfx?.('windup'); }
                 if (a.hitMs != null && !hitDone && elapsed >= a.hitMs) {
                     hitDone = true;
+                    if (a.warnMs) api.warnSfx?.('slam');   // and the heavy thump the moment it lands
                     if (api.hurt(a.dmg, a.reach ?? REACH, a.label, { ignoreAir: true, push: 40 }) && false) { /* (acid damage now comes from the bombs) */ }
                 }
                 if (elapsed >= COUNT[a.clip] * MS[a.clip] && !(state === 'acidtrip' && bombs.length)) toIdle(now);   // (the last bombs finish landing first)

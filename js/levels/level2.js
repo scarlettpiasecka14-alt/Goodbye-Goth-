@@ -20,7 +20,7 @@
    but this file does NOT share any state with level1.js - it's a fully separate module,
    on purpose, so nothing here can affect the real Level 1 playthrough. */
 
-import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=11810';
+import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=11850';
 
 const WORLD_W = 1536, WORLD_H = 1024;
 const MAP_ZOOM = 1.9;   // bumped up from 1.5 per Scarlett - a closer, tighter framing
@@ -132,7 +132,7 @@ const SHELL_ROUNDS = [
 // "bit of trouble" message and then ONE easy round (this one). Find her and the challenge counts as passed; miss and the easy round repeats.
 const FP_HELP_AFTER = 3;
 const EASY_ROUND = { count: 3, types: ['small', 'small', 'small'], swaps: 4, swapTime: .7, switches: 0 };
-const HOP_SECONDS = 1.25;   // V11.43: the princess's jump. Everything else freezes while she does it, so it is easy to follow
+const HOP_SECONDS = 1.25;   // V11.43: the princess's jump. (V11.85: the swaps no longer freeze while she does it)
 const HOP_MIN_SWAPS_BEFORE = 2;   // a hop never comes before this many swaps...
 const HOP_MIN_SWAPS_AFTER = 4;    // ...and always has at least this many swaps after it, so it can't be a last-second reveal
 const FP_PASS_SCORE = 6;   // V11.44 Scarlett 20 Dec: pass is 6 right; aim is an average player getting about 7
@@ -1057,17 +1057,19 @@ export function createLevel2(ui, hostOpts = null) {
         } else if (fsPhase === 'shuffle') {
             // V11.43: the hop is a moment of its own again: the mushrooms hold still while she jumps (so you can SEE where she goes),
             // and the shuffle carries on afterwards (see HOP_MIN_SWAPS_AFTER) so seeing it doesn't tell you where she ends up.
+            // V11.85 (Scarlett, 22 Dec): the shuffle NO LONGER freezes while she jumps. Her jump just runs alongside the swaps
+            // (she is drawn following whichever two mushrooms she is leaving/landing on, wherever they are right now), and the swap
+            // timer (fsPhaseT) is left alone so the swaps carry on without a hiccup.
             if (fsHop) {
                 fsHop.t += dt;
                 if (!fsHop.landed && fsHop.t >= HOP_SECONDS * .62) { fsHop.landed = true; playMushroomHop('land'); }   // thump as she drops under the new mushroom (matches the landing bump in the drawing code)
-                if (fsHop.t >= HOP_SECONDS) { fsScarlettId = fsHop.toId; fsHop = null; fsPhaseT = 0; }
-                return;
+                if (fsHop.t >= HOP_SECONDS) { fsScarlettId = fsHop.toId; fsHop = null; }
             }
             const step = fsSwapQueue[fsSwapIdx];
             if (Array.isArray(step) && fsSoundedIdx !== fsSwapIdx) { fsSoundedIdx = fsSwapIdx; playMushroomShuffle(r.swapTime); }   // a swap just started: soft rustle
             if (fsSwapIdx >= fsSwapQueue.length) { if (!fsHop) { fsPhase = 'guess'; fsPhaseT = 0; } }   // wait for a hop in progress to land first
             else if (step === 'hop') {
-                const plan = planHop(); if (plan) { fsHop = { ...plan, t: 0 }; playMushroomHop('up'); }
+                const plan = fsHop ? null : planHop(); if (plan) { fsHop = { ...plan, t: 0 }; playMushroomHop('up'); }
                 fsSwapIdx++;
                 fsPhaseT = 0;
             }
@@ -1442,11 +1444,16 @@ export function createLevel2(ui, hostOpts = null) {
         if (fsPhase !== 'guess') return;
         const r = currentRound();
         const floorY = vh * .8;   // must match drawMushroomGame()
+        // V11.85: in the two-row rounds the click boxes of a front and a back mushroom can overlap on a smaller window. The old loop
+        // took the FIRST box it found, so you could click the mushroom you could see in front and be given the one behind it (a wrong
+        // answer for a right click). Now every box under the click is collected and the one nearest the screen (drawn on top) wins.
+        let hit = null;
         for (const m of fsMushrooms) {
             const q = slotPos(m.slot, r, vw, vh), cx = q.x, s = fpMushroomSize(m.type, r, vw, vh);
             s.w *= q.s; s.h *= q.s;
-            if (Math.abs(p.x - cx) < s.w * .45 && p.y > q.y - s.h && p.y < q.y + 20) { guessSlot(m.slot); return; }
+            if (Math.abs(p.x - cx) < s.w * .45 && p.y > q.y - s.h && p.y < q.y + 20 && (!hit || q.y > hit.y)) hit = { y: q.y, slot: m.slot };
         }
+        if (hit) guessSlot(hit.slot);
     }
 
     function drawMarker(img, px, py, w, h, t) {
