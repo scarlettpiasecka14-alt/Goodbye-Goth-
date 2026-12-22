@@ -31,6 +31,16 @@ export function drawCuriosityGlow(ctx, px, py, r, t, ollyDistance, gold = false)
         ctx.fillStyle = gold ? (i % 3 ? '#ffd76a' : '#fff6cf') : (i % 3 ? '#d9a6ff' : '#fff0ff');
         ctx.beginPath(); ctx.arc(sx, sy, 1.2 + (i % 3) * .7, 0, Math.PI * 2); ctx.fill();
     }
+    // V11.79 (Scarlett 22 Dec): every inspectable thing gives a little gold twinkle every now and then, like the bat in Level 1, to draw the eye
+    if (!gold && !calm) {
+        const c = (t * .17 + px * .0071 + py * .0033) % 1;
+        if (c < .14) {
+            const k = Math.sin(Math.PI * c / .14), sx = px + r * .25, sy = py - r * .45, L = 5 + 11 * k;
+            ctx.globalAlpha = k; ctx.fillStyle = '#fff1b8'; ctx.shadowColor = '#ffd76a'; ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.moveTo(sx, sy - L); ctx.lineTo(sx + L * .16, sy - L * .16); ctx.lineTo(sx + L, sy); ctx.lineTo(sx + L * .16, sy + L * .16);
+            ctx.lineTo(sx, sy + L); ctx.lineTo(sx - L * .16, sy + L * .16); ctx.lineTo(sx - L, sy); ctx.lineTo(sx - L * .16, sy - L * .16); ctx.closePath(); ctx.fill();
+        }
+    }
     ctx.restore();
 }
 

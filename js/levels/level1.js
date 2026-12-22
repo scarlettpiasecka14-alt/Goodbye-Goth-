@@ -2785,6 +2785,9 @@ export function createLevel1(ui, opts = {}) {
         for (const d of l3Doors()) {
             const big = d.kind === 'star';
             if (near(d.x, d.y, big ? 80 : 62, big ? 170 : 110)) return d;
+            // V11.79: a door with a key in its lock can be clicked on the key itself, as long as Olly is standing in front of that door
+            const ks = d.keySprite;
+            if (ks && Math.hypot(pt.x - ks.cx, pt.y - ks.cy) < 62 && Math.hypot(x - d.x, y - d.y) < 230) return d;
         }
         return null;
     }
@@ -2898,6 +2901,7 @@ export function createLevel1(ui, opts = {}) {
         }
         ctx.restore();
     }
+    const l3KeyImgs = {};
     function drawL3Markers(t) {
         l3Doors().forEach(d => {
             const bob = Math.sin(t * 4.8) * 4.5;
@@ -2923,6 +2927,14 @@ export function createLevel1(ui, opts = {}) {
                 guestList.setDiscovered(!!journalSeen[GL_KEY]);
                 if (!journalSeen[GL_KEY] && !l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 38, t, Math.hypot(x - d.x, y - d.y));   // glows until it has been read
                 guestList.draw(ctx, guestListNear() && !l3Busy, guestListNear() && !l3Busy && mouseOver(d.x, d.y, 60));   // INSPECT only on hover; no name label ("A guest list") any more
+                return;
+            }
+            if (d.keySprite) {   // V11.79: the key sticking out of the lock (whip key / birdcage key): purple glow + hum like other curiosities, a gold twinkle now and then, INSPECT only on hover
+                const ks = d.keySprite;
+                let im = l3KeyImgs[ks.img]; if (!im) { im = l3KeyImgs[ks.img] = new Image(); im.src = ks.img; }
+                if (!l3Busy) drawCuriosityGlow(ctx, ks.cx, ks.cy, 46, t, Math.hypot(x - d.x, y - d.y));
+                if (im.complete && im.naturalWidth) ctx.drawImage(im, ks.x, ks.y, ks.w, ks.h);
+                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 230 && mouseOver(ks.cx, ks.cy, 62)) drawInspectPill(ctx, ks.cx, ks.y - 12);
                 return;
             }
             if (d.kind === 'whipping') {
@@ -5295,6 +5307,7 @@ export function createLevel1(ui, opts = {}) {
         setIntro: m => { setZombieIntroMode(m); },
         // V11.75: Vault shortcuts (Level 3 only): collect the clues, stand at the vault door with the guard beaten, open the prison, hand over the Soul Turner
         vaultClues: () => { if (!L3) return false; vault.dev.allClues(); ui.dialogue.textContent = 'All three vault clues collected.'; return true; },
+        corridor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; applyRoom('corridor', 'fromClub'); return true; },
         vaultDoor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; const z = enemies.find(e => e.type === 'soulzombie'); if (z) { z.dead = true; z.hp = 0; } applyRoom('vault', 'fromCorridor'); x = 770; y = 640; saveGame(true); return true; },   // stands just in front of the round door
         vaultPrison: () => { if (!L3 || mode !== 'map' || l3Busy) return false; vault.dev.openPrison(); return true; },
         giveTurner: () => { inventory.soulTurner = 1; refreshInventoryUI(); saveGame(true); return true; },
