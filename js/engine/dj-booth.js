@@ -138,5 +138,7 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
     window.addEventListener('keyup', onKey, true);
     function openIt() { if (open) return; open = true; wrap.classList.remove('hidden'); isLocked() ? showLocked() : showAsk(); }
     function close() { if (!open) return; endPreview(); open = false; wrap.classList.add('hidden'); onClose?.(); }
-    return { open: openIt, close, isOpen: () => open };
+    // 22 Dec: quiet teardown when the level is stopped while the booth is open (otherwise it kept swallowing the keyboard)
+    function destroy() { try { endPreview(); } catch (e) {} open = false; window.removeEventListener('keydown', onKey, true); window.removeEventListener('keyup', onKey, true); wrap.remove(); }
+    return { open: openIt, close, destroy, isOpen: () => open };
 }

@@ -173,6 +173,8 @@ export function createGuestList({ x, y, onOpen, onClose, onDiscover, onMuffle })
 
     return {
         draw, open, close,
+        // 22 Dec: quiet teardown when the level is stopped while the list is open: no callbacks, no discovery, just remove it
+        destroy() { cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey, true); if (el) { el.remove(); el = null; } },
         isOpen: () => !!el,
         setDiscovered(v) { if (v) discovered = true; },
         canInspect(ox, oy) { return !el && Math.hypot(ox - x, oy - y) < NOTICE_R; },

@@ -5373,6 +5373,7 @@ export function createLevel1(ui, opts = {}) {
         cancelAnimationFrame(combatRaf);
         clearInterval(enemyTimer); enemyTimer = null;
         clearInterval(autosaveTimer); autosaveTimer = null;
+        try { dj?.destroy?.(); guestList?.destroy?.(); } catch (e) {}   // 22 Dec: close Level 3's DJ pop-up / guest list quietly
         try { extras?.dispose?.(); } catch (e) {}   // 22 Dec: also stop the hosted Devil's Fingers / Sophia / Find the Princess loop and its overlay
         setLoopSfx('footsteps', false); setLoopSfx('ambience', false);   // 22 Dec: a stopped level must not leave its walking / ambience loops running
         if (onVisFlush) document.removeEventListener('visibilitychange', onVisFlush);
