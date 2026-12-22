@@ -63,6 +63,7 @@ export const FOG = {
         mist2: '168,236,212',
         wisp: '222,255,240',
         wispAlpha: 1.8,
+        smallWisps: true,       // V11.85: small drifting wisps instead of the long S-shaped lines (Level 1 keeps its long ones)
         ground: {
             count: 34, alpha: .8, size: 1.15, drift: 1.3, push: 100, reachX: 560, reachDown: 300,
         },
