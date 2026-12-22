@@ -2355,7 +2355,6 @@ export function createLevel1(ui, opts = {}) {
 
     function openPrincessQuestion() {
         mode = 'puzzle';
-        document.querySelectorAll('#puzzle [data-pq-hidden]').forEach(b => { b.style.display = ''; });   // V11.82: bring back answers the easy round removed
         // V9.85: one shuffle per time the question opens, not per click - each of the 3 wrong
         // buttons keeps the same voice line the whole time it's up, and no two of them share one
         // (was a fresh random pick per click, so "wrong answer, mate" could play all 3 times in a
@@ -2381,9 +2380,6 @@ export function createLevel1(ui, opts = {}) {
             img.src = LV ? LV.princessQuestionData.image : 'assets/encounters/level1/princess-question-art.webp?v=501';
             matchArtworkLetterboxing(img);
         }
-        pqFails = 0; pqEasy = false;   // V11.82: fresh count each time the question opens
-        document.getElementById('pq-help')?.remove();
-        document.querySelectorAll('#puzzle [data-answer]').forEach(b => { delete b.dataset.pqHidden; });
         ui.puzzle.classList.remove('hidden');
         ui.puzzleFeedback.textContent = 'Choose wisely. The Goths have inexplicably made this a formal assessment.';
     }
@@ -4830,29 +4826,6 @@ export function createLevel1(ui, opts = {}) {
     const PRINCESS_Q_RIGHT_LINES = ['princess-q-right-1', 'princess-q-right-2'];
     const PRINCESS_Q_WRONG_LINES = ['princess-q-wrong-1', 'princess-q-wrong-2', 'princess-q-wrong-3'];
     let lastPrincessWrong = '';
-    let pqFails = 0, pqEasy = false;   // V11.82: wrong answers this time round, and whether the easy round is on
-    // V11.82: the "you seem to be having trouble" offer (Scarlett's rule 6). After 3 wrong answers a banner offers an easier
-    // version: every wrong answer but one is removed. Same on every level, only the question text differs.
-    function offerPqHelp() {
-        if (pqEasy || document.getElementById('pq-help')) return;
-        const box = document.createElement('div');
-        box.id = 'pq-help';
-        box.style.cssText = 'margin:12px auto 0;max-width:560px;padding:10px 14px;border-radius:10px;border:1px dashed #e9c46a;background:rgba(233,196,106,.08);font:italic 600 15px Georgia,serif;color:#ffe9a8;text-align:center';
-        box.innerHTML = '<span>You seem to be having trouble. Want an easier version, with only one wrong answer left in?</span> ';
-        const btn = document.createElement('button');
-        btn.type = 'button'; btn.textContent = 'EASIER VERSION'; btn.style.marginLeft = '10px';
-        btn.addEventListener('click', () => {
-            pqEasy = true;
-            let kept = false;
-            document.querySelectorAll('#puzzle [data-answer]').forEach(b => {
-                if (b.dataset.answer === 'wrong') { if (kept) { b.style.display = 'none'; b.dataset.pqHidden = '1'; } else kept = true; }
-            });
-            box.remove();
-            ui.puzzleFeedback.textContent = 'Easier version: two answers left. One of them is right. Do try.';
-        });
-        box.appendChild(btn);
-        ui.puzzleFeedback.insertAdjacentElement('afterend', box);
-    }
     let princessWrongShuffle = null;   // V9.85: set fresh each time openPrincessQuestion() runs - see there
     function answerPuzzle(answer, slot) {
         if (mode !== 'puzzle')
@@ -4879,7 +4852,6 @@ export function createLevel1(ui, opts = {}) {
             const wrongData = LV ? LV.princessQuestionData.answers.filter(a => !a.correct) : null;
             const react = wrongData && Number.isInteger(slot) ? wrongData[slot]?.reaction : null;
             ui.puzzleFeedback.textContent = react ? '❌ ' + react : '❌ Incorrect. The princess remains imprisoned, and somewhere a goth has just judged you.';
-            if (++pqFails >= 3) offerPqHelp();   // V11.82: 3 fails -> offer the easy round
         }
     }
     let bossIntroPending = false;   // true while the Patricia screen is up (also saved, so Load Game brings it back)
