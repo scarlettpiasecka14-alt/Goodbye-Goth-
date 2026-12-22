@@ -78,7 +78,7 @@ function stepField(f, dt, t) {
         }
     }
 }
-function drawField(c, f, t, k) {   // k = how big a particle is in these units (map pixels are bigger on screen than arena pixels)
+function drawField(c, f, t, k, noPetals = false) {   // k = how big a particle is in these units (map pixels are bigger on screen than arena pixels)
     const S = getSprites();
     c.save();
     c.globalCompositeOperation = 'lighter';
@@ -93,6 +93,7 @@ function drawField(c, f, t, k) {   // k = how big a particle is in these units (
     c.restore();
     // V11.61: petals are real petal shapes now (teardrop with a notch, soft shading, a midrib and side veins), in four colours,
     // that tumble: the petal turns over as it falls, so you see its pale underside half the time, and it tilts with the sway.
+    if (noPetals) return;   // Patricia's courtyard has no falling petals (they hung frozen in the air during her fight)
     const PS = getPetals();
     c.save();
     for (const p of f.list) {
@@ -237,7 +238,7 @@ export function createFx(theme = 1) {
                 c.drawImage(refl, 0, fy + 4, W, hh); c.restore();
             }
             stepField(arena, dt, t);
-            drawField(c, arena, t, .9);
+            drawField(c, arena, t, .9, !!o.noPetals);
             // V11.61: the white "glow burst" where a punch lands is GONE. Its timer used the real clock while the fight uses the game clock
             // (which stops while the game is paused), so after any pause the burst looked billions of ms "in the future", grew enormous and
             // covered the whole arena in white. Enemies now flash by tinting their own sprite instead (see drawCombatImage in level1.js).

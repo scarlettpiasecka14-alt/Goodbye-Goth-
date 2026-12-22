@@ -3062,6 +3062,15 @@ export function createLevel1(ui, opts = {}) {
 
             // On the ground, the Goth has a physical presence. During a jump or
             // dodge, Olly can cross her and reposition on the other side.
+            // V11.77: per Scarlett - Olly got stuck running on the spot and "wouldn't let me move away from her". He was pinned between the
+            // arena wall and her body (she'd walked up while he stood by the wall), and walking toward her just snapped him back every frame.
+            // Now, when he is up against a wall and pushes toward her, she gives ground (shoved back at 60% of his speed) so he can always get out.
+            if (grounded && !patReward && isAIFight() && !(foe && foe.untargetable(fnow(nowMs)))) {
+                const atRight = player.x >= playerMaxX - 2 && zombieCombatX < player.x && dx < 0;
+                const atLeft = player.x <= playerMinX + 2 && zombieCombatX > player.x && dx > 0;
+                if ((atRight || atLeft) && Math.abs(player.x - zombieCombatX) < gap + 20)
+                    zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, zombieCombatX + dx * speed * .6 * dt));
+            }
             if (grounded && !patReward && Math.abs(nextX - zombieCombatX) < gap) {   // V9.80: once Patricia has fallen she no longer blocks Olly (the chest was often on the far side of her)
                 player.x = nextX < zombieCombatX
                     ? Math.max(playerMinX, zombieCombatX - gap)
@@ -3844,7 +3853,7 @@ export function createLevel1(ui, opts = {}) {
         if (zoomed) cctx.restore();
         {   // V11.30: effects on top of the finished arena
             const nowFx = gnow(), fy = CHAIN_FLOOR_Y + (isBoss ? PAT_FLOOR_SHIFT : 0);
-            fx.combat(cctx, { now: nowFx, floorY: fy, reflect: !LV, hurtUntil: playerHurtUntil, lights: [[player.x, fy - 130, 420, 1], [zombieCombatX, fy - 130, 420, 1]] });
+            fx.combat(cctx, { noPetals: isPatriciaFight(), now: nowFx, floorY: fy, reflect: !LV, hurtUntil: playerHurtUntil, lights: [[player.x, fy - 130, 420, 1], [zombieCombatX, fy - 130, 420, 1]] });
         }
     }
     function drawCombatInner() {
@@ -5365,7 +5374,25 @@ export function createLevel1(ui, opts = {}) {
             // The orphan tracking in playMusic() now handles the autoplay-policy case too.
             // V10.64: stopVoiceLine kills any voice line/SFX that leaked from beginBossPrefight;
             // bumped initial delay from 300ms to 1200ms so she doesn't attack the instant the fight loads.
-            if (kind === 'patricia' && skipIntro) { prefightToken++; prefight = null; prefightHold = false; zombieIntroActive = false; patSpeech = null; zombieCombatState = 'chase'; zombieCombatStateStart = gnow(); zombieCombatNextDecision = gnow() + 1200; ui.combatStatus.textContent = ''; setBagGlow(false); stopVoiceLine(); }
+            if (kind === 'patricia' && skipIntro) {
+                // V11.77: per Scarlett - jumping straight to Patricia with the cheat caused loading problems. The jump skipped the wait that normal play does
+                // (beginBossPrefight waits for all her clips), so she could start fighting with art still downloading. Now it holds the fight on the intro
+                // state (nothing moves) until every one of her clips is ready (or 40 seconds pass), then starts the fight 1.2s later, as before.
+                prefightToken++; const tk = prefightToken; prefight = null; prefightHold = false; patSpeech = null; stopVoiceLine(); setBagGlow(false);
+                loadPatriciaAssets();
+                const t0 = performance.now();
+                const artReady = () => performance.now() - t0 > 40000 || Object.values(patAtlas).every(pk => pk?.img?.complete && pk.img.naturalWidth && (!pk.needsDespill || pk.bmp || typeof createImageBitmap !== 'function'));
+                const go = () => { zombieIntroActive = false; zombieCombatState = 'chase'; zombieCombatStateStart = gnow(); zombieCombatNextDecision = gnow() + 1200; ui.combatStatus.textContent = ''; };
+                if (artReady()) go();
+                else {
+                    zombieIntroActive = true; zombieIntroEndAt = Infinity; ui.combatStatus.textContent = 'Loading...';
+                    const poll = setInterval(() => {
+                        if (tk !== prefightToken || mode !== 'combat') { clearInterval(poll); return; }
+                        combatLastFrame = gnow();
+                        if (artReady()) { clearInterval(poll); go(); }
+                    }, 100);
+                }
+            }
             return true;
         },
         mode: () => mode,
