@@ -335,6 +335,76 @@ export function playSophiaMagic(kind = 'appear', gain = 1) {
         chime(.12, 4186, .5, .03);
     }
 }
+// ---- V11.84: sounds made in code (Scarlett, 22 Dec: Level 1 sound pass). Each one gives way to a real MP3 later if you want: just swap the call for playSfx('file-name').
+let softNoise = null;   // one shared second of white noise, made once and reused by every sound below
+function noiseBuf(c) {
+    if (!softNoise || softNoise.sampleRate !== c.sampleRate) { softNoise = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = softNoise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    return softNoise;
+}
+// A tiny bell note: a sine plus a quieter higher partial, quick attack, soft fade. `t0` is when the note starts (audio-clock seconds).
+function bell(c, v, t0, freq, len, level, partial = 2.76) {
+    for (const [m, lv] of [[1, 1], [partial, .22]]) {
+        const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = freq * m;
+        const g = c.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * level * lv, t0 + .006); g.gain.exponentialRampToValueAtTime(.0008, t0 + len);
+        o.connect(g); g.connect(sfxGain); o.start(t0); o.stop(t0 + len + .02);
+    }
+}
+function sfxReady(gain) {
+    const c = getCtx();
+    if (!c || (c.state !== 'running' && !held)) return null;
+    wake();
+    const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
+    return v > 0 ? { c, v, t0: c.currentTime } : null;
+}
+// Key drop (every level): a gentle harp glissando, five plucked notes climbing a pentatonic scale, then one long shimmering top note. About 2.4 s.
+export function playKeyChime(gain = 1) {
+    const r = sfxReady(gain); if (!r) return;
+    const { c, v, t0 } = r;
+    [1046.5, 1318.5, 1568, 2093, 2637].forEach((f, i) => bell(c, v, t0 + i * .13, f, 1.5, .16, 2));   // C6 E6 G6 C7 E7, one every 0.13 s
+    bell(c, v, t0 + .75, 3136, 1.6, .09, 2);   // G7 hangs on top
+    bell(c, v, t0 + .75, 1568, 1.6, .07, 2);
+}
+// Cemetery Bat, INSPECT: a small two-note chime (G6 then D7), about 0.9 s.
+export function playBatChime(gain = 1) {
+    const r = sfxReady(gain); if (!r) return;
+    const { c, v, t0 } = r;
+    bell(c, v, t0, 1568, .7, .2);
+    bell(c, v, t0 + .11, 2349, .85, .17);
+}
+// Cemetery Bat, one wing flap: a very soft, short puff of filtered air (called once per flap while he flies).
+export function playBatFlap(gain = 1) {
+    const r = sfxReady(gain); if (!r) return;
+    const { c, v, t0 } = r;
+    const n = c.createBufferSource(); n.buffer = noiseBuf(c); n.playbackRate.value = .9 + Math.random() * .2;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(900, t0); bp.frequency.exponentialRampToValueAtTime(380, t0 + .12);   // the puff drops in tone as the wing comes down
+    const g = c.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * .16, t0 + .025); g.gain.exponentialRampToValueAtTime(.001, t0 + .14);
+    n.connect(bp); bp.connect(g); g.connect(sfxGain); n.start(t0, Math.random() * .5); n.stop(t0 + .15);
+}
+// Cemetery Bat, one sparkle of shimmer (called every so often while he flies): a very quiet high bell at a random pentatonic pitch.
+export function playBatShimmer(gain = 1) {
+    const r = sfxReady(gain); if (!r) return;
+    const { c, v, t0 } = r;
+    bell(c, v, t0, [2093, 2349, 2637, 3136, 3520][Math.floor(Math.random() * 5)], .5, .05, 2);
+}
+// Chain Goth's chain hitting the floor: a deep thud (a sine that drops in pitch), a burst of low rumble, and a short metal clank on top. About 0.5 s.
+export function playChainThud(gain = 1) {
+    const r = sfxReady(gain); if (!r) return;
+    const { c, v, t0 } = r;
+    const o = c.createOscillator(), og = c.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(38, t0 + .3);
+    og.gain.setValueAtTime(0, t0); og.gain.linearRampToValueAtTime(v * .9, t0 + .01); og.gain.exponentialRampToValueAtTime(.001, t0 + .42);
+    o.connect(og); og.connect(sfxGain); o.start(t0); o.stop(t0 + .45);
+    const n = c.createBufferSource(); n.buffer = noiseBuf(c);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 480;
+    const ng = c.createGain(); ng.gain.setValueAtTime(v * .55, t0); ng.gain.exponentialRampToValueAtTime(.001, t0 + .2);
+    n.connect(lp); lp.connect(ng); ng.connect(sfxGain); n.start(t0); n.stop(t0 + .22);
+    [[430, .5], [1180, .3]].forEach(([f, lv]) => {   // the clank: two quick, slightly out-of-tune metal tones
+        const k = c.createOscillator(), kg = c.createGain(); k.type = 'triangle'; k.frequency.value = f;
+        kg.gain.setValueAtTime(v * .22 * lv, t0); kg.gain.exponentialRampToValueAtTime(.001, t0 + .16);
+        k.connect(kg); kg.connect(sfxGain); k.start(t0); k.stop(t0 + .18);
+    });
+}
 export function playRandomSfx(names, gain = 1) { playSfx(names[Math.floor(Math.random() * names.length)], gain); }
 export function preloadSfx(names) { names.forEach(loadBuffer); }
 // V9.46: download + decode EVERY sound effect straight away (about 1.3 MB in all). Before, only a handful were ready at the start, and any other sound that played before it had finished decoding went through

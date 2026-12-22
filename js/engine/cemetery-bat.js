@@ -39,7 +39,7 @@ export function drawInspectPill(ctx, px, py) {
     ctx.restore();
 }
 
-export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
+export function createCemeteryBat({ perches, startAvoid, onDiscover, sounds }) {
     const fly = loadImg(FLY_SRC), perched = loadImg(PERCH_SRC), perchedOpen = loadImg(PERCH_OPEN_SRC);
     let eyes = 0;   // 0 = eyes closed (asleep), 1 = heart eyes open; eases towards whichever Olly's distance asks for
     const sparks = [];
@@ -72,9 +72,21 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
     }
     function bodyY() { return B.y - B.h - DRAW_H * .35; }
 
+    // V11.84: sounds (handed in by level1.js, made in code). Wing flaps follow the same FLAP_HZ the picture bobs at; a sparkle of shimmer
+    // every half second or so. Both fade out with distance, so a bat across the map is silent. Nothing plays while he is perched.
+    let flapSnd = 0, shimmerSnd = rand(.2, .5);
+    function flySounds(dt, ollyX, ollyY) {
+        if (!sounds) return;
+        const near = 1 - Math.min(1, Math.hypot(ollyX - B.x, ollyY - B.y) / 650);
+        if (near < .05) return;
+        flapSnd += dt; shimmerSnd -= dt;
+        if (flapSnd >= 1 / FLAP_HZ) { flapSnd = 0; sounds.flap?.(near); }
+        if (shimmerSnd <= 0) { shimmerSnd = rand(.35, .7); sounds.shimmer?.(near); }
+    }
     function update(dt, ollyX, ollyY) {
         dt = Math.min(dt, .05);
         B.clock += dt; B.flapT += dt; B.landed += dt;
+        if (B.state === 'swoop' || (B.state === 'greet' && B.greet && B.greet.t >= GREET_WAKE)) flySounds(dt, ollyX, ollyY);
         for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.life += dt; s.x += s.vx * dt; s.y += s.vy * dt; if (s.life >= s.max) sparks.splice(i, 1); }
 
         if (B.state === 'perched') {
@@ -182,6 +194,7 @@ export function createCemeteryBat({ perches, startAvoid, onDiscover }) {
         inspect(ollyX, ollyY) {
             if (discovered || B.state !== 'perched') return false;
             discovered = true;
+            sounds?.inspect?.();   // V11.84: the little chime
             B.state = 'greet'; B.greet = { t: 0, a0: Math.atan2(B.y - ollyY, B.x - ollyX), done: false };
             return true;
         },
