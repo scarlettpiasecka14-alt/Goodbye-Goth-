@@ -12,7 +12,7 @@ const zombieCombatFrames = {
     idle: [new Image()],
     walk: Array.from({ length: 34 }, () => new Image()),   // V10.86: Scarlett's resent walk (upright shuffle): one full 34-frame stride, keyed, loops cleanly
     // Regular claw swipe.
-    claw: Array.from({ length: 23 }, () => new Image()),   // V11.69: new swipe from Scarlett's green-screen clip (23 frames, zombie-claw2-NN.webp)
+    claw: Array.from({ length: 5 }, () => new Image()),   // V11.77: back to the 5-pose strike from Scarlett's clean sheet (zombie-claw-1..5.webp); the 23-frame clip was a slow shamble, not a swipe
     // Eight Ankle Biter frames used by the existing HEAVY ATTACK state.
     heavyKick: Array.from({ length: 8 }, () => new Image()),
     // Existing supplied Zombie Goth reaction/death art.
@@ -85,11 +85,14 @@ export function createZombieGothFight(S) {
     // V11.61: where the middle of her BODY (torso and legs, not her hair or reaching arm) sits in each picture, in picture pixels left (-) / right (+) of the
     // picture's centre. Measured from the art by script. The pictures were cut with her at different spots, so drawing them all centred made her jump sideways.
     const READY_BODY_PX = -9.8 * .95;   // her ready stance, in screen pixels: every other set is slid to line up with this
+    const CLAW_BODY_ART_X = [4.6, 11.6, 59.6, 94.1, 14.4];   // claw poses 1-5
+    // V11.77: when each of the 5 poses shows during the 720ms swipe (ms from the start): crouch, coil, lunge, full reach (the hit lands at 300ms), settle
+    const CLAW_POSE_AT = [0, 130, 230, 300, 500];
     function bodyArtX(state, i) {
         if (state === 'chase' || state === 'return' || state === 'recover') return 40.9;   // walk (average over the stride)
         if (state === 'hit') return -62.1;   // hurt reaction (her first picture; the reaction's own sway plays on top)
         if (state === 'heavyKick') return 11.6;   // bite
-        if (state === 'claw') return 39.3;   // V11.69: all 23 new claw frames share one canvas, so one number (her body sits there on average; the swipe's own sway plays on top)
+        if (state === 'claw') return CLAW_BODY_ART_X[i] ?? 0;   // V11.77: each of the 5 poses is a different width, so each has its own measured number
         if (state === 'ready' || state === 'windup' || state === 'dozy' || (state === 'intro' && zombieIntroNew)) return -9.8;
         return null;
     }
@@ -133,8 +136,8 @@ export function createZombieGothFight(S) {
             frames = zombieCombatFrames.claw;
             // v8.11: regular attack is smaller than the walk.
             targetHeight = 315;
-            const total = 720;
-            index = Math.min(frames.length - 1, Math.floor(Math.min(.999, elapsed / total) * frames.length));
+            index = 0;
+            for (let k = 0; k < CLAW_POSE_AT.length; k++) if (elapsed >= CLAW_POSE_AT[k]) index = k;   // V11.77: poses are held for their own time, so the reach is on screen exactly when the hit lands
         } else if (S.zombieCombatState === 'heavyKick') {
             frames = zombieCombatFrames.heavyKick;
             targetHeight = 410;
@@ -206,8 +209,7 @@ export function createZombieGothFight(S) {
         // V9.46: re-matched by measuring the size of her hair bow in every set (it was 12.5 in the claw art up to 14.1 in the hurt art, about 12% apart); all are now ~13.2.
         let scale = 0;
         if (S.zombieCombatState === 'chase' || S.zombieCombatState === 'recover' || S.zombieCombatState === 'return') scale = .5;   // V10.86: new walk frames are 668px tall -> 334px on screen, same as before
-        else if (S.zombieCombatState === 'claw') scale = .5;   // V11.69: new claw art is 712px tall like her walk -> same size on screen as the walk
-        else if (S.zombieCombatState === 'intro' && !zombieIntroNew) scale = .655;
+        else if (S.zombieCombatState === 'claw' || (S.zombieCombatState === 'intro' && !zombieIntroNew)) scale = .655;
         else if (S.zombieCombatState === 'heavyKick') scale = .593;
         else if (S.zombieCombatState === 'ready' || S.zombieCombatState === 'windup' || S.zombieCombatState === 'dozy' || (S.zombieCombatState === 'intro' && zombieIntroNew)) scale = .95;
         else if (S.zombieCombatState === 'hit') scale = .67;   // V11.22: was .75 - her bow, skull and boots measured about 12% bigger in the hurt reaction than in her walk, claw and idle art, so it is shrunk to match
@@ -323,7 +325,7 @@ export function createZombieGothFight(S) {
         // V11.69: red slash marks while the swipe lands (200 to 500 ms into the claw state)
         if (S.zombieCombatState === 'claw' && window.ggPrefs?.clawFx !== false && !window.ggPrefs?.lowGfx) {
             const ce = nowMs - S.zombieCombatStateStart;
-            if (ce >= 200 && ce < 560) drawClawSlash(c, enemyX + offsetX + (face === 'left' ? -120 : 120), renderGroundY - 315, face === 'left' ? -1 : 1, (ce - 200) / 360);
+            if (ce >= 250 && ce < 560) drawClawSlash(c, enemyX + offsetX + (face === 'left' ? -95 : 95), renderGroundY - 255, face === 'left' ? -1 : 1, (ce - 250) / 310);
         }
 
         // V10.68: tutorial warm-up - little "z"s drift up from her head while she is still half asleep.
