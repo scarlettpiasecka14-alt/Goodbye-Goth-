@@ -5,7 +5,7 @@
    Everything is drawn by code and the hum is synthesised, so no art or sound files are needed.
      drawCuriosityGlow(ctx, x, y, r, t, ollyDistance)  - draw the glow + sparks around a thing, and tell the hum how close Olly is
      flushCuriosityHum()                               - call once per frame AFTER all the glows: sets the hum's volume (0 if nothing is near) */
-import { getVolumes } from '../audio.js?v=11810';
+import { getVolumes } from '../audio.js?v=11850';
 
 const HUM_RANGE = 260;   // Olly starts to hear the hum this far away (map px); it is loudest right beside the thing
 let nearest = Infinity, ac = null, humGain = null, lastFlush = 0;
