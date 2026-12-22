@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11810';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, playRewardChime } from '../audio.js?v=11810';
 import { activeKey } from '../saves.js?v=11810';
 import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11810';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -128,6 +128,8 @@ const QUICK_USABLE = ['veil', 'potion', 'fairyDust'];   // the only items that D
 // V10.76: per Scarlett - the potion sound ends in a gasp that lands after the fight has started.
 // The gasp starts at about 12.2s (checked on a spectrogram); stop at 11.8s so it never plays.
 const POTION_SFX_MAX_MS = 11800;
+// V11.84: the drinking animation is only about 2.8 seconds long, so the tea and pre-fight potion now cut the long sound off when the animation ends (soft fade on the last quarter-second)
+const DRINK_ANIM_SFX_MS = 2900;
 const DRINK_FRAMES = 50, DRINK_FRAME_MS = 50, DRINK_HEAL_FRAME = 28;
 const QUICK_DRINK_FRAME_MS = 20;   // V11.43: the mid-fight quick potion plays the same 50 frames 2.5x faster (about 1 second)
 const DRINK_ART = { w: 369, h: 527, feetY: 524, centerX: 191 };
@@ -3619,7 +3621,8 @@ export function createLevel1(ui, opts = {}) {
         cutscene: (src, done) => playTakenCutscene(done, [src]),
         finish: () => endCombat(true),
         music: n => playMusic(n),
-        drinkTea: done => { loadDrinkFrames(); drinkAnim = { start: gnow(), healed: false, tea: true, done }; playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS); },   // V11.03: Olly's drink animation, for the tea
+        rewardChime: () => playRewardChime(),   // V11.84: the made-in-code 'ahhh' sparkle for the bow held high
+        drinkTea: done => { loadDrinkFrames(); drinkAnim = { start: gnow(), healed: false, tea: true, done }; playSfx('Drinking_potion', 1, 1, DRINK_ANIM_SFX_MS); },   // V11.03: Olly's drink animation, for the tea
         setPlayerX: v => { player.x = v; }   // V11.02: lets the bow clip park Olly on the spot
     });
     function giveBossReward(kind) {
@@ -4974,7 +4977,7 @@ export function createLevel1(ui, opts = {}) {
             if (!prefight.ready) { if (note) note.textContent = 'Let her finish...'; return; }
             closeBag(); setBagGlow(false);
             prefight.ready = false;
-            if (drink) { drinkAnim = { start: gnow(), healed: false }; inventory.potion = 0; refreshInventoryUI(); playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS); }
+            if (drink) { drinkAnim = { start: gnow(), healed: false }; inventory.potion = 0; refreshInventoryUI(); playSfx('Drinking_potion', 1, 1, DRINK_ANIM_SFX_MS); }
             else { startPrefightCountdown(); ui.combatStatus.textContent = 'Saved for later. Press ' + actionHint('potion') + ' mid-fight to drink it in a hurry.'; }   // V10.70
             return;
         }
