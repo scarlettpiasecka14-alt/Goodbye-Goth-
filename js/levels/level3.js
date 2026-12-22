@@ -29,7 +29,7 @@ const SCARLETT_CHIP = { id: 'scarlett', label: 'SCARLETT', color: '#caa6ff' };
 const BURRITO_ORDERS = [
     // 'portrait' = which picture the pop-up shows (assets/minigames/burrito/portrait-<name>.webp). brian and dj have no art yet, so a code-drawn stand-in shows.
     { round: 1, customer: 'Bored Bouncer', portrait: 'bouncer', kind: 'goth', line: "One Scarlett with cheese. I'm on a break, so make it quick.", items: ['scarlett', 'cheese'] },
-    { round: 2, customer: 'Cemetery Bat', portrait: 'bat', kind: 'goth', line: "Squeak. (Scarlett and sour cream. Nothing with a pulse. I am trying to be good.)", items: ['scarlett', 'sourcream'] },
+    { round: 2, customer: 'Boris the Cemetery Bat', portrait: 'bat', kind: 'goth', line: "Squeak. (Scarlett and sour cream. Nothing with a pulse. I am trying to be good.)", items: ['scarlett', 'sourcream'] },
     { round: 2, customer: 'Zombie Goth', portrait: 'zombie-goth', kind: 'goth', line: "Scarlett and tomato, please. Brains are off the menu. HR got involved.", items: ['scarlett', 'tomato'] },
     { round: 2, customer: 'Tom', portrait: 'tom', kind: 'goth', line: "Cheese and sour cream. I am a small ball of fluff and I require both.", items: ['scarlett', 'cheese', 'sourcream'] },
     // 5th customer = the secret one: she orders a VEGAN SCARLETT instead of the normal Scarlett. The Vegan Scarlett tray appears for her.
