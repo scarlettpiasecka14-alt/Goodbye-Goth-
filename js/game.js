@@ -10,7 +10,6 @@ import { initCheats, registerCheats } from './cheats.js?v=11810';
 import { initGamepad } from './gamepad.js?v=11810';
 import { createJournal } from './journal.js?v=11810';
 import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11810';
-import { SLOT_COUNT, MAX_POINTS, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11810';
 
 const root = document.getElementById('game-root');
 
