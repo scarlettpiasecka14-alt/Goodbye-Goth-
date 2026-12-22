@@ -53,7 +53,7 @@ export const LEVEL3 = {
                 { id: 'whipping', kind: 'whipping', x: 222, y: 648, hint: 'The Whipping Room',
                   keySprite: { img: 'assets/level3/corridor-key-whip.webp?v=11790', x: 257, y: 337, w: 112, h: 102, cx: 319, cy: 385 } },   // V11.79: the whip-handle key sits in the lock (x,y = top-left of the picture, cx,cy = where you click),
                 { id: 'toVault', kind: 'vaultDoor', x: 1392, y: 690, to: 'vault', entry: 'fromCorridor', hint: 'The Lost Souls Vault',
-                  keySprite: { img: 'assets/level3/corridor-key-vault.webp?v=11791', x: 1339, y: 333, w: 159, h: 106, cx: 1405, cy: 381 } }   // the birdcage key in the vault lock
+                  keySprite: { img: 'assets/level3/corridor-key-vault.webp?v=11792', x: 1386, y: 354, w: 57, h: 81, cx: 1414, cy: 394 } }   // the birdcage key in the vault lock
             ]
         },
         ritual: {
