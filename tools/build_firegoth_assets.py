@@ -5,7 +5,7 @@
 import sys, json, numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-SCALE = .5
+SCALE = .75
 def key(path):
     a = np.array(Image.open(path).convert('RGB')).astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
@@ -46,7 +46,7 @@ def build(frames_dir, n, name, out, anchor_from=None):
         im = Image.fromarray(np.dstack([rgb[y0:y1, x0:x1], al[y0:y1, x0:x1]]), 'RGBA').resize((w, h), Image.LANCZOS)
         sheet.paste(im, (px, py))
         rows.append([px, py, w, h, round(x0 - ax, 1), round(y0 - ay, 1)])
-    sheet.save(f'{out}/atlas/{name}.webp', 'WEBP', quality=88, method=6)
+    sheet.save(f'{out}/atlas/{name}.webp', 'WEBP', quality=92, method=6)
     print(name, len(rows), sheet.size, 'anchor', ax, ay)
     return {'scale': SCALE, 'frames': rows}
 if __name__ == '__main__':

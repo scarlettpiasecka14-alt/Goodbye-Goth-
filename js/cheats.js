@@ -77,7 +77,12 @@ export function initCheats() {
     for (const t of ['keydown', 'keyup', 'pointerdown', 'mousedown'])
         panel.addEventListener(t, e => { if (t === 'keydown' && (e.key === 'Escape' || e.key === 'Alt')) { if (e.key === 'Alt') return void e.stopPropagation(); toggle(false); } e.stopPropagation(); });
     panel.querySelector('#gg-cheat-god').addEventListener('click', () => { hooks?.setGod(!hooks.isGod()); sync(); });
-    panel.querySelector('#gg-cheat-win').addEventListener('click', () => { hooks?.winFight(); toggle(false); });
+    // V11.78: Scarlett pressed this and nothing happened, with no hint why. Now it says so (and stays open) when there is no fight to skip, and tries the pending ring pop-up case too.
+    panel.querySelector('#gg-cheat-win').addEventListener('click', () => {
+        const ok = !!hooks?.winFight();
+        panel.querySelector('#gg-cheat-out').textContent = ok ? '' : 'There is no fight running to skip. Start one (e.g. the Fire Goth button below), or close any card first.';
+        if (ok) toggle(false);
+    });
     panel.querySelector('#gg-cheat-hp').addEventListener('click', () => hooks?.refillHp());
     panel.querySelector('#gg-cheat-heavy').addEventListener('click', () => hooks?.unlockHeavy());
     panel.querySelector('#gg-cheat-close').addEventListener('click', () => toggle(false));

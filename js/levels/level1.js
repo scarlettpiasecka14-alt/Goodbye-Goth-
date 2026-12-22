@@ -2060,7 +2060,7 @@ export function createLevel1(ui, opts = {}) {
     // V9.97: Devil's Fingers' real marker art, with the old glow kept underneath for atmosphere.
     // V11.42: Fire Goth's map marker: her picture standing in a pulse of orange glow
     const fireGothIcon = new Image();
-    if (L3) { fireGothIcon.src = 'assets/characters/firegoth/firegoth-pose.webp?v=11420'; preloadFireGoth(); }
+    if (L3) { fireGothIcon.src = 'assets/characters/firegoth/firegoth-pose.webp?v=11780'; preloadFireGoth(); }
     function drawFireGothMapMarker(c, px, py, t) {
         c.save(); c.translate(px, py);
         const pulse = .8 + .2 * Math.sin(t * 3), glow = c.createRadialGradient(0, -30, 4, 0, -30, 70 * pulse);
@@ -3724,7 +3724,7 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
     }
 
-    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11420';
+    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11780';
     let lastCountPhase = -1;
     // V11.55: how long the 3-2-1-FIGHT lasts. Normally four 1.5 s beats; Sophia has her own countdown clip, so she supplies her own length (foe.countdownMs)
     // and the times the 3, 2, 1 and FIGHT appear (foe.countdownBeats, ms from the start of the count).
@@ -5276,7 +5276,9 @@ export function createLevel1(ui, opts = {}) {
         winFight: () => {
             if (extras?.inFight()) return extras.cheatWinFight();   // V9.94: Devil's Fingers / Sophia
             if (mode !== 'combat' || playerDeathTriggered) return false;
+            document.querySelector('#gg-ring-tutorial-overlay button')?.click();   // V11.78: an open ring pop-up is closed first (its own GOT IT), so the fight can end
             const nowMs = gnow();
+            if (pendingTutorial) { pendingTutorial = null; window.__ggTutorialOpen = false; releaseTutorialHold(); }   // V11.78: a queued ring pop-up must not freeze the fight we are ending
             combatHp = 0;
             ui.enemyHp.style.width = '0%';
             ui.enemyHpText.textContent = `0 / ${combatMax}`;

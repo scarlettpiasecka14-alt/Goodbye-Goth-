@@ -97,6 +97,7 @@ function showRingTutorial(kind, onClose) {
     markRingTutorialSeen(kind);
     if (!pausedAt) pausedAt = performance.now();
     const overlay = document.createElement('div');
+    overlay.id = 'gg-ring-tutorial-overlay';   // V11.78: lets the Skip-this-fight cheat dismiss it
     overlay.style.cssText = 'position:fixed;inset:0;z-index:10040;background:rgba(6,3,10,.72);display:flex;align-items:center;justify-content:center;padding:18px;';
     const card = document.createElement('div');
     const wide = window.innerWidth > 760;

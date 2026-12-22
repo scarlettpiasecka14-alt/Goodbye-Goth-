@@ -79,9 +79,9 @@ export const LEVEL3 = {
         // PLACEHOLDER spot in the vault room: when the Soul Vault quest is built, this fight starts at its end.
         { x: 770, y: 700, type: 'soulzombie', name: 'ZOMBIE GOTH • SOUL VAULT', hp: 160, maxHp: 160, dead: false, optional: true, pattern: 'Claw Combo • Ankle Bite • Lava Scratch', foe: 'soulzombie', room: 'vault' }
     ],
-    relationshipChallenge: { x: 560, y: 700, room: 'corridor' },   // Princess Burrito
-    princessQuestion: { x: 770, y: 740, room: 'club' },             // bottom middle of the club floor (Scarlett, 20 Dec)
-    key: { x: 770, y: 500, room: 'club' },                          // the crimson pin drops on the club's pentagram once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
+    relationshipChallenge: { x: 770, y: 740, room: 'club' },   // Princess Burrito: now in the main club hall (Scarlett, 21 Dec; was the corridor)
+    princessQuestion: { x: 560, y: 700, room: 'corridor' },         // now in the corridor (Scarlett, 21 Dec; was the club floor)
+    key: { x: 900, y: 545, room: 'corridor' },                     // V11.78 (Scarlett, 21 Dec): the crimson pin drops in the corridor beside the door to the Ritual Chamber (the end away from the vault door) once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
     gate: { x: 770, y: 610, room: 'ritual' },                       // THE GATE: the occult star in the Ritual Chamber (the "boss" mechanism in the engine's words). Scarlett: "gate" = whatever takes Olly to the boss fight - L1 gate, L2 portal, L3 the star he pricks his finger on
     gateNear: { x: 770, y: 650, r: 230 },
     gateCutsceneBeats: [   // PLACEHOLDER words for the gate cutscene (Olly pricks his finger, the floor opens, he falls into the dungeon, Arabella's intro)
@@ -235,7 +235,7 @@ export const LEVEL3 = {
     ],
 
     defeat: {
-        firegoth: { image: 'assets/characters/firegoth/fire-goth-defeated.webp?v=11770', fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
+        firegoth: { image: 'assets/characters/firegoth/fire-goth-defeated.webp?v=11780', fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
             copy: "The Fire Goth goes out with a sulky little hiss. The DJ, to his credit, does not miss a beat." },
         soulzombie: { image: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690', title: 'SOUL VAULT ZOMBIE GOTH DEFEATED!',
             copy: "She finally lies still. The souls in the vault applaud politely, in the way of the dead. Somewhere, something old and sandy stirs, but not yet." }
