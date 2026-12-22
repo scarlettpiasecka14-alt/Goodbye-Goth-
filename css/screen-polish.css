@@ -1109,3 +1109,6 @@ body.gg-calm *, body.gg-calm *::before, body.gg-calm *::after { animation-durati
 #inventory-gear img { width: 40px; height: 40px; object-fit: contain; }
 
 .slot-points { display: flex; flex-direction: column; gap: 8px; }   /* V11.22: save points of one slot */
+
+/* V11.82: while playing, only the HUD gear (next to Backpack, top-right) shows. The old bottom-left gear sat on the dialogue box on every map screen. It stays on the title screen, and O still opens Settings anywhere. */
+body:has(.game-screen) .gg-gear { display: none !important; }
