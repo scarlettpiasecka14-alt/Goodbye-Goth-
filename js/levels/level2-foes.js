@@ -90,8 +90,8 @@ const dartImg = new Image(); dartImg.src = 'assets/items/sophia-dart.webp';   //
 const glowArrowImg = new Image(); glowArrowImg.src = 'assets/items/sophia-arrow-glowing.webp?v=11530';   // V11.53: Scarlett's pink glowing arrow (Magenta Mist Enchanted Arrow), keyed + red fringe fixed
 const arrowImg = new Image(); arrowImg.src = 'assets/items/sophia-arrow.webp';   // V11.02: the arrow from Scarlett's archery-set art
 const ARROW_W = 150;   // V11.70: ONE size for every arrow (plain, pink, lightning): this width, drawn at 1.5x = about 225 px on screen. Change it to resize them all together
-const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-arrow-heavy', 'sophia-lightning-charge', 'sophia-lightning-release',
-    'sophia-vanish', 'sophia-appear', 'sophia-storm', 'sophia-hurt-1', 'sophia-hurt-2', 'sophia-hurt-3', 'sophia-hurt-heavy', 'sophia-giggle-1', 'sophia-giggle-2', 'sophia-death'];
+const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-lightning-charge',
+    'sophia-vanish', 'sophia-appear', 'sophia-storm', 'sophia-hurt-1', 'sophia-hurt-2', 'sophia-hurt-3', 'sophia-hurt-heavy', 'sophia-giggle-1'];
 const sophiaSfxHave = {};
 let sophiaSfxChecked = false;
 function checkSophiaSfx() {   // which of her sound files exist yet (checked once; missing ones are simply skipped)
@@ -497,7 +497,7 @@ function createChaosFairy(api) {
             set('death', now); deathStart = now; arrows = []; storm = null; vines = []; darts = [];
             glitter(api.getX(), api.floorY - 180, 40, now, 90);
             api.status('Sophia tumbles out of the air in a puff of glitter!');
-            sfx('sophia-death', .9);
+            // V11.84: no death sound: the defeat cutscene plays straight away
             return 2000;
         },
         update(dt, now) {
