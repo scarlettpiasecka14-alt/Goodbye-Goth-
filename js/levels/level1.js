@@ -1856,6 +1856,7 @@ export function createLevel1(ui, opts = {}) {
         // Whenever the bag closes (button, Y, or Use) reset the panel and tooltip.
         // V11.22: controller players cannot drag, so gamepad.js sends LB (slot 0) / RB (slot 1) while the bag is open
         window.addEventListener('gg-bag-quick', e => {
+            if (stopped) return;   // 22 Dec: an old level must not react
             if (inv.classList.contains('hidden') || !selectedItem || !QUICK_USABLE.includes(selectedItem)) return;
             const q = e.detail, at = bagSlots.indexOf(selectedItem);
             if (at === q) return;
@@ -2664,6 +2665,7 @@ export function createLevel1(ui, opts = {}) {
     function djStartTalking() { l3Busy = true; dj.open(); }
     // Keyboard / controller: Enter, Space, or whatever "jump / interact" is bound to (the controller's A sends that key) when Olly stands at the booth.
     if (L3) window.addEventListener('keydown', e => {
+        if (stopped) return;   // 22 Dec: a torn-down Level 3 must not answer key presses
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - djClosedAt < 350) return;
         if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') { if (djNear() && mode === 'map' && !l3Busy) { e.preventDefault(); openDjBooth(); } }
     });
@@ -2698,11 +2700,13 @@ export function createLevel1(ui, opts = {}) {
         guestList.open();
     }
     if (L3) window.addEventListener('keydown', e => {
+        if (stopped) return;   // 22 Dec: a torn-down Level 3 must not answer key presses
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - glClosedAt < 500) return;
         if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') { if (guestListNear() && mode === 'map' && !l3Busy) { e.preventDefault(); openGuestList(); } }
     });
     // V11.75: Enter / Space / E / the interact button (a controller's A) also works on a clue or the vault door when Olly stands next to it.
     if (L3) window.addEventListener('keydown', e => {
+        if (stopped) return;   // 22 Dec: a torn-down Level 3 must not answer key presses
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || mode !== 'map' || l3Busy) return;
         if (!(e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump')) return;
         const t = l3Doors().find(d => (d.kind === 'clue' || d.kind === 'vaultSpot') && Math.hypot(x - d.x, y - d.y) < 120);
@@ -5304,8 +5308,11 @@ export function createLevel1(ui, opts = {}) {
         const flush = () => { if (stopped) return; if (mode === 'map' || mode === 'bossintro') saveGame(true); };   // V9.94: a finished level never saves over the next one
         window.removeEventListener('pagehide', window.__ggFlush || (() => {}));
         window.__ggFlush = flush; window.addEventListener('pagehide', flush);
-        document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+        if (onVisFlush) document.removeEventListener('visibilitychange', onVisFlush);
+        onVisFlush = () => { if (document.hidden) flush(); };
+        document.addEventListener('visibilitychange', onVisFlush);
     }
+    let onVisFlush = null;
     let autosaveTimer = null;
     function primaryAction() {
         if (mode === 'encounter')
@@ -5441,6 +5448,10 @@ export function createLevel1(ui, opts = {}) {
         cancelAnimationFrame(combatRaf);
         clearInterval(enemyTimer); enemyTimer = null;
         clearInterval(autosaveTimer); autosaveTimer = null;
+        try { dj?.destroy?.(); guestList?.destroy?.(); } catch (e) {}   // 22 Dec: close Level 3's DJ pop-up / guest list quietly
+        try { extras?.dispose?.(); } catch (e) {}   // 22 Dec: also stop the hosted Devil's Fingers / Sophia / Find the Princess loop and its overlay
+        setLoopSfx('footsteps', false); setLoopSfx('ambience', false);   // 22 Dec: a stopped level must not leave its walking / ambience loops running
+        if (onVisFlush) document.removeEventListener('visibilitychange', onVisFlush);
     }
 
     const inExtraFight = () => !!extras?.inFight();

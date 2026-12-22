@@ -21,7 +21,6 @@
    on purpose, so nothing here can affect the real Level 1 playthrough. */
 
 import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=11810';
-import { playSfx } from '../audio.js?v=11810';
 
 const WORLD_W = 1536, WORLD_H = 1024;
 const MAP_ZOOM = 1.9;   // bumped up from 1.5 per Scarlett - a closer, tighter framing
@@ -1653,6 +1652,13 @@ export function createLevel2(ui, hostOpts = null) {
     }
     function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
     function stopHostLoop() { if (hosted) stop(); }
+    // 22 Dec: called when the whole level is torn down mid-fight / mid-minigame (load a save point, level cheat), so no fight loop or full-screen overlay is left behind
+    function dispose() {
+        stop();
+        if (dfDom) { try { dfDom.ov.remove(); } catch (e) {} dfDom = null; }
+        if (hostFp) { try { hostFp.overlay.remove(); } catch (e) {} hostFp = null; }
+        hostFight = null;
+    }
     function startHostLoop() { if (!raf) { lastT = 0; raf = requestAnimationFrame(loop); } }
 
     // --- V9.94: hosted API used by the real Level 2 (level1.js engine) ---------------
@@ -1696,7 +1702,7 @@ export function createLevel2(ui, hostOpts = null) {
         inFight: () => mode === 'combat',
         inMinigame: () => mode === 'mushroom',
         cheat: () => {},
-        start, stop,
+        start, stop, dispose,
         move: () => {},
         setMoveKey,
         primaryAction,
