@@ -10,15 +10,15 @@ import { createLevel2 } from './level2.js?v=11810';
 import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11810';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11810';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11810';   // V11.67: one fog settings block per level
-import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11810';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11840';   // V11.30: glow, particles, vignette, reflections, optional darkness
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11810';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11810';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11810';
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11810';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11810';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11810';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11840';
 import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11810';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11810';
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11840';
 import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11810';
 import { createBoundDagger } from '../engine/bound-dagger.js?v=11810';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
 import { drawInspectPill } from '../engine/cemetery-bat.js?v=11810';
@@ -359,7 +359,7 @@ function loadCombatAssets() {
     zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=11220`);
     zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt2-${String(i + 1).padStart(3, '0')}.webp?v=10960`);   // V10.86: Scarlett's resent hurt reaction
     zombieCombatFrames.death.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/death2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
-    zombieCombatFrames.intro2.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
+    zombieCombatFrames.intro2.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro2-${String(i + 1).padStart(3, '0')}.webp?v=11840`);
     zombieCombatFrames.prep.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
     zombieCountdownFrames[3].src = 'assets/characters/combat/zombie-countdown-3.webp?v=9820';
     zombieCountdownFrames[2].src = 'assets/characters/combat/zombie-countdown-2.webp?v=9820';
@@ -841,7 +841,7 @@ export function createLevel1(ui, opts = {}) {
         }
     }
 
-    function eraseFogPatchProgress(p, delta) {
+    function eraseFogPatchProgress(p, delta, full) {
         if (delta <= 0) return;
         fogCtx.save();
         fogCtx.globalCompositeOperation = 'destination-out';
@@ -849,9 +849,11 @@ export function createLevel1(ui, opts = {}) {
         const rx = p.rx * 1.16;
         const ry = p.ry * 1.16;
         const g = fogCtx.createRadialGradient(p.x, p.y, Math.min(rx, ry) * .16, p.x, p.y, Math.max(rx, ry));
-        const strength = Math.min(1, delta * 1.35);
+        // V11.84 FIX: "delta" is now the share of the fog STILL LEFT that this step removes (1 = all of it), so the bank melts in a straight line and ends at exactly zero.
+        // Before, each tiny step removed 1.35 x its share of the ORIGINAL fog, which can never add up to everything, so about a quarter of every bank was left behind as a faint ghost.
+        const strength = Math.min(1, delta);
         g.addColorStop(0, `rgba(0,0,0,${strength})`);
-        g.addColorStop(.66, `rgba(0,0,0,${strength * .92})`);
+        g.addColorStop(full ? .86 : .66, `rgba(0,0,0,${strength * (full ? 1 : .92)})`);
         g.addColorStop(1, 'rgba(0,0,0,0)');
         fogCtx.fillStyle = g;
         fogCtx.beginPath();
@@ -860,9 +862,18 @@ export function createLevel1(ui, opts = {}) {
         fogCtx.restore();
     }
 
+    // V11.84: the "explored" grid used to be filled only along Olly's own footsteps. When a whole fog bank melted, the ground it covered was never marked,
+    // so the drifting ground-fog clouds happily rolled back in over the cleared bank (the "fog reappears" bug, worst in the top-left start corner).
+    function markPatchExplored(p) {
+        for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
+            const dx = (col * GRID + GRID / 2 - p.x) / (p.rx * 1.1), dy = (row * GRID + GRID / 2 - p.y) / (p.ry * 1.1);
+            if (dx * dx + dy * dy <= 1) revealed[row][col] = true;
+        }
+    }
     function beginFogPatchClear(index, t) {
         if (fogPatchClearing[index] !== null || fogPatchFade[index] >= .999) return;
         fogPatchClearing[index] = t;
+        markPatchExplored(FOG_PATCHES[index]);   // V11.84: the whole bank's footprint counts as explored, so ground fog cannot drift back over it
         fogPartingBursts.push({ x, y, start: t });
         ui.dialogue.textContent = '🌫️ The fog parts around you...';
     }
@@ -874,7 +885,7 @@ export function createLevel1(ui, opts = {}) {
             const eased = 1 - Math.pow(1 - progress, 2.2);
             const delta = eased - fogPatchApplied[i];
             if (delta > 0) {
-                eraseFogPatchProgress(FOG_PATCHES[i], delta);
+                eraseFogPatchProgress(FOG_PATCHES[i], delta / Math.max(.0001, 1 - fogPatchApplied[i]), progress >= 1);   // V11.84: share of what is left (see eraseFogPatchProgress)
                 fogPatchApplied[i] = eased;
                 fogPatchFade[i] = eased;
             }
@@ -1082,9 +1093,11 @@ export function createLevel1(ui, opts = {}) {
             if (GF.keepClear && currentRoom === (GF.stage?.room || currentRoom)) for (const k of GF.keepClear) { const f = Math.min(1, Math.hypot(c.x - k.x, (c.y - k.y) * 1.3) / k.r); clear = Math.min(clear, k.min + (1 - k.min) * f); }
             // V11.77 FIX: fog Olly has already cleared stays clear. A cloud over ground he has walked through fades away (it checks 3 spots across the cloud against the "explored" grid), and every cloud thins out right around Olly so he is never hidden in it.
             if (FOG_COVER) {
+                // V11.84: 9 spots (3 across x 3 down) instead of 3 in one row, because a cloud is as tall as it is wide; a cloud mostly over cleared ground now fades out almost completely.
                 let seen = 0;
-                for (let q = -1; q <= 1; q++) { const col = Math.floor((c.x + q * w * .25) / GRID), row = Math.floor(c.y / GRID); if (row >= 0 && row < ROWS && col >= 0 && col < COLS && revealed[row][col]) seen++; }
-                c.vis = (c.vis ?? 1) + ((1 - seen / 3) - (c.vis ?? 1)) * Math.min(1, dt * 2.5);
+                for (let q = -1; q <= 1; q++) for (let r = -1; r <= 1; r++) { const col = Math.floor((c.x + q * w * .3) / GRID), row = Math.floor((c.y + r * h * .3) / GRID); if (row >= 0 && row < ROWS && col >= 0 && col < COLS && revealed[row][col]) seen++; }
+                const visTarget = Math.pow(1 - seen / 9, 2);
+                c.vis = (c.vis ?? visTarget) + (visTarget - (c.vis ?? visTarget)) * Math.min(1, dt * 2.5);
                 clear *= c.vis;
             }
             clear *= Math.max(0, Math.min(1, (Math.hypot(c.x - x, (c.y - y) * 1.4) - 70) / (w * .5 + 60)));   // thin near Olly: fully clear at his feet, full strength a cloud-width away
@@ -1222,8 +1235,8 @@ export function createLevel1(ui, opts = {}) {
         pattern: 'Scratch • Lunge'
     },
     {
-        x: 1004,
-        y: 444,
+        x: 1236,   // V11.84: moved from (1004,444) to the white X Scarlett marked (top of the map, on the path right of the lantern above the top-right chapel)
+        y: 88,
         type: 'chain',
         name: 'CHAIN GOTH',
         hp: 100,
@@ -5185,6 +5198,7 @@ export function createLevel1(ui, opts = {}) {
                 journalSeen,   // V10.15: Tom's Journal - which entries have been uncovered
                 frozen: frozenLevels,   // V11.23: the other levels' progress, kept for when Olly can travel back
                 checkpoint,
+                fog: FOG_COVER ? { cells: revealed.map(r => r.map(v => v ? 1 : 0).join('')), fade: fogPatchFade.map(f => Math.round(f * 100) / 100) } : undefined,   // V11.84: which fog is cleared, so Load Game and coming back to the level keep it cleared
                 enemies: enemies.map(e => ({
                     dead: e.dead,
                     hp: e.hp
@@ -5263,6 +5277,12 @@ export function createLevel1(ui, opts = {}) {
             cameraX = x;
             cameraY = y - CAM_LEAD_Y;
             stats();
+            // V11.84: put the cleared fog back exactly as it was saved (old saves have none: only the area round Olly opens, as before).
+            if (FOG_COVER && state.fog && Array.isArray(state.fog.cells)) {
+                state.fog.cells.slice(0, ROWS).forEach((str, r) => { for (let c = 0; c < COLS; c++) if (str && str[c] === '1') revealed[r][c] = true; });
+                if (Array.isArray(state.fog.fade)) state.fog.fade.slice(0, FOG_PATCHES.length).forEach((f, i) => { if (Number.isFinite(f) && f > 0) { fogPatchFade[i] = 1; fogPatchApplied[i] = 1; fogPatchClearing[i] = null; } });
+                rebuildFog();
+            }
             lastFogRevealX = null;
             lastFogRevealY = null;
             revealAround(x, y, true);

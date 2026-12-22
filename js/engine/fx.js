@@ -101,7 +101,7 @@ function drawField(c, f, t, k, noPetals = false) {   // k = how big a particle i
         const turn = Math.cos(t * (1.1 + p.s * .5) + p.ph * 2);                 // -1..1: face-on, edge-on, then showing its back
         const v = PS[Math.floor(p.ph * 10) % PS.length];
         const img = turn >= 0 ? v.front : v.back;
-        const sz = 10 * k * Math.min(1.4, Math.max(.7, p.s * (p.big || 1)));        // petal length in map pixels (about 22-40 on the map; was 15*, tiny)
+        const sz = 7 * k * Math.min(1.4, Math.max(.7, p.s * (p.big || 1)));         // V11.84: petal length in map pixels (about 15-28 on the map; was 10*, about 22-40, which looked chunky)
         c.globalAlpha = .95;
         c.save(); c.translate(p.x, p.y);
         c.rotate(Math.sin(t * .9 + p.ph) * .7 + p.ph * 5 + Math.sin(t * .4 + p.ph * 2) * .5);           // slow tumble plus a side-to-side flutter
@@ -120,10 +120,10 @@ function getPetals() {
     const mk = (base, light, dark, vein, back, flip) => {
         const S = 128, c = makeCanvas(S, S), g = c.getContext('2d');
         g.translate(S / 2, S / 2 + 4); g.scale(flip, 1);
-        const shape = () => { g.beginPath(); g.moveTo(4, 56);                                   // pointed base, nudged right
-            g.bezierCurveTo(-22, 44, -50, 14, -44, -22); g.bezierCurveTo(-41, -42, -22, -56, -7, -46);   // left shoulder up to the notch
-            g.quadraticCurveTo(-1, -40, 3, -47);                                               // the little notch at the top
-            g.bezierCurveTo(18, -58, 44, -46, 47, -22); g.bezierCurveTo(52, 10, 26, 42, 4, 56); g.closePath(); };
+        // V11.84: slimmer, no top notch (the notch + wide round top read as a HEART). Now a long teardrop petal: pointed at the stem end, widest about a third of the way up, a soft rounded tip that curls slightly to one side.
+        const shape = () => { g.beginPath(); g.moveTo(2, 58);                                   // pointed stem end
+            g.bezierCurveTo(-12, 46, -33, 16, -29, -14); g.bezierCurveTo(-26, -38, -10, -54, 8, -58);   // left side up to the curled tip
+            g.bezierCurveTo(26, -46, 33, -24, 29, 2); g.bezierCurveTo(25, 28, 13, 46, 2, 58); g.closePath(); };
         const gr = g.createLinearGradient(0, 56, 0, -52); gr.addColorStop(0, dark); gr.addColorStop(.5, base); gr.addColorStop(1, light);
         shape(); g.fillStyle = gr; g.fill();
         g.save(); shape(); g.clip();
@@ -133,7 +133,7 @@ function getPetals() {
         g.lineWidth = 2; g.beginPath(); g.moveTo(4, 52); g.quadraticCurveTo(0, 10, -2, -36); g.stroke();   // midrib
         g.lineWidth = 1.3;
         for (let i = 0; i < 4; i++) { const y = 38 - i * 17, d = 1 - i * .12;
-            g.beginPath(); g.moveTo(3 - i * .6, y); g.quadraticCurveTo(-14 * d, y - 8, -30 * d, y - 20); g.moveTo(3 - i * .6, y); g.quadraticCurveTo(16 * d, y - 8, 34 * d, y - 20); g.stroke(); }
+            g.beginPath(); g.moveTo(3 - i * .6, y); g.quadraticCurveTo(-10 * d, y - 8, -22 * d, y - 20); g.moveTo(3 - i * .6, y); g.quadraticCurveTo(12 * d, y - 8, 24 * d, y - 20); g.stroke(); }
         g.globalAlpha = 1;
         const lip = g.createLinearGradient(20, -30, 52, 20); lip.addColorStop(0, 'rgba(255,255,255,0)'); lip.addColorStop(1, 'rgba(255,235,240,.38)');   // curled lip catching the light on the right edge
         g.fillStyle = lip; g.fillRect(-64, -64, 128, 128);
