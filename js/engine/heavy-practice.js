@@ -4,7 +4,7 @@
 import { actionForKey, hintHTML } from '../controls.js?v=11760';
 import { playSfx } from '../audio.js?v=11760';
 
-const STONE_SRC = 'assets/props/gravestone.png?v=11220';
+const STONE_SRC = 'assets/props/gravestone.png?v=11770';
 
 export function mountHeavyPractice(box, onDone) {
     box.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;height:100%;';
@@ -152,7 +152,7 @@ export function mountHeavyPractice(box, onDone) {
         } else if (state === 'swing') {   // swing: wind-up, strike, follow-through
             const e = now - heavyAt; let acc = 0, i = 2;
             for (let k = 0; k < HEAVY_MS.length; k++) { acc += HEAVY_MS[k]; if (e < acc) { i = k; break; } }
-            drawOlly(heavy[i], .8);
+            drawOlly(heavy[i], .6);   // .6 = the same fixed scale the real fights use for these frames (level1.js OLLY_ANIMATIONS.heavy kScale); .8 made him swell
             if (!hitAt && e >= HEAVY_MS[0]) smashStone(now);
             if (e > acc + 120) state = 'after';
         } else drawOlly(idle, 300 / 1283);
