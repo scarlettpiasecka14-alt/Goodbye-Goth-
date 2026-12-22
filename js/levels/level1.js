@@ -2288,6 +2288,7 @@ export function createLevel1(ui, opts = {}) {
             ui.encounterReady.classList.add('hidden');
         }
         if (kind === 'tomJournal' && ui.encounterReady) ui.encounterReady.textContent = 'PICK IT UP';
+        if (kind === 'vaultQuest' && ui.encounterReady) ui.encounterReady.textContent = 'BEGIN QUEST';   // V11.78
         if (kind === 'djBooth' && ui.encounterReady) ui.encounterReady.textContent = DJ_TEXT.next;
         ui.encounter.classList.remove('hidden');
     }
@@ -2313,6 +2314,7 @@ export function createLevel1(ui, opts = {}) {
             return;
         }
         if (p.kind === 'devilsFingers' || p.kind === 'fireGoth' || p.kind === 'soulZombie') { target = p.enemy; mode = 'map'; startCustomFight(p.enemy); return; }   // V9.94
+        if (p.kind === 'vaultQuest') { mode = 'map'; playSfx('click'); changeRoom(p.enemy.to, p.enemy.entry); return; }   // V11.78: BEGIN QUEST walks through the door
         if (p.kind === 'tomJournal') { mode = 'map'; playTomCutscene(); return; }   // V9.94
         if (p.kind === 'djBooth') { mode = 'map'; djStartTalking(); return; }   // V11.62
         if (p.kind === 'relationshipChallenge') {
@@ -2794,6 +2796,7 @@ export function createLevel1(ui, opts = {}) {
         playTomTalk({ lines, portrait: 'assets/characters/tom/tom-front.webp', onDone: () => { l3Busy = false; done?.(); holdJournalNotes(false, 500); } });
     }
     function l3Activate(d) {
+        if (d.kind === 'vaultDoor' && !vaultState.visited && LV.encounters?.vaultQuest) { openInteractionEncounter('vaultQuest', { to: d.to, entry: d.entry }); return; }   // V11.78: first time, the side-quest card (BEGIN QUEST / KEEP EXPLORING)
         if (d.kind === 'passage' || d.kind === 'vaultDoor') { playSfx('click'); changeRoom(d.to, d.entry); return; }
         if (d.kind === 'whipping') { playSfx('click'); l3Talk(LV.whippingTalk); return; }
         if (d.kind === 'star') { playSfx('click'); clickL3Gate(); return; }

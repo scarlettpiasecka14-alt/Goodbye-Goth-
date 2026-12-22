@@ -9,11 +9,12 @@ const DIR = 'assets/characters/combat';
 const SDIR = 'assets/characters/soulzombie';
 const V = '?v=11690';
 function loadSet(n, path) { return Array.from({ length: n }, (_, i) => { const im = new Image(); im.src = path(i + 1) + V; return im; }); }
-let walkF, clawF, biteF, deathF, started = false;
+let walkF, clawF, biteF, deathF, vaultBg, started = false;
 const scratch = { img: null, frames: null, scale: .6, t: [] };
 export function preloadSoulZombie() {
     if (started) return;
     started = true;   // loaded only when this fight is first started (nothing else in the game needs these extra pictures)
+    vaultBg = new Image(); vaultBg.src = `assets/level3/vault-antechamber.webp${V}`;   // V11.78: she is fought in the golden vault antechamber (Scarlett)
     walkF = loadSet(34, i => `${DIR}/zombie-walk3-${String(i).padStart(2, '0')}.webp`);
     clawF = loadSet(5, i => `${DIR}/zombie-claw-${i}.webp`);
     biteF = loadSet(8, i => `${DIR}/zombie-ankle-biter-${String(i).padStart(2, '0')}.webp`);
@@ -100,7 +101,7 @@ export function createSoulZombie(api) {
         name: 'ZOMBIE GOTH • SOUL VAULT',
         hitRange: 300,
         bodyGap: 140,
-        background: null,
+        get background() { return vaultBg && vaultBg.complete && vaultBg.naturalWidth > 0 ? vaultBg : null; },   // V11.78: the antechamber; until it has loaded (or if missing) the fight uses Level 3's usual arena, never a blank screen
         hurtRate: 1,
         hidesOlly: () => false,
         untargetable: () => dying,

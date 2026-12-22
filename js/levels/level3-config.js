@@ -132,7 +132,8 @@ export const LEVEL3 = {
         },
         soulZombie: {
             role: 'soulZombie', name: 'ZOMBIE GOTH • SOUL VAULT', species: 'Gothica Putrefacta, the vengeful kind',
-            image: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690',   // her still from Scarlett's scratch clip
+            image: 'assets/characters/soulzombie/soul-zombie-encounter.webp?v=11780',   // V11.78: Scarlett's "NO HUMAN ALLOWED" card in the vault antechamber
+            fallbackImage: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690',   // stand-in if the card is missing (her still from the scratch clip)
             text: "She has been down here with the souls for a very long time, and it has not improved her mood. She scratches, she bites, and the floor does not stay a floor. Break free of the lava with a dodge-roll or a jump. Are you ready?"
         },
         relationshipChallenge: {
@@ -144,6 +145,12 @@ export const LEVEL3 = {
             role: 'princessQuestion', name: 'PRINCESS QUESTION',
             image: ENC + 'princess-question-encounter.webp',
             text: 'Answer it correctly or the pin stays wherever pins go to be mysterious. Are you ready?'
+        },
+        vaultQuest: {   // V11.78: shown when Olly clicks the vault door in the corridor (Scarlett's card; wording is MINE, awaiting approval)
+            role: 'vaultQuest', name: "YOU'VE ENCOUNTERED THE LOST SOULS SIDE QUEST",
+            image: 'assets/level3/vault-quest-card.webp',
+            fallbackImage: 'assets/level3/vault-antechamber.webp',   // stand-in if the card is missing, never a blank screen
+            text: "A very large, very round door, and faint sighing from behind it. Side quests are optional: skip it and the story carries on without you. Begin?"
         },
         // V11.79: Scarlett's picture (Olly stepping into the occult star). Shown for BOTH "tasks not done" and "tasks done but no pin yet"; only KEEP EXPLORING.
         // If the picture is missing, the old ritual-room still stands in, so it is never a blank screen.
@@ -237,7 +244,7 @@ export const LEVEL3 = {
     defeat: {
         firegoth: { image: 'assets/characters/firegoth/fire-goth-defeated.webp?v=11780', fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
             copy: "The Fire Goth goes out with a sulky little hiss. The DJ, to his credit, does not miss a beat." },
-        soulzombie: { image: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690', title: 'SOUL VAULT ZOMBIE GOTH DEFEATED!',
+        soulzombie: { image: 'assets/encounters/level1/zombie-goth-defeated.webp?v=2', fallbackImage: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690', title: 'SOUL VAULT ZOMBIE GOTH DEFEATED!',
             copy: "She finally lies still. The souls in the vault applaud politely, in the way of the dead. Somewhere, something old and sandy stirs, but not yet." }
     },
 
