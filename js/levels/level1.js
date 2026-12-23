@@ -2918,6 +2918,7 @@ export function createLevel1(ui, opts = {}) {
         ctx.restore();
     }
     const l3KeyImgs = {};
+    const vaultIcon = new Image(); if (L3) vaultIcon.src = 'assets/items/vault-door-icon.webp?v=11860';   // V11.86: the Soul Vault door icon
     function drawL3Markers(t) {
         l3Doors().forEach(d => {
             const bob = Math.sin(t * 4.8) * 4.5;
@@ -2966,7 +2967,13 @@ export function createLevel1(ui, opts = {}) {
                     ctx.drawImage(gateLockSprite, -gateLockSprite.naturalWidth * gs / 2, -gateLockSprite.naturalHeight * gs / 2, gateLockSprite.naturalWidth * gs, gateLockSprite.naturalHeight * gs);
                     ctx.restore();
                 }
-            } else if (d.kind === 'vaultDoor' || d.kind === 'star' || d.kind === 'vaultSpot') {
+            } else if (d.kind === 'vaultDoor' || d.kind === 'vaultSpot') {   // V11.86: Scarlett's round vault-door icon (falls back to the glowing orb if the picture is missing)
+                if (vaultIcon.complete && vaultIcon.naturalWidth) {
+                    const ih = 92 + Math.sin(t * 2.4) * 3, iw = ih * vaultIcon.naturalWidth / vaultIcon.naturalHeight;
+                    ctx.save(); ctx.shadowColor = 'rgba(190,120,255,.75)'; ctx.shadowBlur = 18 + Math.sin(t * 2.4) * 6;
+                    ctx.drawImage(vaultIcon, d.x - iw / 2, d.y - ih / 2, iw, ih); ctx.restore();
+                } else drawOrbPulse(ctx, d.x, d.y, t);
+            } else if (d.kind === 'star') {
                 drawOrbPulse(ctx, d.x, d.y, t);
             } else {   // an ordinary doorway: a bobbing arrow pointing where it goes
                 ctx.save(); ctx.translate(d.x, d.y - bob);
