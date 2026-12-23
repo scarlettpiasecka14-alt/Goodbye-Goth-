@@ -109,7 +109,7 @@ export function createVault({ cfg, host }) {
         host.talk(lines, () => host.say(`Clues found: ${n}/3.`));
         host.discover(c.journalKey);
         if (n === 3) host.discover('curio:vaultHistory');
-        host.say(`\uD83D\uDD0D ${c.name.charAt(0) + c.name.slice(1).toLowerCase()} collected. Clues found: ${n}/3. Tom has it in his journal.`);
+        host.say(`\uD83D\uDD0D ${c.name} collected. Clues found: ${n}/3. Tom has it in his journal.`);
         host.save();
     }
 
@@ -163,7 +163,7 @@ export function createVault({ cfg, host }) {
     function enterPrison() {
         V().visited = true; host.save();
         host.goPrison();                                    // fade into the Soul Room
-        setTimeout(() => host.say(V().released ? 'The cages are empty. The souls are free.' : (V().talked ? 'Four cages, four padlocks. Open the rest.' : 'Four cages, four padlocks. One of them is glowing.')), 900);
+        setTimeout(() => host.say(V().released ? 'The cages are empty. The souls are free.' : (V().talked ? 'Four cages, four padlocks. Open the rest.' : 'Four cages, four padlocks. One of them is flashing.')), 900);
     }
     function cageState(id) { const v = V(); return id === 'intro' ? (v.talked ? 'done' : 'glow') : (v.solved[id] ? 'done' : 'glow'); }
     // the padlocks as map "doors" (same click rule as every other icon: walk up to it and click)
@@ -209,7 +209,7 @@ export function createVault({ cfg, host }) {
             V().solved[id] = true; host.sfx('round-ok'); host.save(); pop(pl);
             const n = PUZZLES.filter(p => V().solved[p]).length;
             host.say(`Locks opened: ${n}/3. The souls are watching.`);
-            if (n === 3) release(); else host.talk([{ speaker: 'Tom', text: `That is ${n} of 3. One more lock lets go with a small, grateful click.` }], null, { doneLabel: 'ONWARD' });   // MINE
+            if (n === 3) release(); else host.talk([{ speaker: 'Tom', text: n === 2 ? "That is 2 of 3. One more to go. Don't worry, lads, you're almost free!" : `That is ${n} of 3. Keep going, lads, you're getting there!` }], null, { doneLabel: 'ONWARD' });
         }
         push(pl);
     }

@@ -105,7 +105,7 @@ export function keyToValue(e) {
 export function crestPuzzle({ img, speak, onSolved, onClose }) {
     let cols = 3, rows = 3, tiles = [], fails = 0, moves = 0, solved = false, easy = false, dead = false;
     const hints = ['Start with the banner along the bottom. Once the lettering reads, the rest tends to behave.',
-        'The four corners are rather alike, being mostly black. Compare them with the small picture beside the board.'];
+        'Very well, here is the finished crest. It will not stay long. The four corners are rather alike, being mostly black: look for the hourglass, the moon and the two roses.'];
     let hi = 0;
     const F = makeFrame({ title: 'THE LOST CLUB CREST', sub: 'Slide the pieces until the club\'s emblem is whole again.', speak, onClose, getHint: () => hints[Math.min(hi++, hints.length - 1)] });
     const row = el('div', 'cr-row'); F.body.appendChild(row);
@@ -160,7 +160,7 @@ export function crestPuzzle({ img, speak, onSolved, onClose }) {
         }
     }
     function checkTrouble() {
-        if (fails >= 3 && !easy && !solved) F.trouble('You seem to be having trouble. Want an easier version, with fewer pieces?', 'EASIER VERSION', () => { easy = true; cols = 2; rows = 3; fails = 0; shuffle(); render(); });
+        if (fails >= 3 && !easy && !solved) F.trouble('You seem to be having trouble. Want an easier version, with fewer, bigger pieces and the finished crest left on show?', 'EASIER VERSION', () => { easy = true; cols = 2; rows = 3; fails = 0; shuffle(); render(); });
     }
     resetBtn.addEventListener('click', () => { if (solved) return; fails++; shuffle(); render(); checkTrouble(); });
     shuffle(); render();

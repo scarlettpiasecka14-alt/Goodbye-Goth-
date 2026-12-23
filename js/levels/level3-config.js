@@ -123,12 +123,12 @@ export const LEVEL3 = {
     // V11.75: the three vault clues (Scarlett, 21 Dec). Each is a small picture lying on the map, in its own room. Inspect it: it is collected, vanishes, Tom comments and
     // it goes in his Journal (never the backpack). Together they spell the vault code 752AD. x, y = world pixels on the 1536 x 864 room.
     vaultClues: [
-        { id: 'watch', room: 'club', x: 520, y: 420, h: 56, img: 'assets/level3/clues/clue-watch-seven.webp', journalKey: 'curio:vaultWatch', name: 'A WATCH STOPPED AT SEVEN',
-          tom: [{ speaker: 'Tom', text: 'A watch that doesn\'t work. How useful. Still, seven seems rather prominent. I\'ll make a note.' }] },
-        { id: 'key', room: 'corridor', x: 588, y: 570, h: 56, img: 'assets/level3/clues/clue-room-key-52a.webp', journalKey: 'curio:vaultKey', name: 'A ROOM KEY MARKED 52A',
-          tom: [{ speaker: 'Tom', text: 'Hmm. A rather peculiar room key. I wonder what 52A refers to. Best hold onto this.' }] },
-        { id: 'keychain', room: 'ritual', x: 1400, y: 560, h: 56, img: 'assets/level3/clues/clue-keychain-d.webp', journalKey: 'curio:vaultKeychain', name: 'A KEYCHAIN WITH A LETTER D',
-          tom: [{ speaker: 'Tom', text: 'A single letter? How mysterious. Perhaps somebody\'s rather unimaginative initials. Let\'s keep it anyway.' }] }
+        { id: 'watch', room: 'club', x: 520, y: 420, h: 56, img: 'assets/level3/clues/clue-watch-seven.webp', journalKey: 'curio:vaultWatch', name: 'A Watch Stuck at Seven',
+          tom: [{ speaker: 'Tom', text: 'A watch stuck on 7 o\'clock. How mysterious. Best hold on to that.' }] },
+        { id: 'key', room: 'corridor', x: 588, y: 570, h: 56, img: 'assets/level3/clues/clue-room-key-52a.webp', journalKey: 'curio:vaultKey', name: 'A Room Key Marked 52A',
+          tom: [{ speaker: 'Tom', text: 'Hmm. A rather peculiar room key. I wonder what 52A refers to. Maybe it unlocks something, or maybe not. I\'ll keep a hold of it.' }] },
+        { id: 'keychain', room: 'ritual', x: 1400, y: 560, h: 56, img: 'assets/level3/clues/clue-keychain-d.webp', journalKey: 'curio:vaultKeychain', name: 'A Keychain with a Letter D',
+          tom: [{ speaker: 'Tom', text: 'A single letter? How mysterious. Perhaps somebody\'s rather unimaginative initials. Another clue… they all seem to go together, but I\'m not sure how.' }] }
     ],
     // The star's glow is drawn by code over the picture: five points of the pentagram (world px) and its circle.
     star: { cx: 770, cy: 608, circle: { rx: 455, ry: 160 },
@@ -139,7 +139,7 @@ export const LEVEL3 = {
     dialogue: {
         walking: 'The bass is doing something unpleasant to your ribcage. Nobody here seems to mind.',
         start: 'You come to in the middle of a goth club, standing on a pentagram, which feels like a bad sign. The DJ has not acknowledged you. The souls in the cages have, but only to sigh.',
-        keyAppears: '📍 Something crimson has clattered onto the corridor floor. The club, it seems, considers your chores done. Go and have a look.',
+        keyAppears: '📍 Something crimson has clattered onto the floor somewhere. The club, it seems, considers your chores done.',
         keyPickup: '📍 Hmm. A mysterious crimson pin. Whatever could it be for...',
         gateLocked: 'The star waits, and the pin is in your bag. Open your backpack ({inv}), select the pin and press USE while standing beside the star.',
         gateOpened: 'The floor has opened and swallowed Olly. Something down here has been expecting him.',
@@ -162,7 +162,7 @@ export const LEVEL3 = {
             role: 'soulZombie', name: 'ZOMBIE GOTH • SOUL VAULT', species: 'Gothica Putrefacta, the vengeful kind',
             image: 'assets/characters/soulzombie/soul-zombie-encounter.webp?v=11780',   // V11.78: Scarlett's "NO HUMAN ALLOWED" card in the vault antechamber
             fallbackImage: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690',   // stand-in if the card is missing (her still from the scratch clip)
-            text: "She has been down here with the souls for a very long time, and it has not improved her mood. She scratches, she bites, and the floor does not stay a floor. Break free of the lava with a dodge-roll or a jump. Are you ready?"
+            text: "She has been down here with the souls for a very long time, and it has not improved her mood. She scratches, bites, and seems… much scarier than she did the last time you saw her. Are you ready?"
         },
         relationshipChallenge: {
             role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
@@ -222,10 +222,7 @@ export const LEVEL3 = {
     // The cages in the Vault (placeholder until the Vault's puzzles, challenges and Zombie Goth are built).
     // V11.75: the vault door and the prison behind it (wording marked MINE is my draft; the clue lines are Scarlett's).
     vaultDoorTalk: {
-        zombie: [   // MINE: the Zombie Goth is still standing in front of it
-            { speaker: 'Olly', text: 'Big round door. Very vault. I would like a look at the lock.' },
-            { speaker: 'Tom', text: 'The lady standing in front of it has views on that. Possibly several, and all of them scratchy.' }
-        ],
+        zombie: [],   // Scarlett 23 Dec: no lines at the door while the Soul Vault Zombie Goth stands in front of it (the fight starts instead)
         clues: n => [   // 0/3, 1/3, 2/3 (the wording follows Scarlett's brief; the lines are MINE)
             { speaker: 'Tom', text: n === 0 ? 'Clues found: 0/3. The vault is locked, and it will not open for politeness. Explore the club and look for anything that does not belong.'
                 : n === 1 ? 'Clues found: 1/3. The vault is still locked. More clues are needed, so keep exploring the club.'
@@ -237,17 +234,18 @@ export const LEVEL3 = {
     vaultCodeQuestion: 'What year was the Lost Souls Club founded?',
     vaultCodeHints: [   // optional, Tom says them when the hint icon is clicked (never a pop-up)
         'Three trinkets were left lying about. If I were forgetful, I would hide the code in a place I could not forget to look. I have been writing them down.',
-        'A watch stopped at seven, a key marked 52A, a single letter D. Put them side by side, the way one writes a date, and see what the club thinks it is celebrating.'
+        'A watch stuck at seven, a key marked 52A, a single letter D. Put them side by side, the way one writes a date, and see what the club thinks it is celebrating.'
     ],
-    vaultSoulTalk: [   // the first soul, cage 1 (moon): MINE
+    vaultSoulTalk: [   // the first soul, cage 1 (moon): Scarlett's wording, 23 Dec
         { speaker: 'Soul', text: 'Oh. Oh, thank goodness. Somebody with a pulse. Or the general look of one.' },
-        { speaker: 'Olly', text: 'I am Olly. Are you all right?' },
+        { speaker: 'Olly', text: 'I do have a pulse… I think. Are you all right?' },
         { speaker: 'Soul', text: 'Define all right. We are in cages, we are slightly see-through, and the club is eating us.' },
-        { speaker: 'Tom', text: 'Eating them? In the literal sense?' },
-        { speaker: 'Soul', text: 'Slowly, a little every night. The club is alive, you see. It collects men who fell for a goth, keeps them down here, and drains them. The chaps further along are nearly gone.' },
+        { speaker: 'Tom', text: 'Eating you? In the literal sense?' },
+        { speaker: 'Soul', text: 'Slowly, a little every night. The club is alive, you see. It collects the men who have fallen for a goth, keeps them down here, and drains them. The chaps further along are nearly gone.' },
         { speaker: 'Olly', text: 'That is horrible.' },
-        { speaker: 'Soul', text: 'Rather. The locks answer to puzzles, one for each cage. Solve them and we are free. Please. It has been a very long few centuries.' },
-        { speaker: 'Tom', text: 'I shall take notes. Nobody tell the club.' }
+        { speaker: 'Soul', text: 'Rather. The locks answer to puzzles, one for each cage. Solve them, and we are free. Please. It has been a very long few months for me and centuries for some.' },
+        { speaker: 'Tom', text: "That's rather unfortunate. Do they let you watch the footy at least?" },
+        { speaker: 'Soul', text: 'No, they don\'t. Can you help us… please?' }
     ],
     vaultReleaseTalk: [   // after the release scene: MINE
         { speaker: 'Tom', text: 'They are gone. Every one of them. I would like it noted that I was not crying, merely allergic to something old and purple.' },
@@ -262,15 +260,15 @@ export const LEVEL3 = {
         { speaker: 'Olly', text: 'Right. "Whipping Room." Well, that\'s clear enough.' },
         { speaker: 'Tom', text: 'Absolutely not. We are not going in there.' },
         { speaker: 'Olly', text: 'I was only going to look.' },
-        { speaker: 'Tom', text: 'That is what everyone says, and then there is a very long silence, and the book gets a new chapter.' },
-        { speaker: 'Olly', text: '...Fair. Moving on.' }
+        { speaker: 'Tom', text: 'That is what everyone says, and then there is a very long silence, and the mysterious list has a new name written on it.' },
+        { speaker: 'Olly', text: 'Fair… Moving on.' }
     ],
 
     defeat: {
         firegoth: { image: 'assets/characters/firegoth/fire-goth-defeated.webp?v=11780', fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
             copy: "The Fire Goth goes out with a sulky little hiss. The DJ, to his credit, does not miss a beat." },
         soulzombie: { image: 'assets/encounters/level1/zombie-goth-defeated.webp?v=2', fallbackImage: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690', title: 'SOUL VAULT ZOMBIE GOTH DEFEATED!',
-            copy: "She finally lies still. The souls in the vault applaud politely, in the way of the dead. Somewhere, something old and sandy stirs, but not yet." }
+            copy: "She finally lies still. The souls in the vault applaud politely, as the dead do. Something hums behind the door, but it will have to be unlocked first." }
     },
 
     fogPatches: [],
