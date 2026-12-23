@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
 import { playSophiaMagic } from '../audio.js?v=11850';
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11860';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11870';
 import { createSoulZombie } from '../bosses/soul-zombie.js?v=11850';   // V11.69: Level 3's Soul Vault Zombie Goth
 import { createFireGoth } from '../bosses/fire-goth.js?v=11850';   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
