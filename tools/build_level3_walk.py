@@ -20,6 +20,11 @@ ROOMS = {
   'walk': [[(250,675),(1420,675),(1672,941),(0,941)]],
   'block': [],
  },
+ # V11.85: the prison of souls is now a walkable room (floor in front of the four cages; books bottom-left and the red-clothed table right are blocked)
+ 'prison': {
+  'walk': [[(230,672),(1390,672),(1390,941),(340,941),(340,830),(230,830)]],
+  'block': [],
+ },
 }
 def build(room):
     W,H=1536,864
@@ -44,6 +49,6 @@ if __name__=='__main__':
     for r in ROOMS:
         m=build(r); res[r]=rle(m)
         if len(sys.argv)>1:
-            bg=Image.open(f'assets/environment/level3/{r}.webp' if r!='vault' else 'assets/level3/vault-antechamber.webp').convert('RGB')
+            bg=Image.open({'vault':'assets/level3/vault-antechamber.webp','prison':'assets/level3/vault-prison-empty.webp'}.get(r,f'assets/environment/level3/{r}.webp')).convert('RGB').resize(m.size)
             ov=Image.new('RGB',bg.size,(0,255,90)); bg=Image.composite(Image.blend(bg,ov,.35),bg,m); bg.save(f'/tmp/dbg_{r}.png')
     json.dump(res,open('/tmp/walk.json','w'))

@@ -560,7 +560,7 @@ export function createLevel1(ui, opts = {}) {
     // function, so Level 1's Patricia/Zombie Goth/Chain Goth fights are completely untouched.
     const CHAIN_FLOOR_Y = LV ? 535 + 100 : 535;
     const fx = createFx(LV ? 2 : 1);   // V11.30: one effects painter for this level (map + fights)
-    MAP_ZOOM = LV ? LV.mapZoom : 1.5;
+    MAP_ZOOM = LV ? (LV.rooms?.[LV.startRoom]?.zoom || LV.mapZoom) : 1.5;   // V11.85: Level 3's first room has its own zoom
     WORLD_H = L3 ? LV.worldH : 1024;
     ACTIVE_ROWS = L3 ? WORLD_H / WALK_CELL : WALK_ROWS;
     ACTIVE_WALK = LV ? decodeWalkRle(LV.walkRle, ACTIVE_ROWS) : WALK;
@@ -2639,6 +2639,7 @@ export function createLevel1(ui, opts = {}) {
                     portraits: { Tom: 'assets/characters/tom/tom-front.webp', Olly: 'assets/characters/olly-portrait.webp', Soul: 'assets/level3/soul-portrait.webp' },
                     onDone: () => { l3Busy = was; done?.(); } });
             },
+            goPrison: () => { l3Busy = false; changeRoom('prison', 'fromVault'); },   // V11.85: the Soul Room is a walkable room; the vault door fades into it
             zombieDead: () => enemies.some(e => e.type === 'soulzombie' && e.dead),
             giveTurner: () => { inventory.soulTurner = 1; refreshInventoryUI(); playSfx('pickup'); }
         }
@@ -2709,7 +2710,7 @@ export function createLevel1(ui, opts = {}) {
         if (stopped) return;   // 22 Dec: a torn-down Level 3 must not answer key presses
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || mode !== 'map' || l3Busy) return;
         if (!(e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump')) return;
-        const t = l3Doors().find(d => (d.kind === 'clue' || d.kind === 'vaultSpot') && Math.hypot(x - d.x, y - d.y) < 120);
+        const t = l3Doors().find(d => (d.kind === 'clue' || d.kind === 'vaultSpot' || d.kind === 'cage' || d.kind === 'look') && Math.hypot(x - d.x, y - d.y) < (d.pad || 120));
         if (t) { e.preventDefault(); l3Activate(t); }
     });
     let ritualT0 = null;                                  // when the star was lit (for the glow ramp); null = not lit this session
@@ -2746,6 +2747,7 @@ export function createLevel1(ui, opts = {}) {
     function applyRoom(id, entryKey) {
         const R = LV.rooms[id]; if (!R) return;
         currentRoom = id;
+        MAP_ZOOM = R.zoom || LV.mapZoom;   // V11.85: each Level 3 room has its own camera zoom (Olly's sprite size never changes, only the zoom)
         mapBg = roomImage(id);
         ACTIVE_WALK = decodeWalkRle(R.walk, ACTIVE_ROWS);
         walkDebugCanvas = null;
@@ -2783,6 +2785,10 @@ export function createLevel1(ui, opts = {}) {
         if (currentRoom === DJ_BOOTH.room) list.push({ id: 'djBooth', kind: 'djBooth', x: DJ_BOOTH.x, y: DJ_BOOTH.y, hint: DJ_BOOTH.hint });
         if (currentRoom === GUEST_LIST_SPOT.room) list.push({ id: 'guestList', kind: 'guestList', x: GUEST_LIST_SPOT.x, y: GUEST_LIST_SPOT.y, hint: GUEST_LIST_SPOT.hint });
         if (currentRoom === 'vault') list.push({ id: 'vaultSpot', kind: 'vaultSpot', x: LV.vault.x, y: LV.vault.y, hint: 'The vault door' });
+        if (currentRoom === 'prison') {   // V11.85: the Soul Room: the four cage padlocks, then the things to look at
+            list.push(...vault.cageDoors());
+            (R.looks || []).forEach(l => list.push({ id: 'look:' + l.id, kind: 'look', x: l.x, y: l.y, look: l, hint: l.name }));
+        }
         list.push(...vault.clueDoors(currentRoom));   // V11.75: the three vault clues, until each is collected
         return list;
     }
@@ -2790,7 +2796,7 @@ export function createLevel1(ui, opts = {}) {
         if (!L3 || mode !== 'map' || l3Busy) return null;
         for (const d of l3Doors()) {
             const big = d.kind === 'star';
-            if (near(d.x, d.y, big ? 80 : 62, big ? 170 : 110)) return d;
+            if (near(d.x, d.y, big ? 80 : 62, big ? 170 : (d.pad || 110))) return d;
             // V11.79: a door with a key in its lock can be clicked on the key itself, as long as Olly is standing in front of that door
             const ks = d.keySprite;
             if (ks && Math.hypot(pt.x - ks.cx, pt.y - ks.cy) < 62 && Math.hypot(x - d.x, y - d.y) < 230) return d;
@@ -2811,6 +2817,8 @@ export function createLevel1(ui, opts = {}) {
         if (d.kind === 'guestList') { openGuestList(); return; }
         if (d.kind === 'vaultSpot') { playSfx('click'); vault.doorClick(); return; }
         if (d.kind === 'clue') { vault.collectClue(d.clue); return; }
+        if (d.kind === 'cage') { playSfx('click'); vault.cageClick(d.cage); return; }   // V11.85: a padlock in the Soul Room
+        if (d.kind === 'look') { playSfx('click'); l3Talk(d.look.tom); return; }
     }
     // V11.73 (Scarlett's gate rules, same as Level 1 and 2): the gate icon sits in the middle of the occult star.
     //  - Clicking it without the pin in the backpack (tasks unfinished, OR finished but the pin not picked up yet): a still card, only KEEP EXPLORING.
@@ -2881,6 +2889,7 @@ export function createLevel1(ui, opts = {}) {
         return ramp * (0.86 + 0.14 * Math.sin(t * 2.3));
     }
     function drawRoomDressing(t) {
+        if (currentRoom === 'prison') vault.drawPrisonSouls(ctx);   // V11.85: the souls in the cages, over the empty-cage room, until they are freed
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         if (currentRoom === 'club') {
@@ -2916,6 +2925,12 @@ export function createLevel1(ui, opts = {}) {
                 if (!l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 38, t, Math.hypot(x - d.x, y - d.y));
                 vault.drawClue(ctx, d, t);
                 if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150 && mouseOver(d.x, d.y, 48)) drawInspectPill(ctx, d.x, d.y - (d.clue.h || 56) / 2 - 14);
+                return;
+            }
+            if (d.kind === 'cage') { vault.drawCage(ctx, d, t, drawOrbPulse); return; }   // V11.85: the padlock icons in the Soul Room
+            if (d.kind === 'look') {   // V11.85: something to look at: a soft purple glow like the other curiosities, INSPECT only on hover
+                if (!l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 38, t, Math.hypot(x - d.x, y - d.y));
+                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150 && mouseOver(d.x, d.y, 48)) drawInspectPill(ctx, d.x, d.y - 30);
                 return;
             }
             if (d.kind === 'djBooth') {
@@ -5327,8 +5342,11 @@ export function createLevel1(ui, opts = {}) {
         // V11.75: Vault shortcuts (Level 3 only): collect the clues, stand at the vault door with the guard beaten, open the prison, hand over the Soul Turner
         vaultClues: () => { if (!L3) return false; vault.dev.allClues(); ui.dialogue.textContent = 'All three vault clues collected.'; return true; },
         corridor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; applyRoom('corridor', 'fromClub'); return true; },
+        // V11.85: 'room ritual' / 'room club' / 'room prison' ... stands Olly at the first entrance of any Level 3 room (testing shortcut)
+        goRoom: id => { if (!L3 || mode !== 'map' || l3Busy || !LV.rooms[id]) return false; const R = LV.rooms[id]; applyRoom(id, Object.keys(R.entries)[0]); return true; },
         vaultDoor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; const z = enemies.find(e => e.type === 'soulzombie'); if (z) { z.dead = true; z.hp = 0; } applyRoom('vault', 'fromCorridor'); x = 770; y = 640; saveGame(true); return true; },   // stands just in front of the round door
         vaultPrison: () => { if (!L3 || mode !== 'map' || l3Busy) return false; vault.dev.openPrison(); return true; },
+        vaultRelease: () => { if (!L3 || currentRoom !== 'prison' || mode !== 'map' || l3Busy) return false; vault.dev.release(); return true; },   // V11.85: test the souls leaving (stand in the Soul Room first)
         giveTurner: () => { inventory.soulTurner = 1; refreshInventoryUI(); saveGame(true); return true; },
         isGod: () => cheatGod,
         setGod: v => { cheatGod = !!v; },

@@ -5,7 +5,7 @@
         in Tom's Journal (never the backpack). Together they spell the code 752AD.
      2. The VAULT DOOR (the round door in the antechamber room) is guarded by the Soul Vault Zombie Goth. Once she is beaten: 0, 1 or 2 clues = Tom says how many are
         missing; all 3 = the CRYPTEX CODE SCREEN opens (an on-screen keypad: mouse, keyboard and controller).
-     3. A correct code opens the PRISON (a full-screen picture with four cages). Cage 1 (moon) = the first soul talks (same dialogue box as Tom's introduction).
+     3. A correct code opens the PRISON (V11.85: a walkable room, the Soul Room, with four cages; the padlocks are map icons). Cage 1 (moon) = the first soul talks (same dialogue box as Tom's introduction).
         Then the other three locks open the puzzles, in any order: rose = the crest (sliding tiles), hourglass = the cipher, star = the conduits.
      4. All three solved = the RELEASE (a cutscene clip if assets/level3/release-cutscene.mp4 exists, otherwise a slow fade from the full cages to the empty ones),
         then Tom's item card hands over THE SOUL TURNER, which takes Olly back to levels he has visited.
@@ -154,86 +154,91 @@ export function createVault({ cfg, host }) {
         push(layer);
     }
 
-    // ---------------------------------------------------------------- 3. the prison
+    // ---------------------------------------------------------------- 3. the prison (V11.85: a walkable ROOM now, not a full-screen picture)
+    // level1.js owns the room itself (picture, walk grid, Olly). This file decides what the four cage padlocks do and draws the souls' picture over the empty room.
+    const WW = 1536, WH = cfg?.worldH || 864;
+    let prisonFull = null;                  // the picture with the souls in the cages (lazy)
+    let releaseFade = null;                 // { t0, dur } while the souls are leaving
+    let releasing = false;
     function enterPrison() {
         V().visited = true; host.save();
-        const wrap = el('div', 'vv-wrap'), stage = el('div', 'vv-stage'); wrap.appendChild(stage);
-        const empty = el('img'); empty.src = PRISON_EMPTY; empty.alt = ''; empty.draggable = false;
-        const full = el('img'); full.src = PRISON; full.alt = 'Four hanging cages, each holding trapped souls'; full.draggable = false; full.className = 'vv-fade';
-        stage.append(empty, full);
-        const back = el('button', 'vp-btn vault-back vv-top', '\u25C2 LEAVE'); back.type = 'button'; stage.appendChild(back);
-        const cap = el('div', 'vv-cap'); stage.appendChild(cap);
-        const lockEls = {};
-        LOCKS.forEach(L => {
-            const b = el('button', 'vv-lock', `<span class="vv-label">${L.label}</span>`); b.type = 'button';
-            b.style.left = L.x * 100 + '%'; b.style.top = L.y * 100 + '%'; b.setAttribute('aria-label', L.label);
-            b.addEventListener('click', () => lockClick(L.id));
-            stage.appendChild(b); lockEls[L.id] = b;
-        });
-        let busy = false;
-        const layer = { el: wrap, back: () => { if (!busy) pop(layer); }, onKey() { return false; } };
-        back.addEventListener('click', () => layer.back());
-        function refresh() {
-            const v = V();
-            if (v.released) {
-                full.style.opacity = '0'; Object.values(lockEls).forEach(b => b.remove());
-                cap.textContent = 'The cages are empty. The souls are free.'; return;
-            }
-            const talked = !!v.talked, solved = PUZZLES.filter(p => v.solved[p]).length;
-            LOCKS.forEach(L => {
-                const b = lockEls[L.id]; b.classList.remove('vv-flash', 'vv-done'); b.disabled = false; b.style.visibility = 'visible';
-                if (L.id === 'intro') { if (talked) b.classList.add('vv-done'); else b.classList.add('vv-flash'); }
-                else if (!talked) { b.disabled = true; b.style.visibility = 'hidden'; }   // only the first lock can be used until the soul has spoken
-                else if (v.solved[L.id]) { b.classList.add('vv-done'); }
+        host.goPrison();                                    // fade into the Soul Room
+        setTimeout(() => host.say(V().released ? 'The cages are empty. The souls are free.' : (V().talked ? 'Four cages, four padlocks. Open the rest.' : 'Four cages, four padlocks. One of them is glowing.')), 900);
+    }
+    function cageState(id) { const v = V(); return id === 'intro' ? (v.talked ? 'done' : 'glow') : (v.solved[id] ? 'done' : 'glow'); }
+    // the padlocks as map "doors" (same click rule as every other icon: walk up to it and click)
+    function cageDoors() {
+        const v = V(); if (v.released || releasing) return [];
+        return LOCKS.filter(L => L.id === 'intro' || v.talked).map(L => ({ id: 'cage:' + L.id, kind: 'cage', cage: L.id, x: L.x * WW, y: L.y * WH, pad: 230, hint: L.label, state: cageState(L.id) }));
+    }
+    function drawCage(ctx, d, t, drawOrb) {
+        if (d.state === 'done') {   // a gold tick: this lock is open
+            ctx.save(); ctx.translate(d.x, d.y); ctx.shadowColor = 'rgba(255,226,140,.8)'; ctx.shadowBlur = 16;
+            ctx.fillStyle = 'rgba(40,22,6,.7)'; ctx.strokeStyle = '#e9c46a'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-10, 1); ctx.lineTo(-2, 10); ctx.lineTo(12, -9); ctx.stroke();
+            ctx.restore();
+        } else drawOrb(ctx, d.x, d.y, t);   // still locked: the pulsing orb, like the other "click me" gates
+    }
+    // The picture of the cages WITH the souls, drawn over the empty-cage room. It fades out when they are freed.
+    function prisonAlpha() {
+        if (releaseFade) return Math.max(0, 1 - (performance.now() - releaseFade.t0) / releaseFade.dur);
+        return V().released ? 0 : 1;
+    }
+    function drawPrisonSouls(ctx) {
+        const a = prisonAlpha(); if (a <= 0) return;
+        if (!prisonFull) { prisonFull = new Image(); prisonFull.src = PRISON; }
+        if (!(prisonFull.complete && prisonFull.naturalWidth)) return;
+        ctx.save(); ctx.globalAlpha = a; ctx.drawImage(prisonFull, 0, 0, WW, WH); ctx.restore();
+    }
+    function cageClick(id) {
+        if (releasing || V().released) return;
+        const v = V();
+        if (id === 'intro') {
+            if (!v.talked) host.talk(cfg.vaultSoulTalk, () => { V().talked = true; host.save(); host.say('Locks opened: 0/3. The souls are watching.'); }, { doneLabel: 'CLOSE' });
+            else host.talk([{ speaker: 'Soul', text: 'Do hurry. The club is peckish, and I have run out of things to be brave about.' }], null, { doneLabel: 'CLOSE' });   // MINE
+            return;
+        }
+        if (!v.talked || v.solved[id]) return;
+        const P = { crest: crestPuzzle({ img: CREST, speak, onSolved: solvedOne, onClose: closeP }),
+            cipher: cipherPuzzle({ speak, onSolved: solvedOne, onClose: closeP }),
+            conduit: conduitPuzzle({ speak, onSolved: solvedOne, onClose: closeP }) }[id];
+        const pl = { el: P.el, destroy: P.destroy, back: closeP, onKey: P.onKey };
+        function closeP() { pop(pl); }
+        function solvedOne() {
+            V().solved[id] = true; host.sfx('round-ok'); host.save(); pop(pl);
+            const n = PUZZLES.filter(p => V().solved[p]).length;
+            host.say(`Locks opened: ${n}/3. The souls are watching.`);
+            if (n === 3) release(); else host.talk([{ speaker: 'Tom', text: `That is ${n} of 3. One more lock lets go with a small, grateful click.` }], null, { doneLabel: 'ONWARD' });   // MINE
+        }
+        push(pl);
+    }
+    function release() {   // all three locks are open: the souls leave. A cutscene clip if one exists, else a slow fade to the empty cages (on the map itself).
+        releasing = true; host.setBusy(true);
+        let finished = false, wrap = null;
+        const finish = () => {
+            if (finished) return; finished = true;
+            wrap?.remove(); releaseFade = null; releasing = false;
+            V().released = true; V().done = true; host.save();
+            host.say('The cages are empty. The souls are free.');
+            host.setBusy(false);
+            host.talk(cfg.vaultReleaseTalk, () => {
+                host.giveTurner();
+                host.talk([{ item: true, title: cfg.soulTurner.name, text: cfg.soulTurner.text, image: cfg.soulTurner.img }], () => { host.save(); host.say('The Soul Turner is in your backpack.'); });
             });
-            cap.textContent = !talked ? 'Four cages, four padlocks. One of them is flashing.' : `Locks opened: ${solved}/3. The souls are watching.`;
-        }
-        function lockClick(id) {
-            if (busy || V().released) return;
-            const v = V();
-            if (id === 'intro') {
-                if (!v.talked) host.talk(cfg.vaultSoulTalk, () => { V().talked = true; host.save(); refresh(); }, { doneLabel: 'CLOSE' });
-                else host.talk([{ speaker: 'Soul', text: 'Do hurry. The club is peckish, and I have run out of things to be brave about.' }], null, { doneLabel: 'CLOSE' });   // MINE
-                return;
-            }
-            if (!v.talked || v.solved[id]) return;
-            const P = { crest: crestPuzzle({ img: CREST, speak, onSolved: solvedOne, onClose: closeP }),
-                cipher: cipherPuzzle({ speak, onSolved: solvedOne, onClose: closeP }),
-                conduit: conduitPuzzle({ speak, onSolved: solvedOne, onClose: closeP }) }[id];
-            const pl = { el: P.el, destroy: P.destroy, back: closeP, onKey: P.onKey };
-            function closeP() { pop(pl); }
-            function solvedOne() {
-                V().solved[id] = true; host.sfx('round-ok'); host.save(); pop(pl); refresh();
-                if (PUZZLES.every(p => V().solved[p])) release(); else host.talk([{ speaker: 'Tom', text: `That is ${PUZZLES.filter(p => V().solved[p]).length} of 3. One more lock lets go with a small, grateful click.` }], null, { doneLabel: 'ONWARD' });   // MINE
-            }
-            push(pl);
-        }
-        function release() {   // all three locks are open: the souls leave. A cutscene clip if one exists, else a slow fade to the empty cages.
-            busy = true; back.style.visibility = 'hidden';
-            Object.values(lockEls).forEach(b => { b.disabled = true; b.classList.remove('vv-flash'); b.classList.add('vv-glowout'); });
-            cap.textContent = '';
-            let finished = false;
-            const finish = () => {
-                if (finished) return; finished = true;
-                V().released = true; V().done = true; host.save(); refresh(); busy = false; back.style.visibility = 'visible';
-                host.talk(cfg.vaultReleaseTalk, () => {
-                    host.giveTurner();
-                    host.talk([{ item: true, title: cfg.soulTurner.name, text: cfg.soulTurner.text, image: cfg.soulTurner.img }], () => { host.save(); host.say('The Soul Turner is in your backpack.'); });
-                });
-            };
-            const fade = () => { full.style.opacity = '0'; setTimeout(finish, 5600); };
-            const vid = document.createElement('video'); vid.playsInline = true; vid.preload = 'auto'; vid.muted = false;
-            let started = false;
-            vid.addEventListener('error', () => { if (!started) setTimeout(fade, 900); }, { once: true });
-            vid.addEventListener('loadeddata', () => { started = true; vid.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:6'; stage.appendChild(vid); vid.play().catch(finish); }, { once: true });
-            vid.addEventListener('ended', () => { vid.remove(); full.style.transition = 'none'; full.style.opacity = '0'; setTimeout(finish, 200); }, { once: true });
-            vid.src = RELEASE_VIDEO; vid.load();
-            setTimeout(() => { if (!started && !finished) { /* neither loaded nor errored: give up on the clip */ started = false; fade(); } }, 2500);
-            if (host.sfx) host.sfx('quiz-win');
-        }
-        push(layer);
-        refresh();
-        setTimeout(() => lockEls.intro?.focus?.({ preventScroll: true }), 60);
+        };
+        const fade = () => { releaseFade = { t0: performance.now(), dur: 5000 }; setTimeout(finish, 5600); };
+        const vid = document.createElement('video'); vid.playsInline = true; vid.preload = 'auto'; vid.muted = false;
+        let started = false;
+        vid.addEventListener('error', () => { if (!started) setTimeout(fade, 900); }, { once: true });
+        vid.addEventListener('loadeddata', () => {
+            started = true; wrap = el('div', 'vv-wrap');
+            vid.style.cssText = 'width:100%;height:100%;object-fit:cover'; wrap.appendChild(vid); document.body.appendChild(wrap); vid.play().catch(finish);
+        }, { once: true });
+        vid.addEventListener('ended', () => { wrap?.remove(); releaseFade = { t0: performance.now() - 5000, dur: 5000 }; setTimeout(finish, 200); }, { once: true });
+        vid.src = RELEASE_VIDEO; vid.load();
+        setTimeout(() => { if (!started && !finished) { started = false; fade(); } }, 2500);
+        if (host.sfx) host.sfx('quiz-win');
     }
 
     // ---------------------------------------------------------------- the Soul Turner's menu
@@ -251,6 +256,6 @@ export function createVault({ cfg, host }) {
         push(layer);
     }
 
-    return { clueDoors, drawClue, collectClue, doorClick, openRevisit, isOpen, clueCount,
-        dev: { allClues() { (cfg.vaultClues || []).forEach(c => { if (!V().clues[c.id]) { V().clues[c.id] = true; host.discover(c.journalKey); } }); host.discover('curio:vaultHistory'); host.save(); }, openPrison: enterPrison } };
+    return { clueDoors, drawClue, collectClue, doorClick, openRevisit, isOpen, clueCount, cageDoors, drawCage, cageClick, drawPrisonSouls,
+        dev: { allClues() { (cfg.vaultClues || []).forEach(c => { if (!V().clues[c.id]) { V().clues[c.id] = true; host.discover(c.journalKey); } }); host.discover('curio:vaultHistory'); host.save(); }, openPrison: enterPrison, release() { const v = V(); v.talked = true; PUZZLES.forEach(k => { v.solved[k] = true; }); release(); } } };   // V11.85: dev.release = test the souls leaving
 }

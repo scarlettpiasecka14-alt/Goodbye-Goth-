@@ -11,20 +11,20 @@
 
    PLACEHOLDERS (marked "placeholder"): Fire Goth is Chain Goth's fight in disguise until Scarlett's Fire Goth art/animation exists,
    the Lost Souls Vault has no art yet, and the Satanist Goth fight is a stand-in screen. */
-import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11810';
+import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT, LEVEL3_WALK_PRISON } from './level3-walk.js?v=11810';
 
 const IMG = 'assets/environment/level3/';
 const ENC = 'assets/encounters/level1/';   // placeholder: Level 1's encounter screens until Level 3's own art exists
 
-// The Fading Guest List curiosity: where it lies on the Main Club floor (world px; to the right of the pentagram). reach is set in js/engine/guest-list.js.
-export const GUEST_LIST_SPOT = { x: 1150, y: 470, room: 'club', hint: 'A guest list' };
+// The Fading Guest List curiosity: where it lies (world px). V11.85 (Scarlett, 22 Dec): moved from the Main Club to the Corridor, on the floor to the right of the rug. reach is set in js/engine/guest-list.js.
+export const GUEST_LIST_SPOT = { x: 1075, y: 610, room: 'corridor', hint: 'A guest list' };
 
 export const LEVEL3 = {
     number: 3,
     name: 'THE LOST SOULS CLUB',
     rooms3: true,            // tells the engine this level is made of rooms
     noFog: true,             // an indoor level: no cemetery mist
-    mapZoom: 1.05,
+    mapZoom: 1.5,   // V11.85: the default framing = Level 1's (1.5). It was 1.05, which made Olly look 30% smaller on screen than in Level 1 (Level 2 uses 2.05). Each room can set its own `zoom` below.
     ollyMapScale: 1.0,   // (not used any more: V11.78 gave Olly one map size on every level, see OLLY_MAP_DRAW_SCALE in level1.js)
     startRoom: 'club',
     mapBg: IMG + 'club.webp?v=11420',   // the first room (the engine's "mapBg" slot); later rooms are loaded when Olly goes there
@@ -38,14 +38,14 @@ export const LEVEL3 = {
     // (same bobbing icon + "walk up and click" rule as every other icon in the game).
     rooms: {
         club: {
-            name: 'The Main Club', img: IMG + 'club.webp?v=11420', walk: LEVEL3_WALK_CLUB,
+            name: 'The Main Club', img: IMG + 'club.webp?v=11420', walk: LEVEL3_WALK_CLUB, zoom: 1.5,
             entries: { start: { x: 700, y: 575 }, fromCorridor: { x: 1452, y: 392 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 1452, y: 365, to: 'corridor', entry: 'fromClub', hint: 'To the Corridor' }
             ]
         },
         corridor: {
-            name: 'The Corridor', img: IMG + 'corridor.webp?v=11790', walk: LEVEL3_WALK_CORRIDOR,
+            name: 'The Corridor', img: IMG + 'corridor.webp?v=11790', walk: LEVEL3_WALK_CORRIDOR, zoom: 1.45,
             entries: { fromClub: { x: 770, y: 735 }, fromRitual: { x: 810, y: 520 }, fromVault: { x: 1370, y: 745 } },
             doors: [
                 { id: 'toClub', kind: 'passage', x: 770, y: 806, to: 'club', entry: 'fromCorridor', hint: 'Back to the Main Club', down: true },
@@ -57,17 +57,33 @@ export const LEVEL3 = {
             ]
         },
         ritual: {
-            name: 'The Ritual Chamber', img: IMG + 'ritual.webp?v=11420', walk: LEVEL3_WALK_RITUAL,
+            name: 'The Ritual Chamber', img: IMG + 'ritual.webp?v=11420', walk: LEVEL3_WALK_RITUAL, zoom: 1.4,
             entries: { fromCorridor: { x: 770, y: 790 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 770, y: 812, to: 'corridor', entry: 'fromRitual', hint: 'Back to the Corridor', down: true }
             ]
         },
         vault: {   // the vault ANTECHAMBER (Scarlett's round-door picture): the Zombie Goth guards it; the round door leads on to the prison of souls (an overlay, see js/engine/vault.js)
-            name: 'The Vault Door', img: 'assets/level3/vault-antechamber.webp?v=11750', walk: LEVEL3_WALK_VAULT,
-            entries: { fromCorridor: { x: 770, y: 780 } },
+            name: 'The Vault Door', img: 'assets/level3/vault-antechamber.webp?v=11750', walk: LEVEL3_WALK_VAULT, zoom: 1.45,
+            entries: { fromCorridor: { x: 770, y: 780 }, fromPrison: { x: 770, y: 640 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 770, y: 812, to: 'corridor', entry: 'fromVault', hint: 'Back to the Corridor', down: true }
+            ]
+        },
+        // V11.85 (Scarlett, 22 Dec): the Soul Room (prison of souls) is a real walkable room, not a full-screen picture. The four cage padlocks and the look-at objects are added by code
+        // (see js/engine/vault.js cageDoors and `looks` below); the souls' picture is drawn over the empty-cage room until they are freed.
+        prison: {
+            name: 'The Soul Room', img: 'assets/level3/vault-prison-empty.webp?v=11850', walk: LEVEL3_WALK_PRISON, zoom: 1.3,
+            entries: { fromVault: { x: 770, y: 790 } },
+            doors: [
+                { id: 'toVault', kind: 'passage', x: 770, y: 840, to: 'vault', entry: 'fromPrison', hint: 'Back to the Vault Door', down: true }
+            ],
+            // things to look at on the floor (Tom comments; nothing is collected). PLACEHOLDER wording: tone thread to review.
+            looks: [
+                { id: 'books', x: 262, y: 800, name: 'The books',
+                  tom: [{ speaker: 'Tom', text: 'Books on running a cult, every one of them dog-eared at the dull parts. Somebody has been writing in the margins. None of it is kind.' }] },
+                { id: 'compass', x: 770, y: 770, name: 'The compass rose',
+                  tom: [{ speaker: 'Tom', text: 'A compass rose set into the floor, pointing at nothing in particular. All the decoration in the world and not one useful direction.' }] }
             ]
         }
     },
