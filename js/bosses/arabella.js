@@ -61,6 +61,7 @@ export function createArabella(api) {
     const SPIN_FPS = 16, SPIN_FROM = 34, SPIN_TO = 70, SPIN_DMG = 9, SPIN_TICK = 520, SPIN_R = 270;
     // Star Blast (purple, special): omen frames 22-84 at 16 fps. The star charges (purple ring marks where the blast lands), burst at 66, blast at 72.
     const OMEN_FROM = 22, OMEN_FPS = 16, OMEN_BURST = 72, OMEN_END = 84, BLAST_DMG = 18, BLAST_FRONT = 640;
+    const HAND_Y = 300, CHEST_Y = 170;   // px above the floor: her raised hand in the Star Blast clip, and Olly's chest
     const POOL = ['crack', 'spin', 'blast'];
     let state = 'intro', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
     let hurtAt = 0, hurtDir = 1, tickAt = 0, deathStart = 0, enraged = false;
@@ -177,9 +178,10 @@ export function createArabella(api) {
                 if (idx >= OMEN_BURST - 1 && idx <= OMEN_END + 3) {
                     const q = Math.min(1, (idx - OMEN_BURST + 1) / 12), L = BLAST_FRONT * Math.min(1, q * 2.2);
                     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.max(0, 1 - q * .85);
-                    c.translate(x + d * 60, floorY - 170);
-                    const g = c.createLinearGradient(0, 0, d * L, 0); g.addColorStop(0, 'rgba(255,230,230,.95)'); g.addColorStop(.25, 'rgba(255,60,90,.8)'); g.addColorStop(1, 'rgba(150,30,200,0)');
-                    c.fillStyle = g; c.beginPath(); c.ellipse(d * L / 2, 0, L / 2, 34 * (1 - q * .5), 0, 0, Math.PI * 2); c.fill(); c.restore();
+                    // the bolt leaves her HAND (about 300 px up, level with Olly's head) and slopes down to chest height (170 px up) where Olly stands
+                    c.translate(x + d * 60, floorY - HAND_Y); c.scale(d, 1); c.rotate(Math.atan2(HAND_Y - CHEST_Y, BLAST_FRONT));
+                    const g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,230,230,.95)'); g.addColorStop(.25, 'rgba(255,60,90,.8)'); g.addColorStop(1, 'rgba(150,30,200,0)');
+                    c.fillStyle = g; c.beginPath(); c.ellipse(L / 2, 0, L / 2, 34 * (1 - q * .5), 0, 0, Math.PI * 2); c.fill(); c.restore();
                 }
             }
             c.save(); c.globalCompositeOperation = 'lighter';
