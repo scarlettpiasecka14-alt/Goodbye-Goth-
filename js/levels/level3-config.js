@@ -19,6 +19,16 @@ const ENC = 'assets/encounters/level1/';   // placeholder: Level 1's encounter s
 // The Fading Guest List curiosity: where it lies (world px). V11.85 (Scarlett, 22 Dec): moved from the Main Club to the Corridor, on the floor to the right of the rug. reach is set in js/engine/guest-list.js.
 export const GUEST_LIST_SPOT = { x: 1075, y: 610, room: 'corridor', hint: 'A guest list' };
 
+// V11.86: set dressing from Scarlett's pixel-art pack (assets/level3/props/*.png). x,y = bottom-centre of the piece in world px, h = how tall it is drawn.
+// Only placed OUTSIDE the walkable floor (or at its far corners) so nothing blocks Olly, and away from every inspectable. Missing pictures are simply skipped.
+const PROP = 'assets/level3/props/';
+export const L3_PROPS = {
+    club: [ { img: 'chest', x: 190, y: 835, h: 90 }, { img: 'cauldron', x: 1400, y: 830, h: 120 } ],
+    corridor: [ { img: 'candles-a', x: 62, y: 850, h: 70 }, { img: 'brazier', x: 1480, y: 850, h: 80 } ],
+    ritual: [ { img: 'altar', x: 770, y: 452, h: 190 }, { img: 'candles-b', x: 92, y: 800, h: 90 }, { img: 'candles-a', x: 1448, y: 800, h: 90 } ]
+};
+export const L3_PROP_DIR = PROP;
+
 export const LEVEL3 = {
     number: 3,
     name: 'THE LOST SOULS CLUB',

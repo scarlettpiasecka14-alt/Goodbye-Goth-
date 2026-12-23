@@ -7,7 +7,7 @@ import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '.
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=11810';
 import { createLevel2 } from './level2.js?v=11810';
-import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11810';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { LEVEL3, GUEST_LIST_SPOT, L3_PROPS, L3_PROP_DIR } from './level3-config.js?v=11810';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11810';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11810';   // V11.67: one fog settings block per level
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11810';   // V11.30: glow, particles, vignette, reflections, optional darkness
@@ -2888,7 +2888,17 @@ export function createLevel1(ui, opts = {}) {
         const ramp = ritualT0 == null ? 1 : Math.min(1, (performance.now() - ritualT0) / 2400);
         return ramp * (0.86 + 0.14 * Math.sin(t * 2.3));
     }
+    const propImgs = {};
+    function drawProps() {   // V11.86: pixel-art set dressing (js/levels/level3-config.js L3_PROPS); a missing picture is skipped
+        (L3_PROPS[currentRoom] || []).forEach(p => {
+            let im = propImgs[p.img]; if (!im) { im = propImgs[p.img] = new Image(); im.src = L3_PROP_DIR + p.img + '.png'; }
+            if (!(im.complete && im.naturalWidth)) return;
+            const w = p.h * im.naturalWidth / im.naturalHeight;
+            ctx.drawImage(im, p.x - w / 2, p.y - p.h, w, p.h);
+        });
+    }
     function drawRoomDressing(t) {
+        drawProps();
         if (currentRoom === 'prison') vault.drawPrisonSouls(ctx);   // V11.85: the souls in the cages, over the empty-cage room, until they are freed
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
@@ -2918,6 +2928,7 @@ export function createLevel1(ui, opts = {}) {
         ctx.restore();
     }
     const l3KeyImgs = {};
+    const bookIcon = new Image(); if (L3) bookIcon.src = L3_PROP_DIR + 'spellbook.png';   // V11.86
     const vaultIcon = new Image(); if (L3) vaultIcon.src = 'assets/items/vault-door-icon.webp?v=11860';   // V11.86: the Soul Vault door icon
     function drawL3Markers(t) {
         l3Doors().forEach(d => {
@@ -2973,8 +2984,12 @@ export function createLevel1(ui, opts = {}) {
                     ctx.save(); ctx.shadowColor = 'rgba(190,120,255,.75)'; ctx.shadowBlur = 18 + Math.sin(t * 2.4) * 6;
                     ctx.drawImage(vaultIcon, d.x - iw / 2, d.y - ih / 2, iw, ih); ctx.restore();
                 } else drawOrbPulse(ctx, d.x, d.y, t);
-            } else if (d.kind === 'star') {
-                drawOrbPulse(ctx, d.x, d.y, t);
+            } else if (d.kind === 'star') {   // V11.86: the occult star's icon is Scarlett's open spellbook on its stand (falls back to the glowing orb)
+                if (bookIcon.complete && bookIcon.naturalWidth) {
+                    const ih = 96 + Math.sin(t * 2.4) * 3, iw = ih * bookIcon.naturalWidth / bookIcon.naturalHeight;
+                    ctx.save(); ctx.shadowColor = 'rgba(255,60,70,.85)'; ctx.shadowBlur = 20 + Math.sin(t * 2.4) * 7;
+                    ctx.drawImage(bookIcon, d.x - iw / 2, d.y - ih * .62, iw, ih); ctx.restore();
+                } else drawOrbPulse(ctx, d.x, d.y, t);
             } else {   // an ordinary doorway: a bobbing arrow pointing where it goes
                 ctx.save(); ctx.translate(d.x, d.y - bob);
                 ctx.shadowColor = 'rgba(255,146,195,.8)'; ctx.shadowBlur = 16;
