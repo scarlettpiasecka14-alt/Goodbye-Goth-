@@ -10,7 +10,8 @@ import { createLevel2 } from './level2.js?v=11810';
 import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11810';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11810';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11810';   // V11.67: one fog settings block per level
-import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11840';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createMapDecor } from '../engine/map-decor.js?v=11850';   // V11.85: Level 1 map atmosphere (cobwebs, ivy, wax, mist, moths, bat fly-bys, crow)
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11850';   // V11.30: glow, particles, vignette, reflections, optional darkness
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11810';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11810';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11810';
@@ -1223,6 +1224,7 @@ export function createLevel1(ui, opts = {}) {
         drawIt();
     }
 
+    const decor = LV ? null : createMapDecor();   // V11.85: Level 1 only
     const enemies = LV ? LV.enemies() : [
     {
         x: 565,   // V11.15: moved from (604,244) to Scarlett's X, on the path right of the bench (checked: walkable)
@@ -2003,6 +2005,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.fillStyle = '#1b1420';
             ctx.fillRect(0, 0, WORLD_W, WORLD_H)
         }
+        if (decor && mode === 'map' && fxOn()) decor.drawGround(ctx, t / 1000);   // V11.85: cobwebs, ivy, wax, mist wisps, broken stones
         if (L3) drawRoomDressing(t / 1000);   // V11.40: code-drawn glows over the room picture (souls, DJ, the star)
         if (WALK_DEBUG) drawWalkDebug(ctx);
         // V9.27: Goths only emerge from the mist as you get close (so the Chain Goth is not on screen at the start).
@@ -2064,6 +2067,7 @@ export function createLevel1(ui, opts = {}) {
             if (mode === 'map' && bat.available()) { const bp = bat.pos(); drawCuriosityGlow(ctx, bp.x, bp.y + 4, 40, t / 1000, Math.hypot(x - bp.x, y - bp.y), true); }   // V11.78: gold sparks beneath the perched bat (his flying sparks already exist)
             bat.draw(ctx, bn, bn && mouseOver(bat.pos().x, bat.pos().y - 28, 62));
         }
+        if (decor && mode === 'map' && fxOn()) decor.drawAir(ctx, t / 1000, Math.min(dt, .05), { x, y });   // V11.85: moths, bat fly-bys, the crow
         flushCuriosityHum();   // V11.78: set the hum's volume from the nearest glowing thing (0 when nothing glows nearby, or when this is not the map)
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);

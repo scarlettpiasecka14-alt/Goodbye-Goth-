@@ -55,12 +55,13 @@ function spawn(kind, W, H, rnd = Math.random, anywhere = true) {
     const p = { kind, x: rnd() * W, y: anywhere ? rnd() * H : (kind === 'petal' ? -10 : H + 10), ph: rnd() * 6.28, s: .6 + rnd() * .8 };
     if (kind === 'ember') { p.vy = -(14 + rnd() * 22); p.vx = (rnd() - .5) * 10; }
     else if (kind === 'petal') { p.vy = 12 + rnd() * 14; p.vx = (rnd() - .5) * 14; p.big = .75 + rnd() * .7; }
+    else if (kind === 'leaf') { p.vy = 9 + rnd() * 10; p.vx = (rnd() - .3) * 16; p.big = .8 + rnd() * .5; }   // V11.85: falling leaves from Scarlett's asset sheet: a little slower than petals, drifting more sideways
     else if (kind === 'fly') { p.vy = 0; p.vx = 0; }
     else { p.vy = -(3 + rnd() * 6); p.vx = (rnd() - .2) * 8; }
     return p;
 }
 function makeField(theme, W, H, scale) {
-    const mix = theme === 2 ? [['fly', 22], ['pollen', 28]] : [['ember', 16], ['petal', 18], ['dust', 26]];
+    const mix = theme === 2 ? [['fly', 22], ['pollen', 28]] : [['ember', 16], ['petal', 18], ['leaf', 7], ['dust', 26]];
     const list = [];
     mix.forEach(([k, n]) => { for (let i = 0; i < Math.round(n * scale); i++) list.push(spawn(k, W, H)); });
     return { W, H, list };
@@ -69,10 +70,10 @@ function stepField(f, dt, t) {
     const { W, H } = f;
     for (const p of f.list) {
         if (p.kind === 'fly') { p.x += Math.sin(t * .6 + p.ph) * 18 * dt * p.s; p.y += Math.cos(t * .45 + p.ph * 1.7) * 12 * dt * p.s; }
-        else { p.x += (p.vx + Math.sin(t * 1.1 + p.ph) * (p.kind === 'petal' ? 14 : 5)) * dt; p.y += p.vy * dt; }
+        else { p.x += (p.vx + Math.sin(t * 1.1 + p.ph) * (p.kind === 'petal' ? 14 : p.kind === 'leaf' ? 20 : 5)) * dt; p.y += p.vy * dt; }
         if (p.x < -20) p.x = W + 20; if (p.x > W + 20) p.x = -20;
         if (p.y < -20 || p.y > H + 20 || (p.kind === 'ember' && p.y < 0)) {
-            if (p.kind === 'petal') { p.y = -10; p.x = Math.random() * W; }
+            if (p.kind === 'petal' || p.kind === 'leaf') { p.y = -10; p.x = Math.random() * W; }
             else if (p.kind === 'fly') { p.y = p.y < 0 ? H : 0; }
             else { p.y = H + 10; p.x = Math.random() * W; }
         }
@@ -83,7 +84,7 @@ function drawField(c, f, t, k, noPetals = false) {   // k = how big a particle i
     c.save();
     c.globalCompositeOperation = 'lighter';
     for (const p of f.list) {
-        if (p.kind === 'petal') continue;
+        if (p.kind === 'petal' || p.kind === 'leaf') continue;
         const tw = .6 + .4 * Math.sin(t * (p.kind === 'ember' ? 9 : 2.2) + p.ph);
         const a = p.kind === 'ember' ? .85 * tw : p.kind === 'fly' ? .35 + .65 * Math.max(0, Math.sin(t * 1.3 + p.ph)) : .28 * tw + .12;
         const spr = S[p.kind];
@@ -94,14 +95,15 @@ function drawField(c, f, t, k, noPetals = false) {   // k = how big a particle i
     // V11.61: petals are real petal shapes now (teardrop with a notch, soft shading, a midrib and side veins), in four colours,
     // that tumble: the petal turns over as it falls, so you see its pale underside half the time, and it tilts with the sway.
     if (noPetals) return;   // Patricia's courtyard has no falling petals (they hung frozen in the air during her fight)
-    const PS = getPetals();
+    const PS = getPetals(), LS = getLeaves();
     c.save();
     for (const p of f.list) {
-        if (p.kind !== 'petal') continue;
+        if (p.kind !== 'petal' && p.kind !== 'leaf') continue;
+        if (p.kind === 'leaf' && !LS.length) continue;
         const turn = Math.cos(t * (1.1 + p.s * .5) + p.ph * 2);                 // -1..1: face-on, edge-on, then showing its back
-        const v = PS[Math.floor(p.ph * 10) % PS.length];
+        const v = p.kind === 'leaf' ? LS[Math.floor(p.ph * 10) % LS.length] : PS[Math.floor(p.ph * 10) % PS.length];
         const img = turn >= 0 ? v.front : v.back;
-        const sz = 7 * k * Math.min(1.4, Math.max(.7, p.s * (p.big || 1)));         // V11.84: petal length in map pixels (about 15-28 on the map; was 10*, about 22-40, which looked chunky)
+        const sz = (p.kind === 'leaf' ? 11 : 7) * k * Math.min(1.4, Math.max(.7, p.s * (p.big || 1)));         // V11.84: petal length in map pixels (about 15-28 on the map; was 10*, about 22-40, which looked chunky)
         c.globalAlpha = .95;
         c.save(); c.translate(p.x, p.y);
         c.rotate(Math.sin(t * .9 + p.ph) * .7 + p.ph * 5 + Math.sin(t * .4 + p.ph * 2) * .5);           // slow tumble plus a side-to-side flutter
@@ -112,8 +114,33 @@ function drawField(c, f, t, k, noPetals = false) {   // k = how big a particle i
     c.restore();
 }
 
-let petalSprites = null;
+// V11.85: Scarlett's own petals and leaves (assets/environment/level1-deco/). Each picture is centred in a square canvas (long side 64) so the tumble code can draw it
+// without stretching; the "back" of a petal or leaf is the same picture flipped and a touch darker. Until they have loaded, the old drawn petals are used and there are no leaves.
+function deco(names) {
+    const out = names.map(n => { const im = new Image(); im.src = `assets/environment/level1-deco/${n}.webp?v=11850`; return im; });
+    return { out, ok: () => out.every(im => im.complete && im.naturalWidth > 0) };
+}
+function squareSprites(ims) {
+    return ims.map(im => {
+        const mk = back => { const c = makeCanvas(64, 64), g = c.getContext('2d'); const sc = 60 / Math.max(im.naturalWidth, im.naturalHeight);
+            g.translate(32, 32); if (back) g.scale(-1, 1); g.drawImage(im, -im.naturalWidth * sc / 2, -im.naturalHeight * sc / 2, im.naturalWidth * sc, im.naturalHeight * sc);
+            if (back) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,6,20,.28)'; g.fillRect(-32, -32, 64, 64); } return c; };
+        return { front: mk(false), back: mk(true) };
+    });
+}
+const petalPng = deco([1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => 'petal-' + i)), leafPng = deco([2, 3, 4, 5, 6].map(i => 'leaf-' + i));
+let petalPngSprites = null, leafSprites = null;
+function getLeaves() {
+    if (!leafSprites && leafPng.ok()) leafSprites = squareSprites(leafPng.out);
+    return leafSprites || [];
+}
 function getPetals() {
+    if (!petalPngSprites && petalPng.ok()) petalPngSprites = squareSprites(petalPng.out);
+    if (petalPngSprites) return petalPngSprites;
+    return getDrawnPetals();
+}
+let petalSprites = null;
+function getDrawnPetals() {
     if (petalSprites) return petalSprites;
     // V11.63: a proper rose petal: broad and rounded at the top with a clear notch, narrowing to a pointed base, with a slight sideways curve,
     // a curled lip along one edge, soft light from the top-left, a midrib and fine veins. Drawn at 128px so it stays crisp when shrunk on the map.
