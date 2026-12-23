@@ -32,6 +32,7 @@ import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FL
 import { createVault } from '../engine/vault.js?v=11810';   // V11.75: the Lost Souls Vault side quest and the Soul Turner's menu
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
+const COMBO_WINDOW_MS = 2000;   // V11.84: a pause this long (was 1.5 s) with no swing resets the combo, per Scarlett
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
 const RING_FLOOR_OFFSET = 62;   // how far below Olly's ground line the Zombie Goth's ring sits
 // V9.83: these were never preloaded, so the FIRST time each ring showed, the card rendered small/squarish (no intrinsic
@@ -3982,12 +3983,13 @@ export function createLevel1(ui, opts = {}) {
         if (!el) return;
         const cooling = nowMs < attackCooldownUntil;
         const secs = cooling ? Math.ceil((attackCooldownUntil - nowMs) / 100) / 10 : 0;
-        const key = (cooling ? 'c' + secs : 'n' + comboCount) + (mode === 'combat' ? 'm' : 'x');
+        const shown = (!cooling && nowMs - lastAttackAt > COMBO_WINDOW_MS) ? 0 : comboCount;   // V11.84: pips clear once the combo has run out, not only on the next swing
+        const key = (cooling ? 'c' + secs : 'n' + shown) + (mode === 'combat' ? 'm' : 'x');
         if (key === comboHudKey) return;
         comboHudKey = key;
         el.style.display = mode === 'combat' ? 'flex' : 'none';
         el.classList.toggle('tired', cooling);
-        el.querySelectorAll('.combo-pips i').forEach((pip, i) => pip.classList.toggle('on', !cooling && i < comboCount));
+        el.querySelectorAll('.combo-pips i').forEach((pip, i) => pip.classList.toggle('on', !cooling && i < shown));
         el.querySelector('#combo-text').textContent = cooling ? `Resting ${secs.toFixed(1)}s` : 'Combo';
     }
 
@@ -4204,7 +4206,7 @@ export function createLevel1(ui, opts = {}) {
             dy = enemyY - (player.y + jumpOffset);
 
         combatFacing = dx < 0 ? 'left' : 'right';
-        if (nowMs - lastAttackAt > 1500) comboCount = 0;   // a pause resets the combo
+        if (nowMs - lastAttackAt > COMBO_WINDOW_MS) comboCount = 0;   // a pause resets the combo
         lastAttackAt = nowMs;
         if (nowMs - lastGruntAt > 1500) { lastGruntAt = nowMs; playSfx('olly-attack', .8); }   // effort grunt, not on every punch
         attackAnimUntil = nowMs + 334;

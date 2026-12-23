@@ -290,6 +290,7 @@ export function createLevel2(ui, hostOpts = null) {
     const DF_MAX_HP = 200;
     let OLLY_COMBAT_MAX_HP = 100;   // V9.94: when hosted, Olly's real max HP
     const DF_PUNCH_DAMAGE = 5, DF_PUNCH_COMBO = 3, DF_PUNCH_COOLDOWN_MS = 10000;
+    const DF_COMBO_WINDOW_MS = 2000, DF_PUNCH_GAP_MS = 334;   // V11.84: same rules as Level 1's combatAttack: 2 s pause resets the combo, 334 ms minimum between swings
     const DF_HEAVY_DAMAGE = 20, DF_HEAVY_COOLDOWN_MS = 60000;
     const DF_DODGE_INVULN_MS = 500, DF_DODGE_COOLDOWN_MS = 600;
     const DF_MELEE_RANGE = 170;
@@ -315,7 +316,7 @@ export function createLevel2(ui, hostOpts = null) {
     let dfArenaX = DF_ARENA_W * 0.74, ollyArenaX = DF_ARENA_W * 0.26, dfFacing = 'left';
     let dfMashCount = 0, dfQteDeadline = 0, dfFreezeFrameIdx = 0, dfFailStart = 0;
     let dfLastAttackId = null;
-    let attackComboCount = 0, attackCooldownUntil = 0, heavyCooldownUntil = 0;
+    let attackComboCount = 0, lastPunchAt = 0, attackCooldownUntil = 0, heavyCooldownUntil = 0;
     let playerInvulnUntil = 0, dodgeCooldownUntil = 0;
     let acidEffectUntil = 0;
     let dfCombatStatus = '';
@@ -421,7 +422,7 @@ export function createLevel2(ui, hostOpts = null) {
         if (hostFight) ollyCombatHP = Math.max(1, Math.min(OLLY_COMBAT_MAX_HP, hostFight.hp));
         dfState = 'idle'; dfStateStart = dfNowMs; dfNextAttackAt = dfNowMs + 1400; dfHitApplied = false;
         dfArenaX = DF_ARENA_W * 0.74; ollyArenaX = DF_ARENA_W * 0.26; dfFacing = 'left';
-        attackComboCount = 0; attackCooldownUntil = 0; heavyCooldownUntil = 0;
+        attackComboCount = 0; lastPunchAt = 0; attackCooldownUntil = 0; heavyCooldownUntil = 0;
         playerInvulnUntil = 0; dodgeCooldownUntil = 0; acidEffectUntil = 0;
         dfDom = hosted ? buildDfDom("DEVIL'S FINGERS") : buildDfDom();
         dfSetStatus("A monstrous tangle of fingers blocks the way.");
@@ -436,7 +437,7 @@ export function createLevel2(ui, hostOpts = null) {
         if (hostFight) ollyCombatHP = Math.max(1, Math.min(OLLY_COMBAT_MAX_HP, hostFight.hp));
         dfState = 'idle'; dfStateStart = dfNowMs; dfNextAttackAt = dfNowMs + 1800; dfHitApplied = false;
         dfArenaX = DF_ARENA_W * 0.74; ollyArenaX = DF_ARENA_W * 0.26; dfFacing = 'left';
-        attackComboCount = 0; attackCooldownUntil = 0; heavyCooldownUntil = 0;
+        attackComboCount = 0; lastPunchAt = 0; attackCooldownUntil = 0; heavyCooldownUntil = 0;
         playerInvulnUntil = 0; dodgeCooldownUntil = 0; acidEffectUntil = 0;
         cfgArrows = []; cfgStorm = null; cfgDust = []; cfgBlinkReadyAt = dfNowMs + 4000; cfgLastAttack = null; cfgFlashUntil = 0;
         dfDom = buildDfDom(hosted ? 'SOPHIA, THE CHAOS FAIRY GOTH' : 'CHAOS FAIRY GOTH (PREVIEW)', hosted ? 'SOPHIA' : 'CHAOS FAIRY GOTH', '#e86fb0', 'Something small and furious flutters between the ruins.', CFG_MAX_HP);
@@ -472,16 +473,18 @@ export function createLevel2(ui, hostOpts = null) {
             return;
         }
         if (dfNowMs < attackCooldownUntil || dfHP <= 0 || ollyCombatHP <= 0) return;
-        if (cfgUntargetable()) { dfSetStatus('She vanished in the dust!'); return; }
-        if (!dfInRange()) { dfSetStatus('Too far away to punch.'); return; }
-        dfHP = Math.max(0, dfHP - DF_PUNCH_DAMAGE);
-        attackComboCount++;
-        playSfx('punch-1');
+        if (dfNowMs - lastPunchAt < DF_PUNCH_GAP_MS) return;   // V11.84: Level 1's minimum gap between swings
+        if (dfNowMs - lastPunchAt > DF_COMBO_WINDOW_MS) attackComboCount = 0;   // V11.84: a pause resets the combo
+        lastPunchAt = dfNowMs;
+        let landed = false;
+        if (cfgUntargetable()) dfSetStatus('She vanished in the dust!');
+        else if (!dfInRange()) dfSetStatus('Too far away to punch.');
+        else { dfHP = Math.max(0, dfHP - DF_PUNCH_DAMAGE); playSfx('punch-1'); landed = true; }
+        attackComboCount++;   // V11.84: a miss still uses up a punch, exactly like Level 1
         if (attackComboCount >= DF_PUNCH_COMBO) {
-            attackComboCount = 0;
             attackCooldownUntil = dfNowMs + DF_PUNCH_COOLDOWN_MS;
-            dfSetStatus(`Combo complete - ${DF_PUNCH_DAMAGE} dmg. 10s cooldown!`);
-        } else dfSetStatus(`Punch! ${DF_PUNCH_DAMAGE} dmg.`);
+            dfSetStatus((landed ? `Combo complete - ${DF_PUNCH_DAMAGE} dmg. ` : 'Missed, and out of breath. ') + '10s cooldown!');
+        } else if (landed) dfSetStatus(`Punch! ${DF_PUNCH_DAMAGE} dmg.`);
         checkDfDeath();
     }
     function combatHeavyAttackDF() {
