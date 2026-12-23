@@ -5,8 +5,8 @@
 # Same keying as build_firegoth_firebomb.py (every 2nd frame kept = 12 fps). Two repairs on top:
 #  death : the clip cuts off her hair and skull at the top of the picture. Her hurt clip shows the same head complete, so the missing top of the head is cut
 #          from the best-matching hurt frame, slid into place, and blended in (a 90 px strip is added above the picture for it).
-#  count : the 3-2-1 clip cuts her off at the knees. Her legs hardly move, so the legs and boots come from the first frame of the fire bomb clip,
-#          enlarged 1.12x to match this clip's zoom, and blended in at the knees.
+#  count : the 3-2-1 clip cuts her off at the boot tops. Her boots hardly move, so the boots come from the first frame of the fire bomb clip,
+#          enlarged 1.12x to match this clip's zoom, and blended in at the boot tops (her own legs stay).
 import sys, os, json, numpy as np
 from PIL import Image
 from scipy.signal import fftconvolve
@@ -14,8 +14,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from build_firegoth_firebomb import key
 SCALE = .75
 CLIPS = {'hurt': 73, 'claw': 73, 'death': 121, 'count': 97}
-ZOOMS = {'hurt': 1.027, 'claw': 1.03, 'death': 1.10, 'count': 1.03}   # each clip's figure vs her walk / Ring of Fire clips (head-to-boots height, ~690 video px), recorded in the atlas scale so she draws the same size
-LEG_ZOOM, COUNT_OY, COUNT_DX, COUNT_JOIN, COUNT_FEATHER = 1.12, 86, -7, 570, 30
+ZOOMS = {'hurt': 1.027, 'claw': 1.03, 'death': 1.10, 'count': 1.17}   # each clip's figure vs her walk / Ring of Fire clips (head-to-boots height, ~690 video px), recorded in the atlas scale so she draws the same size
+LEG_ZOOM, COUNT_OY, COUNT_DX, COUNT_JOIN, COUNT_FEATHER = 1.12, -40, -7, 640, 30   # join at the boot tops (her own legs stay, only the boots come from the bomb clip)
 def load(base, ed, name, i):
     p = f'{base}/{name}/f{i:03d}.png'
     if ed and os.path.exists(f'{ed}/{name}/f{i:03d}.png'): p = f'{ed}/{name}/f{i:03d}.png'
@@ -49,7 +49,7 @@ def fix_death(D, hurts):
     layer[..., 3] *= np.clip((PAD + 22 - np.arange(720 + PAD)[:, None]) / 22., 0, 1)   # hurt hair only above (and just under) the cut line
     return over(out, layer), PAD
 def legs_on(C, Bm):
-    h, w = 720, 1280; Cf = C.astype(np.float32); PB = 40
+    h, w = 720, 1280; Cf = C.astype(np.float32); PB = 200
     sb = np.array(Image.fromarray(Bm).resize((int(w * LEG_ZOOM), int(h * LEG_ZOOM)), Image.LANCZOS)).astype(np.float32)
     out = np.zeros((h + PB, w, 4), np.float32); out[:h] = Cf; layer = np.zeros_like(out)
     xs = np.arange(w) - COUNT_DX; okx = (xs >= 0) & (xs < sb.shape[1])
@@ -84,8 +84,13 @@ def pack(frames, name, out, zoom=1.0, lying_from=None):
     print(name, len(rows), sheet.size, 'anchor', ax, ay)
     return {'scale': SCALE * zoom, 'frames': rows}
 def main(base, out, ed=None):
+    only = os.environ.get('ONLY')   # e.g. ONLY=count rebuilds just that clip
     data = json.load(open(f'{out}/atlas_data.json'))
     odd = lambda n: range(1, n + 1, 2)
+    if only == 'count':
+        bomb1 = load(base, ed, 'bomb', 1)
+        data['count'] = pack([legs_on(load(base, ed, 'count', i), bomb1) for i in odd(CLIPS['count'])], 'count', out, zoom=ZOOMS['count'])
+        json.dump(data, open(f'{out}/atlas_data.json', 'w')); return
     hurt = [load(base, ed, 'hurt', i) for i in odd(CLIPS['hurt'])]
     data['hurt'] = pack(hurt, 'hurt', out, zoom=ZOOMS['hurt'])
     data['claw'] = pack([load(base, ed, 'claw', i) for i in odd(CLIPS['claw'])], 'claw', out, zoom=ZOOMS['claw'])
