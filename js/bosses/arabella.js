@@ -97,6 +97,15 @@ export function createArabella(api) {
     function releaseChains(now) { if (trapUntil) { trapUntil = 0; api.stunPlayer(0); } if (chainAt && !chainEnd) chainEnd = now; }
     function spark(x, y, now, purple) { sparks.push({ x, y, vx: (Math.random() - .5) * 90, vy: -40 - Math.random() * 110, born: now, life: 500 + Math.random() * 500, r: 2 + Math.random() * 3, purple }); }
 
+    // the glowing red star on the floor under the spot (a code stand-in for the star in her Star Blast clip): it grows and pulses while she charges, and the chains rise from it
+    function drawStarOnFloor(c, cx, floorY, k, now) {
+        c.save(); c.translate(cx, floorY + 6); c.scale(1, .32); c.globalCompositeOperation = 'lighter';
+        const R = CHAIN_R * (.5 + .5 * k), pulse = .75 + .25 * Math.sin(now / 90);
+        c.strokeStyle = `rgba(255,50,80,${(.25 + .6 * k) * pulse})`; c.shadowColor = 'rgba(255,40,70,.9)'; c.shadowBlur = 18; c.lineWidth = 5;
+        c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 4 * Math.PI / 5; c.lineTo(R * Math.cos(a), R * Math.sin(a)); } c.closePath(); c.stroke();
+        c.restore();
+    }
     // the chains (a code-drawn stand-in): four strands of links spiral up from cracks in the floor round the marked spot and cross over Olly. They rise in CHAIN_UP_MS and sink in CHAIN_SINK_MS.
     function drawChains(c, now, floorY) {
         if (!chainAt) return;
@@ -203,6 +212,7 @@ export function createArabella(api) {
             // warning rings (drawn behind her): where each attack will land
             if (state === 'crack' && !hitDone) { const idx = elapsed / 1000 * CRACK_FPS; api.ring(c, x + d * 170, 200, 'pink', Math.min(1, idx / CRACK_HIT), false, now, CRACK_HIT / CRACK_FPS * 1000); }
             if (state === 'spin') { const idx = elapsed / 1000 * SPIN_FPS; if (idx < SPIN_FROM) api.ring(c, x, SPIN_R, 'red', Math.min(1, idx / SPIN_FROM), false, now, SPIN_FROM / SPIN_FPS * 1000); }
+            if (state === 'blast') { const idx = OMEN_FROM + elapsed / 1000 * OMEN_FPS; if (idx < CHAIN_IDX) drawStarOnFloor(c, chainX, floorY, Math.min(1, (idx - OMEN_FROM) / (CHAIN_IDX - OMEN_FROM)), now); }
             if (state === 'blast') { const idx = OMEN_FROM + elapsed / 1000 * OMEN_FPS; if (idx < CHAIN_IDX) api.ring(c, chainX, CHAIN_R, 'purple', Math.min(1, (idx - OMEN_FROM) / (CHAIN_IDX - OMEN_FROM)), false, now, (CHAIN_IDX - OMEN_FROM) / OMEN_FPS * 1000); }
             // the hit reaction: a jolt away from Olly and a squash, no flash
             const hp_ = Math.max(0, Math.min(1, (now - hurtAt) / 360)), hurtOn = hurtAt && hp_ < 1 && state !== 'death';
