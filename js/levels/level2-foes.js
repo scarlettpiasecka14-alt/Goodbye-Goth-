@@ -168,6 +168,13 @@ function createChaosFairy(api) {
     // little stars circle her head, she can't attack, and Olly does double damage (like Patricia's stun). After it she can't be stunned again for 6 s.
     // Pink windups can be interrupted as before; red, yellow and purple attacks (lightning arrow, dart storm, vanish) can't, so hits during those don't build the stun.
     const STUN_HITS = 3, STUN_WINDOW = 9500, STUN_MS = 3500, STUN_COOL = 6000;
+    // 23 Dec: PIXIE SWARM, her second-stage attack (Scarlett's pick, 2.11). Only after half health. Yellow ring (ranged: she can't be hurt while it lasts).
+    // After a 1.2 s gather, 7 glowing pixies leave her one every 0.26 s and flutter across the arena in wavy paths at different heights. A pixie that touches Olly stings for 7.
+    // Standing Olly is hit by pixies between his feet and head; crouching, he is under the high ones; jumping, he is over the low ones; a dodge-roll beats them all.
+    const PIX_N = 7, PIX_GAP = 260, PIX_WARN = 1200, PIX_SPEED = 520, PIX_DMG = 7, PIX_END = PIX_WARN + (PIX_N - 1) * PIX_GAP + 2400, PIX_COOL = 11000;
+    const PIX_BASE = [70, 150, 230, 110, 270, 190, 60];   // starting height of each pixie's wave (px above the floor)
+    let pix = [], pixSpawned = 0, pixieReadyAt = 0;
+    function pixY(p, t) { return p.y0 + p.amp * Math.sin(p.ph + (t - p.born) / 300); }
     let stunN = 0, stunLast = -1e9, stunCoolUntil = 0;
     let flinchUntil = 0, flinchHeavy = false, flinchDir = 1, flashUntil = 0, hitStars = [];
     let liftNow = 0, liftAt = 0;
@@ -215,6 +222,9 @@ function createChaosFairy(api) {
             if (id === 'shot') { api.status(`She draws her bow... ${howShot}`); bowSfx = false; }   // V11.76: the one bow draw+release sound is started from update() so its release lands on the shot
             else if (id === 'heavy') { api.status('Her arrow drips with poison - it will strike the ground where you stand. Keep moving!'); bowSfx = false; }
             else { api.status(`The air crackles... lightning arrow, ${how}`); chargeSfx = false; }   // V11.75: the charge+zap sound is started from update() so its zap lands on the release
+        } else if (id === 'pixies') {
+            tut('yellow'); pix = []; pixSpawned = 0;
+            api.status("Pixie swarm! She can't be hurt while they fly - weave through, duck the high ones, jump the low ones.");
         } else if (id === 'vanish') {
             tut('purple');
             api.status("She's twirling - she's about to vanish!");
@@ -235,6 +245,7 @@ function createChaosFairy(api) {
     function pick(now) {
         const x = api.getX(), d = Math.abs(api.playerX() - x);
         if (now >= blinkReadyAt && (d < 220 || Math.random() < .18)) return 'vanish';
+        if (half && now >= pixieReadyAt && !storm && Math.random() < .4) return 'pixies';   // 23 Dec: second-stage attack
         if (now >= stormReadyAt && !storm && Math.random() < .3) return 'storm';
         const pool = ['shot', 'shot', 'heavy', 'electric'].filter(a => a !== last);
         return pool[Math.floor(Math.random() * pool.length)];
@@ -465,7 +476,7 @@ function createChaosFairy(api) {
             else { const n = 'sophia-hurt-' + (1 + Math.floor(Math.random() * 3)); sfx(n, .75); }
         },
         hidesOlly: () => false,
-        untargetable: now => state === 'half' || state === 'death' || state === 'gone' || (state === 'vanish' && now - start > VANISH_MS - 300) || (state === 'appear' && now - start < APPEAR_MS * .4),
+        untargetable: now => state === 'pixies' || state === 'half' || state === 'death' || state === 'gone' || (state === 'vanish' && now - start > VANISH_MS - 300) || (state === 'appear' && now - start < APPEAR_MS * .4),
         consumePunch: () => false,
         onDodge() {},
         stunned: now => state === 'stun',
@@ -510,7 +521,7 @@ function createChaosFairy(api) {
         },
         start(now) {
             set('idle', 0); start = now; nextAt = now + 1800; blinkReadyAt = now + 5000; stormReadyAt = now + 7000;
-            arrows = []; storm = null; vines = []; darts = []; sparks = []; hitStars = []; prevFrame = null; lastDrawn = null; stunN = 0; stunCoolUntil = 0; staggerReadyAt = 0;
+            arrows = []; storm = null; vines = []; darts = []; pix = []; sparks = []; hitStars = []; prevFrame = null; lastDrawn = null; stunN = 0; stunCoolUntil = 0; pixieReadyAt = 0; staggerReadyAt = 0;
             api.setX(api.W - 320);
             introAt = -1e9; half = false;
         },
@@ -525,9 +536,9 @@ function createChaosFairy(api) {
         // 1 as her arm comes up, FIGHT the instant the dust bursts out of her hand (about 2.15 s). countdownMs = how long the whole countdown lasts.
         countdownBeats: [0, 800, 1600, 2400], countdownMs: 3200,   // V11.70: her 3-2-1 is now the hover clip, so it uses four short, even beats (3.2 s in all; Patricia's is 6 s) instead of being pinned to the dust flick
         countdownTick(now, elapsedMs) { cdSeen = now; cdElapsed = elapsedMs; },
-        resumeHalf(now) { introAt = -1e9; half = true; saidPay = true; },   // Try Again after half health: no speech, she's already angry
+        resumeHalf(now) { introAt = -1e9; half = true; saidPay = true; pixieReadyAt = now + 4000; },   // Try Again after half health: no speech, she's already angry
         onHalf(now) {   // half health (her half-health animation goes here once it exists)
-            half = true; saidPay = true;
+            half = true; saidPay = true; pixieReadyAt = now + 6000;
             glitter(api.getX(), api.floorY - 200, 34, now, 90);
             api.shake?.(.6);
             if (hasClip('cfg_half')) { storm = null; darts = []; halfSaid = false; set('half', now); }   // V11.58: her own half-health clip; the voice line is said 1.85 s in (see update)
@@ -536,7 +547,7 @@ function createChaosFairy(api) {
         },
         winSfx() { sfx('sophia-giggle-1', .8); },   // 22 Dec: what she does when she knocks Olly out (so the old Zombie Goth groan is not used for her). Silent until her giggle file exists.
         die(now) {
-            set('death', now); deathStart = now; arrows = []; storm = null; vines = []; darts = [];
+            set('death', now); deathStart = now; arrows = []; storm = null; vines = []; darts = []; pix = [];
             glitter(api.getX(), api.floorY - 180, 40, now, 90);
             api.status('Sophia tumbles out of the air in a puff of glitter!');
             // V11.84: no death sound: the defeat cutscene plays straight away
@@ -635,6 +646,27 @@ function createChaosFairy(api) {
                 if (elapsed >= stormEnd) { set('idle', now); resumeHover(now); nextAt = now + 1200; stormReadyAt = now + 9000; }
                 return;
             }
+            if (state === 'pixies') {
+                if (elapsed < PIX_WARN && Math.random() < .5) glitter(x + (Math.random() - .5) * 160, api.floorY - 120 - Math.random() * 160, 1, now, 20, '255,230,140');   // the gather: gold motes drawn in round her
+                const dir0 = px < x ? -1 : 1;
+                while (pixSpawned < PIX_N && elapsed >= PIX_WARN + pixSpawned * PIX_GAP) {
+                    const i = pixSpawned++;
+                    pix.push({ x: x + dir0 * 40, vx: dir0 * PIX_SPEED * (.9 + .2 * ((i * 37) % 10) / 10), y0: PIX_BASE[i % PIX_BASE.length], amp: 55 + 20 * (i % 3), ph: i * 1.7, born: now, hit: false });
+                    glitter(x + dir0 * 40, api.floorY - 190, 6, now, 30, '255,230,140');
+                }
+                const crouch = api.isCrouching?.(), air = api.isAirborne?.();
+                const lo = air ? 110 : 0, hi = crouch ? 150 : 280;   // the heights Olly fills right now
+                for (const p of pix) {
+                    p.x += p.vx * dt;
+                    if (!p.hit && Math.abs(p.x - px) < 34) {
+                        const y = pixY(p, now);
+                        if (y > lo - 10 && y < hi + 10 && !api.isDodging?.(now)) { p.hit = true; api.hurt(PIX_DMG, 1e5, 'PIXIE STING', { ignoreAir: true, push: 0 }); glitter(p.x, api.floorY - y, 8, now, 20, '255,230,140'); }
+                    }
+                }
+                pix = pix.filter(p => p.x > -80 && p.x < api.W + 80);
+                if (elapsed >= PIX_END) { set('idle', now); resumeHover(now); pix = []; nextAt = now + 1200; pixieReadyAt = now + PIX_COOL; }
+                return;
+            }
             const a = ATTACKS[state];
             if (a) {
                 if ((state === 'shot' || state === 'heavy') && !bowSfx && !fired && elapsed >= Math.max(0, a.fireAt - BOW_RELEASE_AT / BOW_RATE)) { bowSfx = true; sfx('sophia-bow-draw', .85, BOW_RATE); }   // V11.78: the windup is shorter than the sound, so it plays a touch faster to keep the release on the shot
@@ -659,6 +691,17 @@ function createChaosFairy(api) {
                     else { c.save(); c.translate(d.x, y); c.rotate(Math.PI / 2); c.scale(1.2, 1.2); c.fillStyle = '#5fbf4f'; c.beginPath(); c.moveTo(18, 0); c.lineTo(-40, -4); c.lineTo(-40, 4); c.closePath(); c.fill(); c.fillStyle = '#d8f9a0'; c.fillRect(-50, -7, 12, 14); c.restore(); }   // placeholder dart
                 }
                 if (d.done) { const k = (now - d.hitAt) / 700; c.save(); c.globalAlpha = (1 - k) * .75; c.fillStyle = '#4fbf50'; c.beginPath(); c.ellipse(d.x, gy + 4, DART_R * (.5 + .5 * Math.min(1, k * 4)), 12, 0, 0, 7); c.fill(); c.restore(); }
+            }
+            if (state === 'pixies' && elapsed < PIX_WARN) api.ring(c, x, 190, 'yellow', elapsed / PIX_WARN, false, now, PIX_WARN);
+            for (const p of pix) {   // the pixies: a gold glow, a bright core, two flapping wings and a short trail
+                for (let k = 5; k >= 0; k--) {
+                    const tt = now - k * 35, ty = floorY - pixY(p, tt), tx = p.x - p.vx * k * .035;
+                    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (k ? .16 : .85) * (1 - k / 7); const r = k ? 18 - k * 1.8 : 40; c.drawImage(glowSprite('255,225,130'), tx - r, ty - r, r * 2, r * 2); c.restore();
+                }
+                const py = floorY - pixY(p, now), flap = Math.sin(now / 35 + p.ph * 9);
+                c.save(); c.translate(p.x, py); c.fillStyle = 'rgba(255,255,255,.8)';
+                for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(sd * 7, -4, 11, 5 + 4 * Math.abs(flap), sd * (.6 + .5 * flap), 0, Math.PI * 2); c.fill(); }
+                c.fillStyle = '#fff6c8'; c.beginPath(); c.arc(0, 0, 6.5, 0, Math.PI * 2); c.fill(); c.restore();
             }
             for (const v of vines) drawVines(c, v, floorY, now);
             for (const ar of arrows) if (ar.id === 'heavy') api.ring(c, ar.tx, VINE_R, 'yellow', (now - ar.born) / (ar.span / ATTACKS.heavy.speed * 1000), false, now, ar.span / ATTACKS.heavy.speed * 1000);   // V11.70: the yellow ring marks where the pink arrow will land
