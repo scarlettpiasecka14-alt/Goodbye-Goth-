@@ -139,8 +139,8 @@ export const LEVEL3 = {
     dialogue: {
         walking: 'The bass is doing something unpleasant to your ribcage. Nobody here seems to mind.',
         start: 'You come to in the middle of a goth club, standing on a pentagram, which feels like a bad sign. The DJ has not acknowledged you. The souls in the cages have, but only to sigh.',
-        keyAppears: '📍 Something crimson has clattered onto the pentagram in the middle of the club. The club, it seems, considers your chores done. Go and have a look.',
-        keyPickup: '📍 A crimson pin, ribbon and all, with a ruby on the end and a point that is very much a point. This is exactly what a ritual would be missing. Keep it in your backpack ({inv}).',
+        keyAppears: '📍 Something crimson has clattered onto the corridor floor. The club, it seems, considers your chores done. Go and have a look.',
+        keyPickup: '📍 Hmm. A mysterious crimson pin. Whatever could it be for...',
         gateLocked: 'The star waits, and the pin is in your bag. Open your backpack ({inv}), select the pin and press USE while standing beside the star.',
         gateOpened: 'The floor has opened and swallowed Olly. Something down here has been expecting him.',
         loaded: '📂 Game loaded. The club is exactly as loud as you left it.',
@@ -148,8 +148,8 @@ export const LEVEL3 = {
     },
 
     keyItem: { id: 'key', name: 'The Crimson Pin', label: 'PIN', img: 'assets/items/crimson-pin-icon.webp', mapImg: 'assets/items/crimson-pin.webp',   // Scarlett's art: backpack icon (square) + map sprite (wide)
-        tip: 'A crimson pin with a pentagram, a red ribbon and a ruby orb. It looks hungry.',
-        desc: 'A crimson pin with a pentagram, a ribbon and a ruby orb. Olly has to prick his finger on it. Stand by the star in the Ritual Chamber and USE it.' },
+        tip: 'Pointed. Suspiciously so.',
+        desc: 'A pentagram, a red ribbon and a ruby orb, all on a very sharp pin. It seems rather pleased with itself and declines to elaborate.' },
 
     encounters: {
         fireGoth: {
