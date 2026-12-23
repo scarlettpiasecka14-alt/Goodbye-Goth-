@@ -10,6 +10,7 @@ import { createLevel2 } from './level2.js?v=11810';
 import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11810';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11810';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11810';   // V11.67: one fog settings block per level
+import { createLevel2Decor } from '../engine/level2-decor.js?v=11860';   // V11.86: Level 2 leaves, fireflies, spores, ivy, mushrooms, webs
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11810';   // V11.30: glow, particles, vignette, reflections, optional darkness
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11810';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11810';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
@@ -559,6 +560,7 @@ export function createLevel1(ui, opts = {}) {
     // offset (first pass, tuned against Scarlett's annotated screenshot) for the rest of this
     // function, so Level 1's Patricia/Zombie Goth/Chain Goth fights are completely untouched.
     const CHAIN_FLOOR_Y = LV ? 535 + 100 : 535;
+    const decor2 = (LV && !L3) ? createLevel2Decor() : null;   // V11.86
     const fx = createFx(LV ? 2 : 1);   // V11.30: one effects painter for this level (map + fights)
     MAP_ZOOM = LV ? LV.mapZoom : 1.5;
     WORLD_H = L3 ? LV.worldH : 1024;
@@ -2090,7 +2092,8 @@ export function createLevel1(ui, opts = {}) {
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
         updateFogParting(t);
-        fx.mapWorld(ctx, t / 1000, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });   // V11.30: lantern/candle glow + drifting particles, under the fog
+        fx.mapWorld(ctx, t / 1000, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });
+        if (decor2 && mode === 'map' && fxOn()) decor2.draw(ctx, t / 1000, dt, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });   // V11.86: Level 2 forest atmosphere (map only, off with low graphics, never blocks anything)   // V11.30: lantern/candle glow + drifting particles, under the fog
         if (prefOn('fog')) {
             if (FOG_COVER) {
                 // V11.67: the fog sheet itself sways a few pixels and gently "breathes" (gets a touch thinner and thicker); calm mode and motion 0 switch this off.
