@@ -5062,8 +5062,8 @@ export function createLevel1(ui, opts = {}) {
             c.drawImage(img, -DRINK_ART.centerX * k, -DRINK_ART.feetY * k, DRINK_ART.w * k, DRINK_ART.h * k);
             const vb = drinkAnim.tea && vialBoxes && vialBoxes[f];
             if (vb && teaCupImg.complete && teaCupImg.naturalWidth) {   // cup over the vial, tilting toward his mouth as the vial does
-                const cw = 125 * k, ch = cw * teaCupImg.naturalHeight / teaCupImg.naturalWidth, tilt = f < 8 ? .15 : f < 18 ? .15 + (f - 8) / 10 * 1.5 : 1.65;   // V11.79: bigger (92 -> 125) and tipped the right way: the art is drawn before the mirror flip, so a positive angle turns the cup's open rim down toward his mouth (it used to tip it away from him, like pouring tea on himself)
-                c.save(); c.translate((vb[0] - DRINK_ART.centerX) * k, (vb[1] - DRINK_ART.feetY) * k); c.rotate(tilt);
+                const cw = 150 * k, ch = cw * teaCupImg.naturalHeight / teaCupImg.naturalWidth, tilt = f < 8 ? .15 : f < 18 ? .15 + (f - 8) / 10 * 1.5 : 1.65, down = 14 * k;   // V11.84: cup 125 -> 150 wide and slid 14 art-px down the cup's own axis, so the bottom of the old bottle no longer pokes out   // V11.79: bigger (92 -> 125) and tipped the right way: the art is drawn before the mirror flip, so a positive angle turns the cup's open rim down toward his mouth (it used to tip it away from him, like pouring tea on himself)
+                c.save(); c.translate((vb[0] - DRINK_ART.centerX) * k - Math.sin(tilt) * down, (vb[1] - DRINK_ART.feetY) * k + Math.cos(tilt) * down); c.rotate(tilt);
                 c.drawImage(teaCupImg, -cw / 2, -ch / 2, cw, ch); c.restore();
             }
         }
