@@ -15,6 +15,7 @@ import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11840';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11810';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11810';
 import { preloadArabella } from '../bosses/arabella.js?v=11840';
+import { showCauldronScene, ARABELLA_ITEMS, arabellaIcon, HORN_USES, HORN_DAMAGE, VIAL_DRAIN_PER_MIN, FURY_MULT } from '../engine/arabella-rewards.js?v=11850';   // V11.85: Arabella's prize
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11810';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11810';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11810';
@@ -113,10 +114,12 @@ const ITEM_INFO = {
 // BAG_CAPACITY is a plain number so a later "backpack upgrade" reward can simply raise it (level state: bagCapacity).
 ITEM_INFO.soulTurner = { name: 'The Soul Turner', desc: 'Gold, ornate and faintly warm. It turns souls over, and time seems to follow. Use it on the map to go back to a place you have been.', tip: 'The Soul Turner. Use it on the map to revisit places.', img: 'assets/level3/hourglass-reward.webp', label: 'USE' };   // V11.75: the Vault's reward
 ITEM_INFO.journal = { name: "Tom's Journal", desc: 'A battered notebook full of Tom\'s handwriting, and occasionally his doodles of you. Open it to read what you have found so far.', tip: "Tom's Journal. Everything you have discovered so far.", emoji: '📖', label: 'JOURNAL' };
+ITEM_INFO.horn = { ...ARABELLA_ITEMS.horn, img: arabellaIcon('horn') };   // V11.85: Arabella's rewards. Horn = THROW (a fight item), vial = DRINK
+ITEM_INFO.vial = { ...ARABELLA_ITEMS.vial, img: arabellaIcon('vial') };
 const BAG_CAPACITY = 6;
 const QUICK_COUNT = 2;
 const QUICK_ACTIONS = ['veil', 'potion'];   // the two existing control actions, now meaning "quick slot 1" (K / D-pad up) and "quick slot 2" (P / D-pad down)
-const QUICK_USABLE = ['veil', 'potion', 'fairyDust'];   // the only items that DO something when a quick key is pressed in a fight
+const QUICK_USABLE = ['veil', 'potion', 'fairyDust', 'horn', 'vial'];   // the only items that DO something when a quick key is pressed in a fight
 // V9.22: Olly's drinking animation (50 frames) used before the Patricia fight.
 // V9.84: this was tuned (V9.36b) against PAT_OLLY_SCALE=0.95 and never retuned when that later changed
 // (0.95 -> 1.12 in V9.82, now 1.0 in V9.84) - so the drink animation drifted out of sync with his actual
@@ -1294,6 +1297,7 @@ export function createLevel1(ui, opts = {}) {
         crouching = false,   // V10.16: held Crouch - slows map movement for now (real crouch-walk art still to come); in a fight it's just the flag the purple-glass-spark hazard will check once it exists
         patriciaDefeated = false,   // V9.90: true once her fight is won - saved, so a reload after "Save and Quit" on the win screen can put the win screen back up instead of just dropping you on a map with nothing left to do
         heavyCdMul = 1,   // V9.42: chest reward can lower this
+        vialTimer = 0, vialAcc = 0, hornFx = null, hornLockUntil = 0,   // V11.85: Arabella's vial drain and horn throw
         veilCharges = 0,   // V9.85: Patricia's "Moth-Eaten Veil" chest reward - 3 total uses, never recharges, gone once spent
         bagSlots = [],   // V11.15: what sits in each backpack slot (item name or null); slots 0 and 1 are the quick-deploy slots
         bagCapacity = BAG_CAPACITY,   // V11.15: 6 now; a future backpack upgrade just raises this
@@ -1493,6 +1497,8 @@ export function createLevel1(ui, opts = {}) {
         // V11.22: Tom's Journal no longer takes a bag slot - it lives only on the TOM'S JOURNAL bar under the slots (old saves drop it from their layout automatically in syncBag)
         if (inventory && inventory.potion) items.push('potion');
         if (inventory && inventory.fairyDust) items.push('fairyDust');
+        if (inventory && inventory.horn > 0) items.push('horn');   // V11.85
+        if (inventory && inventory.vial) items.push('vial');
         if (inventory && inventory.soulTurner) items.push('soulTurner');   // V11.75
         if (veilCharges > 0) items.push('veil');   // V9.99f: Patricia's chest reward - shows while charges remain, gone once spent
         return items;
@@ -1503,8 +1509,8 @@ export function createLevel1(ui, opts = {}) {
         if (veilCharges > 0) veilEverGiven = true;
         const owned = ownedItems();
         for (let i = 0; i < bagSlots.length; i++) if (bagSlots[i] && !owned.includes(bagSlots[i])) bagSlots[i] = null;
-        const prefer = { veil: [0], potion: [1], fairyDust: [0, 1] };
-        const rank = { veil: 0, potion: 1, fairyDust: 2 };   // the veil and potion claim their quick slots before anything else can
+        const prefer = { veil: [0], potion: [1], fairyDust: [0, 1], horn: [0, 1], vial: [0, 1] };
+        const rank = { veil: 0, potion: 1, fairyDust: 2, horn: 3, vial: 4 };   // the veil and potion claim their quick slots before anything else can
         owned.sort((p, q) => (rank[p] ?? 9) - (rank[q] ?? 9));
         for (const item of owned) {
             if (bagSlots.includes(item)) continue;
@@ -1538,7 +1544,7 @@ export function createLevel1(ui, opts = {}) {
         const largeCountEl = document.getElementById('inventory-count-large');
         if (countEl) countEl.textContent = countText;
         if (largeCountEl) largeCountEl.textContent = `${slotCount} / ${bagCapacity} ITEMS`;
-        const sig = bagSlots.join(',') + '|' + veilCharges;   // V9.99f: veilCharges folded in so the label updates as charges are spent
+        const sig = bagSlots.join(',') + '|' + veilCharges + '|' + (inventory.horn || 0);   // V9.99f: veilCharges folded in so the label updates as charges are spent
         const slotsBox = document.querySelector('#inventory .inventory-slots');
         if (slotsBox) {   // V11.15: the slot boxes are built to match bagCapacity (HTML ships with 6; an upgrade adds more)
             while (slotsBox.children.length < bagSlots.length) { const d = document.createElement('div'); d.className = 'inventory-slot'; slotsBox.appendChild(d); invSig = ''; }
@@ -1553,7 +1559,7 @@ export function createLevel1(ui, opts = {}) {
                 slot.classList.toggle('inventory-quick', i < QUICK_COUNT);
                 if (item) {
                     const info = ITEM_INFO[item];
-                    const label = item === 'veil' ? `VEIL ×${veilCharges}` : info.label;   // V9.99f: show remaining charges
+                    const label = item === 'veil' ? `VEIL ×${veilCharges}` : item === 'horn' ? `THROW ×${inventory.horn}` : info.label;   // V9.99f: show remaining charges
                     const art = info.emoji ? `<span class="inv-emoji">${info.emoji}</span>` : `<img class="inv-item-img" src="${info.img}?v=9420" alt="${info.name}" draggable="false">`;
                     slot.innerHTML = `${art}<span>${label}</span>`;
                     slot.dataset.item = item;
@@ -1606,7 +1612,7 @@ export function createLevel1(ui, opts = {}) {
             const item = bagSlots[i];
             if (!item || !QUICK_USABLE.includes(item)) { parts.push(`<div class="qb-slot qb-empty"><b>${actionHint(QUICK_ACTIONS[i])}</b><span>empty</span></div>`); continue; }
             const info = ITEM_INFO[item];
-            const lab = item === 'veil' ? `VEIL ×${veilCharges}` : info.label;
+            const lab = item === 'veil' ? `VEIL ×${veilCharges}` : item === 'horn' ? `THROW ×${inventory.horn}` : info.label;
             parts.push(`<div class="qb-slot"><b>${actionHint(QUICK_ACTIONS[i])}</b><img src="${info.img}?v=9420" alt=""><span>${lab}</span></div>`);
         }
         const html = parts.join('');
@@ -1659,6 +1665,8 @@ export function createLevel1(ui, opts = {}) {
         if (item === 'key') addBtn(LV && !L3 ? 'WEAR' : 'USE', useKeyFromBag);
         if (item === 'journal') addBtn('OPEN', () => ui.journalOpenButton?.click());   // V11.15: the journal is a bag item now
         if (item === 'fairyDust') addBtn('THROW', useFairyDust);   // V10.95
+        if (item === 'horn') addBtn('THROW', useHorn);   // V11.85
+        if (item === 'vial') addBtn('DRINK', drinkVial);
         if (item === 'soulTurner') addBtn('USE', useSoulTurner);   // V11.75: an object, so the button says USE
         if (item === 'potion') {
             addBtn('DRINK', () => potionChoice(true));
@@ -1875,6 +1883,8 @@ export function createLevel1(ui, opts = {}) {
         ui.hpEl.textContent = `${hp} / ${maxHp} HP`;
         if (ui.hpFill)
             ui.hpFill.style.width = (hp / maxHp * 100) + '%';
+        if (ui.vialFill) ui.vialFill.style.width = (inventory.vialOn ? Math.min(inventory.vialLost || 0, maxHp - hp) / maxHp * 100 : 0) + '%';   // V11.85: the vial's red part of the bar
+        if (inventory.vialOn && !vialTimer) startVialDrain();   // also restarts the drain after a load or a level change
         ui.gothEl.textContent = `${kills}/${L3 ? enemies.filter(e => !e.optional).length : 2}`;
         ui.relEl.textContent = relationshipDone ? 'Solved' : 'Locked';
         ui.puzzleEl.textContent = puzzleSolved ? 'Answered' : 'Locked';
@@ -3675,6 +3685,89 @@ export function createLevel1(ui, opts = {}) {
         }
         c.restore();
     }
+    // ---- V11.85: ARABELLA'S REWARDS (Scarlett, 23 Dec) ----
+    // 1. Arabella's Fury: inventory.arabellaFury = 1 makes every hand-to-hand hit do 25% more (punch 5 -> 6, sneak 8 -> 10, stun 10 -> 13, heavy 20 -> 25). The bow arrow is NOT included.
+    function meleeDmg(d) { return inventory.arabellaFury ? Math.round(d * FURY_MULT) : d; }
+    // 2. Arabella's Horn: inventory.horn = throws left (5). A throw flies to the enemy and does 10 damage when it lands (the 25% bonus does not apply, it is not a hand attack).
+    function useHorn() {
+        const note = document.querySelector('#inventory-item-panel .inv-panel-note');
+        const n = gnow();
+        if (mode !== 'combat' || !isAIFight() || zombieDeathStarted || zombieIntroActive || playerDeathTriggered) { if (note) note.textContent = 'Save it for a fight.'; return; }
+        if (!(inventory.horn > 0) || n < hornLockUntil) return;
+        inventory.horn--; hornLockUntil = n + 900;
+        hornFx = { at: n, fromX: player.x, toX: zombieCombatX, flip: zombieCombatX < player.x };
+        refreshInventoryUI(); closeBag();
+        playSfx('olly-attack', .9, 1.2);
+        ui.combatStatus.textContent = inventory.horn > 0 ? `Horn thrown! ${inventory.horn} left.` : 'Horn thrown! That was the last one.';
+        setTimeout(hornHit, 360);
+    }
+    function hornHit() {
+        if (mode !== 'combat' || zombieDeathStarted || playerDeathTriggered || !isAIFight()) return;
+        const nowMs = gnow();
+        if (patGone() || patInvuln() || foe?.untargetable?.(fnow(nowMs))) { ui.combatStatus.textContent = 'The horn bounces off. She was not available.'; return; }
+        if (S.combatTutorial?.invincible()) S.combatTutorial.noteHit(); else combatHp = Math.max(0, combatHp - HORN_DAMAGE);
+        fx.hit(zombieCombatX, COMBAT_GROUND_Y - 230, true);
+        ui.enemyHp.style.width = (combatHp / combatMax * 100) + '%';
+        ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`;
+        playSfx('punch-2', 1); kickShake(8, 220);
+        ui.combatStatus.textContent = `HORN HIT! ${HORN_DAMAGE} damage.`;
+        if (combatHp <= 0) {
+            if (target?.type === 'shambler') triggerZombieDeath(nowMs);
+            else if (isChainFight()) triggerChainDeath(nowMs);
+            else if (isPatriciaFight()) triggerPatriciaDefeat(nowMs);
+            else if (foe) triggerFoeDeath(nowMs);
+            else setTimeout(() => endCombat(true), 180);
+        } else triggerZombieHitReaction(nowMs, false, false);
+    }
+    // the flying horn (drawn by code: a dark curved horn spinning along an arc from Olly to the enemy)
+    function drawHornFx(c, nowMs) {
+        if (!hornFx) return;
+        const t = (nowMs - hornFx.at) / 360;
+        if (t >= 1) { hornFx = null; return; }
+        const x = hornFx.fromX + (hornFx.toX - hornFx.fromX) * t, y = COMBAT_GROUND_Y - 190 - Math.sin(Math.PI * t) * 110;
+        c.save(); c.translate(x, y); c.rotate(t * Math.PI * 5 * (hornFx.flip ? -1 : 1));
+        const g = c.createLinearGradient(-30, 20, 30, -20); g.addColorStop(0, '#15101a'); g.addColorStop(1, '#8e1230');
+        c.fillStyle = g; c.strokeStyle = '#d99ab4'; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-26, 22); c.bezierCurveTo(-34, -4, -6, -22, 30, -26); c.bezierCurveTo(8, -8, 6, 8, 8, 22); c.closePath(); c.fill(); c.stroke();
+        c.restore();
+    }
+    // 3. Arabella's Vial of Blood: heals to full, then Olly loses 2 HP a minute (one HP every 30 s) until he dies. inventory.vialOn = the drain is running,
+    // inventory.vialLost = HP the vial has taken so far (the red part of the health bar). The item text says all this once; there are no repeated warnings.
+    function drinkVial() {
+        const note = document.querySelector('#inventory-item-panel .inv-panel-note');
+        if (!(inventory.vial > 0)) return;
+        if (!(mode === 'map' || mode === 'combat') || zombieIntroActive || zombieDeathStarted || playerDeathTriggered || l3Busy) { if (note) note.textContent = 'Not now.'; return; }
+        inventory.vial = 0; inventory.vialOn = 1; inventory.vialLost = 0; vialAcc = 0;
+        hp = maxHp; closeBag(); stats(); startVialDrain();
+        playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS);
+        const msg = 'It tastes of copper and regret. You are on full health, and the drain has begun.';
+        if (mode === 'combat') ui.combatStatus.textContent = msg; else ui.dialogue.textContent = msg;
+    }
+    function startVialDrain() { if (vialTimer || stopped || !inventory.vialOn) return; vialTimer = setInterval(vialTick, 1000); }
+    function vialTick() {
+        if (stopped || !inventory.vialOn || document.hidden || pausedAt) return;
+        if (!(mode === 'map' || mode === 'combat')) return;
+        if (mode === 'combat' && (zombieIntroActive || zombieDeathStarted || playerDeathTriggered)) return;
+        vialAcc += VIAL_DRAIN_PER_MIN / 60;
+        if (vialAcc < 1) return;
+        vialAcc -= 1;
+        if (mode === 'combat') { hp -= 1; inventory.vialLost = (inventory.vialLost || 0) + 1; stats(); if (hp <= 0) triggerPlayerKO(gnow()); }
+        else if (hp > 1) { hp -= 1; inventory.vialLost = (inventory.vialLost || 0) + 1; stats(); }   // on the map the drain stops at 1 HP: only a fight can kill Olly (there is no map death screen)
+    }
+    // the cauldron after Arabella: the three rewards, then the (placeholder) defeat card
+    function arabellaCauldron() {
+        stats(); saveGame(true);
+        showCauldronScene({
+            backdrop: 'assets/level3/arabella-arena.png',
+            sfx: (n, v) => playSfx(n, v),
+            grant: {
+                fury() { inventory.arabellaFury = 1; },
+                horn() { inventory.horn = HORN_USES; syncBag(); refreshInventoryUI(); },
+                vial() { inventory.vial = 1; syncBag(); refreshInventoryUI(); }
+            },
+            onDone: () => { saveGame(true); showCompletionScreen('assets/level3/arabella-encounter.webp', 'Arabella defeated', 'ARABELLA DEFEATED!', LV.complete.sub, 'SAVE AND QUIT', 'quit-after-boss'); }
+        });
+    }
     function useFairyDust() {
         const note = document.querySelector('#inventory-item-panel .inv-panel-note');
         if (mode !== 'combat' || !foe || foe.passive || zombieDeathStarted || zombieIntroActive || playerDeathTriggered) {
@@ -3967,6 +4060,7 @@ export function createLevel1(ui, opts = {}) {
             drawOllyNow();
             if (veilOn) cctx.restore();
         }
+        drawHornFx(cctx, nowMs);   // V11.85: the flying horn
         drawZombieCountdown(cctx, nowMs);
 
         // (Olly's HP now lives in the HTML HUD top-left, so the old canvas panel is gone.)
@@ -4224,7 +4318,7 @@ export function createLevel1(ui, opts = {}) {
         if (hit) {
             const stunBonus = isPatriciaFight() && patStunning;   // V9.99: bonus damage when Patricia is stunned
             const sneakBonus = !stunBonus && crouching;   // V10.46: landed a hit while still crouched (ducked an attack, then countered without standing up first) - per Scarlett, reward that with bonus damage, same idea as the stun bonus
-            const damage = stunBonus ? 10 : sneakBonus ? 8 : 5;   // V9.92: punch damage tuning, per Scarlett - was 10; V9.99: double during stun; V10.46: sneak attack +60%
+            const damage = meleeDmg(stunBonus ? 10 : sneakBonus ? 8 : 5);   // V11.85: x1.25 once Arabella's Fury is taken   // V9.92: punch damage tuning, per Scarlett - was 10; V9.99: double during stun; V10.46: sneak attack +60%
             if (S.combatTutorial?.invincible()) S.combatTutorial.noteHit();   // V10.96: tutorial warm-up - she reacts, her bar doesn't move
             else combatHp = Math.max(0, combatHp - damage);
             fx.hit(enemyX, enemyY - 230, damage >= 10);   // V11.30
@@ -4321,7 +4415,7 @@ export function createLevel1(ui, opts = {}) {
 
         if (distance <= 265 && !patGone() && !patInvuln() && !foe?.untargetable(fnow(nowMs))) {   // V9.80: a touch more reach so a committed heavy really lands
             const heavyStunBonus = isPatriciaFight() && patStunning;   // V9.99: bonus damage when Patricia is stunned
-            const damage = heavyStunBonus ? 35 : 20;   // V9.99: 75% bonus during stun (was flat 20)
+            const damage = meleeDmg(heavyStunBonus ? 35 : 20);   // V11.85: x1.25 once Arabella's Fury is taken   // V9.99: 75% bonus during stun (was flat 20)
             if (S.combatTutorial?.invincible()) S.combatTutorial.noteHit();
             else combatHp = Math.max(0, combatHp - damage);
             fx.hit(enemyX, enemyY - 230, damage >= 10);   // V11.30
@@ -4452,6 +4546,8 @@ export function createLevel1(ui, opts = {}) {
         if (item === 'veil') combatVeil();
         else if (item === 'potion') combatPotionQuick();
         else if (item === 'fairyDust') { if (!pausedAt && !zombieIntroActive && !playerDeathTriggered) useFairyDust(); }
+        else if (item === 'horn') { if (!pausedAt && !zombieIntroActive && !playerDeathTriggered) useHorn(); }   // V11.85
+        else if (item === 'vial') { if (!pausedAt && !zombieIntroActive && !playerDeathTriggered) drinkVial(); }
         else ui.combatStatus.textContent = item ? 'That item does nothing in a fight.' : 'Nothing in that quick slot. Open your backpack to put something there.';
     }
     // V10.50: Veil and the Potion quick-deploy now share one key (see js/game.js/js/gamepad.js) -
@@ -4599,8 +4695,7 @@ export function createLevel1(ui, opts = {}) {
                 hp = maxHp;
                 patriciaDefeated = true;   // the saved "boss beaten" flag (for Level 2 it means Sophia)
                 if (L3) {   // V11.84: Arabella has no death clip: at 0 HP the defeat cutscene plays. PLACEHOLDER card until Scarlett's cutscene exists.
-                    stats(); saveGame(true);
-                    showCompletionScreen('assets/level3/arabella-encounter.webp', 'Arabella defeated', 'ARABELLA DEFEATED!', LV.complete.sub, 'SAVE AND QUIT', 'quit-after-boss');
+                    arabellaCauldron();
                     return;
                 }
                 discover('item:bow');   // V10.65: Tom's Journal - she leaves her bow behind
@@ -5343,6 +5438,7 @@ export function createLevel1(ui, opts = {}) {
         setGod: v => { cheatGod = !!v; },
         refillHp: () => { hp = maxHp; stats(); },
         unlockHeavy: () => { heavyUnlocked = true; stats(); },
+        giveArabellaGifts: () => { inventory.arabellaFury = 1; inventory.horn = HORN_USES; inventory.vial = 1; syncBag(); refreshInventoryUI(); stats(); return true; },   // V11.85 test shortcut
         inFight: () => (mode === 'combat' && !playerDeathTriggered) || !!extras?.inFight(),
         winFight: () => {
             if (extras?.inFight()) return extras.cheatWinFight();   // V9.94: Devil's Fingers / Sophia
@@ -5458,6 +5554,7 @@ export function createLevel1(ui, opts = {}) {
         cancelAnimationFrame(combatRaf);
         clearInterval(enemyTimer); enemyTimer = null;
         clearInterval(autosaveTimer); autosaveTimer = null;
+        clearInterval(vialTimer); vialTimer = 0;   // V11.85
         try { dj?.destroy?.(); guestList?.destroy?.(); } catch (e) {}   // 22 Dec: close Level 3's DJ pop-up / guest list quietly
         try { extras?.dispose?.(); } catch (e) {}   // 22 Dec: also stop the hosted Devil's Fingers / Sophia / Find the Princess loop and its overlay
         setLoopSfx('footsteps', false); setLoopSfx('ambience', false);   // 22 Dec: a stopped level must not leave its walking / ambience loops running

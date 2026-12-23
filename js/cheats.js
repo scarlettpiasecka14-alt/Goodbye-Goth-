@@ -34,7 +34,7 @@ export const CHEAT_MENU = [
         { label: "Devil's Fingers", code: 'devils fingers' }, { label: 'Sophia', code: 'sophia' },
         { label: 'Arabella (Level 3 boss)', code: 'arabella' }, { label: 'Fire Goth', code: 'fire goth' }, { label: 'Soul Vault Zombie Goth', code: 'soul zombie' } ] },
     { title: 'End the current fight', items: [ { label: 'Win it now', code: 'win' }, { label: 'Lose it (knock Olly out)', code: 'loss' } ] },
-    { title: 'Olly', items: [ { label: 'Refill HP', code: 'heal' }, { label: 'Unlock Heavy Attack', code: 'heavy' } ] },
+    { title: 'Olly', items: [ { label: 'Refill HP', code: 'heal' }, { label: 'Unlock Heavy Attack', code: 'heavy' }, { label: "Arabella's rewards (fury, horn, vial)", code: 'arabella gifts' } ] },
     { title: 'Level 2 and 3 shortcuts', items: [
         { label: 'Play Find the Princess', code: 'mushrooms' }, { label: 'Mark Find the Princess done', code: 'find princess' },
         { label: "Tom's journal", code: 'tom' }, { label: 'Princess Question', code: 'question' }, { label: 'Finish level + get key/pendant', code: 'pendant' } ] },
@@ -144,6 +144,7 @@ function runCode(raw) {
     if (c === 'god' || c === 'god on') { hooks.setGod(true); return 'No damage: ON'; }
     if (c === 'god off') { hooks.setGod(false); return 'No damage: OFF'; }
     if (c === 'heal' || c === 'hp') { hooks.refillHp(); return 'HP refilled.'; }
+    if (c === 'arabella gifts' || c === 'gifts') return hooks.giveArabellaGifts?.() ? "Arabella's rewards given: Fury (+25% melee), Horn (5 throws), Vial of Blood." : 'Not available here.';
     if (c === 'heavy') { hooks.unlockHeavy(); return 'Heavy Attack unlocked.'; }
     if (c === 'tutorial') { try { localStorage.removeItem('goodbyeGothRingTutorial_v1'); } catch (e) {} return 'Tutorials reset. Start the Zombie Goth fight (type zombie goth) to see the combat tutorial again.'; }   // V10.68
     { const im = c.match(/^intro (new|old|random)$/); if (im) { hooks.setIntro?.(im[1]); return 'Zombie Goth 3-2-1: ' + im[1]; } }
