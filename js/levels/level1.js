@@ -2855,10 +2855,10 @@ export function createLevel1(ui, opts = {}) {
             if (r.passed) {
                 relationshipDone = true; stats();
                 const c = LV.relationshipCompleted;
-                showCompletionScreen(c.image, 'Princess Burrito complete', c.title, c.copy, 'KEEP EXPLORING');
+                showCompletionScreen(c.imageL3 || c.image, 'Princess Burrito complete', c.title, c.copy, 'KEEP EXPLORING', null, c.image);   // V11.84: Scarlett's own Level 3 'challenge complete' picture is used the moment its file exists, else the standard one
             } else if (r.finished) {
                 const f = LV.relationshipFailed;
-                showCompletionScreen(f.image, 'Princess Burrito failed', f.title, f.copy.replace('{score}', r.score).replace('{total}', r.total).replace('{need}', LV.burritoPass), 'TRY AGAIN', 'fp-retry');
+                showCompletionScreen(f.image, 'Princess Burrito failed', f.title, f.copy.replace('{score}', r.score).replace('{total}', r.total).replace('{need}', r.need ?? LV.burritoPass), 'TRY AGAIN', 'fp-retry');
             } else { ui.dialogue.textContent = 'You leave the burritos to their fate. For now.'; stats(); }
         }, { pass: LV.burritoPass });
     }
