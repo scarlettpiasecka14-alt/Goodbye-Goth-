@@ -14,23 +14,22 @@ const DIR = 'assets/level3/arabella';
 const atlases = {};
 const arena = new Image();
 let requested = false;
+import { createRunes } from './arabella-runes.js?v=11880';
 export function preloadArabella() {
     if (requested) return;
     requested = true;
     arena.src = 'assets/level3/arabella-arena.png';
-    fetch(`${DIR}/atlas_data.json?v=11860`).then(r => r.json()).then(data => {
-        for (const name of ['intro', 'hurt', 'walk', 'whip', 'omen']) {
+    fetch(`${DIR}/atlas_data.json?v=11880`).then(r => r.json()).then(data => {
+        for (const name of ['intro', 'hurt', 'walk', 'whip', 'omen', 'evil']) {
             const d = data[name]; if (!d) continue;
-            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=11840`; return img; });
-            let boots = null;   // the omen clip ends at her boot tops, so a small sprite of boots (tools/build_arabella_boots.py) is drawn under it
-            if (d.boots) { const bi = new Image(); bi.src = `${DIR}/${d.boots.file}?v=11860`; boots = { img: bi, x: d.boots.x, y: d.boots.y, w: d.boots.w, h: d.boots.h }; }
-            atlases[name] = { sheets, frames: d.frames, ground: d.groundY || null, boots };
+            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=11880`; return img; });
+            atlases[name] = { sheets, frames: d.frames, ground: d.groundY || null };
         }
     }).catch(() => {});
 }
 // Each clip was filmed at a different size, so each gets its own scale (RS) to make her the same height in every clip.
 // Her standing height on screen is about 440 px (Olly is 300). PROVISIONAL.
-const RS = { hurt: .50, walk: .42, intro: .41, whip: .65, omen: .50 };   // omen was .65 while her legs were cut off; with the boots added she is full height at .50
+const RS = { hurt: .50, walk: .42, intro: .41, whip: .65, omen: .69, evil: .49 };   // the redone Star Blast clip is filmed smaller: .69 makes her as tall as in the hurt clip
 // rows are [sheet, x, y, w, h, offX, offY]: sheet pixels are HALF-size, offsets are original video pixels from her boots.
 function drawClip(c, name, index, x, floorY, flip, alpha = 1, sx = 1, sy = 1) {
     const pack = atlases[name];
@@ -40,15 +39,11 @@ function drawClip(c, name, index, x, floorY, flip, alpha = 1, sx = 1, sy = 1) {
     if (!img?.complete || !img.naturalWidth) return false;
     const rs = RS[name], k = rs * 2;   // sheet pixel -> screen pixel
     let lift = pack.ground ? -pack.ground[i] * rs : 0;   // the intro's sitting frames sit ON the floor instead of floating
-    const bt = pack.boots;
-    const bootsOk = bt && bt.img.complete && bt.img.naturalWidth;
-    if (bt && bootsOk) lift -= (bt.y + bt.h * 2) * rs;   // the boots hang below the clip's bottom edge, so lift her until they stand on the floor
     c.save();
     c.globalAlpha = Math.max(0, Math.min(1, alpha));
     c.translate(Math.round(x), Math.round(floorY + lift));
     c.scale((flip ? -1 : 1) * sx, sy);
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    if (bootsOk) c.drawImage(bt.img, Math.round(bt.x * rs), Math.round(bt.y * rs), Math.round(bt.w * k), Math.round(bt.h * k));   // boots first, so her own boot tops sit on top of them
     c.drawImage(img, f[1], f[2], f[3], f[4], Math.round(f[5] * rs), Math.round(f[6] * rs), Math.round(f[3] * k), Math.round(f[4] * k));
     c.restore();
     return true;
@@ -56,6 +51,15 @@ function drawClip(c, name, index, x, floorY, flip, alpha = 1, sx = 1, sy = 1) {
 
 export function createArabella(api) {
     preloadArabella();
+    const runes = createRunes(api);
+    // ---- Evil Olly (Scarlett, 23 Dec): she summons a red copy of Olly, built from Olly's own animations. His entrance is her possession clip.
+    // He chases Olly and throws a pink-ring punch (interruptible: a punch from Olly interrupts it). Olly's punches hurt him (3 hits banish him), and if
+    // nobody does he fades after EVIL_MS, so the fight cannot get stuck. He never appears while the Protection Runes are up.
+    const SUMMON_CAST_MS = 1300, EVIL_FROM = 12, EVIL_TO = 56, EVIL_FPS = 18, EVIL_HP = 30, EVIL_PUNCH_DMG = 10, EVIL_PUNCH_REACH = 190;
+    const EVIL_SPEED = 215, EVIL_WIND_MS = 560, EVIL_HIT_DMG = 7, EVIL_REACH = 150, EVIL_COOL_MS = 1100, EVIL_MS = 18000, EVIL_COOLDOWN = 16000;
+    let evil = null, evilReadyAt = 0;
+    function burstEvil(now) { for (let i = 0; i < 24; i++) sparks.push({ x: evil.x + (Math.random() - .5) * 90, y: api.floorY - 40 - Math.random() * 240, vx: (Math.random() - .5) * 260, vy: -60 - Math.random() * 200, born: now, life: 500 + Math.random() * 500, r: 2 + Math.random() * 3, purple: false }); }
+    let shield = false, ritualReadyAt = 0;   // shield = Protection Runes are up: she cannot be hurt until all three are broken
     // ---- timings (frame numbers are the packed 12 fps frames of each clip) ----
     const INTRO_MS = 3000;                                   // her intro clip is stretched over the 3-2-1
     const WALK_FPS = 12, WALK_SPEED = 150;                   // she is a slow, deliberate walker. PROVISIONAL
@@ -65,14 +69,15 @@ export function createArabella(api) {
     // Whip Spin (red, heavy: cannot be interrupted, dodge or jump it): the whole whip clip at 16 fps. The wind-up is about 2 s,
     // the tornado frames 36-70 are the dangerous part.
     const SPIN_FPS = 16, SPIN_FROM = 34, SPIN_TO = 70, SPIN_DMG = 9, SPIN_TICK = 520, SPIN_R = 270;
-    // Star Blast (purple, special): omen frames 22-84 at 16 fps. The star charges round her, bursts at frame 72, then she pushes her hand out toward Olly.
+    // Star Blast (purple, special): omen frames 16-72 at 13 fps. A star glows over her head, bursts, then she pushes her hand out toward Olly.
     // The blast itself is only a push forward (it does no damage: it is not aimed AT him). The push is what opens the ground: CHAINS rise at the spot the purple
     // ring marked, which tracks Olly until frame LOCK_IDX and then stays put, so he can step out of it. Caught in the ring he is held in place (not knocked down)
     // for up to TRAP_MS; every punch loosens them by MASH_STEP. (Scarlett, 23 Dec. The chains are a code-drawn stand-in until her chains clip arrives.)
-    const OMEN_FROM = 22, OMEN_FPS = 16, OMEN_BURST = 72, OMEN_END = 84, LOCK_IDX = 62, CHAIN_IDX = 77;
+    const OMEN_FROM = 16, OMEN_FPS = 13, OMEN_BURST = 52, OMEN_END = 72, LOCK_IDX = 47, CHAIN_IDX = 57;   // frames of her redone 23 Dec clip: star appears ~19, bursts ~39, hand pushes out 51-63
     const CHAIN_R = 130, TRAP_MS = 2200, MASH_STEP = 320, CHAIN_DMG = 6, CHAIN_UP_MS = 260, CHAIN_SINK_MS = 350, CHAIN_MISS_MS = 800;
-    const HAND_Y = 300, CHEST_Y = 170;   // px above the floor: her raised hand in the Star Blast clip, and Olly's chest
+    const HAND_Y = 270, CHEST_Y = 170;   // px above the floor: her raised hand in the Star Blast clip, and Olly's chest
     const POOL = ['crack', 'spin', 'blast'];
+    const RITUAL_CAST_MS = 1500, RITUAL_FROM = 17, RITUAL_TO = 38, RITUAL_COOLDOWN = 14000, STAGGER_MS = 2200;
     let state = 'intro', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
     let hurtAt = 0, hurtDir = 1, tickAt = 0, deathStart = 0, enraged = false;
     let askedPink = false, askedRed = false, askedPurple = false, sparks = [];
@@ -85,14 +90,64 @@ export function createArabella(api) {
         // close up she prefers the whips; from afar the Star Blast. Never the same attack twice in a row.
         let pool = POOL.filter(id => id !== last);
         if (!near && pool.includes('blast')) pool = ['blast', 'blast', ...pool];   // twice the chance of the Star Blast when Olly keeps his distance
+        if (!shield && !evil && performance.now() >= evilReadyAt && Math.random() < .3) { last = 'summon'; return 'summon'; }   // Evil Olly
+        if (enraged && !shield && !evil && performance.now() >= ritualReadyAt && Math.random() < .5) { last = 'ritual'; return 'ritual'; }   // after half health: sometimes the Protection Runes
         const id = pool[Math.floor(Math.random() * pool.length)];
         last = id; return id;
     }
     function begin(id, now) {
+        if (id === 'summon') { if (!askedPurple) { askedPurple = true; api.queueRingTutorial('purple'); } api.status('Arabella raises her hand... something is being summoned.'); api.sfx('moth-veil', .6, .5); set('summon', now); return; }
+        if (id === 'ritual') { if (!askedPurple) { askedPurple = true; api.queueRingTutorial('purple'); } api.status('Arabella chants... she is about to protect herself!'); api.sfx('moth-veil', .6, .6); set('ritual', now); return; }
         if (id === 'crack') { if (!askedPink) { askedPink = true; api.queueRingTutorial('pink'); } api.status('Arabella flicks her whip... DODGE or hit her first!'); }
         else if (id === 'spin') { if (!askedRed) { askedRed = true; api.queueRingTutorial('red'); } api.status('She starts to spin... get out of the red ring, or jump it!'); api.sfx('olly-heavy-attack', .3, 1.4); }
         else { if (!askedPurple) { askedPurple = true; api.queueRingTutorial('purple'); } api.status('The star glows round her... get out of the purple ring before the chains come up!'); chainX = api.playerX(); }
         set(id, now);
+    }
+    function endRunes(now, why) {   // all three broken (she reels, wide open) or the runes timed out (she carries on)
+        shield = false; ritualReadyAt = performance.now() + RITUAL_COOLDOWN; api.loopSfx?.('arabella-incantation', false);
+        if (why === 'broken') { releaseChains(now); hurtAt = now; set('idle', now); nextAt = now + STAGGER_MS; api.status('The runes shatter! She reels. HIT HER!'); api.shake?.(.35); }
+        else api.status('The runes fizzle out on their own. She looks smug.');
+    }
+    function updateEvil(dt, now, ax, px) {
+        if (!evil) return;
+        const e = evil; e.face = px < e.x ? 'left' : 'right';
+        if (e.phase === 'enter') {
+            if (now - e.t0 >= (EVIL_TO - EVIL_FROM) / EVIL_FPS * 1000) { e.phase = 'fight'; e.until = now + EVIL_MS; e.cool = now + 500; api.status('EVIL OLLY! He is a copy of you. Punch him three times to banish him.'); }
+            return;
+        }
+        if (e.phase === 'fade') { if (now - e.t0 > 700) { evil = null; evilReadyAt = performance.now() + EVIL_COOLDOWN; } return; }
+        if (now >= e.until) { e.phase = 'fade'; e.t0 = now; burstEvil(now); api.status('Evil Olly gets bored and fades. Cheeky.'); return; }
+        const d = px - e.x, adist = Math.abs(d);
+        if (e.wind) {
+            if (now - e.wind >= EVIL_WIND_MS) {
+                const safe = api.isAirborne?.() || api.isDodging(now);
+                if (adist <= EVIL_REACH && !safe) api.hurtDirect(EVIL_HIT_DMG, 'EVIL OLLY');
+                e.wind = 0; e.cool = now + EVIL_COOL_MS; e.strikeAt = now;
+            }
+            return;
+        }
+        if (now < e.cool || now - e.hurtAt < 330) return;
+        if (adist > 120) e.x = Math.max(120, Math.min(api.W - 120, e.x + Math.sign(d) * EVIL_SPEED * dt));
+        else e.wind = now;
+    }
+    function drawEvil(c, now) {
+        const e = evil; if (!e) return;
+        const floorY = api.floorY, flip = e.face === 'left';
+        if (e.phase === 'enter') { const idx = EVIL_FROM + (now - e.t0) / 1000 * EVIL_FPS; drawClip(c, 'evil', Math.min(EVIL_TO, idx), e.x, floorY, false); return; }
+        const fade = e.phase === 'fade' ? Math.max(0, 1 - (now - e.t0) / 700) : 1;
+        let kind = 'idle', p = 0;
+        if (e.phase === 'fight') {
+            if (now - e.hurtAt < 330) { kind = 'hurt'; p = (now - e.hurtAt) / 330; }
+            else if (e.wind) { kind = 'idle'; }
+            else if (now - e.strikeAt < 340) { kind = 'punch'; p = (now - e.strikeAt) / 340; }
+            else if (now >= e.cool && Math.abs(api.playerX() - e.x) > 120) { kind = 'walk'; p = now / 1000; }
+        }
+        if (e.wind) api.ring(c, e.x + (flip ? -70 : 70), 150, 'pink', Math.min(1, (now - e.wind) / EVIL_WIND_MS), false, now, EVIL_WIND_MS);
+        api.drawOllyCopy?.(c, e.x, kind, p, e.face, fade);
+        if (e.phase === 'fight') {   // his own little health bar (no numbers)
+            c.save(); const bx = e.x - 42, by = floorY - 340; c.fillStyle = 'rgba(20,6,12,.75)'; c.fillRect(bx - 2, by - 2, 88, 10);
+            c.fillStyle = '#e0173f'; c.fillRect(bx, by, 84 * Math.max(0, e.hp / EVIL_HP), 6); c.restore();
+        }
     }
     function releaseChains(now) { if (trapUntil) { trapUntil = 0; api.stunPlayer(0); } if (chainAt && !chainEnd) chainEnd = now; }
     function spark(x, y, now, purple) { sparks.push({ x, y, vx: (Math.random() - .5) * 90, vy: -40 - Math.random() * 110, born: now, life: 500 + Math.random() * 500, r: 2 + Math.random() * 3, purple }); }
@@ -140,14 +195,26 @@ export function createArabella(api) {
         hurtRate: 1,
         countdownMs: INTRO_MS + 400,
         hidesOlly: () => false,
-        untargetable: () => state === 'death',
-        consumePunch(now) {   // the fight screen asks every foe this when Olly punches. While he is chained, a punch loosens them (like breaking Devil's Fingers' grab)
+        untargetable: () => state === 'death' || shield,
+        consumePunch(now) {
+   // the fight screen asks every foe this when Olly punches. While he is chained, a punch loosens them (like breaking Devil's Fingers' grab)
             if (!trapUntil || now >= trapUntil) return false;
             trapUntil -= MASH_STEP;
             if (now >= trapUntil) { api.status('You break free!'); releaseChains(now); } else api.stunPlayer(trapUntil - now);
             api.sfx('chain-rattle', .6, 1.1);
             return true;
         },
+        onPunch(now) {   // every real punch: breaks a rune standing beside Olly, or hurts Evil Olly
+            runes.punch(now);
+            const px = api.playerX();
+            if (evil && evil.phase === 'fight' && Math.abs(px - evil.x) <= EVIL_PUNCH_REACH) {
+                evil.hp -= EVIL_PUNCH_DMG; evil.hurtAt = now; evil.x = Math.max(120, Math.min(api.W - 120, evil.x + (evil.x >= px ? 1 : -1) * 46));
+                if (evil.wind) { evil.wind = 0; api.status('Interrupted! Evil Olly gets to feel it himself.'); }
+                api.sfx('olly-hurt', .5, .8);
+                if (evil.hp <= 0) { evil.phase = 'fade'; evil.t0 = now; burstEvil(now); api.status('Evil Olly is banished. Rude of him to turn up.'); }
+            }
+        },
+        stop() { evil = null; runes.cleanup(); shield = false; api.loopSfx?.('arabella-incantation', false); },
         onDodge() {},
         onHalf(now) { enraged = true; api.status('Arabella has had enough of being polite.'); },
         onHit(now, heavy) {
@@ -157,9 +224,25 @@ export function createArabella(api) {
         },
         start(now) { set('intro', now); api.setX(api.W - 330); face = 'left'; },
         ready(now) { toIdle(now, 700); },
-        die(now) { releaseChains(now); set('death', now); deathStart = now; api.status('Arabella sinks to her knees. Typical.'); return 2600; },
+        die(now) { evil = null; runes.cleanup(); shield = false; api.loopSfx?.('arabella-incantation', false); releaseChains(now); set('death', now); deathStart = now; api.status('Arabella sinks to her knees. Typical.'); return 2600; },
         update(dt, now) {
             const x = api.getX(), px = api.playerX(), elapsed = now - start;
+            updateEvil(dt, now, x, px);
+            runes.update(dt, now);
+            if (state === 'summon') {
+                face = px < x ? 'left' : 'right';
+                if (elapsed >= SUMMON_CAST_MS) {
+                    let ex = px < api.W / 2 ? px + 440 : px - 440; if (Math.abs(ex - x) < 200) ex = x < api.W / 2 ? x + 420 : x - 420;
+                    evil = { x: Math.max(160, Math.min(api.W - 160, ex)), phase: 'enter', t0: now, hp: EVIL_HP, hurtAt: 0, wind: 0, cool: 0, strikeAt: 0, face: 'left' };
+                    toIdle(now, 900);
+                }
+                return;
+            }
+            if (state === 'ritual') {
+                face = px < x ? 'left' : 'right';
+                if (elapsed >= RITUAL_CAST_MS) { shield = true; runes.spawn(now, endRunes); api.loopSfx?.('arabella-incantation', true, .7); api.status('PROTECTION RUNES! She cannot be hurt until all three are broken. Shoot them (hold left-click, LT/RT or F, then let go) or punch the ones near you.'); toIdle(now, 600); }
+                return;
+            }
             if (trapUntil && now >= trapUntil) { api.status('The chains give up and sink away.'); releaseChains(now); }   // the chains ran out of time
             if (chainAt && chainEnd && now - chainEnd > CHAIN_SINK_MS) { chainAt = 0; chainEnd = 0; }
             if (chainAt && !chainEnd && !trapUntil && now - chainAt > CHAIN_MISS_MS) chainEnd = now;   // Olly was clear of them: they sink back after a moment
@@ -224,7 +307,9 @@ export function createArabella(api) {
             if (state === 'intro') ok = drawClip(c, 'intro', Math.min(1, elapsed / INTRO_MS) * 30.99, x, floorY, flipNativeRight);
             else if (state === 'crack') ok = drawClip(c, 'whip', Math.min(CRACK_END, elapsed / 1000 * CRACK_FPS), x + jolt, floorY, face === 'right');   // the whip arcs to the LEFT in the clip
             else if (state === 'spin') ok = drawClip(c, 'whip', Math.min(72, elapsed / 1000 * SPIN_FPS), x, floorY, face === 'right');
-            else if (state === 'blast') ok = drawClip(c, 'omen', Math.min(84, OMEN_FROM + elapsed / 1000 * OMEN_FPS), x, floorY, flipNativeRight);
+            else if (state === 'summon') ok = drawClip(c, 'omen', RITUAL_FROM + Math.min(1, elapsed / SUMMON_CAST_MS) * (RITUAL_TO - RITUAL_FROM), x, floorY, flipNativeRight);
+            else if (state === 'ritual') ok = drawClip(c, 'omen', RITUAL_FROM + Math.min(1, elapsed / RITUAL_CAST_MS) * (RITUAL_TO - RITUAL_FROM), x, floorY, flipNativeRight);
+            else if (state === 'blast') ok = drawClip(c, 'omen', Math.min(72, OMEN_FROM + elapsed / 1000 * OMEN_FPS), x, floorY, flipNativeRight);
             else if (state === 'death') {   // no death clip: she flinches, holds her pose and slowly fades while the defeat cutscene card is prepared
                 const q = (now - deathStart) / 2600;
                 ok = drawClip(c, 'hurt', Math.min(20, HURT_FROM + (now - deathStart) / 1000 * HURT_FPS), x, floorY + q * 18, flipNativeRight, 1 - Math.max(0, (q - .45) / .55));
@@ -239,14 +324,23 @@ export function createArabella(api) {
                     const reach = Math.max(260, Math.min(760, Math.abs(chainX - x))), q = Math.min(1, (idx - OMEN_BURST + 1) / 12), L = reach * Math.min(1, q * 2.2);
                     c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.max(0, 1 - q * .85);
                     // the bolt leaves her HAND (about 300 px up, level with Olly's head) and slopes down to chest height (170 px up) where Olly stands
-                    c.translate(x + d * 60, floorY - HAND_Y); c.scale(d, 1); c.rotate(Math.atan2(HAND_Y - CHEST_Y, reach));
+                    c.translate(x + d * 190, floorY - HAND_Y); c.scale(d, 1); c.rotate(Math.atan2(HAND_Y - CHEST_Y, reach));
                     const g = c.createLinearGradient(0, 0, L, 0); g.addColorStop(0, 'rgba(255,230,230,.95)'); g.addColorStop(.25, 'rgba(255,60,90,.8)'); g.addColorStop(1, 'rgba(150,30,200,0)');
                     c.fillStyle = g; c.beginPath(); c.ellipse(L / 2, 0, L / 2, 34 * (1 - q * .5), 0, 0, Math.PI * 2); c.fill(); c.restore();
                 }
             }
+            if (shield) {   // the shield: a pulsing purple bubble round her + the rune pips above her head (code stand-in)
+                c.save(); c.globalCompositeOperation = 'lighter'; const pu = .5 + .5 * Math.sin(now / 200);
+                const g = c.createRadialGradient(x, floorY - 210, 120, x, floorY - 210, 250); g.addColorStop(0, 'rgba(170,40,220,0)'); g.addColorStop(.8, `rgba(190,60,240,${.12 + .1 * pu})`); g.addColorStop(1, 'rgba(190,60,240,0)');
+                c.fillStyle = g; c.beginPath(); c.arc(x, floorY - 210, 250, 0, 6.283); c.fill(); c.restore();
+                runes.drawPips(c, x, floorY - 470, now);
+            }
+            if (state === 'ritual') api.ring(c, x, 140, 'purple', Math.min(1, elapsed / RITUAL_CAST_MS), false, now, RITUAL_CAST_MS);
+            drawEvil(c, now);
+            runes.draw(c, now);
             drawChains(c, now, floorY);
             c.save(); c.globalCompositeOperation = 'lighter';
-            for (const s of sparks) { const t = (now - s.born) / s.life; c.fillStyle = s.purple ? `rgba(200,110,255,${.9 * (1 - t)})` : `rgba(255,80,90,${.9 * (1 - t)})`; c.beginPath(); c.arc(s.x, s.y, s.r * (1 - t * .5), 0, Math.PI * 2); c.fill(); }
+            for (const s of sparks) { const t = (now - s.born) / s.life; c.fillStyle = s.purple ? `rgba(200,110,255,${.9 * (1 - t)})` : `rgba(255,80,90,${.9 * (1 - t)})`; c.beginPath(); c.arc(s.x, s.y, Math.max(0, s.r * (1 - t * .5)), 0, Math.PI * 2); c.fill(); }
             c.restore();
         },
         playerSpeedMul: () => 1,

@@ -11,10 +11,10 @@ import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11810';   // V11.4
 import { createLevel3 } from './level3.js?v=11810';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11810';   // V11.67: one fog settings block per level
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11810';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11870';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11880';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11810';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11810';
-import { preloadArabella } from '../bosses/arabella.js?v=11870';
+import { preloadArabella } from '../bosses/arabella.js?v=11880';
 import { showCauldronScene, ARABELLA_ITEMS, arabellaIcon, HORN_USES, HORN_DAMAGE, VIAL_DRAIN_PER_MIN, FURY_MULT } from '../engine/arabella-rewards.js?v=11850';   // V11.85: Arabella's prize
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11810';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11810';
@@ -3599,7 +3599,7 @@ export function createLevel1(ui, opts = {}) {
     let chainHurtHeavy = false;
     let chainPatternStep = 0;
     // V9.96: Level 2's other enemies (Devil's Fingers, Sophia) plug into this fight screen through level2-foes.js.
-    let foe = null;
+    let foe = null, evilCv = null;
     const foeApi = {
         W: COMBAT_W, H: COMBAT_H, floorY: CHAIN_FLOOR_Y,
         getX: () => zombieCombatX,
@@ -3621,6 +3621,27 @@ export function createLevel1(ui, opts = {}) {
         // V10.71: Devil's Fingers' grab moves the (hidden) Olly to where the grab clip draws him
         placePlayer: px => { player.x = px; player.y = COMBAT_GROUND_Y; combatFacing = zombieCombatX >= px ? 'right' : 'left'; },
         shake: k => kickShake(Math.round(14 * k), 260),
+        // 23 Dec: Evil Olly. Draws a RED copy of Olly from his own animation pictures (idle / walk / punch / hurt), no flash: a red tint plus a red glow.
+        // kind = 'idle' | 'walk' | 'punch' | 'hurt'; p = 0..1 through the move (walk: seconds); face = 'left' | 'right'
+        drawOllyCopy: (c, x, kind, p, face, alpha = 1) => {
+            let img, h = OLLY_IDLE_HEIGHT, nudge = 0;
+            if (kind === 'punch') { const cfg = OLLY_ANIMATIONS.punch; img = ollyCombatSprites.punch?.[cfg.indices[Math.min(cfg.indices.length - 1, Math.floor(Math.max(0, p) * cfg.indices.length))]]; h = cfg.height; }
+            else if (kind === 'walk') { img = ollyCombatWalkCycleFrame(p); nudge = 4; }
+            else if (kind === 'hurt') { const hs = ollyReactionSprites.hurt || []; img = hs[Math.min(hs.length - 1, Math.floor(Math.max(0, p) * hs.length))]; }
+            else img = (ollySprite.complete && ollySprite.naturalWidth) ? ollySprite : ollyCombatSprites.idle;
+            if (!img || !img.complete || !img.naturalWidth) return;
+            const k = h / img.naturalHeight, w = Math.ceil(img.naturalWidth * k), hh = Math.ceil(h);
+            if (!evilCv) evilCv = document.createElement('canvas');
+            if (evilCv.width !== w || evilCv.height !== hh) { evilCv.width = w; evilCv.height = hh; }
+            const g = evilCv.getContext('2d'); g.clearRect(0, 0, w, hh); g.globalCompositeOperation = 'source-over'; g.drawImage(img, 0, 0, w, hh);
+            g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,10,40,.55)'; g.fillRect(0, 0, w, hh);
+            c.save(); c.globalAlpha *= alpha; c.translate(x, COMBAT_GROUND_Y + OLLY_DRAW_FOOT_OFFSET + nudge);
+            c.fillStyle = SH(.28); c.beginPath(); c.ellipse(0, 20 - nudge, 46, 10, 0, 0, Math.PI * 2); c.fill();
+            c.scale(face === 'left' ? -1 : 1, 1); c.shadowColor = 'rgba(255,30,60,.95)'; c.shadowBlur = 20 + 6 * Math.sin(gnow() / 140);
+            c.drawImage(evilCv, -w / 2, -hh, w, hh); c.restore();
+        },
+        canvas: () => ui.combatCanvas,   // 23 Dec: Arabella's Protection Runes listen for the bow (left-click) on the fight canvas
+        loopSfx: (n, on, g) => setLoopSfx(n, on, g),
         stunPlayer: ms => { playerStunUntil = ms > 0 ? gnow() + ms : 0; },   // V11.86: Arabella's chains hold Olly in place (no falling); 0 lets him go
         witness: (who, attack) => discover(`atk:${who}:${attack}`)   // V10.65: Tom's Journal - first sighting of an attack adds it to that profile
     };
@@ -4309,6 +4330,7 @@ export function createLevel1(ui, opts = {}) {
         combatAnimationState = 'punch';
         combatAnimationStart = nowMs;
         combatAnimationUntil = nowMs + 334;
+        try { foe?.onPunch?.(fnow(nowMs)); } catch (e) {}   // 23 Dec: Arabella's runes and Evil Olly react to every real punch (the punch still plays and can still hit her)
 
         const horizontalDistance = Math.abs(dx);
         const verticalDistance = Math.abs(dy);
@@ -4668,6 +4690,7 @@ export function createLevel1(ui, opts = {}) {
     function endCombat(won) {
         S.combatTutorial.stop();   // V10.68
         patDeathCleanup();
+        try { foe?.stop?.(); } catch (e) {}   // 23 Dec: lets Arabella drop her rune listeners and the chanting loop
         foe = null;   // V9.96 (a retry makes a fresh one)
         comboCount = 0; attackCooldownUntil = 0; lastAttackAt = 0;   // V9.28: combo resets when a fight ends
         { const ch = document.getElementById('combo-hud'); if (ch) ch.style.display = 'none'; comboHudKey = ''; }

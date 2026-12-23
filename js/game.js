@@ -1,5 +1,5 @@
 import { StoryController } from './story.js?v=11810';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11870';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11880';
 import { LEVEL2 } from './levels/level2-config.js?v=11810';   // V9.94: Level 2 runs on the Level 1 engine
 import { LEVEL3 } from './levels/level3-config.js?v=11810';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
 import { createLevel3 } from './levels/level3.js?v=11810';
