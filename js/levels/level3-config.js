@@ -258,13 +258,13 @@ export const LEVEL3 = {
         image: 'assets/level3/arabella-encounter.webp',   // Scarlett's encounter card
         fallbackImage: ENC + 'gate-interaction.webp',       // stand-in if the card above is missing
         text: "The floor has dropped you into a dungeon, and she has clearly been expecting company. She is in no hurry, and she finds your little flinch adorable. (Placeholder wording: Arabella's real intro text goes here. Her fight is built in its own thread.)",
-        fight: 'satanist', music: 'map', deathCutscene: null, aftermath: null,
-        combatName: 'THE SATANIST GOTH', maxHp: 360
+        fight: 'arabella', music: 'boss', deathCutscene: null, aftermath: null,   // V11.84: her fight is built (js/bosses/arabella.js); music is Patricia's boss track until she has her own
+        combatName: 'ARABELLA', maxHp: 360
     },
     complete: {
         image: 'assets/story/level2-complete.webp',
         big: 'Congratulations',
-        sub: 'The ritual is done and the gate is open. The Satanist Goth fight arrives in the next build.',
-        ask: 'Level 3.5 is still being built.'
+        sub: 'Arabella is down. (Placeholder: her defeat cutscene is still to come, and Level 4 is still being built.)',
+        ask: 'Level 4 is still being built.'
     }
 };

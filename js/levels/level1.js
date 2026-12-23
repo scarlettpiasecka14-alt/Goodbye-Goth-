@@ -11,9 +11,10 @@ import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11810';   // V11.4
 import { createLevel3 } from './level3.js?v=11810';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11810';   // V11.67: one fog settings block per level
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11810';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11810';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11840';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11810';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11810';
+import { preloadArabella } from '../bosses/arabella.js?v=11840';
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11810';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11810';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11810';
@@ -1700,6 +1701,7 @@ export function createLevel1(ui, opts = {}) {
     // V10.11: Level 2's doorway cutscene - Olly wears the pendant, the gate opens, Sophia appears.
     function openLevel2Gate() {
         gateOpened = true;
+        preloadArabella();                 // V11.84: her sheets (about 17 MB) start downloading now, under the cutscene, not before
         inventory.key = 0;
         refreshInventoryUI();
         mode = 'map';
@@ -2827,6 +2829,7 @@ export function createLevel1(ui, opts = {}) {
         if (mode !== 'map' || !keyCollected || gateOpened) return;
         mode = 'cutscene2';
         gateOpened = true;
+        preloadArabella();                 // V11.84: her sheets (about 17 MB) start downloading now, under the cutscene, not before
         inventory.key = 0;                 // the pin is used up (it stays "collected" so a reload does not drop a second one)
         refreshInventoryUI();
         djState.locked = true;             // the DJ's set is locked in once Olly goes through
@@ -4560,6 +4563,7 @@ export function createLevel1(ui, opts = {}) {
         completionNextAction = null;
         if (nextAction === 'heavy-reward') { showHeavyAttackReward(); return; }
         if (nextAction === 'fp-retry') { mode = 'map'; startFindPrincess(); return; }   // V10.85
+        if (nextAction === 'quit-after-boss') { mode = 'map'; saveAndQuit(); return; }   // V11.84: Arabella's placeholder defeat card
         mode = 'map';
         stats();
     }
@@ -4594,6 +4598,11 @@ export function createLevel1(ui, opts = {}) {
                 foe = null;
                 hp = maxHp;
                 patriciaDefeated = true;   // the saved "boss beaten" flag (for Level 2 it means Sophia)
+                if (L3) {   // V11.84: Arabella has no death clip: at 0 HP the defeat cutscene plays. PLACEHOLDER card until Scarlett's cutscene exists.
+                    stats(); saveGame(true);
+                    showCompletionScreen('assets/level3/arabella-encounter.webp', 'Arabella defeated', 'ARABELLA DEFEATED!', LV.complete.sub, 'SAVE AND QUIT', 'quit-after-boss');
+                    return;
+                }
                 discover('item:bow');   // V10.65: Tom's Journal - she leaves her bow behind
                 stats();
                 ui.win.classList.remove('hidden');
@@ -4872,7 +4881,7 @@ export function createLevel1(ui, opts = {}) {
         location.reload();   // back to the title screen; Load Game returns to this screen
     }
     function startBoss() {
-        if (L3) { startSatanistStandIn(); return; }   // V11.40
+        if (L3) { djState.locked = true; startLevel2Boss(); return; }   // V11.84: Arabella's real fight (was the stand-in screen, startSatanistStandIn, still here for reference)
         if (LV) { startLevel2Boss(); return; }   // V9.94: Sophia, the Chaos Fairy Goth
         bossIntroPending = false;
         ui.bossReady?.classList.add('hidden');
@@ -5366,6 +5375,7 @@ export function createLevel1(ui, opts = {}) {
         startFight: (kind, skipIntro = false) => {
             if (mode === 'bossintro' && kind === 'patricia') { startBoss(); }
             else if (mode !== 'map') return false;
+            else if (kind === 'arabella') { if (!L3) return false; preloadArabella(); startBoss(); }   // V11.84 test shortcut: straight to her fight
             else if (kind === 'patricia' || kind === 'sophia') { if (!!LV !== (kind === 'sophia')) return false; startBoss(); }
             else {
                 // V9.94: find the enemy by type (Level 2 has no Zombie Goth, and has Devil's Fingers)
