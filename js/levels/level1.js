@@ -11,10 +11,10 @@ import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11810';   // V11.4
 import { createLevel3 } from './level3.js?v=11810';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11810';   // V11.67: one fog settings block per level
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11810';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11840';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11860';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11810';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11810';
-import { preloadArabella } from '../bosses/arabella.js?v=11840';
+import { preloadArabella } from '../bosses/arabella.js?v=11860';
 import { showCauldronScene, ARABELLA_ITEMS, arabellaIcon, HORN_USES, HORN_DAMAGE, VIAL_DRAIN_PER_MIN, FURY_MULT } from '../engine/arabella-rewards.js?v=11850';   // V11.85: Arabella's prize
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11810';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11810';
@@ -3621,6 +3621,7 @@ export function createLevel1(ui, opts = {}) {
         // V10.71: Devil's Fingers' grab moves the (hidden) Olly to where the grab clip draws him
         placePlayer: px => { player.x = px; player.y = COMBAT_GROUND_Y; combatFacing = zombieCombatX >= px ? 'right' : 'left'; },
         shake: k => kickShake(Math.round(14 * k), 260),
+        stunPlayer: ms => { playerStunUntil = ms > 0 ? gnow() + ms : 0; },   // V11.86: Arabella's chains hold Olly in place (no falling); 0 lets him go
         witness: (who, attack) => discover(`atk:${who}:${attack}`)   // V10.65: Tom's Journal - first sighting of an attack adds it to that profile
     };
     // V10.95: the after-fight scene (pick-ups, bow practice, Tom) gets the fight screen's hooks plus a few of its own
