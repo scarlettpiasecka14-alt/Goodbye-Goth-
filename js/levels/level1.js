@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11810';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, setLevelMapMusic } from '../audio.js?v=11810';
 import { activeKey } from '../saves.js?v=11810';
 import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11810';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -2645,6 +2645,7 @@ export function createLevel1(ui, opts = {}) {
     });
     // V11.61: THE DJ BOOTH. djState is what gets saved: which playlist was picked and whether the boss gate has locked the choice in.
     let djState = { pick: null, locked: false };
+    setLevelMapMusic(LV ? LV.number : 1);   // 23 Dec: this level's own map music if one is listed in audio.js, otherwise the normal map songs
     setClubAlias(L3);   // the club's map music follows the DJ's pick (and every other level goes back to the normal map songs)
     function djPlaylist() { return DJ_PLAYLISTS.find(p => p.id === djState.pick) || null; }
     function applyDjMusic() { const p = djPlaylist(); setClubPlaylist(p ? p.file : '', p ? DJ_PLAYLISTS.indexOf(p) : 0); }

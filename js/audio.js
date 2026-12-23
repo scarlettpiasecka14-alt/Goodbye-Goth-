@@ -361,6 +361,10 @@ ALL_SFX.forEach((n, i) => setTimeout(() => loadBuffer(n), i * 15));
 
 /* Music "pools": each name plays one file (looping) or a playlist that moves to the next track when one ends.
    Files live in assets/audio/music/. Put the title-screen song at assets/audio/music/menu.mp3. */
+const MAP_DEFAULT = ['BackgroundMusicTrack1.mp3', 'BackgroundTrack2.mp3', 'BackgroundTrack3.mp3', 'BackgroundTrack4.mp3'];
+/* 23 Dec: OPTIONAL PER-LEVEL MAP MUSIC. To give a level its own map song(s), drop the MP3 into assets/audio/music/ and list it here, e.g. 2: ['Level2Map.mp3'].
+   Several files take turns. A level with an empty list, or whose file is missing, uses the normal map songs above (the Level 1 set), so nothing ever goes silent. */
+const LEVEL_MAP_MUSIC = { 1: [], 2: [], 3: [], 4: [] };
 const MUSIC = {
     menu: ['Menu.mp3'],
     map: ['BackgroundMusicTrack1.mp3', 'BackgroundTrack2.mp3', 'BackgroundTrack3.mp3', 'BackgroundTrack4.mp3'],
@@ -412,6 +416,7 @@ function startTrack(name, token, list, i) {
     el.addEventListener('error', () => {
         if (token !== musicToken) return;
         if (name === 'club' && list === MUSIC.club) { startTrack(name, token, MUSIC.map, clubFallback % MUSIC.map.length); return; }   // V11.61: the DJ's MP3 does not exist yet -> a normal map song stands in for it
+        if (name === 'map' && list !== MAP_DEFAULT) { startTrack(name, token, MAP_DEFAULT, Math.floor(Math.random() * MAP_DEFAULT.length)); return; }   // 23 Dec: a level's own map song is missing -> the normal map songs
         if (list.length > 1) startTrack(name, token, list, nextIdx(name, list, i));
     });
     _allMusicEls.add(el);   // V10.64: track it so playMusic can kill orphans
@@ -425,6 +430,7 @@ let clubAlias = false, clubFallback = 0;
 // 'sig' says which playlist pick it belongs to, so choosing a different playlist at the booth throws the old position away.
 let clubResume = null;
 const clubSig = () => (MUSIC.club[0] || '') + '|' + clubFallback;
+export function setLevelMapMusic(n) { MUSIC.map = (LEVEL_MAP_MUSIC[n] && LEVEL_MAP_MUSIC[n].length) ? LEVEL_MAP_MUSIC[n] : MAP_DEFAULT; }   // called when a level starts, before its map music plays
 export function setClubAlias(on) { clubAlias = !!on; if (!clubAlias) { MUSIC.club = []; clubResume = null; } }
 export function setClubPlaylist(file, fallbackIdx = 0) {   // file: path inside assets/audio/music/ (or '' to go back to the normal map songs)
     const before = clubSig();
