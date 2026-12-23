@@ -28,6 +28,7 @@ const sophiaBowImg = new Image(); sophiaBowImg.src = 'assets/items/sophia-bow.we
 // V11.02: Scarlett's green-screen clip of Olly picking up the bow and it changing into his (keyed into a sprite sheet)
 const bowClip = { img: new Image(), data: null, req: false };
 const introClip = { img: new Image(), data: null, req: false };   // V11.85: Scarlett's Vidu clip - Olly in his combat stance takes the bow off his back and aims (plays before the first draw)
+const awayClip = { img: new Image(), data: null, req: false };   // V11.85: Scarlett's Vidu 'bow away' clip (lowers the bow, slings it on his back, back to idle)
 const holdClip = { img: new Image(), data: null, req: false };   // V11.03: Olly pulls the bow off his back and holds it up (Scarlett's frame pack)
 const HOLD_K = .49;   // V11.22: Scarlett wanted Olly slightly bigger here (was .46, +6.5%) so he matches his normal fight size
 // V11.03: Scarlett's bow-and-arrow frames (draw from the back = 0-18, aim and pull = 18-46, release = 54-60), built into a sprite sheet
@@ -47,6 +48,7 @@ export function createBossAftermath(cfg, api) {
     if (cfg.tom?.sprite && !tomImg.src) tomImg.src = cfg.tom.sprite;
     if (cfg.shootClip && !shootClip.req) { shootClip.req = true; shootClip.img.src = cfg.shootClip + '.webp?v=11800'; fetch(cfg.shootClip + '.json?v=11800').then(r => r.json()).then(d => { shootClip.data = d; }).catch(() => {}); }
     if (cfg.introClip && !introClip.req) { introClip.req = true; introClip.img.src = cfg.introClip + '.webp?v=11850'; fetch(cfg.introClip + '.json?v=11850').then(r => r.json()).then(d => { introClip.data = d; }).catch(() => {}); }
+    if (cfg.awayClip && !awayClip.req) { awayClip.req = true; awayClip.img.src = cfg.awayClip + '.webp?v=11850'; fetch(cfg.awayClip + '.json?v=11850').then(r => r.json()).then(d => { awayClip.data = d; }).catch(() => {}); }
     if (cfg.holdClip && !holdClip.req) { holdClip.req = true; holdClip.img.src = cfg.holdClip + '.webp?v=11840'; fetch(cfg.holdClip + '.json?v=11840').then(r => r.json()).then(d => { holdClip.data = d; }).catch(() => {}); }
     if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp?v=11850'; fetch(cfg.bowClip + '.json?v=11850').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
     const W = api.W, floorY = api.floorY;
@@ -144,11 +146,10 @@ export function createBossAftermath(cfg, api) {
     const introOn = () => !!(introClip.data && introClip.img.complete && introClip.img.naturalWidth);
     const introMs = () => introOn() ? introClip.data.frames.length / introClip.data.fps * 1000 : SHOOT_INTRO_MS;   // V11.85: how long the 'take the bow off your back' clip lasts
     const bowOut = () => drawing || now0() < bowUntil;
-    // V11.85: putting the bow away = the 'bow out' clip played BACKWARDS from frame AWAY_FROM down to frame 0 (frame 0 is exactly his idle pose, so he ends where his normal sprite takes over).
-    // Scarlett: only the early part of that clip has the bow looking right, so we stop the reverse at frame 36 instead of the aimed pose at the end.
-    const AWAY_FROM = 36;
-    const awayMs = () => introOn() ? (AWAY_FROM + 1) / introClip.data.fps * 1000 : 0;
-    const awayOn = () => introOn() && !drawing && bowUntil < 1e14 && now0() >= bowUntil && now0() < bowUntil + awayMs();
+    // V11.85: putting the bow away = Scarlett's 'bow away' clip (the old shot ends with his arm out; this lowers it and slings the bow on his back, ending on his idle pose)
+    const awayLoaded = () => !!(awayClip.data && awayClip.img.complete && awayClip.img.naturalWidth);
+    const awayMs = () => awayLoaded() ? awayClip.data.frames.length / awayClip.data.fps * 1000 : 0;
+    const awayOn = () => awayLoaded() && !drawing && bowUntil < 1e14 && now0() >= bowUntil && now0() < bowUntil + awayMs();
     const pullNow = () => Math.max(0, Math.min(1, (now0() - drawStart) / 900));
     function nockPoint() { const p = api.player(), dx = aimX >= p.x ? 1 : -1; return { x: p.x + NOCK[0] * dx, y: floorY - 8 + NOCK[1] + (api.jumpOffset() || 0) }; }
     function chest() { const p = api.player(); return { x: p.x, y: floorY - 165 + (api.jumpOffset() || 0) }; }
@@ -286,9 +287,9 @@ export function createBossAftermath(cfg, api) {
     function shooterParams() {   // where Olly is and which frame of Scarlett's shooting clip he is on right now
         const D = shootClip.data, p = api.player(), t = now0(), dir = aimX >= p.x ? 1 : -1;
         let fi;
-        let intro = null;
+        let intro = null, away = null;
         if (introOn() && t - shootIntroAt < introMs()) { intro = Math.min(introClip.data.frames.length - 1, Math.floor((t - shootIntroAt) / 1000 * introClip.data.fps)); fi = SHOOT_READY; }   // V11.85: taking the bow off his back (the new clip)
-        else if (awayOn()) { intro = Math.max(0, AWAY_FROM - Math.floor((t - bowUntil) / 1000 * introClip.data.fps)); fi = SHOOT_READY; }   // V11.85: bow going back on his back
+        else if (awayOn()) { away = Math.min(awayClip.data.frames.length - 1, Math.floor((t - bowUntil) / 1000 * awayClip.data.fps)); fi = SHOOT_READY; }   // V11.85: bow going back on his back
         else if (drawing) fi = SHOOT_READY + pullNow() * (SHOOT_FULL - SHOOT_READY);   // the string comes back as he holds
         else if (t - relAt < (SHOOT_REL1 - SHOOT_REL0 + 1) * 50) fi = SHOOT_REL0 + Math.floor((t - relAt) / 50);   // let go
         else if (t - relAt < 1000) fi = SHOOT_REL1;   // hold the follow-through, then fade back to standing
@@ -297,10 +298,16 @@ export function createBossAftermath(cfg, api) {
         const fx = p.x, fy = floorY - 8 + (api.jumpOffset() || 0);
         const nx = fx + NOCK[0] * dir, ny = fy + NOCK[1];
         const th = 0;   // V11.79: Olly stays upright while aiming (Scarlett: only the bow and arrow should change, never his whole body)
-        return { D, fi, dir, fx, fy, nx, ny, th, intro };
+        return { D, fi, dir, fx, fy, nx, ny, th, intro, away };
     }
     function renderShooter(c, alpha, P) {   // Olly drawn from Scarlett's frames, tipped to follow where he's aiming
-        const { D, fi, dir, fx, fy, nx, ny, th, intro } = P;
+        const { D, fi, dir, fx, fy, nx, ny, th, intro, away } = P;
+        if (away != null) {   // V11.85: bow away clip: starts on the draw clip's feet-spot and slides onto his idle spot as he settles
+            const AD = awayClip.data, g = AD.frames[away], ak = INTRO_K / AD.scale, slide = INTRO_SLIDE * (1 - away / (AD.frames.length - 1));
+            c.save(); c.globalAlpha *= alpha; c.translate(fx, fy); c.scale(dir, 1);
+            c.drawImage(awayClip.img, g[0], g[1], g[2], g[3], g[4] * INTRO_K + slide, g[5] * INTRO_K, g[2] * ak, g[3] * ak);
+            c.restore(); return;
+        }
         if (intro != null) {   // V11.85: the 'bow out' clip, standing on the same feet-spot as his idle, sliding to the draw clip's spot as he raises the bow
             const ID = introClip.data, g = ID.frames[intro], ik = INTRO_K / ID.scale, slide = INTRO_SLIDE * intro / (ID.frames.length - 1);
             c.save(); c.globalAlpha *= alpha; c.translate(fx, fy); c.scale(dir, 1);
