@@ -19,7 +19,7 @@ import { createFireGoth } from '../bosses/fire-goth.js?v=11810';   // V11.42: Le
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
 // V11.70: her draw clip, Flutter idle and mist-hover intro are retired (not loaded any more). cfg_fly (CFfly.mp4) is now her idle, her 3-2-1 and her flying; cfg_321 (sophia321fight.mp4) is her intro line.
-const CFG_CLIPS = ['cfg_aim', 'cfg_up', 'cfg_fly', 'cfg_321', 'cfg_dust', 'cfg_hurt', 'cfg_hurt_heavy', 'cfg_half'];
+const CFG_CLIPS = ['cfg_aim', 'cfg_up', 'cfg_fly', 'cfg_321', 'cfg_dust', 'cfg_hurt', 'cfg_hurt_heavy', 'cfg_half', 'cfg_br_aim', 'cfg_br_aimout', 'cfg_br_up', 'cfg_br_storm'];   // 23 Dec: the last four are Scarlett's 'bridge' clips (prompts 8-11): they join her hover to her aim / bow-up / storm poses without a jump
 const atlases = {};
 const requested = {};
 function loadAtlasSet(dir, names) {
@@ -124,10 +124,10 @@ function createChaosFairy(api) {
     const RS = .6;                        // her size next to Olly (PROVISIONAL)
     const BOW_AT = { shot: [90, 270], heavy: [115, 405], electric: [90, 270] };   // V11.71: [px in front, px above floor] = the arrow tip in the full-draw frame of her planted draw clip (plain/lightning) and her raised bow hand (pink)   // V11.31: all three arrows use the shot clip, so they all leave from the same bow hand: [px in front of her, px above the floor]
     const LANE_Y = { high: 262, low: 42 };   // high = over a crouching Olly's head, low = under a jumping Olly's feet
-    const ATTACKS = {                     // PROVISIONAL numbers for Scarlett to tune
-        shot: { dmg: 12, fireAt: 1500, end: 1900, speed: 950, label: 'ARROW', ring: null },
-        heavy: { dmg: 0, fireAt: 1500, end: 1950, speed: 800, label: 'POISON VINE ARROW', ring: 'pink' },   // V11.78: pink (a hit interrupts it), not yellow: she must be able to react
-        electric: { dmg: 18, fireAt: 2300, end: 2750, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
+    const ATTACKS = {                     // PROVISIONAL numbers for Scarlett to tune   (23 Dec: 'end' is now 800 ms after the arrow leaves, not 400-450, so the bridge clip back to hover can play; the pause before her next move is 400 ms shorter to match)
+        shot: { dmg: 12, fireAt: 1500, end: 2300, speed: 950, label: 'ARROW', ring: null },
+        heavy: { dmg: 0, fireAt: 1500, end: 2300, speed: 800, label: 'POISON VINE ARROW', ring: 'pink' },   // V11.78: pink (a hit interrupts it), not yellow: she must be able to react
+        electric: { dmg: 18, fireAt: 2300, end: 3100, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
     };
     const WARN_MS = 1500;                 // how long the lane marker + ring show before an arrow flies
     // V11.59: her half-health clip is re-timed so her mouth moves for the WHOLE voice line. The clip's own mouth movement only lasts about 1.4 s
@@ -145,6 +145,10 @@ function createChaosFairy(api) {
     let arrows = [], storm = null, stormMark = 0, sparks = [], deathStart = 0, introLine = null;
     let boltFlash = 0;
     const HURT_FROM = { cfg_hurt: 7, cfg_hurt_heavy: 1 };   // 22 Dec: the first frames of her light hurt clip are her standing still (the flinch only starts at frame 8, about 0.6 s in), which is why she looked half a second slow to react. We now start the clip where the flinch begins.
+    // 23 Dec: BRIDGE CLIPS. Each attack used to swap straight from her hover clip to a different pose clip (a cross-fade over two different drawings).
+    // Now: hover -> cfg_br_aim (0.5 s) -> her aim clip -> shot -> cfg_br_aimout (0.8 s) -> hover; the pink arrow uses cfg_br_up (0.9 s) in and the same clip run backwards (0.8 s) out;
+    // the dust storm is one cfg_br_storm clip (hover, spin, hover) stretched over the attack. If a clip has not loaded she falls back to the old behaviour.
+    const BR_AIM_MS = 500, BR_UP_MS = 900, BR_OUT_MS = 800, RECOV_EXTRA = BR_OUT_MS - 400;
     let lastDrawn = null, fadeMs = 350;   // 22 Dec: the clip drawn last frame, so every change of clip gets a proper cross-fade
     const HURT_LIGHT = 420, HURT_HEAVY = 700;   // V11.31: how long a stagger lasts (a real hurt clip sets its own length)
     const FLY_SPEED = 1.5, FLY_LOOP = 18, IDLE_LIFT = 24;   // V11.70: her hover clip repeats every 18 frames (1.5 s); she floats 24 px above the floor
@@ -235,9 +239,12 @@ function createChaosFairy(api) {
         const pool = ['shot', 'shot', 'heavy', 'electric'].filter(a => a !== last);
         return pool[Math.floor(Math.random() * pool.length)];
     }
-    function flyIdx(now) { return (now * FLY_SPEED / MS) % FLY_LOOP; }   // V11.78: wings beat 1.5x faster   // the hover loop (CFfly.mp4): wings flapping, on the spot
+    let flyT0 = 0, flyI0 = 0;   // 23 Dec: the hover loop can be re-started at a chosen frame (see resumeHover)
+    function flyIdx(now) { return ((now - flyT0) * FLY_SPEED / MS + flyI0) % FLY_LOOP; }
+    function resumeHover(now) { flyT0 = now; flyI0 = 12; }   // 23 Dec: frame 12 of her hover loop is the upright hover pose that the bridge clips end on, so after one the loop carries on from there instead of from a random leaning frame   // V11.78: wings beat 1.5x faster   // the hover loop (CFfly.mp4): wings flapping, on the spot
     function frame(now) {
         const e = now - start;
+        if (state === 'storm' && hasClip('cfg_br_storm')) return ['cfg_br_storm', Math.min(1, e / stormEnd) * (atlases.cfg_br_storm.frames.length - 1)];   // 23 Dec: her new hover-spin-hover clip, stretched over the whole dart storm
         if (state === 'storm') return ['cfg_dust', 3 + Math.min(1, e / stormEnd) * 27];   // 22 Dec: her dust-spin clip plays ONCE, start to end, stretched over the whole attack (it used to loop its last 15 frames, and the loop jumped back from her final pose to her first each time)   // V11.72: slowed right down (it looked choppy): lift-off over 1.8 s, then the dust ribbons loop at about 9 fps while she rains the darts   // V11.70: the lift-off is quicker (1.1 s) and the part where the dust ribbons are visible gets the rest (2.4 s)
         if (state === 'stun' && hasClip('cfg_hurt_heavy')) return ['cfg_hurt_heavy', atlases.cfg_hurt_heavy.frames.length - 1];   // 23 Dec: she holds the last frame of her big hurt pose (low, hunched)
         if (state === 'half' && hasClip('cfg_half')) return ['cfg_half', Math.min(atlases.cfg_half.frames.length - 1, halfSrcMs(e) / MS)];   // V11.58: her half-health clip, in real time
@@ -245,8 +252,16 @@ function createChaosFairy(api) {
         if (state === 'death') return ['cfg_dust', Math.min(30, (now - deathStart) / 55)];
         if (now - cdSeen < 150) return ['cfg_fly', flyIdx(now)];   // V11.70: during the 3-2-1 she hovers on the spot (CFfly.mp4)
         if (now - introAt < INTRO_MS && hasClip('cfg_321')) return ['cfg_321', Math.min(atlases.cfg_321.frames.length - 1, (now - introAt) / INTRO_MS * atlases.cfg_321.frames.length)];   // 22 Dec: stretched so the clip ends exactly when her line (and the quiet half-second after it) ends, instead of finishing early and freezing   // V11.70: her intro line plays over the giggle + dust-flick clip (sophia321fight.mp4) in real time, then holds its last standing frame
-        if (!fired && (state === 'shot' || state === 'electric') && hasClip('cfg_aim')) return ['cfg_aim', Math.min(atlases.cfg_aim.frames.length - 1, e / MS)];   // V11.71: plain + lightning arrows are drawn with the planted front-on bow draw (electricarrow frames 36-58, no glow, then she holds the full draw)
-        if (!fired && state === 'heavy' && hasClip('cfg_up')) return ['cfg_up', Math.min(atlases.cfg_up.frames.length - 1, e / MS)];   // V11.71: the pink arrow: she raises the bow overhead (Arrowshotattempt1 frames 0-28) so it is lobbed up and dives into the ground
+        const heavyA = state === 'heavy', arrowA = state === 'shot' || state === 'electric' || heavyA;
+        if (arrowA && !fired) {   // 23 Dec: windup = bridge clip first (hover to aim / hover to bow-up), then the old aim / bow-up clip carries on
+            const br = heavyA ? 'cfg_br_up' : 'cfg_br_aim', brMs = heavyA ? BR_UP_MS : BR_AIM_MS, main = heavyA ? 'cfg_up' : 'cfg_aim', has = hasClip(br);
+            if (has && e < brMs) return [br, e / brMs * (atlases[br].frames.length - 1)];
+            if (hasClip(main)) return [main, Math.min(atlases[main].frames.length - 1, (e - (has ? brMs : 0)) / MS)];   // V11.71: plain + lightning = the planted front-on bow draw; pink = bow raised overhead
+        }
+        if (arrowA && fired) {   // after the arrow leaves: back to hover (pink arrow: the bow-up clip played backwards)
+            const r = now - firedAt, br = heavyA ? 'cfg_br_up' : 'cfg_br_aimout';
+            if (r < BR_OUT_MS && hasClip(br)) { const p = Math.min(1, r / BR_OUT_MS), n = atlases[br].frames.length - 1; return [br, heavyA ? (1 - p) * n : p * n]; }
+        }
         return ['cfg_fly', flyIdx(now)];   // V11.70: idle, every arrow windup, vanishing and reappearing all use the hover clip (the code moves her for the flying, see flyOffset)
     }
     // V11.70: the flying, done in code: the hover clip is the same, but she is moved. Vanishing = she lifts up and drifts away from Olly while fading;
@@ -617,7 +632,7 @@ function createChaosFairy(api) {
                     darts.push({ x: Math.max(80, Math.min(api.W - 80, px + (Math.random() - .5) * 60)), born: now, hitAt: now + DART_WARN, done: false });
                     dartSpawned++;
                 }
-                if (elapsed >= stormEnd) { set('idle', now); nextAt = now + 1200; stormReadyAt = now + 9000; }
+                if (elapsed >= stormEnd) { set('idle', now); resumeHover(now); nextAt = now + 1200; stormReadyAt = now + 9000; }
                 return;
             }
             const a = ATTACKS[state];
@@ -625,7 +640,7 @@ function createChaosFairy(api) {
                 if ((state === 'shot' || state === 'heavy') && !bowSfx && !fired && elapsed >= Math.max(0, a.fireAt - BOW_RELEASE_AT / BOW_RATE)) { bowSfx = true; sfx('sophia-bow-draw', .85, BOW_RATE); }   // V11.78: the windup is shorter than the sound, so it plays a touch faster to keep the release on the shot
                 if (state === 'electric' && !chargeSfx && !fired && elapsed >= a.fireAt - ZAP_AT) { chargeSfx = true; sfx('sophia-lightning-charge', .9); }
                 if (!fired && elapsed >= a.fireAt) { fired = true; fireArrow(a, now); if (state === 'electric') boltFlash = now + 140; }
-                if (elapsed >= a.end) { set('idle', now); nextAt = now + (half ? 700 : 950); }
+                if (elapsed >= a.end) { set('idle', now); resumeHover(now); nextAt = now + (half ? 700 : 950) - RECOV_EXTRA; }
             }
         },
         draw(c, now) {
@@ -681,7 +696,8 @@ function createChaosFairy(api) {
             if (arrowState && !fired && clip === 'cfg_fly') tilt -= dir * .11 * Math.min(1, elapsed / ATTACKS[state].fireAt);   // V11.70: no draw clip any more, so she leans back as if pulling the string...
             if (arrowState && clip === 'cfg_fly' && now - firedAt < 260) tilt += dir * .07 * (1 - (now - firedAt) / 260);       // ...and snaps forward as the arrow leaves
             const fo = flyOffset(now);
-            const liftTarget = clip === 'cfg_fly' ? IDLE_LIFT + Math.sin(now / 420) * 5 : 0;   // V11.78: she now eases up into the hover (and settles back down) instead of jumping 24 px, so the change from a held pose to flying no longer looks like a flash
+            const brP = atlases[clip]?.frames?.length > 1 ? idx / (atlases[clip].frames.length - 1) : 0;   // 23 Dec: how far through a bridge clip she is
+            const liftTarget = clip === 'cfg_fly' || clip === 'cfg_br_storm' ? IDLE_LIFT + Math.sin(now / 420) * 5 : clip === 'cfg_br_aim' || clip === 'cfg_br_up' ? IDLE_LIFT * (1 - brP) : clip === 'cfg_br_aimout' ? IDLE_LIFT * brP : 0;   // V11.78: she now eases up into the hover (and settles back down) instead of jumping 24 px, so the change from a held pose to flying no longer looks like a flash
             liftNow += (liftTarget - liftNow) * Math.min(1, (now - liftAt) / 140); liftAt = now;
             const lift = liftNow;   // she hovers 24 px off the floor, bobbing gently; fo = the code-driven flying offset
             const alpha = alphaNow(now);
@@ -704,7 +720,7 @@ function createChaosFairy(api) {
             // 22 Dec: EVERY change of clip now cross-fades (intro -> 3-2-1, 3-2-1 -> idle, idle -> windup, windup -> hurt ...). It used to fade only when the attack state changed,
             // so the intro-to-countdown switch popped. A hurt clip fades in fast (70 ms) so her reaction is instant; everything else takes 0.35 s.
             // The old pose stays fully solid while the new one fades in on top (no see-through dip in the middle), then the old one fades out at the very end.
-            if (lastDrawn && lastDrawn[0] !== clip) { prevFrame = lastDrawn; prevAt = now; fadeMs = clip.startsWith('cfg_hurt') ? 70 : 350; }
+            if (lastDrawn && lastDrawn[0] !== clip) { prevFrame = lastDrawn; prevAt = now; fadeMs = clip.startsWith('cfg_hurt') ? 70 : (clip.startsWith('cfg_br_') || lastDrawn[0].startsWith('cfg_br_')) ? 160 : 350; }   // bridge clips are drawn to match their neighbours, so they only need a short fade
             lastDrawn = [clip, idx];
             const xf = Math.min(1, (now - prevAt) / fadeMs), fading = prevFrame && xf < 1 && prevFrame[0] !== clip;
             if (fading) drawAtlas(c, prevFrame[0], prevFrame[1], x + ox + fo.dx, floorY - 20 - lift + fo.dy, faceRight ? 'right' : 'left', clipFace(prevFrame[0]), RS * fo.s, alpha * Math.min(1, (1 - xf) * 2.2), filter, null);
@@ -720,8 +736,8 @@ function createChaosFairy(api) {
             }
             if (vanishDust > 0) drawDustSwirl(c, vx, floorY, now, vanishDust, 95, 330, 'front');   // ...and in front of her
             const [hbx, hby] = BOW_AT[state] || BOW_AT.shot, hx = x + ox + fo.dx + dir * hbx, hy = floorY - hby - lift + fo.dy;
-            if (arrowState && !fired && elapsed > 600) {   // V11.70: the ONE arrow you see before it flies: nocked in her hand (same art and size as the flying one). Nothing else is drawn as an arrow.
-                const g = Math.min(1, (elapsed - 600) / 500), col = state === 'electric' ? '150,215,255' : '255,130,210', R0 = 46 + 10 * Math.sin(now / 80);
+            if (arrowState && !fired && elapsed > (state === 'heavy' && hasClip('cfg_br_up') ? BR_UP_MS : 600)) {   // V11.70: the ONE arrow you see before it flies: nocked in her hand (same art and size as the flying one). Nothing else is drawn as an arrow.
+                const g = Math.min(1, (elapsed - (state === 'heavy' && hasClip('cfg_br_up') ? BR_UP_MS : 600)) / 500), col = state === 'electric' ? '150,215,255' : '255,130,210', R0 = 46 + 10 * Math.sin(now / 80);
                 if (state !== 'shot') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .85 * g; c.drawImage(glowSprite(col), hx - R0, hy - R0, R0 * 2, R0 * 2); c.restore(); }
                 if (clip !== 'cfg_aim') drawArrowShape(c, hx, hy, dir, state, now, g, 1.5, (tilt ? -tilt * dir : 0) + (clip === 'cfg_up' ? -.9 : 0));   // V11.71 (the pink arrow is nocked pointing up-and-forward because she holds the bow overhead): the plain/lightning draw clip already has the arrow nocked in her hand, so only the pink one is drawn by code
             }
