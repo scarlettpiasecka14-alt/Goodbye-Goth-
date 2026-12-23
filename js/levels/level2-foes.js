@@ -160,6 +160,11 @@ function createChaosFairy(api) {
     let halfSaid = false;   // V11.58: has her half-health line been said yet in this half-health moment
     let cdElapsed = -1, cdSeen = -1e9;   // V11.55: where the 3-2-1 countdown is (ms), told to her by the fight screen every frame it runs
     let lastCrouchAt = -1e9, lastAirAt = -1e9;
+    // 23 Dec: SOPHIA'S STUN (same rules as Chain Goth): three hits within 9.5 s (a heavy hit counts as two) leave her dizzy for 3.5 s. She drops out of the air, sways in place,
+    // little stars circle her head, she can't attack, and Olly does double damage (like Patricia's stun). After it she can't be stunned again for 6 s.
+    // Pink windups can be interrupted as before; red, yellow and purple attacks (lightning arrow, dart storm, vanish) can't, so hits during those don't build the stun.
+    const STUN_HITS = 3, STUN_WINDOW = 9500, STUN_MS = 3500, STUN_COOL = 6000;
+    let stunN = 0, stunLast = -1e9, stunCoolUntil = 0;
     let flinchUntil = 0, flinchHeavy = false, flinchDir = 1, flashUntil = 0, hitStars = [];
     let liftNow = 0, liftAt = 0;
     let prevFrame = null, prevAt = -1e9;          // short cross-fade when she changes clip, so clips don't pop
@@ -234,6 +239,7 @@ function createChaosFairy(api) {
     function frame(now) {
         const e = now - start;
         if (state === 'storm') return ['cfg_dust', 3 + Math.min(1, e / stormEnd) * 27];   // 22 Dec: her dust-spin clip plays ONCE, start to end, stretched over the whole attack (it used to loop its last 15 frames, and the loop jumped back from her final pose to her first each time)   // V11.72: slowed right down (it looked choppy): lift-off over 1.8 s, then the dust ribbons loop at about 9 fps while she rains the darts   // V11.70: the lift-off is quicker (1.1 s) and the part where the dust ribbons are visible gets the rest (2.4 s)
+        if (state === 'stun' && hasClip('cfg_hurt_heavy')) return ['cfg_hurt_heavy', atlases.cfg_hurt_heavy.frames.length - 1];   // 23 Dec: she holds the last frame of her big hurt pose (low, hunched)
         if (state === 'half' && hasClip('cfg_half')) return ['cfg_half', Math.min(atlases.cfg_half.frames.length - 1, halfSrcMs(e) / MS)];   // V11.58: her half-health clip, in real time
         if (state === 'hurt' && hasClip(hurtClip)) return [hurtClip, Math.min(atlases[hurtClip].frames.length - 1, (HURT_FROM[hurtClip] || 0) + e / MS)];
         if (state === 'death') return ['cfg_dust', Math.min(30, (now - deathStart) / 55)];
@@ -447,12 +453,26 @@ function createChaosFairy(api) {
         untargetable: now => state === 'half' || state === 'death' || state === 'gone' || (state === 'vanish' && now - start > VANISH_MS - 300) || (state === 'appear' && now - start < APPEAR_MS * .4),
         consumePunch: () => false,
         onDodge() {},
+        stunned: now => state === 'stun',
+        stunMeter(now) {   // for the STUN bar under her health bar: { pct 0-1, full, recovering }
+            if (state === 'stun') return { pct: Math.max(0, 1 - (now - start) / STUN_MS), full: true, recovering: false };
+            const keep = stunN > 0 ? Math.max(0, Math.min(1, (STUN_WINDOW - (now - stunLast)) / 800)) : 0;
+            return { pct: Math.min(1, stunN / STUN_HITS) * keep, full: false, recovering: now < stunCoolUntil };
+        },
         onHit(now, heavy) {
             const x = api.getX(), away = x >= api.playerX() ? 1 : -1;
             flashUntil = now + 160; flinchUntil = now + (heavy ? 450 : 300); flinchHeavy = !!heavy; flinchDir = away;
             api.setX(Math.max(140, Math.min(api.W - 140, x + away * (heavy ? 60 : 24))));
             glitter(x - away * 30, api.floorY - 190, heavy ? 22 : 12, now, 40);
             hitStars.push({ x: x - away * 40, y: api.floorY - 200, born: now, big: !!heavy });
+            if (!['electric', 'storm', 'vanish', 'gone', 'half', 'death', 'stun'].includes(state) && now >= stunCoolUntil) {   // 23 Dec: build the stun
+                if (now - stunLast > STUN_WINDOW) stunN = 0;
+                stunN += heavy ? 2 : 1; stunLast = now;
+                if (stunN >= STUN_HITS) {
+                    stunN = 0; set('stun', now); fired = true; nextAt = now + STUN_MS + 900;
+                    api.status("Sophia is dizzy - hit her while she's stunned!"); say('ouch', now, true);
+                }
+            }
             // V11.31: a real hurt response. Pink-ring arrows (the plain shot) are knocked out of her hands before she lets go; when she is just
             // standing about, a hit staggers her too. Red attacks (glowing/lightning arrows) can't be interrupted, so those only flash and flinch.
             // After a stagger she can't be staggered again for 1.2 s, so a punch combo can't lock her down for ever.
@@ -475,7 +495,7 @@ function createChaosFairy(api) {
         },
         start(now) {
             set('idle', 0); start = now; nextAt = now + 1800; blinkReadyAt = now + 5000; stormReadyAt = now + 7000;
-            arrows = []; storm = null; vines = []; darts = []; sparks = []; hitStars = []; prevFrame = null; lastDrawn = null; staggerReadyAt = 0;
+            arrows = []; storm = null; vines = []; darts = []; sparks = []; hitStars = []; prevFrame = null; lastDrawn = null; stunN = 0; stunCoolUntil = 0; staggerReadyAt = 0;
             api.setX(api.W - 320);
             introAt = -1e9; half = false;
         },
@@ -559,6 +579,10 @@ function createChaosFairy(api) {
             }
             if (state === 'idle') {
                 if (now >= nextAt && now >= flinchUntil) begin(pick(now), now);
+                return;
+            }
+            if (state === 'stun') {
+                if (elapsed >= STUN_MS) { set('idle', now); nextAt = now + 900; stunCoolUntil = now + STUN_COOL; api.status('She shakes it off.'); }
                 return;
             }
             if (state === 'half') {   // V11.58: her half-health moment: she can't be hit while it plays; the voice line lands on the clip's own beat; then the fight carries on
@@ -650,6 +674,7 @@ function createChaosFairy(api) {
             const [clip, idx] = frame(now);
             let ox = 0, tilt = 0;
             if (now < flinchUntil) { const k = (flinchUntil - now) / (flinchHeavy ? 450 : 300); ox = flinchDir * (flinchHeavy ? 14 : 8) * k; tilt = flinchDir * (flinchHeavy ? .09 : .05) * k; }
+            if (state === 'stun') { ox += Math.sin(now / 240) * 7; tilt += Math.sin(now / 300) * .05; }   // dizzy sway, in place
             if (state === 'electric' && elapsed > 1500 && !fired) ox += (Math.random() - .5) * 9;
             if ((state === 'shot' || state === 'heavy' || state === 'electric') && now - firedAt < 260) { const k = (now - firedAt) / 260; ox -= dir * 18 * (1 - k) * (1 - k); }   // V11.70: a little kick back as the string lets go
             const arrowState = state === 'shot' || state === 'heavy' || state === 'electric';
@@ -690,6 +715,9 @@ function createChaosFairy(api) {
                 c.drawImage(cfgIdleStill, x - w / 2, floorY - 20 - h, w, h); c.restore();
             }
             c.restore();
+            if (state === 'stun') {   // little stars circling her head (no flash): six pale-gold stars on a tilted ring
+                for (let i = 0; i < 6; i++) { const a = now / 420 + i * Math.PI / 3, sx = x + Math.cos(a) * 70, sy = floorY - 300 + Math.sin(a) * 16; star(c, sx, sy, 9 + 3 * Math.sin(a), '255,232,140', Math.sin(a) > 0 ? 1 : .55); }
+            }
             if (vanishDust > 0) drawDustSwirl(c, vx, floorY, now, vanishDust, 95, 330, 'front');   // ...and in front of her
             const [hbx, hby] = BOW_AT[state] || BOW_AT.shot, hx = x + ox + fo.dx + dir * hbx, hy = floorY - hby - lift + fo.dy;
             if (arrowState && !fired && elapsed > 600) {   // V11.70: the ONE arrow you see before it flies: nocked in her hand (same art and size as the flying one). Nothing else is drawn as an arrow.

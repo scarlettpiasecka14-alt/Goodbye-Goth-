@@ -3745,6 +3745,13 @@ export function createLevel1(ui, opts = {}) {
         const onCooldown = isPatriciaFight() && !patStunning && nowMs - patLastStunAt < PAT_STUN_COOLDOWN_MS && patLastStunAt > 0;   // V9.99c
         if (full !== stunMeterFull) { stunMeterFull = full; ui.enemyStunWrap.classList.toggle('full', full); ui.enemyStunLabel.textContent = full ? 'STUNNED!' : onCooldown ? 'STUN (recovering)' : 'STUN'; }
     }
+    // 23 Dec: the STUN bar for a foe that has its own stun (Sophia): she reports how full it is; we only draw it.
+    function updateFoeStunMeter(nowMs) {
+        const m = foe.stunMeter(nowMs);
+        const w = (m.pct * 100).toFixed(0) + '%';
+        if (w !== stunMeterW) { stunMeterW = w; ui.enemyStun.style.width = w; }
+        if (m.full !== stunMeterFull) { stunMeterFull = m.full; ui.enemyStunWrap.classList.toggle('full', m.full); ui.enemyStunLabel.textContent = m.full ? 'STUNNED!' : m.recovering ? 'STUN (recovering)' : 'STUN'; }
+    }
     let patCheckpoint = false;
     let patEvadeLog = [];
     let patStunning = false, patLastStunAt = 0, patReward = null;
@@ -3966,6 +3973,7 @@ export function createLevel1(ui, opts = {}) {
             if (veilOn) cctx.restore();
         }
         if (veilOn) drawVeilCover(cctx, player.x, player.y + jumpOffset + OLLY_DRAW_FOOT_OFFSET, nowMs, veilUntil - nowMs);   // 22 Dec: the visible Moth-Eaten Veil
+        if (foe?.stunMeter) updateFoeStunMeter(fnow(nowMs));
         drawZombieCountdown(cctx, nowMs);
 
         // (Olly's HP now lives in the HTML HUD top-left, so the old canvas panel is gone.)
@@ -4170,7 +4178,7 @@ export function createLevel1(ui, opts = {}) {
             else if (bossFight && resume) { ui.enemyHp.style.background = 'linear-gradient(90deg,#8e1230,#ff3d6e)'; }
         } catch (e) {}
         ui.enemyHp.style.width = (combatHp / combatMax * 100) + '%';
-        ui.enemyStunWrap.classList.toggle('hidden', !(bossFight || target?.type === 'chain'));
+        ui.enemyStunWrap.classList.toggle('hidden', !(bossFight || target?.type === 'chain' || foe?.stunMeter));   // 23 Dec: Sophia has a stun bar too
         ui.enemyStun.style.width = '0%'; stunMeterW = ''; stunMeterFull = null;
         ui.enemyStunWrap.classList.remove('full');
         ui.enemyStunLabel.textContent = 'STUN';
@@ -4267,7 +4275,7 @@ export function createLevel1(ui, opts = {}) {
             : Math.hypot(dx, dy) <= 180;
 
         if (hit) {
-            const stunBonus = isPatriciaFight() && patStunning;   // V9.99: bonus damage when Patricia is stunned
+            const stunBonus = (isPatriciaFight() && patStunning) || !!foe?.stunned?.(fnow(nowMs));   // V9.99: bonus damage when Patricia is stunned; 23 Dec: and when Sophia is
             const sneakBonus = !stunBonus && crouching;   // V10.46: landed a hit while still crouched (ducked an attack, then countered without standing up first) - per Scarlett, reward that with bonus damage, same idea as the stun bonus
             const damage = stunBonus ? 10 : sneakBonus ? 8 : 5;   // V9.92: punch damage tuning, per Scarlett - was 10; V9.99: double during stun; V10.46: sneak attack +60%
             if (S.combatTutorial?.invincible()) S.combatTutorial.noteHit();   // V10.96: tutorial warm-up - she reacts, her bar doesn't move
@@ -4365,7 +4373,7 @@ export function createLevel1(ui, opts = {}) {
             distance = Math.hypot(enemyX - player.x, enemyY - player.y);
 
         if (distance <= 265 && !patGone() && !patInvuln() && !foe?.untargetable(fnow(nowMs))) {   // V9.80: a touch more reach so a committed heavy really lands
-            const heavyStunBonus = isPatriciaFight() && patStunning;   // V9.99: bonus damage when Patricia is stunned
+            const heavyStunBonus = (isPatriciaFight() && patStunning) || !!foe?.stunned?.(fnow(nowMs));   // V9.99: bonus damage when Patricia is stunned
             const damage = heavyStunBonus ? 35 : 20;   // V9.99: 75% bonus during stun (was flat 20)
             if (S.combatTutorial?.invincible()) S.combatTutorial.noteHit();
             else combatHp = Math.max(0, combatHp - damage);
