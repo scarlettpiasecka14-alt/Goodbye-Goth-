@@ -17,12 +17,12 @@ export function preloadDevilsFingers() {
     requested = true;
     // V11.22: anchors.json says where her mossy base sits in every frame (tools/build_df_anchors.py), so each clip can be
     // slid back onto her real position. Without it she still draws (just with the old drift), so a failed load isn't fatal.
-    Promise.all([fetch(`${DIR}/atlas_data.json`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11560`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
+    Promise.all([fetch(`${DIR}/atlas_data.json?v=11880`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11560`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
         for (const name of CLIPS) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${DIR}/atlas/${name}.webp?v=11870`;   // V11.51: new one-piece grab + hurt clips
+            img.src = `${DIR}/atlas/${name}.webp?v=11880`;   // V11.51: new one-piece grab + hurt clips
             atlases[name] = { img, frames: d.frames, scale: d.scale, anchor: anchors[name]?.cx, tk: anchors[name]?.tk };
         }
     }).catch(() => {});
@@ -64,7 +64,7 @@ export function createDevilsFingers(api) {
     const SPD = 1.6;   // V11.01: 1.3 -> 1.6, still a bit slow (Scarlett, 15 Dec)
     const DEATH_SLOW = 1.3;   // V11.86 (Scarlett, 22 Dec): her death plays 30% slower (each picture stays up 30% longer), so the thrash, droop and turn to stone can be seen
     const MS = { df_disappear: 125 / SPD, df_grab: 1000 / 12, df_hurt: 55, df_death: 1000 / 12 * DEATH_SLOW, df_intro: 1000 / 12, df_creepycrawl: 1000 / 12 / SPD, df_dfcrawl: 1000 / 12 / SPD, df_flick: 1000 / 12 / SPD, df_acidtrip: 1000 / 12 / SPD };
-    const COUNT = { df_disappear: 65, df_grab: 73, df_hurt: 20, df_death: 40, df_intro: 37, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
+    const COUNT = { df_disappear: 65, df_grab: 76, df_hurt: 20, df_death: 40, df_intro: 37, df_creepycrawl: 61, df_dfcrawl: 73, df_flick: 49, df_acidtrip: 73 };
     const RS = .5;               // her size next to Level 1's Olly
     // V11.01: "she keeps changing size". Each clip was filmed at a slightly different zoom - her mossy base is 367px wide in the
     // tentacle swipe but only 274-285px in the burrow and acid clips (measured on the pictures), so she visibly grew and shrank
@@ -103,7 +103,7 @@ export function createDevilsFingers(api) {
     // 4. Broke free -> he's thrown to the floor (small damage). Didn't -> swallowed and spat out (big damage).
     const GRAB_WARN_MS = 1900;   // V10.85: longer coil-up so there's time to dodge, jump or run
     const GRAB_QTE_MS = 2500, MASH_NEEDED = 13, ESCAPE_DMG = 8, FAIL_DMG = 25;
-    // V11.51: ONE grab clip now (df_grab, 73 packed frames at 12 fps). Measured on the video (px of the 1280x720 frame, relative to the clip's anchor
+    // V11.51: ONE grab clip now (df_grab, now 76 packed frames at 12 fps: 73 + 3 more for the longer get-up). Measured on the video (px of the 1280x720 frame, relative to the clip's anchor
     // x = 640, art facing left), then converted to screen px by VID = RS * GK (screen px per video px):
     const VID = RS * GK;
     const GRAB_OLLY_START = -374.5 * VID;   // the Olly drawn in the clip's first frame (his middle)
@@ -117,7 +117,7 @@ export function createDevilsFingers(api) {
     const OLLY_FADE_MS = 260;       // V11.22: length of the cross-fade between the clip's Olly and the real Olly after the drop
     const CATCH_END = 28;           // df_grab frame where the cocoon has just closed (frames 0-27 = the catch)
     const COCOON_IDX = 31;          // a frame in the middle of the sealed cocoon (28-35): held still while he mashes
-    const RELEASE_FROM = 36;        // df_grab frame where the cocoon opens and spits him out (36-72 = spit, land, sit up, stand)
+    const RELEASE_FROM = 36;        // df_grab frame where the cocoon opens and spits him out (36-75 = spit, land, then Scarlett's get-up clip: sit up, stand, fists up)
     const DEATH_MS = 39 * 1000 / 12 * DEATH_SLOW;   // V11.52: the death clip's moving part (39 of its 40 packed frames; the 40th is the final held still)
     // V11.56: her 3-2-1 (devilsfingers321.mp4, 3.04s, with its own sound). The clip plays in real time from the moment the fight starts; level1.js
     // shows the numbers on the beats below (ms from the start of the clip): 3 right away, 2 and 1 on the even beats, FIGHT! on the loudest sound in the clip
