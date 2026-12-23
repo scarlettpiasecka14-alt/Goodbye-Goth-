@@ -49,7 +49,7 @@ export function createFireGoth(api) {
     const CLAW_WIND = 800, CLAW_HIT = 960, CLAW_END = 1500, CLAW_DMG = 12, CLAW_REACH = 300;
     const POOL = ['claw', 'ring'];
     let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
-    let flashUntil = 0, hurtAt = 0, deathStart = 0, burnAt = 0, askedPink = false, askedYellow = false, embers = [];
+    let hurtAt = 0, deathStart = 0, burnAt = 0, askedPink = false, askedYellow = false, embers = [];
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     function set(s, now) { state = s; start = now; hitDone = false; burnAt = 0; }
     function toIdle(now, wait = 800) { set('idle', now); nextAt = now + wait; }
@@ -80,7 +80,7 @@ export function createFireGoth(api) {
         untargetable: () => state === 'death',
         onDodge() {},
         onHit(now) {
-            flashUntil = now + 140; hurtAt = now;
+            hurtAt = now;   // no flash (Scarlett's rule): the rock-back and squash are the whole hurt reaction
             if (state === 'claw' && !hitDone && now - start < CLAW_HIT) { api.status('Interrupted!'); toIdle(now, 1100); return; }   // pink attacks can be interrupted; the Ring of Fire (yellow) cannot
             if (state === 'idle') { nextAt = Math.max(nextAt, now + 450); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
         },
@@ -139,7 +139,7 @@ export function createFireGoth(api) {
             const away = x >= api.playerX() ? 1 : -1;
             const jolt = hurtOn ? away * 16 * Math.pow(1 - hp_, 2) : 0;
             const sqx = hurtOn ? 1 + .09 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1, sqy = hurtOn ? 1 - .1 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1;
-            const filter = now < flashUntil ? 'brightness(1.9) saturate(.6)' : (hurtOn ? 'brightness(1.25)' : '');
+            const filter = '';
             let ok = true, alpha = 1;
             const bob = state === 'idle' && !walking ? Math.sin(now / 380) * 3 : 0;
             if (state === 'ring') ok = drawAtlas(c, 'ring', elapsed / RING_MS, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
