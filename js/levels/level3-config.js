@@ -184,7 +184,7 @@ export const LEVEL3 = {
         // If the picture is missing, the old ritual-room still stands in, so it is never a blank screen.
         lockedGate: { role: 'lockedGate', name: 'THE GATE', image: 'assets/environment/level3/star-step-in.webp',
             fallbackImage: 'assets/environment/level3/ritual.webp',
-            text: 'You step into the occult star, hold your breath and wait for the inevitable, only... nothing happens. Strange, you must be missing something.' }
+            text: 'You step into the occult star, hold your breath and wait for the inevitable, only... nothing happens. All there is, is a simple spellbook. Wait... is that Latin for \'requires blood\'? Strange, you must be missing something.' }
     },
 
     // V11.61: the final Princess Question (Scarlett's wording and answers; reactions are in the Goth Girl Guide voice).
