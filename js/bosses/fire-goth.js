@@ -10,11 +10,11 @@ const pose = new Image();
 export function preloadFireGoth() {
     if (requested) return;
     requested = true;
-    pose.src = `${DIR}/firegoth-pose.webp?v=11780`;
-    fetch(`${DIR}/atlas_data.json?v=11780`).then(r => r.json()).then(data => {
-        for (const name of ['walk', 'ring']) {
+    pose.src = `${DIR}/firegoth-pose.webp?v=11832`;
+    fetch(`${DIR}/atlas_data.json?v=11832`).then(r => r.json()).then(data => {
+        for (const name of ['walk', 'ring', 'bomb']) {
             const d = data[name]; if (!d) continue;
-            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11780`;
+            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11832`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -47,7 +47,11 @@ export function createFireGoth(api) {
     const ZONE_BACK = 105, ZONE_FRONT = 400;           // how far the flames reach behind / ahead of her at their widest (px, matches the video)
     // Claw (her still picture): she crouches back, lunges and swipes. A standard pink attack: can be interrupted.
     const CLAW_WIND = 800, CLAW_HIT = 960, CLAW_END = 1500, CLAW_DMG = 12, CLAW_REACH = 300;
-    const POOL = ['claw', 'ring'];
+    // Fire bomb (Scarlett's clip, 23 Dec): she holds a fireball, swings round and a jet of flame shoots out in front of her (and a burst behind). A yellow ranged attack:
+    // jump or dodge it, and she cannot be hurt while she does it. The clip plays 25% faster, like the Ring of Fire. PROVISIONAL numbers for Scarlett to tune.
+    const BOMB_FRAMES = 49, BOMB_SPD = 1.25, BOMB_MS = 1000 / 12 / BOMB_SPD, BEAM_ON = 31, BEAM_OFF = 38, BOMB_DMG = 12;   // frames 31-38 of the 49 = the jet is out
+    const BOMB_BACK = 200, BOMB_FRONT = 440;   // how far the flames reach behind / ahead of her (px)
+    const POOL = ['claw', 'ring', 'bomb'];
     let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
     let hurtAt = 0, deathStart = 0, burnAt = 0, askedPink = false, askedYellow = false, embers = [];
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
@@ -61,6 +65,7 @@ export function createFireGoth(api) {
     }
     function begin(id, now) {
         if (id === 'ring') { if (!askedYellow) { askedYellow = true; api.queueRingTutorial('yellow'); } api.status('She raises her arms... FLAMES! Get out of the yellow ring, or jump over it!'); api.sfx('olly-heavy-attack', .3, 1.4); }
+        else if (id === 'bomb') { if (!askedYellow) { askedYellow = true; api.queueRingTutorial('yellow'); } api.status('She cups a fireball... FIRE BOMB! Jump the flames (or dodge), then get her.'); api.sfx('olly-heavy-attack', .3, 1.2); }
         else { if (!askedPink) { askedPink = true; api.queueRingTutorial('pink'); } api.status('Fire Goth crouches back... DODGE or hit her first!'); }
         set(id, now);
     }
@@ -70,6 +75,10 @@ export function createFireGoth(api) {
         const a = x - dir * ZONE_BACK, b = x + dir * ZONE_FRONT;
         return { lo: Math.min(a, b), hi: Math.max(a, b), cx: (a + b) / 2, r: (ZONE_BACK + ZONE_FRONT) / 2 };
     }
+    function bombZone() {
+        const dir = face === 'right' ? 1 : -1, x = api.getX(), a = x - dir * BOMB_BACK, b = x + dir * BOMB_FRONT;
+        return { lo: Math.min(a, b), hi: Math.max(a, b), cx: (a + b) / 2, r: (BOMB_BACK + BOMB_FRONT) / 2 };
+    }
     return {
         name: 'FIRE GOTH',
         hitRange: 300,
@@ -77,7 +86,7 @@ export function createFireGoth(api) {
         background: null,   // Level 3's own fight background (Scarlett's Fire Goth arena)
         hurtRate: 1,
         hidesOlly: () => false,
-        untargetable: () => state === 'death',
+        untargetable: () => state === 'death' || state === 'bomb',   // yellow = ranged: she takes no damage while she throws it
         onDodge() {},
         onHit(now) {
             hurtAt = now;   // no flash (Scarlett's rule): the rock-back and squash are the whole hurt reaction
@@ -112,6 +121,16 @@ export function createFireGoth(api) {
                 if (elapsed >= CLAW_END) toIdle(now, 900);
                 return;
             }
+            if (state === 'bomb') {
+                const idx = elapsed / BOMB_MS;
+                if (idx >= BEAM_ON && idx <= BEAM_OFF) {
+                    const z = bombZone(), inZone = px >= z.lo && px <= z.hi, safe = api.isAirborne?.() || api.isDodging(now);
+                    if (!hitDone) { hitDone = true; api.shake?.(.35); if (inZone && !safe) api.hurtDirect(BOMB_DMG, 'FIRE BOMB'); }
+                    if (Math.random() < dt * 40) embers.push({ x: z.lo + Math.random() * (z.hi - z.lo), y: api.floorY - 40 - Math.random() * 160, vx: (Math.random() - .5) * 30, vy: -60 - Math.random() * 100, born: now, life: 500 + Math.random() * 400, r: 2 + Math.random() * 3 });
+                }
+                if (idx >= BOMB_FRAMES - 1) toIdle(now, 1100);
+                return;
+            }
             if (state === 'ring') {
                 const idx = elapsed / RING_MS;
                 if (idx >= FIRE_ON && idx <= FIRE_OFF) {
@@ -131,6 +150,10 @@ export function createFireGoth(api) {
                 const idx = elapsed / RING_MS;
                 if (idx < FIRE_ON) { const z = fireZone(idx); api.ring(c, z.cx, z.r, 'yellow', Math.min(1, idx / FIRE_ON), false, now, FIRE_ON * RING_MS); }
             }
+            if (state === 'bomb') {
+                const idx = elapsed / BOMB_MS;
+                if (idx < BEAM_ON) { const z = bombZone(); api.ring(c, z.cx, z.r, 'yellow', Math.min(1, idx / BEAM_ON), false, now, BEAM_ON * BOMB_MS); }
+            }
             if (state === 'claw' && !hitDone) {
                 const p = Math.min(1, elapsed / CLAW_HIT), dir = face === 'right' ? 1 : -1;
                 api.ring(c, x + dir * 130, 190, 'pink', p, false, now, CLAW_HIT);
@@ -142,7 +165,8 @@ export function createFireGoth(api) {
             const filter = '';
             let ok = true, alpha = 1;
             const bob = state === 'idle' && !walking ? Math.sin(now / 380) * 3 : 0;
-            if (state === 'ring') ok = drawAtlas(c, 'ring', elapsed / RING_MS, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
+            if (state === 'bomb') ok = drawAtlas(c, 'bomb', elapsed / BOMB_MS, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
+            else if (state === 'ring') ok = drawAtlas(c, 'ring', elapsed / RING_MS, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
             else if (state === 'claw') {   // her still picture: crouches back, then lunges
                 const t = elapsed, lean = t < CLAW_WIND ? -Math.sin(Math.min(1, t / CLAW_WIND) * Math.PI / 2) * 26 : -26 + Math.min(1, (t - CLAW_WIND) / 160) * 70;
                 const dir = face === 'right' ? 1 : -1;
