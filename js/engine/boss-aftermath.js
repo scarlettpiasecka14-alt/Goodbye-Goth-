@@ -144,6 +144,11 @@ export function createBossAftermath(cfg, api) {
     const introOn = () => !!(introClip.data && introClip.img.complete && introClip.img.naturalWidth);
     const introMs = () => introOn() ? introClip.data.frames.length / introClip.data.fps * 1000 : SHOOT_INTRO_MS;   // V11.85: how long the 'take the bow off your back' clip lasts
     const bowOut = () => drawing || now0() < bowUntil;
+    // V11.85: putting the bow away = the 'bow out' clip played BACKWARDS from frame AWAY_FROM down to frame 0 (frame 0 is exactly his idle pose, so he ends where his normal sprite takes over).
+    // Scarlett: only the early part of that clip has the bow looking right, so we stop the reverse at frame 36 instead of the aimed pose at the end.
+    const AWAY_FROM = 36;
+    const awayMs = () => introOn() ? (AWAY_FROM + 1) / introClip.data.fps * 1000 : 0;
+    const awayOn = () => introOn() && !drawing && bowUntil < 1e14 && now0() >= bowUntil && now0() < bowUntil + awayMs();
     const pullNow = () => Math.max(0, Math.min(1, (now0() - drawStart) / 900));
     function nockPoint() { const p = api.player(), dx = aimX >= p.x ? 1 : -1; return { x: p.x + NOCK[0] * dx, y: floorY - 8 + NOCK[1] + (api.jumpOffset() || 0) }; }
     function chest() { const p = api.player(); return { x: p.x, y: floorY - 165 + (api.jumpOffset() || 0) }; }
@@ -283,6 +288,7 @@ export function createBossAftermath(cfg, api) {
         let fi;
         let intro = null;
         if (introOn() && t - shootIntroAt < introMs()) { intro = Math.min(introClip.data.frames.length - 1, Math.floor((t - shootIntroAt) / 1000 * introClip.data.fps)); fi = SHOOT_READY; }   // V11.85: taking the bow off his back (the new clip)
+        else if (awayOn()) { intro = Math.max(0, AWAY_FROM - Math.floor((t - bowUntil) / 1000 * introClip.data.fps)); fi = SHOOT_READY; }   // V11.85: bow going back on his back
         else if (drawing) fi = SHOOT_READY + pullNow() * (SHOOT_FULL - SHOOT_READY);   // the string comes back as he holds
         else if (t - relAt < (SHOOT_REL1 - SHOOT_REL0 + 1) * 50) fi = SHOOT_REL0 + Math.floor((t - relAt) / 50);   // let go
         else if (t - relAt < 1000) fi = SHOOT_REL1;   // hold the follow-through, then fade back to standing
@@ -325,7 +331,7 @@ export function createBossAftermath(cfg, api) {
     let curKey = null, lastSnap = null, blend = null;
     const bowOn = () => !!(bowFx && bowFx.clip && bowClip.data && bowClip.img.complete);
     const holdOn = () => phase === 'hold' && !!holdClip.data && holdClip.img.complete;
-    const clipKey = () => bowOn() ? 'bow' : holdOn() ? 'hold' : (phase === 'practice' && shootOn() && bowOut()) ? 'shoot' : null;   // V11.79: his bow-and-arrow pose only shows while the bow buttons are in use
+    const clipKey = () => bowOn() ? 'bow' : holdOn() ? 'hold' : (phase === 'practice' && shootOn() && (bowOut() || awayOn())) ? 'shoot' : null;   // V11.79: his bow-and-arrow pose only shows while the bow buttons are in use
     function syncBlend() {
         const key = clipKey();
         if (key === curKey) return;
