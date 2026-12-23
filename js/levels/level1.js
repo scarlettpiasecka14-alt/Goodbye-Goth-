@@ -10,6 +10,7 @@ import { createLevel2 } from './level2.js?v=11810';
 import { LEVEL3, GUEST_LIST_SPOT, L3_PROPS, L3_PROP_DIR } from './level3-config.js?v=11810';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11810';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11810';   // V11.67: one fog settings block per level
+import { createClubDecor } from '../engine/club-decor.js?v=11880';   // V11.88: Level 3 atmosphere (smoke, flames, disco ball, dust, glitter, bats)
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11810';   // V11.30: glow, particles, vignette, reflections, optional darkness
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11810';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11810';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
@@ -1990,7 +1991,8 @@ export function createLevel1(ui, opts = {}) {
             ctx.fillStyle = '#1b1420';
             ctx.fillRect(0, 0, WORLD_W, WORLD_H)
         }
-        if (L3) drawRoomDressing(t / 1000);   // V11.40: code-drawn glows over the room picture (souls, DJ, the star)
+        if (L3) drawRoomDressing(t / 1000);
+        if (L3 && mode === 'map' && fxOn()) clubDecor.drawGround(ctx, t / 1000, currentRoom);   // V11.88: smoke, flames, disco ball, dust, glitter (map only, off with Low graphics)   // V11.40: code-drawn glows over the room picture (souls, DJ, the star)
         if (WALK_DEBUG) drawWalkDebug(ctx);
         // V9.27: Goths only emerge from the mist as you get close (so the Chain Goth is not on screen at the start).
         // V11.15: enemy icons no longer fade in/out as Olly nears (Scarlett: no other icon does). The fog hides them, same as every other marker.
@@ -2045,6 +2047,7 @@ export function createLevel1(ui, opts = {}) {
         const nud = dagger ? dagger.nudge() : { x: 0, y: 0 };   // V11.26: Olly leans toward the dagger, then flinches back
         drawOlly(ctx, playerX + nud.x, playerY + nud.y, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
         if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
+        if (L3 && mode === 'map' && fxOn()) clubDecor.drawAir(ctx, t / 1000, Math.min(dt, .05), currentRoom);   // V11.88: the odd bat flying past
         if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
             if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
             const bn = mode === 'map' && bat.canInspect(x, y);
@@ -2888,6 +2891,7 @@ export function createLevel1(ui, opts = {}) {
         const ramp = ritualT0 == null ? 1 : Math.min(1, (performance.now() - ritualT0) / 2400);
         return ramp * (0.86 + 0.14 * Math.sin(t * 2.3));
     }
+    const clubDecor = L3 ? createClubDecor() : null;
     const propImgs = {};
     function drawProps() {   // V11.86: pixel-art set dressing (js/levels/level3-config.js L3_PROPS); a missing picture is skipped
         (L3_PROPS[currentRoom] || []).forEach(p => {
