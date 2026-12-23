@@ -20,7 +20,7 @@
    but this file does NOT share any state with level1.js - it's a fully separate module,
    on purpose, so nothing here can affect the real Level 1 playthrough. */
 
-import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=11850';
+import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=11860';
 
 const WORLD_W = 1536, WORLD_H = 1024;
 const MAP_ZOOM = 1.9;   // bumped up from 1.5 per Scarlett - a closer, tighter framing

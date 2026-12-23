@@ -12,8 +12,8 @@
    Controls: click anything. Keyboard Left/Right = previous/next entry, Up/Down = previous/next
    section, Escape closes. Controller LB/RB = previous/next entry (gamepad.js), D-pad + A for the
    tabs, B closes. */
-import { JOURNAL, RINGS } from './journal-data.js?v=11850';
-import { playSfx } from './audio.js?v=11850';
+import { JOURNAL, RINGS } from './journal-data.js?v=11860';
+import { playSfx } from './audio.js?v=11860';
 
 const SECTIONS = [
     { id: 'inhabitants', tab: 'inhabitants', label: 'The Inhabitants', where: 'The Inhabitants', list: () => JOURNAL.inhabitants },

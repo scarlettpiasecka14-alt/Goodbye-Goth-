@@ -105,33 +105,38 @@ export function keyToValue(e) {
 /* ========================================================================== THE LOST CLUB CREST (swap the pieces)
    V11.84 (Scarlett, 22 Dec): the old version was a "sliding tile" puzzle, which always has one piece taken out to make a gap. With a mostly-black crest that gap was
    invisible, so it looked as if a piece was missing and the puzzle could not be finished. Now EVERY piece is on the board (nine of them, none missing): click one piece,
-   then click another, and they swap places. The finished crest is no longer shown beside the board; the player can only PEEK at it for a few seconds (3 peeks per shuffle),
-   so they have to remember it. The "having trouble" easy round (after 3 fails) keeps the picture on screen and uses only 6 bigger pieces. */
+   then click another, and they swap places. The finished crest is no longer shown beside the board; there is NO free peek (Scarlett 23 Dec): the first hint is words only, and only the SECOND hint also shows the
+   finished crest for a few seconds, so the player has to remember it or be properly stuck. The "having trouble" easy round (after 3 fails) keeps the picture on screen and uses only 6 bigger pieces. */
 export function crestPuzzle({ img, speak, onSolved, onClose }) {
-    let cols = 3, rows = 3, tiles = [], sel = -1, fails = 0, swaps = 0, peeks = 3, solved = false, easy = false, dead = false, peekTimer = 0;
+    let cols = 3, rows = 3, tiles = [], sel = -1, fails = 0, swaps = 0, solved = false, easy = false, dead = false, peekTimer = 0, revealWatch = 0;
     const hints = ['Start with the banner along the bottom. Once the lettering reads, the rest tends to behave.',
-        'The four corners are rather alike, being mostly black. Look for the hourglass, the moon and the two roses to tell them apart.'];
+        'Very well, here is the finished crest. It will not stay long. The four corners are rather alike, being mostly black: look for the hourglass, the moon and the two roses.'];
     let hi = 0;
-    const F = makeFrame({ title: 'THE LOST CLUB CREST', sub: 'The crest has been shuffled. Click a piece, then another, to swap them. Put the whole emblem back together.', speak, onClose, getHint: () => hints[Math.min(hi++, hints.length - 1)] });
+    const F = makeFrame({ title: 'THE LOST CLUB CREST', sub: 'The crest has been shuffled. Click a piece, then another, to swap them. Put the whole emblem back together.', speak, onClose, getHint: () => { const n = hi++; if (n >= 1) revealGoalAfterTom(); return hints[Math.min(n, hints.length - 1)]; } });
     const row = el('div', 'cr-row'); F.body.appendChild(row);
     const board = el('div', 'cr-board'); row.appendChild(board);
     const side = el('div', 'cr-goal');
     const peekImg = el('img'); peekImg.src = img; peekImg.alt = 'The finished crest'; peekImg.draggable = false; side.appendChild(peekImg);
     const peekLabel = el('div', '', ''); side.appendChild(peekLabel);
-    const peekBtn = el('button', 'vp-btn', 'PEEK'); peekBtn.type = 'button'; peekBtn.style.marginTop = '10px'; peekBtn.style.display = 'block'; side.appendChild(peekBtn);
     const resetBtn = el('button', 'vp-btn', 'SHUFFLE AGAIN'); resetBtn.type = 'button'; resetBtn.style.marginTop = '10px'; resetBtn.style.display = 'block'; side.appendChild(resetBtn);
     row.appendChild(side);
     function setGoalVisible(on) { peekImg.style.display = on ? 'block' : 'none'; }
-    function updatePeekUi() {
-        if (easy) { peekLabel.textContent = 'THE GOAL'; peekBtn.style.display = 'none'; setGoalVisible(true); return; }
-        peekBtn.style.display = 'block'; peekBtn.disabled = peeks <= 0;
-        peekLabel.textContent = peeks > 0 ? `PEEKS LEFT: ${peeks}` : 'NO PEEKS LEFT';
+    function updatePeekUi() { peekLabel.textContent = (easy || peekImg.style.display === 'block') ? 'THE GOAL' : ''; if (easy) setGoalVisible(true); }
+    // The 2nd hint: once Tom's box has been dismissed, the finished crest shows for 8 seconds (the first hint is words only).
+    function revealGoalAfterTom() {
+        clearInterval(revealWatch);
+        revealWatch = setInterval(() => {
+            if (dead) { clearInterval(revealWatch); return; }
+            if (document.querySelector('.tt-wrap')) return;
+            clearInterval(revealWatch); setGoalVisible(true); updatePeekUi();
+            clearTimeout(peekTimer); peekTimer = setTimeout(() => { if (!dead && !easy) { setGoalVisible(false); updatePeekUi(); } }, 8000);
+        }, 250);
     }
     function shuffle() {
         const n = cols * rows;
         do { tiles = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [tiles[i], tiles[j]] = [tiles[j], tiles[i]]; } }
         while (tiles.filter((v, k) => v === k).length > 1);   // never start (nearly) solved
-        sel = -1; swaps = 0; peeks = 3;
+        sel = -1; swaps = 0;
     }
     const isSolved = () => tiles.every((v, k) => v === k);
     function render() {
@@ -163,16 +168,11 @@ export function crestPuzzle({ img, speak, onSolved, onClose }) {
     function checkTrouble() {
         if (fails >= 3 && !easy && !solved) F.trouble('You seem to be having trouble. Want an easier version, with fewer, bigger pieces and the finished crest left on show?', 'EASIER VERSION', () => { easy = true; cols = 2; rows = 2; fails = 0; shuffle(); render(); });
     }
-    peekBtn.addEventListener('click', () => {
-        if (solved || easy || peeks <= 0 || peekImg.style.display === 'block') return;
-        peeks--; setGoalVisible(true); updatePeekUi(); peekBtn.disabled = true;
-        clearTimeout(peekTimer); peekTimer = setTimeout(() => { if (!dead && !easy) { setGoalVisible(false); updatePeekUi(); } }, 3000);
-    });
     resetBtn.addEventListener('click', () => { if (solved) return; fails++; shuffle(); render(); checkTrouble(); });
     shuffle(); setGoalVisible(false); render();
     return {
         el: F.wrap,
-        destroy() { dead = true; clearTimeout(peekTimer); },
+        destroy() { dead = true; clearTimeout(peekTimer); clearInterval(revealWatch); },
         onKey(e) {   // arrow keys move between pieces, Enter or Space picks / swaps the one you are on (a controller uses the menu highlight and A)
             const btns = [...board.querySelectorAll('.cr-tile')];
             const cur = btns.indexOf(document.activeElement);
