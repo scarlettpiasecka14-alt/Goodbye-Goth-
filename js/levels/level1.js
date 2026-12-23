@@ -4892,7 +4892,7 @@ export function createLevel1(ui, opts = {}) {
             // V11.61: Level 3 has its own cheeky reaction per wrong answer (wrong buttons keep their config order, so slot = which one).
             const wrongData = LV ? LV.princessQuestionData.answers.filter(a => !a.correct) : null;
             const react = wrongData && Number.isInteger(slot) ? wrongData[slot]?.reaction : null;
-            ui.puzzleFeedback.textContent = react ? '❌ ' + react : '❌ Incorrect. The princess remains imprisoned, and somewhere a goth has just judged you.';
+            ui.puzzleFeedback.textContent = '';   // Scarlett 23 Dec: a wrong answer is just the sound and the voice line, no commentary under the question
         }
     }
     let bossIntroPending = false;   // true while the Patricia screen is up (also saved, so Load Game brings it back)

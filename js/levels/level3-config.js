@@ -172,7 +172,7 @@ export const LEVEL3 = {
         princessQuestion: {
             role: 'princessQuestion', name: 'PRINCESS QUESTION',
             image: ENC + 'princess-question-encounter.webp',
-            text: 'Answer it correctly or the pin stays wherever pins go to be mysterious. Are you ready?'
+            text: 'Answer correctly, or admit you never really listened. Are you ready?'
         },
         vaultQuest: {   // V11.78: shown when Olly clicks the vault door in the corridor (Scarlett's card; wording is MINE, awaiting approval)
             role: 'vaultQuest', name: "YOU'VE ENCOUNTERED THE LOST SOULS SIDE QUEST",
@@ -193,16 +193,13 @@ export const LEVEL3 = {
         image: ENC + 'princess-question-art.webp?v=501',
         question: 'Select the best chocolate, and remember: princesses are never wrong.',
         answers: [
-            { text: 'Galaxy Ripple', correct: false,
-              reaction: "Galaxy Ripple. A bold choice, in the sense that it has already been eaten by someone else on the way here. The Princess is unmoved." },
-            { text: 'Bounty', correct: false,
-              reaction: "Bounty. Coconut. The Goth Girl Guide lists this under 'things that should have stayed in the Christmas tin'. Incorrect." },
-            { text: 'Dairy Milk', correct: false,
-              reaction: "Dairy Milk. Perfectly respectable, which is exactly the problem. The Princess did not ask for respectable." },
+            { text: 'Galaxy Ripple', correct: false },
+            { text: 'Bounty', correct: false },
+            { text: 'Dairy Milk', correct: false },
             { text: 'Milk Chocolate Lindor', correct: true }
         ],
         completedTitle: 'CONGRATULATIONS!',
-        completedCopy: "Milk Chocolate Lindor. Correct, obviously. The Princess is never wrong, and today she was merely early. Meanwhile, something has hit the corridor floor with a small, significant clink."
+        completedCopy: "You have remembered the most basic fact about the supposed love of your life. How romantic."
     },
     relationshipCompleted: {
         image: ENC + 'relationship-challenge-completed.webp',
