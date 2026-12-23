@@ -8,6 +8,7 @@ import sys, os, json, numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 SCALE = .75
+ZOOM = 1.045   # her figure in this clip is 4.5% bigger than in her walk / Ring of Fire clips (721 vs ~690 video px tall); recorded in the atlas scale so she draws the same size
 def key(path):
     a = np.array(Image.open(path).convert('RGB')).astype(np.float32)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
@@ -50,9 +51,9 @@ def main(fd, out, ed=None):
     sheet = Image.new('RGBA', (sheet_w, y + rowh + 2), (0, 0, 0, 0)); rows = []
     for (rgb, al, x0, x1, y0, y1), (px, py, w, h) in zip(crops, placed):
         im = Image.fromarray(np.dstack([rgb[y0:y1, x0:x1], al[y0:y1, x0:x1]]), 'RGBA').resize((w, h), Image.LANCZOS)
-        sheet.paste(im, (px, py)); rows.append([px, py, w, h, round(x0 - ax, 1), round(y0 - ay, 1)])
+        sheet.paste(im, (px, py)); rows.append([px, py, w, h, round((x0 - ax) / ZOOM, 1), round((y0 - ay) / ZOOM, 1)])
     sheet.save(f'{out}/atlas/bomb.webp', 'WEBP', quality=92, method=6)
-    data = json.load(open(f'{out}/atlas_data.json')); data['bomb'] = {'scale': SCALE, 'frames': rows}
+    data = json.load(open(f'{out}/atlas_data.json')); data['bomb'] = {'scale': SCALE * ZOOM, 'frames': rows}
     json.dump(data, open(f'{out}/atlas_data.json', 'w'))
     print('bomb', len(rows), sheet.size, 'anchor', ax, ay)
 if __name__ == '__main__':

@@ -10,11 +10,11 @@ const pose = new Image();
 export function preloadFireGoth() {
     if (requested) return;
     requested = true;
-    pose.src = `${DIR}/firegoth-pose.webp?v=11833`;
-    fetch(`${DIR}/atlas_data.json?v=11833`).then(r => r.json()).then(data => {
-        for (const name of ['walk', 'ring', 'bomb']) {
+    pose.src = `${DIR}/firegoth-pose.webp?v=11834`;
+    fetch(`${DIR}/atlas_data.json?v=11834`).then(r => r.json()).then(data => {
+        for (const name of ['walk', 'ring', 'bomb', 'hurt', 'claw', 'death', 'count']) {
             const d = data[name]; if (!d) continue;
-            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11833`;
+            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11834`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -75,6 +75,11 @@ export function createFireGoth(api) {
     const BOMB_FRAMES = 49, BOMB_SPD = 1.25, BOMB_MS = 1000 / 12 / BOMB_SPD, BEAM_ON = 31, BEAM_OFF = 38, BOMB_DMG = 12;   // frames 31-38 of the 49 = the jet is out
     const BOMB_DROP = 80;   // how far (px) she sinks into a crouch while she fires, so the jet comes out at Olly's body height and not over his head
     const BOMB_BACK = 200, BOMB_FRONT = 440;   // how far the flames reach behind / ahead of her (px)
+    // Her new clips (Scarlett, 23 Dec). Claw: 37 frames, the swipe lands on frame 20 - frames before it are stretched over CLAW_HIT, frames after over the rest, so the timing above is unchanged.
+    // Hurt: 37 frames played over HURT_MS whenever she is hit while standing about (hit reactions never change her attack timing). Death: 61 frames, then she stays on the floor.
+    // Count: the 3-2-1 clip (she lights a flame), 49 frames over the countdown.
+    const CLAW_FRAMES = 37, CLAW_HIT_IDX = 20, HURT_MS = 900, HURT_FRAMES = 37, DEATH_FRAME_MS = 65, DEATH_FRAMES = 61, COUNT_MS = 3300, COUNT_FRAMES = 49;
+    let cdElapsed = -1, cdSeen = -1e9;
     const POOL = ['claw', 'ring', 'bomb'];
     let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
     let hurtAt = 0, deathStart = 0, burnAt = 0, askedPink = false, askedYellow = false, embers = [];
@@ -119,13 +124,16 @@ export function createFireGoth(api) {
         },
         start(now) { toIdle(now, 1000); api.setX(api.W - 320); face = 'left'; },
         ready(now) { toIdle(now, 600); },
-        die(now) { set('death', now); deathStart = now; api.status('Fire Goth goes out in a hiss of smoke.'); return 2200; },
+        // the 3-2-1 before the fight: the fight screen tells her where the count is; she lights a flame (clip), FIGHT lands as the flame is big
+        countdownBeats: [0, 800, 1600, 2400], countdownMs: COUNT_MS,
+        countdownTick(now, elapsedMs) { cdSeen = now; cdElapsed = elapsedMs; },
+        die(now) { set('death', now); deathStart = now; api.status('Fire Goth goes out in a hiss of smoke.'); return atlases.death ? DEATH_FRAMES * DEATH_FRAME_MS + 400 : 2200; },
         update(dt, now) {
             const x = api.getX(), px = api.playerX(), elapsed = now - start;
             if (state === 'idle' || state === 'claw') face = px < x ? 'left' : 'right';
             embers = embers.filter(e => now - e.born < e.life);
             for (const e of embers) { e.x += e.vx * dt; e.y += e.vy * dt; }
-            if (state === 'death') { if (Math.random() < dt * 60) embers.push({ x: x + (Math.random() - .5) * 120, y: api.floorY - Math.random() * 300, vx: (Math.random() - .5) * 40, vy: -60 - Math.random() * 120, born: now, life: 700 + Math.random() * 600, r: 2 + Math.random() * 3 }); return; }
+            if (state === 'death') { if (!atlases.death && Math.random() < dt * 60) embers.push({ x: x + (Math.random() - .5) * 120, y: api.floorY - Math.random() * 300, vx: (Math.random() - .5) * 40, vy: -60 - Math.random() * 120, born: now, life: 700 + Math.random() * 600, r: 2 + Math.random() * 3 }); return; }
             if (state === 'idle') {
                 // she walks up to striking distance (220-300 px) - you cannot hide at the far wall
                 const d = px - x, want = Math.abs(d) > 300 ? Math.sign(d) : Math.abs(d) < 220 ? -Math.sign(d) : 0;
@@ -186,6 +194,8 @@ export function createFireGoth(api) {
             const away = x >= api.playerX() ? 1 : -1;
             const jolt = hurtOn ? away * 16 * Math.pow(1 - hp_, 2) : 0;
             const sqx = hurtOn ? 1 + .09 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1, sqy = hurtOn ? 1 - .1 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1;
+            const hurtClip = state === 'idle' && hurtAt && now - hurtAt < HURT_MS && atlases.hurt?.img?.complete;   // while she stands about, a hit plays her hurt clip
+            const countClip = state === 'idle' && now - cdSeen < 150 && atlases.count?.img?.complete;
             const filter = '';
             let ok = true, alpha = 1;
             const bob = state === 'idle' && !walking ? Math.sin(now / 380) * 3 : 0;
@@ -195,7 +205,11 @@ export function createFireGoth(api) {
                 ok = drawAtlasCrouch(c, 'bomb', idx, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, drop, 170, sqx, sqy);
             }
             else if (state === 'ring') ok = drawAtlas(c, 'ring', elapsed / RING_MS, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
-            else if (state === 'claw') {   // her still picture: crouches back, then lunges
+            else if (state === 'claw' && atlases.claw?.img?.complete && (() => {   // her claw clip: crouches back, swipes with flame claws on frame 20 (= CLAW_HIT), recovers
+                const t = elapsed, idx = t < CLAW_HIT ? t / CLAW_HIT * CLAW_HIT_IDX : CLAW_HIT_IDX + Math.min(1, (t - CLAW_HIT) / (CLAW_END - CLAW_HIT)) * (CLAW_FRAMES - 1 - CLAW_HIT_IDX);
+                return drawAtlas(c, 'claw', idx, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
+            })()) ok = true;
+            else if (state === 'claw') {   // her still picture (stand-in if the clip is missing): crouches back, then lunges
                 const t = elapsed, lean = t < CLAW_WIND ? -Math.sin(Math.min(1, t / CLAW_WIND) * Math.PI / 2) * 26 : -26 + Math.min(1, (t - CLAW_WIND) / 160) * 70;
                 const dir = face === 'right' ? 1 : -1;
                 ok = drawPose(c, x + dir * lean + jolt, floorY, face, filter, sqx, sqy, 1);
@@ -205,10 +219,14 @@ export function createFireGoth(api) {
                     const g = c.createRadialGradient(0, 0, 20, 0, 0, 170); g.addColorStop(0, 'rgba(255,230,140,.9)'); g.addColorStop(.5, 'rgba(255,110,30,.6)'); g.addColorStop(1, 'rgba(255,40,10,0)');
                     c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 170, 120, -.5 + q, 0, Math.PI * 2); c.fill(); c.restore();
                 }
+            } else if (state === 'death' && atlases.death?.img?.complete) {
+                ok = drawAtlas(c, 'death', Math.min(DEATH_FRAMES - 1, (now - deathStart) / DEATH_FRAME_MS), x, floorY, face === 'right' ? 'right' : 'left', RS);
             } else if (state === 'death') {
                 alpha = 1 - Math.max(0, (now - deathStart - 500) / 1500);
                 ok = drawAtlas(c, 'ring', 0, x, floorY, face, RS, alpha, 'brightness(1.4) sepia(1) saturate(4) hue-rotate(-20deg)');
-            } else if (walking) ok = drawAtlas(c, 'walk', now / WALK_MS % WALK_FRAMES, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);
+            } else if (countClip) ok = drawAtlas(c, 'count', Math.min(COUNT_FRAMES - 1, Math.max(0, cdElapsed) / COUNT_MS * COUNT_FRAMES), x, floorY, face === 'right' ? 'right' : 'left', RS);
+            else if (hurtClip) ok = drawAtlas(c, 'hurt', Math.min(HURT_FRAMES - 1, (now - hurtAt) / HURT_MS * HURT_FRAMES), x, floorY, face === 'right' ? 'right' : 'left', RS);
+            else if (walking) ok = drawAtlas(c, 'walk', now / WALK_MS % WALK_FRAMES, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);
             else ok = drawAtlas(c, 'ring', 0, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);   // standing: the first frame of her Ring of Fire clip
             if (!ok && state !== 'death') { c.fillStyle = 'rgba(255,110,40,.4)'; c.beginPath(); c.ellipse(x, floorY - 150, 90, 150, 0, 0, Math.PI * 2); c.fill(); }
             c.save(); c.globalCompositeOperation = 'lighter';
