@@ -10,11 +10,11 @@ const pose = new Image();
 export function preloadFireGoth() {
     if (requested) return;
     requested = true;
-    pose.src = `${DIR}/firegoth-pose.webp?v=11832`;
-    fetch(`${DIR}/atlas_data.json?v=11832`).then(r => r.json()).then(data => {
+    pose.src = `${DIR}/firegoth-pose.webp?v=11833`;
+    fetch(`${DIR}/atlas_data.json?v=11833`).then(r => r.json()).then(data => {
         for (const name of ['walk', 'ring', 'bomb']) {
             const d = data[name]; if (!d) continue;
-            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11832`;
+            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11833`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -36,6 +36,29 @@ function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '', 
     return true;
 }
 
+// Same as drawAtlas, but she CROUCHES: everything above the hips is drawn `drop` px lower while the legs squash to fill the gap, so her boots stay on the floor.
+// (Used by the fire bomb: in the clip the jet leaves her chest at head height for Olly, so she sinks until it lines up with his body.)
+function drawAtlasCrouch(c, name, index, x, floorY, face, rs, drop, hipUp = 170, sx = 1, sy = 1) {
+    const pack = atlases[name];
+    if (!pack?.img?.complete || !pack.img.naturalWidth || !pack.frames?.length) return false;
+    if (drop < 1) return drawAtlas(c, name, index, x, floorY, face, rs, 1, '', sx, sy);
+    const n = pack.frames.length, f = pack.frames[Math.max(0, Math.min(n - 1, Math.floor(index)))];
+    const k = rs / pack.scale, top = f[5] * rs, dh = f[3] * k, bottom = top + dh, hip = -hipUp;   // y values are relative to her boots (negative = up)
+    c.save();
+    c.translate(Math.round(x), Math.round(floorY));
+    c.scale((face === 'right' ? 1 : -1) * sx, sy);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    const dx = Math.round(f[4] * rs), dw = Math.round(f[2] * k);
+    if (bottom <= hip) c.drawImage(pack.img, f[0], f[1], f[2], f[3], dx, Math.round(top + drop), dw, Math.round(dh));   // frame ends above the hips (nothing to squash)
+    else {
+        const split = Math.max(0, Math.min(f[3], (hip - top) / k));   // source rows above the hips
+        if (split > 0) c.drawImage(pack.img, f[0], f[1], f[2], split, dx, Math.round(top + drop), dw, Math.round(split * k));
+        c.drawImage(pack.img, f[0], f[1] + split, f[2], f[3] - split, dx, Math.round(hip + drop), dw, Math.round(bottom - hip - drop));
+    }
+    c.restore();
+    return true;
+}
+
 export function createFireGoth(api) {
     preloadFireGoth();
     const RS = .66;                       // V11.78: her size next to Olly (about 455 px tall, Olly is 300; was 310 and looked too small) PROVISIONAL
@@ -50,6 +73,7 @@ export function createFireGoth(api) {
     // Fire bomb (Scarlett's clip, 23 Dec): she holds a fireball, swings round and a jet of flame shoots out in front of her (and a burst behind). A yellow ranged attack:
     // jump or dodge it, and she cannot be hurt while she does it. The clip plays 25% faster, like the Ring of Fire. PROVISIONAL numbers for Scarlett to tune.
     const BOMB_FRAMES = 49, BOMB_SPD = 1.25, BOMB_MS = 1000 / 12 / BOMB_SPD, BEAM_ON = 31, BEAM_OFF = 38, BOMB_DMG = 12;   // frames 31-38 of the 49 = the jet is out
+    const BOMB_DROP = 80;   // how far (px) she sinks into a crouch while she fires, so the jet comes out at Olly's body height and not over his head
     const BOMB_BACK = 200, BOMB_FRONT = 440;   // how far the flames reach behind / ahead of her (px)
     const POOL = ['claw', 'ring', 'bomb'];
     let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
@@ -165,7 +189,11 @@ export function createFireGoth(api) {
             const filter = '';
             let ok = true, alpha = 1;
             const bob = state === 'idle' && !walking ? Math.sin(now / 380) * 3 : 0;
-            if (state === 'bomb') ok = drawAtlas(c, 'bomb', elapsed / BOMB_MS, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
+            if (state === 'bomb') {
+                const idx = elapsed / BOMB_MS, ss = t => t * t * (3 - 2 * t);
+                const drop = BOMB_DROP * (idx < BEAM_ON ? ss(Math.max(0, Math.min(1, (idx - 22) / 8))) : ss(Math.max(0, Math.min(1, (BEAM_OFF + 8 - idx) / 8))));   // sinks over frames 22-30, holds through the jet, rises again by 46
+                ok = drawAtlasCrouch(c, 'bomb', idx, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, drop, 170, sqx, sqy);
+            }
             else if (state === 'ring') ok = drawAtlas(c, 'ring', elapsed / RING_MS, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
             else if (state === 'claw') {   // her still picture: crouches back, then lunges
                 const t = elapsed, lean = t < CLAW_WIND ? -Math.sin(Math.min(1, t / CLAW_WIND) * Math.PI / 2) * 26 : -26 + Math.min(1, (t - CLAW_WIND) / 160) * 70;
