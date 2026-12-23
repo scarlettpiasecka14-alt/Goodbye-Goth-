@@ -36,7 +36,7 @@ const SHOOT_READY = 18, SHOOT_FULL = 46, SHOOT_REL0 = 54, SHOOT_REL1 = 60;
 const NOCK = [-32, -224], ARROW_LEN = 129;   // where the arrow sits (px from his feet, world scale) and how far the bow hand is along it
 const ollyBowImg = new Image(); ollyBowImg.src = 'assets/items/olly-bow.webp';
 const BASKET_OPEN_MS = 3000;   // V11.22: wobble + light before the pop-up (Patricia's chest takes about 4 s)
-const BOW_CLIP_K = .426;   // world px per clip px - sizes the clip's Olly to match the fight Olly (V11.22: +6.5% with HOLD_K, so the two clips stay the same size as each other)
+const BOW_CLIP_K = .45;   // world px per clip px - sizes the clip's Olly to match the fight Olly (V11.22: +6.5% with HOLD_K, so the two clips stay the same size as each other)
 const OLLY_BOW_PITCH = .85;   // V11.78: Olly reuses Sophia's draw/release recording at a lower pitch (playback rate .85)
 const BLEND_MS = 260, BLEND_IN_MS = 160, BLEND_OUT_MS = 300;   // V11.84: now a quick 'dip' (old pose fades out, THEN the new one fades in) so only one Olly is ever on screen   // V11.79: into a pose from his normal sprite = quick (no 'two Ollys'), back to his normal sprite = slow and soft (was a flash)
 const INTRO_K = .455, INTRO_SLIDE = -37;   // world px per clip px (sizes him to match his fight sprite), and how far his feet slide by the end so they land where the draw clip has them
@@ -48,7 +48,7 @@ export function createBossAftermath(cfg, api) {
     if (cfg.shootClip && !shootClip.req) { shootClip.req = true; shootClip.img.src = cfg.shootClip + '.webp?v=11800'; fetch(cfg.shootClip + '.json?v=11800').then(r => r.json()).then(d => { shootClip.data = d; }).catch(() => {}); }
     if (cfg.introClip && !introClip.req) { introClip.req = true; introClip.img.src = cfg.introClip + '.webp?v=11850'; fetch(cfg.introClip + '.json?v=11850').then(r => r.json()).then(d => { introClip.data = d; }).catch(() => {}); }
     if (cfg.holdClip && !holdClip.req) { holdClip.req = true; holdClip.img.src = cfg.holdClip + '.webp?v=11840'; fetch(cfg.holdClip + '.json?v=11840').then(r => r.json()).then(d => { holdClip.data = d; }).catch(() => {}); }
-    if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp'; fetch(cfg.bowClip + '.json').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
+    if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp?v=11850'; fetch(cfg.bowClip + '.json?v=11850').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
     const W = api.W, floorY = api.floorY;
     let holdX = 0, phase = 'pickups', phaseAt = 0, phaseReal = performance.now(), lastActReal = performance.now(), hintedAt = 0, tomArrivedReal = 0, banner = null, sparks = [], bowFx = null, basketFx = null, ended = false;
     const items = (cfg.pickups || []).map((kind, i, all) => ({ kind, x: W * (.5 + .16 * i - .08 * (all.length - 3)), got: false }));
