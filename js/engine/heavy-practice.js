@@ -2,7 +2,7 @@
 // Scarlett's own flat image replaces the stand-in) and Olly. YOU walk him up to it (move keys / left stick / D-pad), then press Heavy:
 // he swings and the stone shatters into grey shards (cut up in code) that fall, bounce and fade. Nothing to do with the real 60 s cooldown.
 import { actionForKey, hintHTML } from '../controls.js?v=11910';
-import { playSfx } from '../audio.js?v=11910';
+import { playSfx } from '../audio.js?v=11920';
 
 const STONE_SRC = 'assets/props/gravestone.png?v=11910';
 
@@ -22,6 +22,7 @@ export function mountHeavyPractice(box, onDone) {
     const idle = mk('assets/characters/combat/olly-idle.webp?v=11910');
     const heavy = [0, 3, 4].map(i => mk('assets/characters/combat/olly-heavy-' + (i + 1) + '.webp?v=11910'));
     const stoneImg = mk(STONE_SRC);
+    let stoneFailed = false; stoneImg.addEventListener('error', () => { stoneFailed = true; });   // V11.92: only draw the code-made stand-in if the real picture truly failed to load
     const HEAVY_MS = [130, 260, 230];
     const GROUND = 395, STONE_X = 790, STONE_H = 300;   // the gravestone is scaled to 300 px tall and planted at STONE_X
     const MIN_X = 80, MAX_X = 580, REACH_X = 470;       // Olly can walk between MIN_X and MAX_X; from REACH_X onwards he is close enough to hit it
@@ -44,6 +45,7 @@ export function mountHeavyPractice(box, onDone) {
     function drawStone() {
         const r = stoneRect();
         if (r.ok) { c.drawImage(stoneImg, r.x, r.y, r.w, r.h); return; }
+        if (!stoneFailed) return;   // V11.92: still loading - draw nothing for a moment instead of flashing the old grey stand-in gravestone first
         c.fillStyle = '#7a6a82'; c.strokeStyle = '#3a2f44'; c.lineWidth = 4;   // fallback if the image can't load
         c.beginPath(); c.moveTo(r.x, r.y + r.h); c.lineTo(r.x, r.y + r.w / 2); c.arc(r.x + r.w / 2, r.y + r.w / 2, r.w / 2, Math.PI, 0); c.lineTo(r.x + r.w, r.y + r.h); c.closePath(); c.fill(); c.stroke();
     }

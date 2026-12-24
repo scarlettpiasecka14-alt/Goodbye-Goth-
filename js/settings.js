@@ -1,7 +1,7 @@
 /* Goodbye Goth - settings screen (sound, brightness, fullscreen, controls list).
    Everything is built here and lives on <body>, so it survives the game swapping screens.
    Opened from the title menu (SETTINGS) or by pressing O anywhere outside a fight; closes with O, Esc or CLOSE. */
-import { getVolumes, setVolume } from './audio.js?v=11910';
+import { getVolumes, setVolume } from './audio.js?v=11920';
 import { isUnlocked, ACTIONS, DEFAULTS, getBindings, swapBindings, setBinding, resetBindings, keyLabel, isDefault, PAD_ACTIONS, getPadBindings, setPadBinding, resetPad, padLabel, isPadDefault } from './controls.js?v=11910';
 import { CHEAT_MENU, runCheat, cheatGodState, setCheatGod } from './cheats.js?v=11910';
 import { listenForPadButton, padConnected } from './gamepad.js?v=11910';

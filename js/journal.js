@@ -13,7 +13,7 @@
    section, Escape closes. Controller LB/RB = previous/next entry (gamepad.js), D-pad + A for the
    tabs, B closes. */
 import { JOURNAL, RINGS } from './journal-data.js?v=11910';
-import { playSfx } from './audio.js?v=11910';
+import { playSfx } from './audio.js?v=11920';
 
 const SECTIONS = [
     { id: 'inhabitants', tab: 'inhabitants', label: 'The Inhabitants', where: 'The Inhabitants', list: () => JOURNAL.inhabitants },

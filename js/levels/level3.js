@@ -9,7 +9,7 @@
    History: V9.85-preview: this is the "Princess Burrito" minigame, relocated here from level2.js. It is a fully separate module (no shared
    state with level1.js); level1.js borrows it through runBurrito() and gets the result back through a callback. */
 
-import { playSfx } from '../audio.js?v=11910';
+import { playSfx } from '../audio.js?v=11920';
 import { getBindings, getPadBindings, keyLabel, padLabel } from '../controls.js?v=11910';
 
 const INGREDIENTS = [

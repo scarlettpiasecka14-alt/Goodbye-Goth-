@@ -7,7 +7,7 @@
 import { gnow, setSlowMo } from './shared.js?v=11910';
 import { readTutorial, markTutorial } from '../saves.js?v=11910';
 import { hintHTML, isUsingPad } from '../controls.js?v=11910';
-import { playSfx } from '../audio.js?v=11910';
+import { playSfx } from '../audio.js?v=11920';
 
 function seen(k) { return !!readTutorial()[k]; }   // V11.85: per save slot
 function markSeen(k) { markTutorial(k); }

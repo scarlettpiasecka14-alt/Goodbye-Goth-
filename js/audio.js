@@ -155,6 +155,7 @@ export function playVoiceLine(name, gain = 1, onEnded) {
         if (c && c.state !== 'running') wake();
         loadBuffer(name);
         const { el, promise } = fallbackPlay(name, v);
+        voiceFallback = el;   // V11.92: remember it the moment it starts (not once the browser confirms), so a second click/retry can stop it instead of layering a second copy over it
         promise.then(() => {
             if (myToken !== voiceToken || !el) return;   // a later play/stop already moved on - don't let this stale attempt do anything
             wantVoice = null;   // actually confirmed playing for real - no retry needed
@@ -374,12 +375,12 @@ export function playKeyChime(gain = 1) {
     bell(c, v, t0 + .75, 3136, 1.6, .09, 2);   // G7 hangs on top
     bell(c, v, t0 + .75, 1568, 1.6, .07, 2);
 }
-// Cemetery Bat, INSPECT: a small two-note chime (G6 then D7), about 0.9 s.
+// Cemetery Bat, INSPECT: V11.92 a soft glimmer instead of the two-note chime (which sounded like a phone call): a quick
+// shower of six very quiet, very high, short sparkles at scattered pitches, so it reads as magic dust and not a ringtone. About 0.5 s.
 export function playBatChime(gain = 1) {
     const r = sfxReady(gain); if (!r) return;
     const { c, v, t0 } = r;
-    bell(c, v, t0, 1568, .7, .2);
-    bell(c, v, t0 + .11, 2349, .85, .17);
+    [3520, 4186, 3136, 4699, 3951, 5274].forEach((f, i) => bell(c, v, t0 + i * .055 + Math.random() * .02, f, .28, .06 - i * .006, 2));
 }
 // Cemetery Bat, one wing flap: a very soft, short puff of filtered air (called once per flap while he flies).
 export function playBatFlap(gain = 1) {
