@@ -103,12 +103,12 @@ export function createVault({ cfg, host }) {
         host.sfx('pickup');
         const n = clueCount();
         const lines = [...c.tom];
-        if (n === 3) lines.push({ speaker: 'Tom', text: 'That is all three. I have put together a little history of the club in my journal. It is mostly about a number.' });   // MINE
         // V11.78: Tom's speech starts FIRST, and only then are the journal entries recorded. The "new entry" note is held back until he has finished talking
         // (see holdJournalNotes in level1.js), so the two never sit on top of each other.
         host.talk(lines, () => host.say(`Clues found: ${n}/3.`));
         host.discover(c.journalKey);
-        if (n === 3) host.discover('curio:vaultHistory');
+        // V11.84 (Scarlett 22 Dec): collecting the last clue no longer makes Tom explain what the clues are for, and no "brief history" entry (which spells out the code)
+        // appears by itself. It is only written into the journal if the player gets stuck at the vault door (see the code screen's second hint).
         host.say(`\uD83D\uDD0D ${c.name} collected. Clues found: ${n}/3. Tom has it in his journal.`);
         host.save();
     }
@@ -118,13 +118,25 @@ export function createVault({ cfg, host }) {
         if (!host.zombieDead()) { host.talk(cfg.vaultDoorTalk.zombie); return; }
         if (V().unlocked) { enterPrison(); return; }
         const n = clueCount();
-        if (n < 3) { host.talk(cfg.vaultDoorTalk.clues(n)); return; }
-        host.talk(cfg.vaultDoorTalk.code, openCode);
+        doorNotice(n);   // V11.84: the door itself says it needs a code (a pop-up), Tom no longer explains it
+    }
+    // The pop-up shown when the vault door is clicked (Scarlett 22 Dec: the player learns the door wants a code from the door, not from Tom).
+    function doorNotice(n) {
+        const N = cfg.vaultDoorNotice, ready = n >= 3;
+        const F = makeFrame({ title: N.title, sub: N.text + ' ' + N.clues(n), speak, getHint: () => null, onClose: () => pop(layer), closeLabel: '\u25C2 STEP BACK' });
+        F.frame.querySelector('.vp-hint')?.remove();
+        if (ready) {
+            const b = el('button', 'vp-btn', N.enterLabel); b.type = 'button'; b.style.marginTop = '18px';
+            b.addEventListener('click', () => { pop(layer); openCode(); });
+            F.body.appendChild(b);
+        }
+        const layer = { el: F.wrap, back: () => pop(layer), onKey(e) { if (ready && (e.key === 'Enter' || e.key === ' ')) { pop(layer); openCode(); return true; } return false; } };
+        push(layer);
     }
     function openCode() {
         let typed = '', wrongs = 0, done = false;
         const F = makeFrame({ title: 'THE VAULT DOOR', sub: cfg.vaultCodeQuestion, speak, onClose: () => pop(layer),
-            getHint: () => cfg.vaultCodeHints[wrongs >= 3 ? 1 : 0], closeLabel: '\u25C2 STEP BACK' });
+            getHint: () => { if (wrongs >= 3) setTimeout(() => host.discover('curio:vaultHistory'), 0); return cfg.vaultCodeHints[wrongs >= 3 ? 1 : 0]; }, closeLabel: '\u25C2 STEP BACK' });
         const cx = el('div', 'vc-cryptex'); cx.style.backgroundImage = `url(${CRYPTEX})`;
         const wins = WIN_X.map(x => { const w = el('div', 'vc-win'); w.style.left = x * 100 + '%'; cx.appendChild(w); return w; });
         F.body.appendChild(cx);

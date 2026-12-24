@@ -2277,7 +2277,10 @@ export function createLevel1(ui, opts = {}) {
     let noteHold = false; const heldNotes = [];
     function holdJournalNotes(on, delayMs = 0) {
         if (on) { noteHold = true; return; }
-        const go = () => { noteHold = false; heldNotes.splice(0).forEach(k => ui.journalNotify?.(k)); };
+        const go = () => {
+            if (document.querySelector('.tt-wrap')) { setTimeout(go, 300); return; }   // V11.84: another Tom bubble opened meanwhile (e.g. the "that is all three" line): keep waiting
+            noteHold = false; heldNotes.splice(0).forEach(k => ui.journalNotify?.(k));
+        };
         delayMs ? setTimeout(go, delayMs) : go();
     }
     // Things the journal can work out from Olly's state rather than an event (rewards carried over
@@ -2704,9 +2707,10 @@ export function createLevel1(ui, opts = {}) {
             setBusy: b => { l3Busy = b; if (b) held.up = held.down = held.left = held.right = false; },
             talk: (lines, done, o = {}) => {   // the same Stardew-style box as Tom's introduction; the soul in the cage has her own picture
                 const was = l3Busy; l3Busy = true;
+                holdJournalNotes(true);   // V11.84: Tom's bubble first; any journal note waits until he is dismissed (this was missing for the vault clues, so both popped up at once)
                 playTomTalk({ lines, doneLabel: o.doneLabel,
                     portraits: { Tom: 'assets/characters/tom/tom-front.webp', Olly: 'assets/characters/olly-portrait.webp', Soul: 'assets/level3/soul-portrait.webp' },
-                    onDone: () => { l3Busy = was; done?.(); } });
+                    onDone: () => { l3Busy = was; done?.(); holdJournalNotes(false, 500); } });
             },
             goPrison: () => { l3Busy = false; changeRoom('prison', 'fromVault'); },   // V11.85: the Soul Room is a walkable room; the vault door fades into it
             zombieDead: () => enemies.some(e => e.type === 'soulzombie' && e.dead),

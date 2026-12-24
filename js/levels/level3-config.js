@@ -223,13 +223,14 @@ export const LEVEL3 = {
     // V11.75: the vault door and the prison behind it (wording marked MINE is my draft; the clue lines are Scarlett's).
     vaultDoorTalk: {
         zombie: [],   // Scarlett 23 Dec: no lines at the door while the Soul Vault Zombie Goth stands in front of it (the fight starts instead)
-        clues: n => [   // 0/3, 1/3, 2/3 (the wording follows Scarlett's brief; the lines are MINE)
-            { speaker: 'Tom', text: n === 0 ? 'Clues found: 0/3. The vault is locked, and it will not open for politeness. Explore the club and look for anything that does not belong.'
-                : n === 1 ? 'Clues found: 1/3. The vault is still locked. More clues are needed, so keep exploring the club.'
-                : 'Clues found: 2/3. The vault is still locked, but only one clue remains. It is in here somewhere.' }
-        ],
-        code: [{ speaker: 'Tom', text: 'Clues found: 3/3. The door wants a code. Whatever year the club was founded, that is a good place to start.' }],
         open: [{ speaker: 'Olly', text: 'Seven hundred and fifty-two A.D. That is a very old club.' }, { speaker: 'Tom', text: 'And a very old door. In we go.' }]
+    },
+    // V11.84 (Scarlett 22 Dec): what the vault door says when clicked (a pop-up). Tom's old "the door wants a code" lines are gone.
+    vaultDoorNotice: {
+        title: 'THE VAULT DOOR',
+        text: 'A great round door with a keypad set into its middle. It will not open without a code.',   // MINE, awaiting approval
+        clues: n => n >= 3 ? '' : `Clues found: ${n}/3.`,
+        enterLabel: 'ENTER A CODE'
     },
     vaultCodeQuestion: 'What year was the Lost Souls Club founded?',
     vaultCodeHints: [   // optional, Tom says them when the hint icon is clicked (never a pop-up)
