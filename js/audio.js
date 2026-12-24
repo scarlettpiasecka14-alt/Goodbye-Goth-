@@ -443,6 +443,35 @@ export function playRewardChime(gain = 1) {
         }
     });
 }
+// 22 Dec: the sharp snap of the Bound Dagger breaking (made in code, played at the exact moment the blade splits). About 0.45 s:
+// a dry click for the crack itself, a burst of bright hissing noise (the splinter), a low knock for the body of it, and three
+// short metallic pings that die away (the two halves ringing). Her own file can replace it later by calling playSfx instead.
+export function playDaggerSnap(gain = 1) {
+    const c = getCtx();
+    if (!c || (c.state !== 'running' && !held)) return;
+    wake();
+    const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
+    if (v <= 0) return;
+    const t0 = c.currentTime;
+    const noise = (dur) => { const b = c.createBuffer(1, Math.round(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+    const burst = (dur, type, freq, peak, decay) => {   // a burst of filtered noise that drops away almost at once
+        const n = c.createBufferSource(); n.buffer = noise(dur);
+        const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+        const g = c.createGain(); g.gain.setValueAtTime(v * peak, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + decay);
+        n.connect(f); f.connect(g); g.connect(sfxGain); n.start(t0); n.stop(t0 + dur);
+    };
+    burst(.012, 'highpass', 800, 1.0, .012);     // the click
+    burst(.12, 'highpass', 3200, .55, .1);       // the splinter
+    const o = c.createOscillator(); o.type = 'triangle';   // the low knock
+    o.frequency.setValueAtTime(190, t0); o.frequency.exponentialRampToValueAtTime(55, t0 + .09);
+    const og = c.createGain(); og.gain.setValueAtTime(v * .5, t0); og.gain.exponentialRampToValueAtTime(.001, t0 + .11);
+    o.connect(og); og.connect(sfxGain); o.start(t0); o.stop(t0 + .12);
+    [[2140, .16, .32], [3470, .1, .24], [5290, .06, .16]].forEach(([f, lv, len]) => {   // the halves ringing (not whole-number multiples, so it sounds like metal)
+        const p = c.createOscillator(); p.type = 'sine'; p.frequency.value = f;
+        const pg = c.createGain(); pg.gain.setValueAtTime(v * lv, t0 + .004); pg.gain.exponentialRampToValueAtTime(.001, t0 + .004 + len);
+        p.connect(pg); pg.connect(sfxGain); p.start(t0 + .004); p.stop(t0 + len + .03);
+    });
+}
 export function playRandomSfx(names, gain = 1) { playSfx(names[Math.floor(Math.random() * names.length)], gain); }
 export function preloadSfx(names) { names.forEach(loadBuffer); }
 // V9.46: download + decode EVERY sound effect straight away (about 1.3 MB in all). Before, only a handful were ready at the start, and any other sound that played before it had finished decoding went through
