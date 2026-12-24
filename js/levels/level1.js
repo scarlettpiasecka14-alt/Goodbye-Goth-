@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, setLevelMapMusic } from '../audio.js?v=11910';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, setLevelMapMusic, playKeyChime, playBatChime, playBatFlap, playBatShimmer } from '../audio.js?v=11910';
 import { activeKey } from '../saves.js?v=11910';
 import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11910';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -1328,6 +1328,7 @@ export function createLevel1(ui, opts = {}) {
         veilBeforeFight = null,   // V11.22: the veil count Olly walked into the current fight with; a knock-out puts it back (a win keeps the spent uses)
         veilUntil = -1e9,   // purely cosmetic: draws the shimmer while a veil use is active (the actual invincibility is player.invuln, same as dodge)
         keySpawnAnnounced = false,
+        keyChimePending = false,   // V11.84: the key has dropped but its chime has not played yet (it waits for a clear map)
         inventory = {},
         frozenLevels = {},   // V11.23: finished levels' progress, by level number ({1: a full save of Level 1 as Olly left it})
         journalSeen = {},   // V10.15: Tom's Journal - which journal entries (by encounter 'kind') have been uncovered, keyed by name (e.g. journalSeen.chainGoth)
@@ -1915,6 +1916,7 @@ export function createLevel1(ui, opts = {}) {
         refreshInventoryUI();
         if (objectivesComplete() && !keyCollected && !keySpawnAnnounced) {
             keySpawnAnnounced = true;
+            keyChimePending = true;   // V11.84: the chime itself plays from the map loop, once the map is clear (see mapIsClear)
             ui.dialogue.textContent = LV ? LV.dialogue.keyAppears : '🔑 A golden key has appeared somewhere in the cemetery. Find it.';
         }
     }
@@ -1955,6 +1957,7 @@ export function createLevel1(ui, opts = {}) {
     const bat = LV ? null : createCemeteryBat({
         perches: (() => { const ok = BAT_PERCHES.filter(p => { const w = nearestWalkable(p.x, p.y); return Math.hypot(w.x - p.x, w.y - p.y) < 150; }); return ok.length >= 3 ? ok : BAT_PERCHES; })(),
         startAvoid: ACTIVE_START,
+        sounds: { inspect: () => playBatChime(.9), flap: g => playBatFlap(g), shimmer: g => playBatShimmer(g) },   // V11.84: the bat's sounds are made in code (see audio.js)
         onDiscover() {
             discover(BAT_KEY);
             playSfx('pickup');
@@ -3997,7 +4000,7 @@ export function createLevel1(ui, opts = {}) {
         const beats = foe?.countdownBeats;
         const phase = beats ? Math.min(3, beats.filter(b => elapsed >= b).length - 1) : Math.min(3, Math.floor(elapsed / ZOMBIE_COUNTDOWN_PHASE_MS));
         const word = phase === 3 ? S.combatTutorial?.countdownWord?.() : '';   // V10.88: the warm-up ends the count on WARM-UP, not FIGHT
-        if (phase !== lastCountPhase) { lastCountPhase = phase; playSfx(phase === 3 ? (word ? 'pickup' : 'fight-shout') : 'countdown-tick', .9); }   // one tick per number, a shout on FIGHT
+        if (phase !== lastCountPhase) { lastCountPhase = phase; playSfx(phase === 3 ? (word ? 'round-ok' : 'fight-shout') : 'countdown-tick', .9); }   // one tick per number, a shout on FIGHT
         const phaseT = beats ? Math.min(1, (elapsed - beats[phase]) / (((beats[phase + 1] ?? introTotalMs())) - beats[phase])) : (elapsed % ZOMBIE_COUNTDOWN_PHASE_MS) / ZOMBIE_COUNTDOWN_PHASE_MS;
         const img = phase === 0 ? zombieCountdownFrames[3]
             : phase === 1 ? zombieCountdownFrames[2]
@@ -5442,6 +5445,7 @@ export function createLevel1(ui, opts = {}) {
             keyCollected = !!state.keyCollected;
             gateOpened = !!state.gateOpened;
             keySpawnAnnounced = keyCollected;
+            keyChimePending = false;   // V11.84: a loaded save never re-chimes a key that had already dropped
             inventory = state.inventory && typeof state.inventory === 'object' ? state.inventory : {};
             frozenLevels = state.frozen && typeof state.frozen === 'object' ? { ...state.frozen } : {};   // V11.23: older saves have none, and {} is right for them
             journalSeen = state.journalSeen && typeof state.journalSeen === 'object' ? { ...state.journalSeen } : {};   // V10.15: older saves predate this - an empty journal is correct for them
@@ -5494,6 +5498,24 @@ export function createLevel1(ui, opts = {}) {
             return false;
         }
     }
+    // V11.84: KEY-DROP CHIME (every level; this file runs Levels 1-3). The key "drops" the moment the last task is done, which is usually while a
+    // completion screen is still showing. So stats() only sets keyChimePending; this check runs every frame and plays the chime once the player has
+    // been standing on a completely clear map (no card, backpack, journal, settings, chat, cutscene or fight) for half a second in a row.
+    let keyChimeClearFor = 0;
+    function mapIsClear() {
+        if (mode !== 'map' || l3Busy || tomTalking || document.hidden) return false;
+        if (ui.inventory && !ui.inventory.classList.contains('hidden')) return false;                      // backpack
+        const jb = document.querySelector('.tj-book'); if (jb && !jb.closest('.hidden')) return false;     // Tom's Journal
+        if (document.querySelector('.gg-settings.open, .gg-special.on')) return false;                      // settings, special discovery card
+        if (document.getElementById('level1-cutscene2-overlay') || document.getElementById('level2-gate-cutscene-overlay')) return false;
+        return true;
+    }
+    function tickKeyChime(dt) {
+        if (!keyChimePending) { keyChimeClearFor = 0; return; }
+        if (!mapIsClear()) { keyChimeClearFor = 0; return; }   // anything on screen restarts the half-second wait
+        keyChimeClearFor += dt;
+        if (keyChimeClearFor >= .5) { keyChimePending = false; keyChimeClearFor = 0; playKeyChime(1); }
+    }
     function start() {
         gateEncounterShown = false;
         cameraX = x;
@@ -5507,6 +5529,7 @@ export function createLevel1(ui, opts = {}) {
             now = t;
             if (mode === 'map' && (!LV || mapBg.ggReady))   // V10.82: no walking about unseen while the map loads
                 updateMovement(dt);
+            tickKeyChime(dt);
             setLoopSfx('ambience', mode === 'map', .3);
             setLoopSfx('footsteps', mode === 'map' && (held.up || held.down || held.left || held.right) && !ui.inventory?.matches?.(':not(.hidden)'), .8);
             drawWorld(t, dt);

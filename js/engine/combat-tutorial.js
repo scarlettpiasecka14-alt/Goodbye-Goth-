@@ -102,7 +102,7 @@ export function createCombatTutorial(S) {
         phase = 'outro'; outroUntil = nowMs + 5000;
         outroText = avoided ? 'That\'s the lot. Now finish her off.' : 'Ouch. You\'ll get the hang of it. Now finish her off.';
         markSeen('zgWarmup'); markSeen('zgTutorial');
-        playSfx('pickup', .6);
+        playSfx('round-ok', .9);
     }
     function skipAll() {
         if (coach) { markSeen('coachCrouch'); coach = null; setSlowMo(1); hide(); }
@@ -152,7 +152,7 @@ export function createCombatTutorial(S) {
             coachWasJab = jab;
             if (jab && !popupOpen()) {
                 if (S.crouching) {
-                    setSlowMo(1); markSeen('coachCrouch'); playSfx('pickup', .45);
+                    setSlowMo(1); markSeen('coachCrouch'); playSfx('round-ok', .7);
                     coach = { label: 'PRACTICE · CROUCH', text: `That's it. Now punch with ${hintHTML('attack')} while you're still down. A sneak attack does extra damage.`, until: nowMs + 4500 };
                 } else {
                     setSlowMo(.25);
@@ -228,7 +228,7 @@ export function createCombatTutorial(S) {
                 done = punches >= PUNCHES_NEEDED;
             }
             if (done) {
-                playSfx('pickup', .45);
+                playSfx('round-ok', .7);
                 if (step + 1 < WARMUP.length) {
                     const label = `STEP ${step + 1}`, next = step + 1;
                     say(label, lesson.praise, t => startStep(next, t));
