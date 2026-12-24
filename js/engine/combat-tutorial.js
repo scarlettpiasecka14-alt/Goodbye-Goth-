@@ -234,6 +234,14 @@ export function createCombatTutorial(S) {
                     say(label, lesson.praise, t => startStep(next, t));
                     step = -1;   // nothing to check while the praise is up
                 } else {
+                    // V11.84 FIX: the text below says "you'll need a moment to rest", but the real rest only starts when 3 punches land with less than 1.5 seconds between
+                    // them (a pause longer than that resets the combo to zero). Players learning the controls punch slowly, so the rest never started and the "Out of breath"
+                    // timer and the "Resting" meter never appeared. Now the tutorial starts the rest itself the moment the 3rd hit is counted, so the text and the timer arrive together.
+                    if (S.attackCooldownUntil <= nowMs) {
+                        S.comboCount = 3;
+                        S.attackCooldownUntil = nowMs + 10000;   // same 10 seconds as the real combo rest
+                        playSfx('breath-recovery', .85);          // the same tired-breath sound the real rest makes
+                    }
                     say('WARM-UP COMPLETE', '3 clean hits make a combo. It\'d be lovely if you were invincible, but sadly your stamina isn\'t endless, so you\'ll need a moment to rest.');
                     say('WARM-UP COMPLETE', 'Hopefully you\'re ready, because she seems to be waking up\u2026 oh dear.', t => { phase = 'returning'; hide(); S.ui.combatStatus.textContent = 'She shuffles back to her spot. Here we go.'; });   // V10.96: she walks back, then the real 3-2-1 plays
                     step = -1;

@@ -38,6 +38,10 @@ const CHAIN_SLAM_LEAD_MS = 520;   // V9.37: she raises the chain for this long w
 const CHAIN_SLAM_WARN_AT_MS = CHAIN_SLAM_LEAD_MS + (64 - 37) * CHAIN_SLAM_MS;     // slam 1: shockwave toward Olly
 const CHAIN_SLAM_HIT_AT_MS = CHAIN_SLAM_LEAD_MS + (97 - 37) * CHAIN_SLAM_MS;      // slam 2: shockwave the OTHER way
 const CHAIN_SLAM_TOTAL_MS = CHAIN_SLAM_LEAD_MS + (118 - 37) * CHAIN_SLAM_MS;
+// V11.85: in her slam picture BOTH chain hits land on the same side of her (behind her, as she faces Olly). So the picture is mirrored between the two slams (at the
+// calm standing moment, video frame 78): slam one lands behind her, slam two lands in front. The damage waves follow the pictures: first behind, then in front.
+const CHAIN_SLAM_FLIP_AT_MS = CHAIN_SLAM_LEAD_MS + (78 - 37) * CHAIN_SLAM_MS;
+const CHAIN_SLAM_IMPACT_X = 60;   // how far out from her feet the chain lands (measured on the burst in the slam pictures), where the sparks now start
 const CHAIN_SLAM_CLOSE_TO = 230, CHAIN_SLAM_GLIDE = 230;     // she closes to about a jump away while winding up
 const CHAIN_WAVE_REACH = 780, CHAIN_WAVE_GROW_MS = 150, CHAIN_WAVE_MS = 460;
 const CHAIN_SLAM_DAMAGE = 15, CHAIN_SLAM_PUSH = 40;
@@ -237,7 +241,7 @@ export function createChainGothFight(S) {
         }
         const wave = (dir, waveT) => {
             if (waveT < 0 || waveT >= CHAIN_WAVE_MS) return;
-            const x0 = x + dir * 30, strip = mkStrip(x0, dir);
+            const x0 = x + dir * CHAIN_SLAM_IMPACT_X, strip = mkStrip(x0, dir);   // V11.85: starts where the chain lands, not at her feet
             const grow = Math.min(1, waveT / CHAIN_WAVE_GROW_MS);
             const reach = CHAIN_WAVE_REACH * (1 - Math.pow(1 - grow, 2));
             const fade = Math.max(0, 1 - Math.max(0, waveT - CHAIN_WAVE_GROW_MS) / (CHAIN_WAVE_MS - CHAIN_WAVE_GROW_MS));
@@ -287,8 +291,8 @@ export function createChainGothFight(S) {
             c.globalCompositeOperation = 'source-over';
             c.restore();
         };
-        wave(aimDir, t - CHAIN_SLAM_WARN_AT_MS);
-        wave(-aimDir, t - CHAIN_SLAM_HIT_AT_MS);
+        wave(-aimDir, t - CHAIN_SLAM_WARN_AT_MS);   // V11.85: slam one lands behind her (see CHAIN_SLAM_FLIP_AT_MS)
+        wave(aimDir, t - CHAIN_SLAM_HIT_AT_MS);     // slam two (mirrored) lands in front, toward Olly
     }
 
     function drawChainCombat(c, enemyX, enemyY, nowMs) {
@@ -339,7 +343,8 @@ export function createChainGothFight(S) {
         }
 
         // V9.28: the walk art was drawn facing RIGHT (every other chain animation faces left), so flip it or she walks backwards.
-        const drawFace = face;   // V9.30: the walk art now natively faces left like the rest of her animations
+        const slamMirrored = S.zombieCombatState === 'slam' && (nowMs - S.zombieCombatStateStart) >= CHAIN_SLAM_FLIP_AT_MS;   // V11.85: second slam is mirrored
+        const drawFace = slamMirrored ? (face === 'left' ? 'right' : 'left') : face;   // V9.30: the walk art now natively faces left like the rest of her animations
         const slamGlow = false;   // V9.80: no yellow glow around her whole body any more: the warning is only the floor ring + danger strips
         if (slamGlow) {   // the yellow "ghost": she glows yellow while the slam is coming
             c.save(); c.shadowColor = 'rgba(255,214,60,1)'; c.shadowBlur = 34 + (prefOn('calm') ? 0 : 12 * Math.sin(nowMs / 70));
@@ -645,7 +650,7 @@ export function createChainGothFight(S) {
                 S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX + aim * step));
             }
             // V9.37: two shockwaves. Wave 0 runs toward Olly's side, wave 1 runs the other way. Both hurt anything on the ground (only jumping avoids them).
-            [[CHAIN_SLAM_WARN_AT_MS, aim], [CHAIN_SLAM_HIT_AT_MS, -aim]].forEach(([at, dirW], wi) => {
+            [[CHAIN_SLAM_WARN_AT_MS, -aim], [CHAIN_SLAM_HIT_AT_MS, aim]].forEach(([at, dirW], wi) => {
                 if (elapsed < at || elapsed >= at + CHAIN_WAVE_MS) return;
                 const bit = 1 << wi, waveT = elapsed - at;
                 if (!((S.chainSlamHitSound | 0) & bit)) { S.chainSlamHitSound = (S.chainSlamHitSound | 0) | bit; playSfx('chain-impact-spin', .95); ui.combatStatus.textContent = wi === 0 ? 'Shockwave! ...and another one the other way. JUMP!' : 'The second shockwave! JUMP!'; }

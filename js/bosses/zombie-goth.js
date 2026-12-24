@@ -421,6 +421,7 @@ export function createZombieGothFight(S) {
                 if (S.combatTutorial?.holdAttacks()) S.zombieCombatState = 'dozy';
                 else if (near && !S.combatTutorial?.isReturning()) S.zombieCombatState = 'ready';
                 else S.zombieCombatState = 'chase';
+                if (S.zombieCombatState === 'chase') S.zombieCombatWalkIndex = 0;   // V11.84: a new walk always starts at the first, upright frame (it used to resume at a random point of the old stride)
                 S.zombieCombatStateStart = S.zombieCombatState === 'ready' ? nowMs - 30 : nowMs;
             }
             return;
@@ -448,6 +449,7 @@ export function createZombieGothFight(S) {
         }
         if (S.zombieCombatState === 'dozy') {   // warm-up over: she wakes up and comes for him
             S.zombieCombatState = 'chase';
+            S.zombieCombatWalkIndex = 0;   // V11.84: start the walk from its first frame
             S.zombieCombatStateStart = nowMs;
         }
 
@@ -460,6 +462,7 @@ export function createZombieGothFight(S) {
             // If Olly has moved away, return straight to the walking chase.
             if (distance > 135) {
                 S.zombieCombatState = 'chase';
+                S.zombieCombatWalkIndex = 0;   // V11.84: start the walk from its first frame
                 S.zombieCombatStateStart = nowMs;
                 S.zombieCombatNextDecision = nowMs;
             } else if (nowMs - S.zombieCombatStateStart >= 250) {
