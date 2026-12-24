@@ -11,14 +11,14 @@
    To check positions against the collision, open the game with ?level=2&walk=1.
 
    PLACEHOLDER ART is marked "placeholder" below - Scarlett is making the real screens. */
-import { LEVEL2_WALK_RLE } from './level2-walk.js?v=11810';
+import { LEVEL2_WALK_RLE } from './level2-walk.js?v=11910';
 
 const ENC = 'assets/encounters/level2/';
 
 export const LEVEL2 = {
     number: 2,
     name: 'THE ENCHANTED FOREST',
-    mapBg: 'assets/environment/level2-map-bg-3x.webp?v=10830',   // V10.82: Scarlett's 5x Upscayl pass scaled down to 3x. The 5x (7680x5120, ~157MB once decoded) was why the map took so long to appear; 3x is still sharper than the screen can show. The 5x file stays in the repo for a future 4K build.
+    mapBg: 'assets/environment/level2-map-bg-3x.webp?v=11910',   // V10.82: Scarlett's 5x Upscayl pass scaled down to 3x. The 5x (7680x5120, ~157MB once decoded) was why the map took so long to appear; 3x is still sharper than the screen can show. The 5x file stays in the repo for a future 4K build.
     walkRle: LEVEL2_WALK_RLE,
     mapZoom: 2.05,   // V11.22: slightly closer (was 1.9 - to undo, change this one number back)
     // mapZoom: 1.9,              // Scarlett asked for the closer framing on this map
@@ -134,7 +134,7 @@ export const LEVEL2 = {
         },
         tomJournal: {
             role: 'tomJournal', name: 'THE HOLLOW',
-            image: ENC + 'hollow-interaction.webp?v=2',   // V10.30: Scarlett's real art - Olly crouched reaching for the glowing journal
+            image: ENC + 'hollow-interaction.webp?v=11910',   // V10.30: Scarlett's real art - Olly crouched reaching for the glowing journal
             text: "A battered little journal lies in the grass outside a hollow. It's covered in tiny, very neat handwriting. Somebody clearly loves this book. Do you pick it up?"
         }
     },
@@ -164,7 +164,7 @@ export const LEVEL2 = {
     ],
 
     princessQuestionData: {
-        image: 'assets/encounters/level1/princess-question-art.webp?v=501',
+        image: 'assets/encounters/level1/princess-question-art.webp?v=11910',
         // V9.95: harder - every answer is something from the book, only one is the Guide's actual gift advice
         // (Chapter Four, Step Five: black roses + a vial of your own blood; a dagger pin for her fishnets also acceptable).
         question: 'According to The Goth Girl Guide™, which of these is an appropriate gift to give a goth?',
@@ -184,13 +184,13 @@ export const LEVEL2 = {
         copy: "You found her {score} out of {total} times. She's still under a mushroom somewhere, looking very pleased with herself. You need 8 to pass."
     },
     findPrincessCompleted: {
-        image: 'assets/minigames/find-the-princess/princess-found-peek.webp?v=2',   // V10.32: Scarlett's real "Challenge Complete!" art
+        image: 'assets/minigames/find-the-princess/princess-found-peek.webp?v=11910',   // V10.32: Scarlett's real "Challenge Complete!" art
         title: 'CHALLENGE COMPLETE!',
         copy: "You found her. She was under a mushroom the whole time, which honestly says a lot about both of you."
     },
 
     defeat: {
-        chain: { image: 'assets/encounters/level1/chain-goth-defeated.webp?v=2', title: 'CHAIN GOTH DEFEATED!',
+        chain: { image: 'assets/encounters/level1/chain-goth-defeated.webp?v=11910', title: 'CHAIN GOTH DEFEATED!',
             copy: "Chain Goth number two goes down. Her chain clatters into the moss, and somewhere in the trees you're fairly sure you hear a third one taking notes." },
         devilsfingers: { image: ENC + 'devils-fingers-defeated.webp', title: "DEVIL'S FINGERS DEFEATED!",
             copy: "Devil's Fingers curls up and sinks back into the earth, leaving nothing but a smell you'll be thinking about for weeks." }
@@ -212,18 +212,18 @@ export const LEVEL2 = {
 
     boss: {
         name: 'Sophia, The Chaos Fairy Goth', species: 'Gothica Chaotica',
-        image: 'assets/encounters/level2/sophia-encounter.webp?v=11560',   // V11.51: Scarlett's replacement encounter art (a more accurate Sophia)
+        image: 'assets/encounters/level2/sophia-encounter.webp?v=11910',   // V11.51: Scarlett's replacement encounter art (a more accurate Sophia)
         text: "Sophia seems... sweet? Somehow, that's far more terrifying. She clearly enjoys games, and she's brought her favourite toy. How lovely.",   // V10.85: one short paragraph (Scarlett: too many line breaks, had to scroll)
         fight: 'cfg',
         music: 'sophia',   // V10.91: her own fight song (assets/audio/music/SophiaFight1.mp3)
-        deathCutscene: 'assets/video/sophia/sophia-death.mp4?v=11790',   // V10.91: plays the moment you land the final hit (V10.95)
+        deathCutscene: 'assets/video/sophia/sophia-death.mp4?v=11910',   // V10.91: plays the moment you land the final hit (V10.95)
         aftermath: {   // V10.95: what happens after her cutscene (js/engine/boss-aftermath.js)
             pickups: ['bow', 'basket'],   // V11.03: the basket holds Sophia's essence and the tea
             practice: true,
             bowClip: 'assets/characters/olly/bow/bow-transform',
             holdClip: 'assets/characters/olly/bow/bow-hold',
             shootClip: 'assets/characters/olly/bow/bow-shoot',   // V11.03: bow practice uses Scarlett's draw/aim/release frames   // V11.03: Olly pulls the bow off his back and holds it up, then practice   // V11.02: Olly picks the bow up and it changes into his
-            tom: { sprite: 'assets/characters/tom/tom-front.webp', cutscene: 'assets/video/tom/tom-backstory.mp4?v=11790' }
+            tom: { sprite: 'assets/characters/tom/tom-front.webp', cutscene: 'assets/video/tom/tom-backstory.mp4?v=11910' }
         },
         combatName: 'SOPHIA • THE CHAOS FAIRY GOTH',
         maxHp: 320   // PROVISIONAL - Patricia (Level 1's boss) is 300, Sophia needs to beat that

@@ -10,7 +10,7 @@
    It plugs into level1.js's fight screen as a "foe" that can't be hit (passive), so Olly keeps all
    his normal walking and jumping. cfg = LEVEL2.boss.aftermath (level2-config.js). */
 
-import { showRewardPopup } from './reward-chest.js?v=11810';
+import { showRewardPopup } from './reward-chest.js?v=11910';
 
 const PICKUPS = {
     bow: { name: "Sophia's Bow", quip: "It hums, flickers, and quietly decides it belongs to you now. Fairies are like that." },
@@ -42,7 +42,7 @@ const SHOOT_INTRO_MS = 0;   // V11.80: the clip now starts straight at the drawn
 export function createBossAftermath(cfg, api) {
     arena.src || (arena.src = 'assets/arenas/cfg-arena.webp');
     if (cfg.tom?.sprite && !tomImg.src) tomImg.src = cfg.tom.sprite;
-    if (cfg.shootClip && !shootClip.req) { shootClip.req = true; shootClip.img.src = cfg.shootClip + '.webp?v=11800'; fetch(cfg.shootClip + '.json?v=11800').then(r => r.json()).then(d => { shootClip.data = d; }).catch(() => {}); }
+    if (cfg.shootClip && !shootClip.req) { shootClip.req = true; shootClip.img.src = cfg.shootClip + '.webp?v=11910'; fetch(cfg.shootClip + '.json?v=11910').then(r => r.json()).then(d => { shootClip.data = d; }).catch(() => {}); }
     if (cfg.holdClip && !holdClip.req) { holdClip.req = true; holdClip.img.src = cfg.holdClip + '.webp'; fetch(cfg.holdClip + '.json').then(r => r.json()).then(d => { holdClip.data = d; }).catch(() => {}); }
     if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp'; fetch(cfg.bowClip + '.json').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
     const W = api.W, floorY = api.floorY;

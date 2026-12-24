@@ -1,35 +1,35 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11810';
-import { activeKey } from '../saves.js?v=11810';
-import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11810';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11910';
+import { activeKey } from '../saves.js?v=11910';
+import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11910';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
-import { LEVEL2 } from './level2-config.js?v=11810';
-import { createLevel2 } from './level2.js?v=11810';
-import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11810';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
-import { createLevel3 } from './level3.js?v=11810';   // its relationship challenge, Princess Burrito
-import { fogFor } from '../engine/fog-config.js?v=11810';   // V11.67: one fog settings block per level
-import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11810';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11810';
-import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11810';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
-import { preloadFireGoth } from '../bosses/fire-goth.js?v=11810';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11810';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11810';
-import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11810';
-import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11810';   // V10.75
-import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11810';
-import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11810';
-import { createBoundDagger } from '../engine/bound-dagger.js?v=11810';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
-import { drawInspectPill } from '../engine/cemetery-bat.js?v=11810';
-import { drawCuriosityGlow, flushCuriosityHum } from '../engine/curiosity-glow.js?v=11810';   // V11.78: purple sparks + hum instead of an always-on INSPECT label
-import { createGuestList } from '../engine/guest-list.js?v=11810';   // the Fading Guest List curiosity (Level 3)
-import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11810';   // V11.61: the DJ booth pop-up (Level 3)
-import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11810';
-import { playTomTalk } from '../engine/tom-talk.js?v=11810';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
-import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11810';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11810';
-import { createVault } from '../engine/vault.js?v=11810';   // V11.75: the Lost Souls Vault side quest and the Soul Turner's menu
+import { LEVEL2 } from './level2-config.js?v=11910';
+import { createLevel2 } from './level2.js?v=11910';
+import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11910';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { createLevel3 } from './level3.js?v=11910';   // its relationship challenge, Princess Burrito
+import { fogFor } from '../engine/fog-config.js?v=11910';   // V11.67: one fog settings block per level
+import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11910';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11910';
+import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11910';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
+import { preloadFireGoth } from '../bosses/fire-goth.js?v=11910';
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11910';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11910';
+import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11910';
+import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11910';   // V10.75
+import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11910';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11910';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11910';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { drawInspectPill } from '../engine/cemetery-bat.js?v=11910';
+import { drawCuriosityGlow, flushCuriosityHum } from '../engine/curiosity-glow.js?v=11910';   // V11.78: purple sparks + hum instead of an always-on INSPECT label
+import { createGuestList } from '../engine/guest-list.js?v=11910';   // the Fading Guest List curiosity (Level 3)
+import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11910';   // V11.61: the DJ booth pop-up (Level 3)
+import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11910';
+import { playTomTalk } from '../engine/tom-talk.js?v=11910';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
+import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11910';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11910';
+import { createVault } from '../engine/vault.js?v=11910';   // V11.75: the Lost Souls Vault side quest and the Soul Turner's menu
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
 const COMBO_PUNCHES = 3;   // V9.80: three swings then a rest (the HUD shows 3 pips)
@@ -38,7 +38,7 @@ const RING_FLOOR_OFFSET = 62;   // how far below Olly's ground line the Zombie G
 // image size yet) and then visibly reflowed to its real shape once the webp finished loading a moment later ("pops up
 // as a dark square, then changes shape, then actually pops up"). Kick off the real download the instant the game loads.
 const ringTutorialImgs = {};
-for (const k of Object.keys(RING_TUTORIAL_ASPECT)) { const im = new Image(); im.src = `assets/tutorial/ring-${k}.webp?v=9820`; ringTutorialImgs[k] = im; }
+for (const k of Object.keys(RING_TUTORIAL_ASPECT)) { const im = new Image(); im.src = `assets/tutorial/ring-${k}.webp?v=11910`; ringTutorialImgs[k] = im; }
 function ringTutorialSeen(kind) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[kind]; } catch (e) { return false; } }
 export function resetRingTutorials() { try { localStorage.removeItem(TUTORIAL_KEY); } catch (e) {} }
 // V9.23: how close the map camera is (was 1.42; 1.7 in V9.23). Bigger = closer, characters and objects look larger.
@@ -67,7 +67,7 @@ const mapBackground = new Image();
 // V10.86: Scarlett's new upscale (14 Dec). It's a redraw, not a pixel-perfect upscale: paths, graves and
 // benches moved a little, so the walk grid below was rebuilt from THIS picture. Shipped at 3x (4608x3072),
 // the same size as Level 2's map: sharp on big screens without the 57 MB of the 4x original.
-mapBackground.src = 'assets/environment/level1-map-bg-3x.webp?v=10960';
+mapBackground.src = 'assets/environment/level1-map-bg-3x.webp?v=11910';
 // V10.82: map pictures are loaded AND decoded once and shared, so a level's map is ready before the
 // level shows (Scarlett saw Olly standing on black + fog while the Level 2 map was still arriving).
 const mapImages = {};
@@ -93,9 +93,9 @@ function syncHiRes(canvas, c, logicalW, logicalH) {
     return k;
 }
 const goldenKeySprite = new Image();
-goldenKeySprite.src = 'assets/items/golden-key.webp?v=6515';
+goldenKeySprite.src = 'assets/items/golden-key.webp?v=11910';
 const gateLockSprite = new Image();
-gateLockSprite.src = 'assets/encounters/level1/gate-lock.webp?v=6524';
+gateLockSprite.src = 'assets/encounters/level1/gate-lock.webp?v=11910';
 
 // V9.21 inventory items (module level so the inventory code can use them at any time)
 const ITEM_INFO = {
@@ -141,7 +141,7 @@ function loadDrinkFrames() {
     if (drinkImgs.length) return;
     for (let i = 0; i < DRINK_FRAMES; i++) {
         const im = new Image();
-        im.src = `assets/combat/OllyDrink/olly-drink-${String(i).padStart(2, '0')}.webp?v=9362`;
+        im.src = `assets/combat/OllyDrink/olly-drink-${String(i).padStart(2, '0')}.webp?v=11910`;
         drinkImgs.push(im);
     }
 }
@@ -149,7 +149,7 @@ let selectedItem = null;
 let invSig = '';
 let invTipEl = null;
 const ollySprite = new Image();
-ollySprite.src = 'assets/characters/olly.webp?v=7110';
+ollySprite.src = 'assets/characters/olly.webp?v=11910';
 
 // v7.7: directional map walking poses.
 // These are map-only sprites. Combat keeps its existing side-on movement/animations.
@@ -159,8 +159,8 @@ const ollyMapWalkSprites = {
     left: new Image(),
     right: new Image()
 };
-ollyMapWalkSprites.front.src = 'assets/characters/map/olly-walk-front.webp?v=11630';
-ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=11630';
+ollyMapWalkSprites.front.src = 'assets/characters/map/olly-walk-front.webp?v=11910';
+ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=11910';
 // V9.83: these two files were assigned to the direction matching their filename, but the actual art
 // is a single 3/4 combat-ready pose mirrored into a pair - "olly-walk-right.webp" leans/looks toward
 // image-LEFT, and "olly-walk-left.webp" (its mirror) leans/looks toward image-RIGHT. Used by filename
@@ -168,8 +168,8 @@ ollyMapWalkSprites.back.src = 'assets/characters/map/olly-walk-back.webp?v=11630
 // left, and vice versa) - the "backwards" walk reported. Swap which file each direction loads so his
 // lean matches the way he's actually moving; the shirt text reading backwards in the mirror is not
 // noticeable at map-sprite size.
-ollyMapWalkSprites.left.src = 'assets/characters/map/olly-walk-right.webp?v=11630';
-ollyMapWalkSprites.right.src = 'assets/characters/map/olly-walk-left.webp?v=11630';
+ollyMapWalkSprites.left.src = 'assets/characters/map/olly-walk-right.webp?v=11910';
+ollyMapWalkSprites.right.src = 'assets/characters/map/olly-walk-left.webp?v=11910';
 
 // V9.97-V10.0: real stride cycles, keyed and cropped from Scarlett's green-screen videos.
 // left/right share one left-facing cycle (flipped for right); 'up' (away from camera) and
@@ -253,15 +253,15 @@ const OLLY_IDLE_HEIGHT = 300; // v6.5.15: slightly larger combat idle so head/bo
 // These shared icon references can be reused by every level. Only the activity
 // behind the role changes from level to level.
 const ICON_LIBRARY = {
-    relationshipChallenge: 'assets/icons/relationship-challenge.webp?v=9420',
-    princessQuestion: 'assets/icons/princess-question.webp?v=9420'
+    relationshipChallenge: 'assets/icons/relationship-challenge.webp?v=11910',
+    princessQuestion: 'assets/icons/princess-question.webp?v=11910'
 };
 // V9.97: Devil's Fingers' map marker and the glowing-gate orb now have real art
 // (Level 2 only; drawn over/instead of the older procedural glow effects below).
 const devilsFingersIcon = new Image();
-devilsFingersIcon.src = 'assets/icons/devils-fingers-marker.webp?v=9970';
+devilsFingersIcon.src = 'assets/icons/devils-fingers-marker.webp?v=11910';
 const gateOrbIcon = new Image();
-gateOrbIcon.src = 'assets/icons/gate-orb-marker.webp?v=9970';
+gateOrbIcon.src = 'assets/icons/gate-orb-marker.webp?v=11910';
 const relationshipChallengeIcon = new Image();
 relationshipChallengeIcon.src = ICON_LIBRARY.relationshipChallenge;
 const princessQuestionIcon = new Image();
@@ -302,20 +302,20 @@ const ENCOUNTER_DATA = {
         role: 'zombieGoth',
         name: 'ZOMBIE GOTH',
         species: 'Gothica Putrefacta',   // V9.91: made up - she's not one of the book's five named types, so this isn't from the Goth Girl Guide
-        image: 'assets/encounters/level1/zombie-goth-encounter.webp?v=2',
+        image: 'assets/encounters/level1/zombie-goth-encounter.webp?v=11910',
         text: 'The zombie goth reaches for you with her claws moaning about the burning sun. You stumble backwards partially blinded by the light. Are you ready?'
     },
     chainGoth: {
         role: 'chainGoth',
         name: 'CHAIN GOTH',
         species: 'Gothica Catenata',   // V9.91: made up, same as above
-        image: 'assets/encounters/level1/chain-goth-encounter.webp?v=2',
+        image: 'assets/encounters/level1/chain-goth-encounter.webp?v=11910',
         text: 'You encounter the chain goth, she raises her chain high above her head demanding eyeliner. You turn expecting a blow that never comes. Are you ready?'
     },
     relationshipChallenge: {
         role: 'relationshipChallenge',
         name: 'RELATIONSHIP CHALLENGE',
-        image: 'assets/encounters/level1/relationship-challenge-encounter.webp?v=501',
+        image: 'assets/encounters/level1/relationship-challenge-encounter.webp?v=11910',
         // V10.27: "You've encountered..." is for fights now - this and Princess Question are
         // challenges, not foes, so they just lead with their own name (shown as the title above).
         text: "Would You: sometimes princesses have a lot to say and they get a little bit lost along the way. You could help by trying to figure out what she means... or you could just make fun of her. Are you ready?"
@@ -323,21 +323,21 @@ const ENCOUNTER_DATA = {
     princessQuestion: {
         role: 'princessQuestion',
         name: 'PRINCESS QUESTION',
-        image: 'assets/encounters/level1/princess-question-encounter.webp?v=501',
+        image: 'assets/encounters/level1/princess-question-encounter.webp?v=11910',
         text: "Answer correctly to prove your love for your princess. Are you ready?"
     },
     lockedGate: {
         role: 'lockedGate',
         name: 'THE GATE',
-        image: 'assets/encounters/level1/gate-interaction.webp?v=6518',
+        image: 'assets/encounters/level1/gate-interaction.webp?v=11910',
         text: "You hear a rustling from beyond the gate. You peer through the bars, trying to get a better look, but the gate's locked! You'll have to find the key."
     }
 };
 for (const [name, data] of Object.entries(CHAIN_ATLAS_DATA)) {
     chainAtlas[name] = { img: new Image(), frames: data.frames, scale: data.scale, bx: data.bx, ts: data.ts };
 }
-zombieSprites.shambler.src = 'assets/characters/zombie-goth.webp?v=300';
-zombieSprites.chain.src = 'assets/characters/chain-goth-clean.webp?v=6513';
+zombieSprites.shambler.src = 'assets/characters/zombie-goth.webp?v=11910';
+zombieSprites.chain.src = 'assets/characters/chain-goth-clean.webp?v=11910';
 
 /* V9.18: combat art is loaded in the background once the player reaches the map (or at the start of a fight),
    not while the title screen is loading. Keeps first load fast and Safari happy. */
@@ -345,27 +345,27 @@ let combatAssetsRequested = false;
 function loadCombatAssets() {
     if (combatAssetsRequested) return;
     combatAssetsRequested = true;
-    ollyCombatSprites.idle.src = 'assets/characters/combat/olly-idle.webp?v=6513';
-    ollyCombatSprites.dodge.forEach((img, i) => img.src = `assets/characters/combat/olly-dodge-${i+1}.webp?v=6513`);
-    ollyCombatSprites.jump.forEach((img, i) => img.src = `assets/characters/combat/olly-jump-${i+1}.webp?v=6513`);
-    ollyCombatSprites.heavy.forEach((img, i) => img.src = `assets/characters/combat/olly-heavy-${i+1}.webp?v=6511`);
-    ollyCombatSprites.punch.forEach((img, i) => img.src = `assets/characters/combat/olly-punch-${i+1}.webp?v=6511`);
-    ollyReactionSprites.hurt.forEach((img, i) => img.src = `assets/characters/combat/olly-hurt-${i + 1}.webp?v=8110`);
-    ollyReactionSprites.shock.forEach((img, i) => img.src = `assets/characters/combat/olly-shock-${String(i + 1).padStart(2, '0')}.webp?v=11710`);
-    ollyReactionSprites.ko.forEach((img, i) => img.src = `assets/characters/combat/olly-ko-${i + 1}.webp?v=8110`);
-    zombieCombatFrames.idle[0].src = 'assets/characters/combat/zombie-ready-crouch.webp?v=9820';
-    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=11710`);   // V10.86: Scarlett's resent walk
-    zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw-${i + 1}.webp?v=11763`);
-    zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=11220`);
-    zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt2-${String(i + 1).padStart(3, '0')}.webp?v=10960`);   // V10.86: Scarlett's resent hurt reaction
-    zombieCombatFrames.death.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/death2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
-    zombieCombatFrames.intro2.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro2-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
-    zombieCombatFrames.prep.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro-${String(i + 1).padStart(3, '0')}.webp?v=9820`);
-    zombieCountdownFrames[3].src = 'assets/characters/combat/zombie-countdown-3.webp?v=9820';
-    zombieCountdownFrames[2].src = 'assets/characters/combat/zombie-countdown-2.webp?v=9820';
-    zombieCountdownFrames[1].src = 'assets/characters/combat/zombie-countdown-1.webp?v=9820';
-    zombieCountdownFrames.fight.src = 'assets/characters/combat/zombie-countdown-fight.webp?v=9820';
-    chestPack.img.src = 'assets/environment/chest-open.webp?v=11430';
+    ollyCombatSprites.idle.src = 'assets/characters/combat/olly-idle.webp?v=11910';
+    ollyCombatSprites.dodge.forEach((img, i) => img.src = `assets/characters/combat/olly-dodge-${i+1}.webp?v=11910`);
+    ollyCombatSprites.jump.forEach((img, i) => img.src = `assets/characters/combat/olly-jump-${i+1}.webp?v=11910`);
+    ollyCombatSprites.heavy.forEach((img, i) => img.src = `assets/characters/combat/olly-heavy-${i+1}.webp?v=11910`);
+    ollyCombatSprites.punch.forEach((img, i) => img.src = `assets/characters/combat/olly-punch-${i+1}.webp?v=11910`);
+    ollyReactionSprites.hurt.forEach((img, i) => img.src = `assets/characters/combat/olly-hurt-${i + 1}.webp?v=11910`);
+    ollyReactionSprites.shock.forEach((img, i) => img.src = `assets/characters/combat/olly-shock-${String(i + 1).padStart(2, '0')}.webp?v=11910`);
+    ollyReactionSprites.ko.forEach((img, i) => img.src = `assets/characters/combat/olly-ko-${i + 1}.webp?v=11910`);
+    zombieCombatFrames.idle[0].src = 'assets/characters/combat/zombie-ready-crouch.webp?v=11910';
+    zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=11910`);   // V10.86: Scarlett's resent walk
+    zombieCombatFrames.claw.forEach((img, i) => img.src = `assets/characters/combat/zombie-claw-${i + 1}.webp?v=11910`);
+    zombieCombatFrames.heavyKick.forEach((img, i) => img.src = `assets/characters/combat/zombie-ankle-biter-${String(i + 1).padStart(2, '0')}.webp?v=11910`);
+    zombieCombatFrames.hurt.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/hurt2-${String(i + 1).padStart(3, '0')}.webp?v=11910`);   // V10.86: Scarlett's resent hurt reaction
+    zombieCombatFrames.death.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/death2-${String(i + 1).padStart(3, '0')}.webp?v=11910`);
+    zombieCombatFrames.intro2.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro2-${String(i + 1).padStart(3, '0')}.webp?v=11910`);
+    zombieCombatFrames.prep.forEach((img, i) => img.src = `assets/characters/combat/zombie-v2/intro-${String(i + 1).padStart(3, '0')}.webp?v=11910`);
+    zombieCountdownFrames[3].src = 'assets/characters/combat/zombie-countdown-3.webp?v=11910';
+    zombieCountdownFrames[2].src = 'assets/characters/combat/zombie-countdown-2.webp?v=11910';
+    zombieCountdownFrames[1].src = 'assets/characters/combat/zombie-countdown-1.webp?v=11910';
+    zombieCountdownFrames.fight.src = 'assets/characters/combat/zombie-countdown-fight.webp?v=11910';
+    chestPack.img.src = 'assets/environment/chest-open.webp?v=11910';
     for (const [name, a] of Object.entries(chainAtlas)) {
         if (name === 'death' || name === 'deathb' || name === 'deathc') continue;   // V9.80: old death sheets are unused (about 72 MB of decoded pictures)
         const img = a.img;
@@ -1270,7 +1270,7 @@ export function createLevel1(ui, opts = {}) {
     const combatBackgroundImage = new Image();
     combatBackgroundImage.src = LV ? LV.combatBackground : 'assets/environment/combat-background-level1.webp';
     const patriciaArenaImage = new Image();
-    patriciaArenaImage.src = 'assets/arenas/patricia-arena.webp?v=9420';   // V9.30: Patricia's own arena
+    patriciaArenaImage.src = 'assets/arenas/patricia-arena.webp?v=11910';   // V9.30: Patricia's own arena
 
     // v6.5.16e: start just below the upper-left church, close to Zombie Goth.
     let x = ACTIVE_START.x,
@@ -1553,7 +1553,7 @@ export function createLevel1(ui, opts = {}) {
                 if (item) {
                     const info = ITEM_INFO[item];
                     const label = item === 'veil' ? `VEIL ×${veilCharges}` : info.label;   // V9.99f: show remaining charges
-                    const art = info.emoji ? `<span class="inv-emoji">${info.emoji}</span>` : `<img class="inv-item-img" src="${info.img}?v=9420" alt="${info.name}" draggable="false">`;
+                    const art = info.emoji ? `<span class="inv-emoji">${info.emoji}</span>` : `<img class="inv-item-img" src="${info.img}?v=11910" alt="${info.name}" draggable="false">`;
                     slot.innerHTML = `${art}<span>${label}</span>`;
                     slot.dataset.item = item;
                     slot.dataset.tip = info.tip;
@@ -1582,7 +1582,7 @@ export function createLevel1(ui, opts = {}) {
         if (gear) {
             const has = !!(inventory && inventory.bow);
             gear.style.display = has ? 'flex' : 'none';
-            if (has && !gear.firstChild) gear.innerHTML = `<div class="inv-gear-item" data-item="bow" title="${ITEM_INFO.bow.tip}"><img src="${ITEM_INFO.bow.img}?v=9420" alt="Bow"><span>OLLY'S BOW · always ready, no slot needed</span></div>`;
+            if (has && !gear.firstChild) gear.innerHTML = `<div class="inv-gear-item" data-item="bow" title="${ITEM_INFO.bow.tip}"><img src="${ITEM_INFO.bow.img}?v=11910" alt="Bow"><span>OLLY'S BOW · always ready, no slot needed</span></div>`;
         }
         refreshQuickBar();
         const emptyCopy = document.querySelector('#inventory .inventory-empty-copy');
@@ -1606,7 +1606,7 @@ export function createLevel1(ui, opts = {}) {
             if (!item || !QUICK_USABLE.includes(item)) { parts.push(`<div class="qb-slot qb-empty"><b>${actionHint(QUICK_ACTIONS[i])}</b><span>empty</span></div>`); continue; }
             const info = ITEM_INFO[item];
             const lab = item === 'veil' ? `VEIL ×${veilCharges}` : info.label;
-            parts.push(`<div class="qb-slot"><b>${actionHint(QUICK_ACTIONS[i])}</b><img src="${info.img}?v=9420" alt=""><span>${lab}</span></div>`);
+            parts.push(`<div class="qb-slot"><b>${actionHint(QUICK_ACTIONS[i])}</b><img src="${info.img}?v=11910" alt=""><span>${lab}</span></div>`);
         }
         const html = parts.join('');
         if (quickBarEl.dataset.html !== html) { quickBarEl.innerHTML = html; quickBarEl.dataset.html = html; }
@@ -1748,8 +1748,8 @@ export function createLevel1(ui, opts = {}) {
         let finished = false;
         let attemptedFallback = false;
         const sources = [
-            'assets/video/level2-gate/level2-gate.mp4?v=11790',
-            'assets/video/level2-gate/level2-gate.mov?v=10190'
+            'assets/video/level2-gate/level2-gate.mp4?v=11910',
+            'assets/video/level2-gate/level2-gate.mov?v=11910'
         ];
 
         const finish = () => {
@@ -2077,7 +2077,7 @@ export function createLevel1(ui, opts = {}) {
     // V9.97: Devil's Fingers' real marker art, with the old glow kept underneath for atmosphere.
     // V11.42: Fire Goth's map marker: her picture standing in a pulse of orange glow
     const fireGothIcon = new Image();
-    if (L3) { fireGothIcon.src = 'assets/characters/firegoth/firegoth-pose.webp?v=11780'; preloadFireGoth(); }
+    if (L3) { fireGothIcon.src = 'assets/characters/firegoth/firegoth-pose.webp?v=11910'; preloadFireGoth(); }
     function drawFireGothMapMarker(c, px, py, t) {
         c.save(); c.translate(px, py);
         const pulse = .8 + .2 * Math.sin(t * 3), glow = c.createRadialGradient(0, -30, 4, 0, -30, 70 * pulse);
@@ -2088,7 +2088,7 @@ export function createLevel1(ui, opts = {}) {
     }
     // V11.69: the Soul Vault Zombie Goth's map marker: her picture in a pulse of ghostly green-violet glow
     const soulZombieIcon = new Image();
-    if (L3) soulZombieIcon.src = 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690';
+    if (L3) soulZombieIcon.src = 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11910';
     function drawSoulZombieMapMarker(c, px, py, t) {
         c.save(); c.translate(px, py);
         const pulse = .8 + .2 * Math.sin(t * 2.4), glow = c.createRadialGradient(0, -40, 4, 0, -40, 80 * pulse);
@@ -2377,7 +2377,7 @@ export function createLevel1(ui, opts = {}) {
         }
         const img = document.querySelector('#puzzle .quiz-image');
         if (img) {
-            img.src = LV ? LV.princessQuestionData.image : 'assets/encounters/level1/princess-question-art.webp?v=501';
+            img.src = LV ? LV.princessQuestionData.image : 'assets/encounters/level1/princess-question-art.webp?v=11910';
             matchArtworkLetterboxing(img);
         }
         ui.puzzle.classList.remove('hidden');
@@ -2389,7 +2389,7 @@ export function createLevel1(ui, opts = {}) {
         try {
             const v = document.createElement('video');
             v.preload = 'auto'; v.muted = true; v.playsInline = true;
-            v.src = 'assets/video/cutscene2/cutscene2.mp4?v=11790';
+            v.src = 'assets/video/cutscene2/cutscene2.mp4?v=11910';
             v.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px;';
             v.load(); document.body.appendChild(v); gatePreloadVid = v;
         } catch (e) {}
@@ -2444,8 +2444,8 @@ export function createLevel1(ui, opts = {}) {
         let finished = false;
         let attemptedFallback = false;
         const sources = [
-            'assets/video/cutscene2/cutscene2.mp4?v=11790',
-            'assets/video/cutscene2/cutscene2.mov?v=9420'
+            'assets/video/cutscene2/cutscene2.mp4?v=11910',
+            'assets/video/cutscene2/cutscene2.mov?v=11910'
         ];
 
         const finish = () => {
@@ -3518,7 +3518,7 @@ export function createLevel1(ui, opts = {}) {
             try { video.pause(); video.removeAttribute('src'); video.load(); } catch (e) {}
             overlay.remove(); done();
         };
-        const sources = customSources || ['assets/video/cutscene3/ollytaken.mp4?v=11790', 'assets/video/cutscene3/olly-taken.mp4?v=9420', 'assets/video/cutscene3/ollytaken.mov?v=9420', 'assets/video/cutscene3/olly-taken.mov?v=9420'];
+        const sources = customSources || ['assets/video/cutscene3/ollytaken.mp4?v=11910', 'assets/video/cutscene3/olly-taken.mp4?v=11910', 'assets/video/cutscene3/ollytaken.mov?v=11910', 'assets/video/cutscene3/olly-taken.mov?v=11910'];
         let i = 0;
         const next = () => { if (i >= sources.length) { finish(); return; } if (pre && i === 0) { i++; if (video.error) { next(); return; } try { video.currentTime = 0; } catch (e) {} video.play().catch(() => {}); return; } video.src = sources[i++]; video.load(); video.play().catch(() => {}); };
         video.addEventListener('error', next);
@@ -3782,7 +3782,7 @@ export function createLevel1(ui, opts = {}) {
         c.restore();
     }
 
-    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11780';
+    const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11910';
     let lastCountPhase = -1;
     // V11.55: how long the 3-2-1-FIGHT lasts. Normally four 1.5 s beats; Sophia has her own countdown clip, so she supplies her own length (foe.countdownMs)
     // and the times the 3, 2, 1 and FIGHT appear (foe.countdownBeats, ms from the start of the count).
@@ -4478,7 +4478,7 @@ export function createLevel1(ui, opts = {}) {
         box.appendChild(title);
 
         const img = document.createElement('img');
-        img.src = 'assets/encounters/level1/heavy-attack-reward.webp?v=6529';
+        img.src = 'assets/encounters/level1/heavy-attack-reward.webp?v=11910';
         img.alt = 'Heavy Attack reward artwork';
         img.style.cssText = 'display:block;max-width:100%;max-height:54vh;object-fit:contain;border-radius:12px;';
         box.appendChild(img);
@@ -4610,8 +4610,8 @@ export function createLevel1(ui, opts = {}) {
                 const isZombie = defeatedType === 'shambler' || defeatedType === 'zombie';
                 const lvDefeat = LV && LV.defeat[defeatedType];   // V9.94: Level 2's own screens
                 const defeatArt = lvDefeat ? lvDefeat.image : isZombie
-                    ? 'assets/encounters/level1/zombie-goth-defeated.webp?v=2'
-                    : 'assets/encounters/level1/chain-goth-defeated.webp?v=2';
+                    ? 'assets/encounters/level1/zombie-goth-defeated.webp?v=11910'
+                    : 'assets/encounters/level1/chain-goth-defeated.webp?v=11910';
                 const defeatTitle = lvDefeat ? lvDefeat.title : isZombie ? 'ZOMBIE GOTH DEFEATED!' : 'CHAIN GOTH DEFEATED!';
                 const defeatCopy = lvDefeat ? lvDefeat.copy : isZombie
                     ? "The Zombie Goth collapses at last. Her quest for fishnets has been cut short, and you've narrowly avoided becoming tonight's dinner. A productive evening all round."
@@ -4803,7 +4803,7 @@ export function createLevel1(ui, opts = {}) {
                 renderWouldPips();
                 stats();
                 playSfx('minigame-win', 1.6);
-                showCompletionScreen('assets/encounters/level1/relationship-challenge-completed.webp?v=1', 'Relationship Challenge complete', 'CHALLENGE COMPLETE!', "You've successfully endured this highly scientific test of patience. What it's actually proved remains unclear, but you've passed, and that's what matters. Probably.", 'KEEP EXPLORING');
+                showCompletionScreen('assets/encounters/level1/relationship-challenge-completed.webp?v=11910', 'Relationship Challenge complete', 'CHALLENGE COMPLETE!', "You've successfully endured this highly scientific test of patience. What it's actually proved remains unclear, but you've passed, and that's what matters. Probably.", 'KEEP EXPLORING');
             } else {
                 relationshipRound++;
                 relationshipDuration = WY_DURATION[relationshipRound] || 1500;
@@ -4837,8 +4837,8 @@ export function createLevel1(ui, opts = {}) {
             stats();
             playSfx('quiz-win', 1.6);
             playVoiceLine(PRINCESS_Q_RIGHT_LINES[Math.floor(Math.random() * PRINCESS_Q_RIGHT_LINES.length)], 1.1);
-            if (LV) showCompletionScreen('assets/encounters/level1/princess-question-completed.webp?v=1', 'Princess Question complete', LV.princessQuestionData.completedTitle, LV.princessQuestionData.completedCopy, 'KEEP EXPLORING');
-            else showCompletionScreen('assets/encounters/level1/princess-question-completed.webp?v=1', 'Princess Question complete', 'CONGRATULATIONS!', "You've answered the Princess Question correctly, proving that love and intelligence can, on rare occasions, coexist. Princess Scarlett would be proud. Try not to let it go to your head.", 'KEEP EXPLORING');
+            if (LV) showCompletionScreen('assets/encounters/level1/princess-question-completed.webp?v=11910', 'Princess Question complete', LV.princessQuestionData.completedTitle, LV.princessQuestionData.completedCopy, 'KEEP EXPLORING');
+            else showCompletionScreen('assets/encounters/level1/princess-question-completed.webp?v=11910', 'Princess Question complete', 'CONGRATULATIONS!', "You've answered the Princess Question correctly, proving that love and intelligence can, on rare occasions, coexist. Princess Scarlett would be proud. Try not to let it go to your head.", 'KEEP EXPLORING');
         } else {
             playSfx('wrong-buzz', 1.4);
             // V9.85: 'slot' is which of the (up to 3) wrong buttons was actually clicked, 0-indexed in

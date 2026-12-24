@@ -10,19 +10,19 @@ const REF_CX = -16;   // V11.22: where her base sits in the standing pose (frame
 const CLIPS = ['df_disappear', 'df_grab', 'df_hurt', 'df_death', 'df_intro', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
 const atlases = {};
 const ACID_ART = {};   // V11.01: bomb + splat pictures cut out of the acid clip (assets/characters/devilsfingers/acid/)
-for (const n of ['bomb1', 'bomb2', 'splat1', 'splat2', 'splat3']) { const im = new Image(); im.src = `${DIR}/acid/${n}.webp?v=11180`; ACID_ART[n] = im; }
+for (const n of ['bomb1', 'bomb2', 'splat1', 'splat2', 'splat3']) { const im = new Image(); im.src = `${DIR}/acid/${n}.webp?v=11910`; ACID_ART[n] = im; }
 let requested = false;
 export function preloadDevilsFingers() {
     if (requested) return;
     requested = true;
     // V11.22: anchors.json says where her mossy base sits in every frame (tools/build_df_anchors.py), so each clip can be
     // slid back onto her real position. Without it she still draws (just with the old drift), so a failed load isn't fatal.
-    Promise.all([fetch(`${DIR}/atlas_data.json`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11560`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
+    Promise.all([fetch(`${DIR}/atlas_data.json`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11910`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
         for (const name of CLIPS) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${DIR}/atlas/${name}.webp?v=11560`;   // V11.51: new one-piece grab + hurt clips
+            img.src = `${DIR}/atlas/${name}.webp?v=11910`;   // V11.51: new one-piece grab + hurt clips
             atlases[name] = { img, frames: d.frames, scale: d.scale, anchor: anchors[name]?.cx, tk: anchors[name]?.tk };
         }
     }).catch(() => {});

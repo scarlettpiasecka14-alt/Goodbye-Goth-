@@ -12,10 +12,10 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { playSophiaMagic } from '../audio.js?v=11810';
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11810';
-import { createSoulZombie } from '../bosses/soul-zombie.js?v=11810';   // V11.69: Level 3's Soul Vault Zombie Goth
-import { createFireGoth } from '../bosses/fire-goth.js?v=11810';   // V11.42: Level 3's Fire Goth
+import { playSophiaMagic } from '../audio.js?v=11910';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11910';
+import { createSoulZombie } from '../bosses/soul-zombie.js?v=11910';   // V11.69: Level 3's Soul Vault Zombie Goth
+import { createFireGoth } from '../bosses/fire-goth.js?v=11910';   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
 // V11.70: her draw clip, Flutter idle and mist-hover intro are retired (not loaded any more). cfg_fly (CFfly.mp4) is now her idle, her 3-2-1 and her flying; cfg_321 (sophia321fight.mp4) is her intro line.
@@ -25,12 +25,12 @@ const requested = {};
 function loadAtlasSet(dir, names) {
     if (requested[dir]) return;
     requested[dir] = true;
-    fetch(`${dir}/atlas_data.json?v=11580`).then(r => r.json()).then(data => {
+    fetch(`${dir}/atlas_data.json?v=11910`).then(r => r.json()).then(data => {
         for (const name of names) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${dir}/atlas/${name}.webp?v=11580`;
+            img.src = `${dir}/atlas/${name}.webp?v=11910`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -88,7 +88,7 @@ export function createFoe(type, api) {
 const cfgIdleStill = new Image();
 const lightningImg = new Image(); lightningImg.src = 'assets/items/sophia-arrow-lightning.webp';   // V11.05: Scarlett's lightning arrow
 const dartImg = new Image(); dartImg.src = 'assets/items/sophia-dart.webp';   // V11.72: optional, Scarlett's poison dart (pointing DOWN); a code-drawn dart is used until the file exists
-const glowArrowImg = new Image(); glowArrowImg.src = 'assets/items/sophia-arrow-glowing.webp?v=11530';   // V11.53: Scarlett's pink glowing arrow (Magenta Mist Enchanted Arrow), keyed + red fringe fixed
+const glowArrowImg = new Image(); glowArrowImg.src = 'assets/items/sophia-arrow-glowing.webp?v=11910';   // V11.53: Scarlett's pink glowing arrow (Magenta Mist Enchanted Arrow), keyed + red fringe fixed
 const arrowImg = new Image(); arrowImg.src = 'assets/items/sophia-arrow.webp';   // V11.02: the arrow from Scarlett's archery-set art
 const ARROW_W = 150;   // V11.70: ONE size for every arrow (plain, pink, lightning): this width, drawn at 1.5x = about 225 px on screen. Change it to resize them all together
 const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-lightning-charge',

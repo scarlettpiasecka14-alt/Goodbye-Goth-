@@ -11,7 +11,7 @@
 
    PLACEHOLDERS (marked "placeholder"): Fire Goth is Chain Goth's fight in disguise until Scarlett's Fire Goth art/animation exists,
    the Lost Souls Vault has no art yet, and the Satanist Goth fight is a stand-in screen. */
-import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11810';
+import { LEVEL3_WALK_CLUB, LEVEL3_WALK_CORRIDOR, LEVEL3_WALK_RITUAL, LEVEL3_WALK_VAULT } from './level3-walk.js?v=11910';
 
 const IMG = 'assets/environment/level3/';
 const ENC = 'assets/encounters/level1/';   // placeholder: Level 1's encounter screens until Level 3's own art exists
@@ -27,10 +27,10 @@ export const LEVEL3 = {
     mapZoom: 1.05,
     ollyMapScale: 1.0,   // (not used any more: V11.78 gave Olly one map size on every level, see OLLY_MAP_DRAW_SCALE in level1.js)
     startRoom: 'club',
-    mapBg: IMG + 'club.webp?v=11420',   // the first room (the engine's "mapBg" slot); later rooms are loaded when Olly goes there
+    mapBg: IMG + 'club.webp?v=11910',   // the first room (the engine's "mapBg" slot); later rooms are loaded when Olly goes there
     walkRle: LEVEL3_WALK_CLUB,
     start: { x: 700, y: 575 },           // middle of the Main Club, just below the pentagram (Scarlett, 20 Dec)
-    combatBackground: IMG + 'fire-goth-arena.webp?v=11401',   // Scarlett's Fire Goth arena (16:9, same shape as the fight screen)
+    combatBackground: IMG + 'fire-goth-arena.webp?v=11910',   // Scarlett's Fire Goth arena (16:9, same shape as the fight screen)
     worldH: 864,
 
     // ---- the rooms ----------------------------------------------------------------------------
@@ -38,33 +38,33 @@ export const LEVEL3 = {
     // (same bobbing icon + "walk up and click" rule as every other icon in the game).
     rooms: {
         club: {
-            name: 'The Main Club', img: IMG + 'club.webp?v=11420', walk: LEVEL3_WALK_CLUB,
+            name: 'The Main Club', img: IMG + 'club.webp?v=11910', walk: LEVEL3_WALK_CLUB,
             entries: { start: { x: 700, y: 575 }, fromCorridor: { x: 1452, y: 392 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 1452, y: 365, to: 'corridor', entry: 'fromClub', hint: 'To the Corridor' }
             ]
         },
         corridor: {
-            name: 'The Corridor', img: IMG + 'corridor.webp?v=11790', walk: LEVEL3_WALK_CORRIDOR,
+            name: 'The Corridor', img: IMG + 'corridor.webp?v=11910', walk: LEVEL3_WALK_CORRIDOR,
             entries: { fromClub: { x: 770, y: 735 }, fromRitual: { x: 810, y: 520 }, fromVault: { x: 1370, y: 745 } },
             doors: [
                 { id: 'toClub', kind: 'passage', x: 770, y: 806, to: 'club', entry: 'fromCorridor', hint: 'Back to the Main Club', down: true },
                 { id: 'toRitual', kind: 'passage', x: 810, y: 468, to: 'ritual', entry: 'fromCorridor', hint: 'To the Ritual Chamber' },
                 { id: 'whipping', kind: 'whipping', x: 222, y: 648, hint: 'The Whipping Room',
-                  keySprite: { img: 'assets/level3/corridor-key-whip.webp?v=11794', x: 271, y: 362, w: 93, h: 92, cx: 317, cy: 408 } },   // V11.79: the whip-handle key sits in the lock (x,y = top-left of the picture, cx,cy = where you click),
+                  keySprite: { img: 'assets/level3/corridor-key-whip.webp?v=11910', x: 271, y: 362, w: 93, h: 92, cx: 317, cy: 408 } },   // V11.79: the whip-handle key sits in the lock (x,y = top-left of the picture, cx,cy = where you click),
                 { id: 'toVault', kind: 'vaultDoor', x: 1392, y: 690, to: 'vault', entry: 'fromCorridor', hint: 'The Lost Souls Vault',
-                  keySprite: { img: 'assets/level3/corridor-key-vault.webp?v=11794', x: 1360, y: 391, w: 83, h: 54, cx: 1401, cy: 418 } }   // the birdcage key in the vault lock
+                  keySprite: { img: 'assets/level3/corridor-key-vault.webp?v=11910', x: 1360, y: 391, w: 83, h: 54, cx: 1401, cy: 418 } }   // the birdcage key in the vault lock
             ]
         },
         ritual: {
-            name: 'The Ritual Chamber', img: IMG + 'ritual.webp?v=11420', walk: LEVEL3_WALK_RITUAL,
+            name: 'The Ritual Chamber', img: IMG + 'ritual.webp?v=11910', walk: LEVEL3_WALK_RITUAL,
             entries: { fromCorridor: { x: 770, y: 790 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 770, y: 812, to: 'corridor', entry: 'fromRitual', hint: 'Back to the Corridor', down: true }
             ]
         },
         vault: {   // the vault ANTECHAMBER (Scarlett's round-door picture): the Zombie Goth guards it; the round door leads on to the prison of souls (an overlay, see js/engine/vault.js)
-            name: 'The Vault Door', img: 'assets/level3/vault-antechamber.webp?v=11750', walk: LEVEL3_WALK_VAULT,
+            name: 'The Vault Door', img: 'assets/level3/vault-antechamber.webp?v=11910', walk: LEVEL3_WALK_VAULT,
             entries: { fromCorridor: { x: 770, y: 780 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 770, y: 812, to: 'corridor', entry: 'fromVault', hint: 'Back to the Corridor', down: true }
@@ -129,13 +129,13 @@ export const LEVEL3 = {
         fireGoth: {
             role: 'fireGoth', name: 'FIRE GOTH', species: 'Gothica Incendia (placeholder name)',
             image: 'assets/characters/firegoth/fire-goth-members-only.webp',   // Scarlett's encounter card ("MEMBERS ONLY.")
-            fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420',   // stand-in if the card above is missing (her pose over the arena)
+            fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11910',   // stand-in if the card above is missing (her pose over the arena)
             text: "Something is on fire, and it is wearing eyeliner. She has a ring of flame and a very short temper. Stay out of the yellow ring. Are you ready?"
         },
         soulZombie: {
             role: 'soulZombie', name: 'ZOMBIE GOTH • SOUL VAULT', species: 'Gothica Putrefacta, the vengeful kind',
-            image: 'assets/characters/soulzombie/soul-zombie-encounter.webp?v=11780',   // V11.78: Scarlett's "NO HUMAN ALLOWED" card in the vault antechamber
-            fallbackImage: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690',   // stand-in if the card is missing (her still from the scratch clip)
+            image: 'assets/characters/soulzombie/soul-zombie-encounter.webp?v=11910',   // V11.78: Scarlett's "NO HUMAN ALLOWED" card in the vault antechamber
+            fallbackImage: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11910',   // stand-in if the card is missing (her still from the scratch clip)
             text: "She has been down here with the souls for a very long time, and it has not improved her mood. She scratches, she bites, and the floor does not stay a floor. Break free of the lava with a dodge-roll or a jump. Are you ready?"
         },
         relationshipChallenge: {
@@ -164,7 +164,7 @@ export const LEVEL3 = {
     // V11.61: the final Princess Question (Scarlett's wording and answers; reactions are in the Goth Girl Guide voice).
     // 'reaction' is the cheeky line shown under the question when that wrong answer is clicked.
     princessQuestionData: {
-        image: ENC + 'princess-question-art.webp?v=501',
+        image: ENC + 'princess-question-art.webp?v=11910',
         question: 'Select the best chocolate, and remember: princesses are never wrong.',
         answers: [
             { text: 'Galaxy Ripple', correct: false,
@@ -244,9 +244,9 @@ export const LEVEL3 = {
     ],
 
     defeat: {
-        firegoth: { image: 'assets/characters/firegoth/fire-goth-defeated.webp?v=11780', fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11420', title: 'FIRE GOTH DEFEATED!',
+        firegoth: { image: 'assets/characters/firegoth/fire-goth-defeated.webp?v=11910', fallbackImage: 'assets/characters/firegoth/fire-goth-encounter.webp?v=11910', title: 'FIRE GOTH DEFEATED!',
             copy: "The Fire Goth goes out with a sulky little hiss. The DJ, to his credit, does not miss a beat." },
-        soulzombie: { image: 'assets/encounters/level1/zombie-goth-defeated.webp?v=2', fallbackImage: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11690', title: 'SOUL VAULT ZOMBIE GOTH DEFEATED!',
+        soulzombie: { image: 'assets/encounters/level1/zombie-goth-defeated.webp?v=11910', fallbackImage: 'assets/characters/soulzombie/soul-zombie-pose.webp?v=11910', title: 'SOUL VAULT ZOMBIE GOTH DEFEATED!',
             copy: "She finally lies still. The souls in the vault applaud politely, in the way of the dead. Somewhere, something old and sandy stirs, but not yet." }
     },
 

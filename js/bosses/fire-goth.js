@@ -10,11 +10,11 @@ const pose = new Image();
 export function preloadFireGoth() {
     if (requested) return;
     requested = true;
-    pose.src = `${DIR}/firegoth-pose.webp?v=11780`;
-    fetch(`${DIR}/atlas_data.json?v=11780`).then(r => r.json()).then(data => {
+    pose.src = `${DIR}/firegoth-pose.webp?v=11910`;
+    fetch(`${DIR}/atlas_data.json?v=11910`).then(r => r.json()).then(data => {
         for (const name of ['walk', 'ring']) {
             const d = data[name]; if (!d) continue;
-            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11780`;
+            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11910`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
