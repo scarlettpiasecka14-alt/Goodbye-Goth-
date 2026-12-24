@@ -484,9 +484,7 @@ function createChaosFairy(api) {
         // V10.95: like Patricia - she says her piece (the only speech bubble), THEN the 3-2-1
         preIntroMs: INTRO_MS,
         // V11.55: her countdown is her own clip (giggle, then a flick of fairy dust). The fight screen asks for these:
-        // countdownBeats = when (ms into the clip) the big 3, 2, 1 and FIGHT appear, pinned to the clip: 3 as she starts, 2 after the first giggle,
-        // 1 as her arm comes up, FIGHT the instant the dust bursts out of her hand (about 2.15 s). countdownMs = how long the whole countdown lasts.
-        countdownBeats: [0, 800, 1600, 2400], countdownMs: 3200,   // V11.70: her 3-2-1 is now the hover clip, so it uses four short, even beats (3.2 s in all; Patricia's is 6 s) instead of being pinned to the dust flick
+        // V11.85: no countdown timing of her own any more - she uses the shared 3-2-1-FIGHT (ZOMBIE_COUNTDOWN_PHASE_MS in zombie-goth.js) like every other fight, and just hovers while it runs.
         countdownTick(now, elapsedMs) { cdSeen = now; cdElapsed = elapsedMs; },
         resumeHalf(now) { introAt = -1e9; half = true; saidPay = true; },   // Try Again after half health: no speech, she's already angry
         onHalf(now) {   // half health (her half-health animation goes here once it exists)

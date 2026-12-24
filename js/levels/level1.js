@@ -1421,7 +1421,7 @@ export function createLevel1(ui, opts = {}) {
         if (c) {
             if (Number.isFinite(c.maxHp)) maxHp = Math.max(100, c.maxHp);
             hp = maxHp;
-            if (Number.isFinite(c.heavyCdMul)) heavyCdMul = c.heavyCdMul;
+            if (Number.isFinite(c.heavyCdMul)) heavyCdMul = c.heavyCdMul < 1 ? Math.min(c.heavyCdMul, .5) : c.heavyCdMul;   // V11.86: the reward is now -50% (30 s); older hand-overs with the old -25% are lifted to match
             if (c.journalSeen && typeof c.journalSeen === 'object') journalSeen = { ...c.journalSeen };   // V11.24: what Olly discovered in Level 1 comes with him
             if (Number.isFinite(c.veilCharges)) veilCharges = c.veilCharges;
             if (c.veilEverGiven || veilCharges > 0) veilEverGiven = true;
@@ -3984,7 +3984,7 @@ export function createLevel1(ui, opts = {}) {
 
     const warmUpTitleImg = new Image(); warmUpTitleImg.src = 'assets/tutorial/warm-up-title.webp?v=11910';
     let lastCountPhase = -1;
-    // V11.55: how long the 3-2-1-FIGHT lasts. Normally four 1.5 s beats; Sophia has her own countdown clip, so she supplies her own length (foe.countdownMs)
+    // V11.55: how long the 3-2-1-FIGHT lasts. Every fight now uses the same four beats of ZOMBIE_COUNTDOWN_PHASE_MS (V11.85); a foe CAN still supply its own length (foe.countdownMs)
     // and the times the 3, 2, 1 and FIGHT appear (foe.countdownBeats, ms from the start of the count).
     function introTotalMs() { return foe?.countdownMs || foe?.countdownTotalMs || ZOMBIE_INTRO_TOTAL_MS; }   // V11.60: Sophia uses countdownMs, Devil's Fingers countdownTotalMs
     function drawZombieCountdown(c, nowMs) {
@@ -5428,6 +5428,7 @@ export function createLevel1(ui, opts = {}) {
             { const safe = nearestWalkable(x, y); x = safe.x; y = safe.y; }   // V9.23: old saves may be on a spot that is now blocked
             maxHp = Number.isFinite(state.maxHp) ? Math.max(100, state.maxHp) : 100;
             heavyCdMul = Number.isFinite(state.heavyCdMul) ? Math.max(.3, Math.min(1, state.heavyCdMul)) : 1;
+            if (heavyCdMul < 1) heavyCdMul = Math.min(heavyCdMul, .5);   // V11.86: old saves with the -25% reward get the new -50% (30 s)
             veilEverGiven = !!state.veilEverGiven;
             bagSlots = Array.isArray(state.bagSlots) ? state.bagSlots.map(v => (typeof v === 'string' && ITEM_INFO[v] ? v : null)) : [];   // V11.15: older saves have no layout; syncBag fills it in the default order
             bagCapacity = Number.isFinite(state.bagCapacity) ? Math.max(BAG_CAPACITY, state.bagCapacity) : BAG_CAPACITY;

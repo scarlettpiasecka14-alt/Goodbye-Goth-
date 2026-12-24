@@ -1177,7 +1177,7 @@ export function createPatriciaFight(S) {
     const PAT_REWARDS = [
         // V9.99f: real art instead of emoji, and hover text per Scarlett's wording (typos tidied up).
         { id: 'veil', img: 'assets/items/moth-eaten-veil.webp', name: 'Moth-Eaten Veil', desc: 'Hmm, some kind of protective item... seems eaten. Maybe you can still get some use out of it. Grants 10 seconds of immunity during combat when deployed (3 uses).', apply() { S.veilCharges = 3; } },
-        { id: 'heavycd', img: 'assets/items/heavy-attack-reward.webp', name: 'Heavy Attack recharge -25%', desc: 'All that fighting\'s really improved your stamina. Heavy attack cooldown is now 45 seconds.', apply() { S.heavyCdMul = Math.min(S.heavyCdMul, .75); } },
+        { id: 'heavycd', img: 'assets/items/heavy-attack-reward.webp', name: 'Heavy Attack recharge -50%', desc: 'All that fighting\'s really improved your stamina. Heavy attack cooldown is now 30 seconds.', apply() { S.heavyCdMul = Math.min(S.heavyCdMul, .5); } },
     ];
     const PAT_CUTSCENE_FILES = ['assets/video/cutscene4/patricia-death.mp4', 'assets/video/cutscene4/patriciadeath.mp4', 'assets/video/cutscene4/PatriciaDeath.mp4', 'assets/video/cutscene4/patricia-death.mov'];
     function patDeathPrep() {
