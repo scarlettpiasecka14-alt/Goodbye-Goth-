@@ -1,22 +1,17 @@
 /* Goodbye Goth - Level 3 "Princess Burrito" relationship challenge (optional for progress).
+   V11.84 REBUILD (Scarlett's Level 3 brief, 22 Dec, section 4.2): an Overcooked-style rush.
+     - Customers ARRIVE one at a time: a big portrait + their arrival line (voice clip if the MP3 exists), then the DIETARY REQUIREMENT and the
+       ACTUAL ORDER in big writing in the middle of the screen, to read and remember. Then the card flies up to the queue at the top.
+     - Up to 3 customers wait at once, each with a patience bar (green -> orange -> red). All the bars run together.
+     - The player builds ONE burrito at a time by DRAGGING ingredients onto the tortilla, picks WHICH waiting customer it is for, then serves it.
+     - Orders are hidden once you have read them (the memory part is unchanged).  After 3 failed shifts an easy round appears (rule 6).
    V11.42: customers rewritten as Lost Souls Club regulars; optional art drop-in (assets/minigames/burrito/).
-   History: V9.85-preview: this is the "Princess Burrito" minigame, relocated here wholesale from
-   level2.js. It was built as part of the Level 2 scaffolding before Scarlett remembered
-   Level 2 is actually the Mystical Forest (mushroom-themed) - Princess Burrito doesn't
-   fit there, so rather than throw the work away it's parked here until Level 3 gets a
-   real theme/map of its own. The game logic/engine is untouched and still fully playable
-   (station-based, reveal -> hide -> assemble from memory before a tightening timer,
-   3 rounds of 1 -> 3 -> 5 orders) - only the wrapper around it changed: there's no map
-   or character to walk up to yet, so entering Level 3 (debug-only, via ?level=3) drops
-   you straight into the minigame full-screen, with a "Back to boot" exit instead of
-   "Back to the Hollow".
-
-   Reuses the same canvas-sizing approach as level1.js/level2.js, and is a fully separate
-   module - no shared state with either. */
+   History: V9.85-preview: this is the "Princess Burrito" minigame, relocated here from level2.js. It is a fully separate module (no shared
+   state with level1.js); level1.js borrows it through runBurrito() and gets the result back through a callback. */
 
 import { playSfx } from '../audio.js?v=11910';
+import { getBindings, getPadBindings, keyLabel, padLabel } from '../controls.js?v=11910';
 
-// --- Princess Burrito minigame data (unchanged from level2.js) --------------------
 const INGREDIENTS = [
     { id: 'cheese', label: 'CHEESE', color: '#f4c54d' },
     { id: 'sourcream', label: 'SOUR CREAM', color: '#f6f1e6' },
@@ -26,46 +21,66 @@ const INGREDIENTS = [
 const VEGAN_CHIP = { id: 'vegan', label: 'VEGAN SCARLETT', color: '#8bc34a' };   // secret extra: replaces Scarlett in the 5th customer's order
 const SCARLETT_CHIP = { id: 'scarlett', label: 'SCARLETT', color: '#caa6ff' };
 
-const BURRITO_ORDERS = [
-    // 'portrait' = which picture the pop-up shows (assets/minigames/burrito/portrait-<name>.webp). brian and dj have no art yet, so a code-drawn stand-in shows.
-    { round: 1, customer: 'Bored Bouncer', portrait: 'bouncer', kind: 'goth', line: "One Scarlett with cheese. I'm on a break, so make it quick.", items: ['scarlett', 'cheese'] },
-    { round: 2, customer: 'Boris the Cemetery Bat', portrait: 'bat', kind: 'goth', line: "Squeak. (Scarlett and sour cream. Nothing with a pulse. I am trying to be good.)", items: ['scarlett', 'sourcream'] },
-    { round: 2, customer: 'Zombie Goth', portrait: 'zombie-goth', kind: 'goth', line: "Scarlett and tomato, please. Brains are off the menu. HR got involved.", items: ['scarlett', 'tomato'] },
-    { round: 2, customer: 'Tom', portrait: 'tom', kind: 'goth', line: "Cheese and sour cream. I am a small ball of fluff and I require both.", items: ['scarlett', 'cheese', 'sourcream'] },
+// THE CUSTOMERS. One entry each, in the order they arrive.
+//   round    = which wave they come in (1 = one customer, 2 = three, 3 = five)
+//   portrait = picture in assets/minigames/burrito/portrait-<name>.webp  (a code-drawn stand-in shows if it is missing)
+//   voice    = name of the arrival voice clip: assets/audio/sfx/burrito-voice-<voice>.mp3 (silent if it does not exist yet)
+//   arrive   = what they SAY when they walk up (this announces them; it does NOT give the order away)
+//   diet     = the dietary requirement, shown on its own panel, separate from the order
+//   items    = the real order (what must be on the burrito, nothing more, nothing less)
+const CUSTOMERS = [
+    { round: 1, customer: 'Bored Bouncer', portrait: 'bouncer', kind: 'goth', voice: 'bouncer', arrive: "I'm on a break. Make it quick.", diet: 'None', items: ['scarlett', 'cheese'] },
+    { round: 2, customer: 'Boris the Cemetery Bat', portrait: 'bat', kind: 'goth', voice: 'bat', arrive: 'Squeak!', diet: 'Nothing with a pulse!', items: ['scarlett', 'sourcream'] },
+    { round: 2, customer: 'Zombie Goth', portrait: 'zombie-goth', kind: 'goth', voice: 'zombie-goth', arrive: 'Brains are off the menu. HR got involved.', diet: 'No brains!', items: ['scarlett', 'tomato'] },
+    { round: 2, customer: 'Tom', portrait: 'tom', kind: 'goth', voice: 'tom', arrive: 'Small ball of fluff, big appetite.', diet: 'None, I am fluff', items: ['scarlett', 'cheese', 'sourcream'] },
     // 5th customer = the secret one: she orders a VEGAN SCARLETT instead of the normal Scarlett. The Vegan Scarlett tray appears for her.
-    { round: 3, customer: 'Fire Goth', portrait: 'fire-goth', kind: 'goth', line: "A Vegan Scarlett, tomato, extra love. No dairy. I am already on fire, I cannot take the lactose.", items: ['vegan', 'tomato', 'love'] },
-    { round: 3, customer: 'Brian the Lost Soul', portrait: 'brian', kind: 'soul', line: "Just love. Hold everything else. Yes, I am crying, I have been dead since Tuesday.", items: ['scarlett', 'love'] },
-    { round: 3, customer: 'The DJ', portrait: 'dj', kind: 'goth', line: "Everything except sour cream. The drop is at midnight and I will not be bloated.", items: ['scarlett', 'cheese', 'tomato', 'love'] },
-    { round: 3, customer: 'Patricia', portrait: 'patricia', kind: 'goth', line: "All four. Money is no object. I own an umbrella that is also a sword.", items: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love'] },
-    { round: 3, customer: 'Bored Bouncer (back from his break)', portrait: 'bouncer', kind: 'goth', line: "Just Scarlett. My break is over and so is my patience.", items: ['scarlett'] }
+    { round: 3, customer: 'Fire Goth', portrait: 'fire-goth', kind: 'goth', voice: 'fire-goth', arrive: 'Hot, hot, hot. Do not touch me.', diet: 'No dairy for me!', items: ['vegan', 'tomato', 'love'] },
+    { round: 3, customer: 'Brian the Lost Soul', portrait: 'brian', kind: 'soul', voice: 'brian', arrive: 'Hello. I have been dead since Tuesday.', diet: 'Hold the dairy, please', items: ['scarlett', 'love'] },
+    { round: 3, customer: 'The DJ', portrait: 'dj', kind: 'goth', voice: 'dj', arrive: 'The drop is at midnight, make it snappy.', diet: 'No sour cream!', items: ['scarlett', 'cheese', 'tomato', 'love'] },
+    { round: 3, customer: 'Patricia', portrait: 'patricia', kind: 'goth', voice: 'patricia', arrive: 'Money is no object. Speed is.', diet: 'None', items: ['scarlett', 'cheese', 'sourcream', 'tomato', 'love'] },
+    { round: 3, customer: 'Bored Bouncer (back from his break)', portrait: 'bouncer', kind: 'goth', voice: 'bouncer-2', arrive: 'My break is over and so is my patience.', diet: 'None', items: ['scarlett'] }
 ];
-// OPTIONAL ART (drop-in): if a PNG with these names exists in assets/minigames/burrito/ it is drawn instead of the
-// placeholder coloured chip. Missing files are fine: the game just keeps the chip.
+const SHORT = { bouncer: 'the Bouncer', bat: 'Boris', 'zombie-goth': 'Zombie Goth', tom: 'Tom', 'fire-goth': 'Fire Goth', brian: 'Brian', dj: 'the DJ', patricia: 'Patricia', 'bouncer-2': 'the Bouncer' };   // short names for the SERVE button and messages
+const shortName = c => SHORT[c.voice] || c.customer;
+const VOICE_KEYS = [...new Set(CUSTOMERS.map(c => c.voice))];
+// How each round behaves. read = seconds of reading time on the big order card, gap = pause between arrivals, patience = how long a customer waits.
+const ROUNDS = { 1: { read: 6, gap: 0, patience: 50 }, 2: { read: 5, gap: 11, patience: 52 }, 3: { read: 4.2, gap: 9, patience: 46 } };
+const MAX_WAITING = 3;       // customers waiting at the top at once
+const EASY_PATIENCE = 2.4;   // easy round: patience bars last this many times longer
+const EASY_COUNT = 3, EASY_PASS = 2;   // easy round: the first 3 customers, need 2 right
+const ROLL_T = 1.1, RESOLVE_T = 1.5; // seconds the burrito takes to roll, and to be judged
 const ART_DIR = 'assets/minigames/burrito/';
-// Optional art, all in assets/minigames/burrito/. Anything missing is drawn by code, so the minigame always works.
-//  intro      = screen 1 (stressed Olly at the stall, long queue)      table / tableVegan = screen 2 background (top-down, 5 trays / 6 trays)
-//  portrait-<name>.webp = customer portraits in the pop-up at the top (bouncer, bat, zombie-goth, tom, fire-goth, patricia, brian, dj)      (screen 3, the 'challenge complete' still, is the normal Level 3 completion card)
+// OPTIONAL ART (drop-in by file name, all in assets/minigames/burrito/). Anything missing is drawn by code, so the minigame always works.
+//  intro-still.webp = screen 1      table-bg(.webp / -vegan.webp) = the prep table      portrait-<name>.webp = customer pictures (also used big on the arrival card)
+//  burrito-rolled.webp = Scarlett's finished, rolled burrito: it replaces the code-drawn rolled burrito (and the head that pokes out of it)
 const ART_FILES = { intro: 'intro-still.webp', table: 'table-bg.webp', tableVegan: 'table-bg-vegan.webp',
     portrait_bouncer: 'portrait-bouncer.webp', portrait_bat: 'portrait-bat.webp', portrait_zombie_goth: 'portrait-zombie-goth.webp', portrait_tom: 'portrait-tom.webp',
     portrait_fire_goth: 'portrait-fire-goth.webp', portrait_patricia: 'portrait-patricia.webp', portrait_brian: 'portrait-brian.webp', portrait_dj: 'portrait-dj.webp',
     tortilla: 'tortilla.webp', cheese: 'cheese.webp', sourcream: 'sourcream.webp',
     tomato: 'tomato.webp', love: 'love.webp', scarlett: 'scarlett.webp', vegan: 'vegan-scarlett.webp', head_vegan: 'head-vegan.webp',
-    // Princess Scarlett's head for the rolled-up burrito. head-neutral.webp is cropped from her sprite; the other three are optional art (until they exist, code effects show the mood).
-    head_neutral: 'head-neutral.webp', head_grumpy: 'head-grumpy.webp', head_happy: 'head-happy.webp', head_delighted: 'head-delighted.webp' };
+    head_neutral: 'head-neutral.webp', head_grumpy: 'head-grumpy.webp', head_happy: 'head-happy.webp', head_delighted: 'head-delighted.webp',
+    burrito_rolled: 'burrito-rolled.webp' };
 const ART = {};
 for (const k in ART_FILES) {
     const im = new Image();
     im.onload = () => { ART[k] = im; };
     im.src = ART_DIR + ART_FILES[k];
 }
-const ROUND_TIMING = { 1: { reveal: 4, assemble: 9 }, 2: { reveal: 3, assemble: 7.5 }, 3: { reveal: 2, assemble: 6.5 } };
+// Which arrival voice clips actually exist (checked once per shift, so a missing file never causes an error or a silent retry loop).
+const VOICE_OK = new Set(); let voiceProbed = false;
+function probeVoices() {
+    if (voiceProbed) return; voiceProbed = true;
+    for (const v of VOICE_KEYS) fetch(`assets/audio/sfx/burrito-voice-${v}.mp3?v=11910`, { method: 'HEAD' }).then(r => { if (r.ok) VOICE_OK.add(v); }).catch(() => {});
+}
+let burritoFails = 0;   // failed shifts in a row (reset on a pass); at 3 the easy round is offered (rule 6)
 
 // ONE PLACE for every layout number (screen 2, the top-down prep table). Everything is a FRACTION of the table picture (fx/fy = centre,
 // fw/fh = size), so it stays lined up with Scarlett's table-bg art at any window size. The picture is shown whole (never cropped).
 const LAYOUT = {
-    popup:    { fx: .5, fy: .27, fw: .5, fh: .17 },          // customer pop-up: on the table's top edge, under the neon sign (not over it)
-    tortilla: { fx: .5, fy: .54, scale: 1.25, dropFw: .34, dropFh: .30 },    // the tortilla; dropFw/Fh = the area an ingredient can be dropped on
-    serve:    { fx: .79, fy: .56, w: 150, h: 48 },
+    tickets:  { gap: .02, fy: .155, fw: .25, fh: .19 },   // the three waiting-customer tickets along the top
+    tortilla: { fx: .5, fy: .56, scale: 1.25, dropFw: .34, dropFh: .30 },    // the tortilla; dropFw/Fh = the area an ingredient can be dropped on
+    serve:    { fx: .8, fy: .52, w: 160, h: 50 },
+    bin:      { fx: .2, fy: .52, w: 130, h: 44 },
     // The six steel tray slots in table-bg-vegan.webp (centres and sizes as fractions of the 1672x941 picture). Trays 1-5 are always there; slot 6 is
     // Vegan Scarlett's and is covered over until she unlocks.
     trays: { slots: [[.107, .816], [.266, .816], [.422, .816], [.580, .816], [.733, .816], [.895, .816]].map(([fx, fy]) => ({ fx, fy, fw: .130, fh: .215 })),
@@ -85,97 +100,163 @@ export function createLevel3(ui, hostOpts = null) {
 
     let raf = 0, lastT = 0;
 
-    let bgOrderIdx = 0;
-    let bgPhase = 'reveal';   // 'reveal' | 'assemble' | 'resolve' | 'gameEnd'
+    // ---- the shift ----
+    let list = CUSTOMERS;        // who comes this shift (the easy round uses only the first few)
+    let easy = false;            // easy round: long patience, orders stay visible on the tickets
+    let bgPhase = 'intro';       // 'intro' | 'roundIntro' | 'play' | 'announce' | 'roll' | 'resolve' | 'gameEnd'
     let bgPhaseT = 0;
+    let curRound = 1, nextIdx = 0, arriveTimer = 0;   // nextIdx = the next customer in `list` who has not arrived yet
+    let queue = [];              // customers waiting at the top: { c, i, left, max, px }
+    let sel = 0;                 // which waiting customer the burrito will be served to
+    let serving = null;          // the ticket being served right now (during 'roll' and 'resolve')
+    let ann = null;              // the arrival card: { c, i, t, fly }
+    let resolved = 0, bgScore = 0;
+    let toasts = [];             // short messages: { text, t, bad }
+    // ---- the burrito being built ----
     let bgPlaced = [];
-    let bgPlacedT = [];     // V11.65: when each ingredient landed (drives the drop-in animation)
-    let drag = null;        // V11.65: { id, x, y, sx, sy, moved } while an ingredient is being dragged
-    let selIdx = 0;         // keyboard: which tray item is highlighted (0 = Scarlett, 1-4 = the ingredients)
+    let bgPlacedT = [];     // when each ingredient landed (drives the drop-in animation)
+    let drag = null;        // { id, x, y, sx, sy, moved } while an ingredient is being dragged
+    let selIdx = 0;         // keyboard / controller: which tray, SERVE or BIN is highlighted
     let tortPos = { x: 0, y: 0 };
-    let bgScore = 0;
     let bgResolveOk = false;
+    let hintShake = 0;      // a click without a drag: shake the tortilla's drop area as a hint
     let beltScroll = 0;
+    let bgMood = 'neutral', bgVeganHead = false;
 
-    function currentOrder() { return BURRITO_ORDERS[bgOrderIdx]; }
-    function currentTiming() { return ROUND_TIMING[currentOrder().round]; }
-    function orderNumberInRound() {
-        const order = currentOrder();
-        const roundOrders = BURRITO_ORDERS.filter(o => o.round === order.round);
-        return `${roundOrders.indexOf(order) + 1}/${roundOrders.length}`;
-    }
+    const roundOf = n => ROUNDS[n] || ROUNDS[3];
     function chipOf(id) { return id === 'scarlett' ? SCARLETT_CHIP : id === 'vegan' ? VEGAN_CHIP : INGREDIENTS.find(i => i.id === id); }
     function labelFor(id) { return id === 'scarlett' ? SCARLETT_CHIP.label : id === 'vegan' ? VEGAN_CHIP.label : (INGREDIENTS.find(i => i.id === id)?.label || id); }
+    function niceName(id) { return id === 'sourcream' ? 'sour cream' : id; }
+    // "Scarlett: cheese, love and tomato!"  (the line the customer's order is written as)
+    function orderLine(items) {
+        const base = items.includes('vegan') ? 'Vegan Scarlett' : 'Scarlett';
+        const rest = items.filter(i => i !== 'scarlett' && i !== 'vegan').map(niceName);
+        if (!rest.length) return base + '!';
+        const joined = rest.length === 1 ? rest[0] : rest.slice(0, -1).join(', ') + ' and ' + rest[rest.length - 1];
+        return base + ': ' + joined + '!';
+    }
+    const toast = (text, bad = false) => { toasts.push({ text, t: 0, bad }); if (toasts.length > 3) toasts.shift(); };
 
-    function startBurritoOrder() {
-        bgPhase = 'reveal';
-        bgPhaseT = 0;
-        bgPlaced = [];
-        bgPlacedT = [];
-        selIdx = 0;
-    }
-    function resolveBurritoOrder(ok) {
-        bgResolveOk = ok;
-        bgPhase = 'resolve';
-        bgPhaseT = 0;
-        if (ok) { bgScore++; playSfx('round-ok'); } else playSfx('wrong-buzz');
-    }
-    function advanceBurritoOrder() {
-        bgOrderIdx++;
-        if (bgOrderIdx >= BURRITO_ORDERS.length) {
-            bgPhase = 'gameEnd';
-            bgPhaseT = 0;
-            playSfx('minigame-win');
-            if (hostB) finishBurrito(true);   // in the game, screen 3 is the normal Level 3 'challenge complete' / 'not this time' card
-            return;
-        }
-        startBurritoOrder();
-    }
+    // Secret ingredient: Vegan Scarlett's tray appears as soon as the customer who orders her has arrived, and stays for the rest of the shift.
+    function veganUnlocked() { const k = list.findIndex(o => o.items.includes('vegan')); return k >= 0 && nextIdx > k; }
+
+    // ---- starting, stepping and finishing a shift ----
     function restartGame() {
-        bgOrderIdx = 0;
-        bgScore = 0;
-        bgPhase = 'intro';   // screen 1: the intro still, START begins the first order
+        easy = burritoFails >= 3;
+        list = easy ? CUSTOMERS.slice(0, EASY_COUNT).map(c => ({ ...c, round: 1 })) : CUSTOMERS;
+        nextIdx = 0; resolved = 0; bgScore = 0; queue = []; serving = null; ann = null; toasts = [];
+        bgPhase = 'intro';   // screen 1: the intro still, START begins the shift
         bgPhaseT = 0;
-        bgPlaced = []; bgPlacedT = [];
+        clearBurrito();
+        probeVoices();
     }
-    // V11.66: ingredients can be placed freely (right or wrong); the player then presses SERVE, the tortilla rolls up into a burrito
-    // with Princess Scarlett's head poking out, and only then is the order judged (the exact ingredients must match). Her mood
-    // comes from what is inside, whether or not it is what the customer asked for.
+    function clearBurrito() { bgPlaced = []; bgPlacedT = []; selIdx = 0; }
+    function startShift() { startRound(list[0].round); }
+    function startRound(r) { curRound = r; bgPhase = 'roundIntro'; bgPhaseT = 0; arriveTimer = 0; clearBurrito(); }
+
+    function beginAnnounce() {
+        const c = list[nextIdx];
+        ann = { c, i: nextIdx, t: 0, fly: 0 };
+        nextIdx++;
+        bgPhase = 'announce'; bgPhaseT = 0;
+        playSfx('click');
+        if (VOICE_OK.has(c.voice)) playSfx('burrito-voice-' + c.voice);
+    }
+    const ANN_INTRO = 1.7;   // seconds with just the portrait and what they say, before the order panels appear
+    const ANN_FLY = .6;      // seconds the card takes to fly up to its place in the queue
+    function annRead() { return roundOf(curRound).read * (easy ? 1.6 : 1); }
+    function endAnnounce() { if (ann && !ann.fly) ann.fly = 1e-3; }
+    function updateAnnounce(dt) {
+        ann.t += dt;
+        if (ann.fly) {
+            ann.fly += dt;
+            if (ann.fly >= ANN_FLY) {
+                const max = roundOf(curRound).patience * (easy ? EASY_PATIENCE : 1);
+                queue.push({ c: ann.c, i: ann.i, left: max, max, px: null });
+                if (queue.length === 1) sel = 0;
+                arriveTimer = roundOf(curRound).gap;
+                ann = null; bgPhase = 'play'; bgPhaseT = 0;
+            }
+        } else if (ann.t >= ANN_INTRO + annRead()) endAnnounce();
+    }
+
+    // ---- the burrito ----
+    // Ingredients can be placed freely (right or wrong); the player then serves it to a waiting customer, the tortilla rolls up into a burrito with
+    // Princess Scarlett's head poking out, and only then is it judged (the exact ingredients must match). Her mood comes from what is inside.
     const MOOD_POINTS = { scarlett: 0, vegan: 0, cheese: -1, sourcream: -1, tomato: 1, love: 2 };
-    const MOODS = ['grumpy', 'neutral', 'happy', 'delighted'];
     function moodFor(items) {
         if (items.includes('vegan') && (items.includes('cheese') || items.includes('sourcream'))) return 'grumpy';   // Vegan Scarlett is offended by dairy, whatever else is in there
         const t = items.reduce((n, id) => n + (MOOD_POINTS[id] || 0), 0);
         return t <= -2 ? 'grumpy' : t <= 0 ? 'neutral' : t <= 2 ? 'happy' : 'delighted';
     }
-    let bgMood = 'neutral', bgVeganHead = false;
     function placeBurritoItem(id) {
-        if (bgPhase !== 'assemble') return;
-        if (bgPlaced.length === 0 && id !== 'scarlett' && id !== 'vegan') { playSfx('wrong-buzz'); return; }
+        if (bgPhase !== 'play') return;
+        if (bgPlaced.length === 0 && id !== 'scarlett' && id !== 'vegan') { playSfx('wrong-buzz'); toast('Start with Scarlett, she is the base of any good burrito.', true); return; }
         if (bgPlaced.includes(id)) { playSfx('wrong-buzz'); return; }
         playSfx('click');
         bgPlaced.push(id);
         bgPlacedT.push(performance.now());
     }
+    function binBurrito() {
+        if (bgPhase !== 'play' || !bgPlaced.length) return;
+        playSfx('wrong-buzz'); clearBurrito(); toast('Binned. The bin looks thrilled.');
+    }
     function serveBurrito() {
-        if (bgPhase !== 'assemble') return;
-        const order = currentOrder();
-        bgResolveOk = bgPlaced.length === order.items.length && order.items.every(i => bgPlaced.includes(i));
+        if (bgPhase !== 'play') return;
+        if (!bgPlaced.length) { playSfx('wrong-buzz'); toast('Drag some ingredients onto the tortilla first.', true); return; }
+        if (!queue.length) { playSfx('wrong-buzz'); toast('Nobody is waiting yet. Hold your burrito.', true); return; }
+        sel = Math.max(0, Math.min(sel, queue.length - 1));
+        serving = queue[sel];
+        const want = serving.c.items;
+        bgResolveOk = bgPlaced.length === want.length && want.every(i => bgPlaced.includes(i));
         bgMood = moodFor(bgPlaced);
         bgVeganHead = bgPlaced.includes('vegan');
-        bgPhase = 'roll';
-        bgPhaseT = 0;
+        bgPhase = 'roll'; bgPhaseT = 0;
         playSfx('click');
+    }
+    function resolveBurritoOrder() {
+        bgPhase = 'resolve'; bgPhaseT = 0;
+        if (bgResolveOk) { bgScore++; playSfx('round-ok'); } else playSfx('wrong-buzz');
+    }
+    function finishResolve() {
+        queue = queue.filter(q => q !== serving); serving = null; resolved++;
+        clearBurrito(); sel = Math.max(0, Math.min(sel, queue.length - 1));
+        bgPhase = 'play'; bgPhaseT = 0;
+    }
+    function checkRoundEnd() {
+        if (queue.length) return;
+        if (nextIdx < list.length && list[nextIdx].round === curRound) return;   // more of this round still to come
+        if (nextIdx >= list.length) {
+            bgPhase = 'gameEnd'; bgPhaseT = 0;
+            playSfx('minigame-win');
+            if (hostB) finishBurrito(true);   // in the game, screen 3 is the normal Level 3 'challenge complete' / 'not this time' card
+            return;
+        }
+        startRound(list[nextIdx].round);
     }
     function updateBurrito(dt) {
         if (bgPhase === 'gameEnd' || bgPhase === 'intro') return;
         bgPhaseT += dt;
         beltScroll += dt * 60;
-        const timing = currentTiming();
-        if (bgPhase === 'reveal' && bgPhaseT >= timing.reveal) { bgPhase = 'assemble'; bgPhaseT = 0; }
-        else if (bgPhase === 'assemble' && bgPhaseT >= timing.assemble) serveBurrito();   // out of time: whatever is on the tortilla gets served
-        else if (bgPhase === 'roll' && bgPhaseT >= 1.5) resolveBurritoOrder(bgResolveOk);
-        else if (bgPhase === 'resolve' && bgPhaseT >= 1.8) advanceBurritoOrder();
+        hintShake = Math.max(0, hintShake - dt);
+        toasts.forEach(t => t.t += dt); toasts = toasts.filter(t => t.t < 2.6);
+        if (bgPhase === 'roundIntro') { if (bgPhaseT >= 1.9) { bgPhase = 'play'; bgPhaseT = 0; } return; }
+        if (bgPhase === 'announce') { updateAnnounce(dt); return; }
+        if (bgPhase === 'roll') { if (bgPhaseT >= ROLL_T) resolveBurritoOrder(); return; }
+        if (bgPhase === 'resolve') { if (bgPhaseT >= RESOLVE_T) { finishResolve(); checkRoundEnd(); } return; }
+        // ---- 'play': every waiting customer's patience runs down at the same time ----
+        for (const q of queue) q.left -= dt;
+        const gone = queue.filter(q => q.left <= 0);
+        if (gone.length) {
+            queue = queue.filter(q => q.left > 0); resolved += gone.length;
+            gone.forEach(g => toast(shortName(g.c)[0].toUpperCase() + shortName(g.c).slice(1) + ' ran out of patience and left.', true));
+            playSfx('wrong-buzz'); sel = Math.max(0, Math.min(sel, queue.length - 1));
+        }
+        if (nextIdx < list.length && list[nextIdx].round === curRound && queue.length < MAX_WAITING) {
+            arriveTimer -= dt;
+            if (arriveTimer <= 0) { beginAnnounce(); return; }
+        }
+        checkRoundEnd();
     }
 
     // The rectangle the table picture occupies (fit whole inside the window, centred); with no picture it is simply the whole window.
@@ -186,17 +267,17 @@ export function createLevel3(ui, hostOpts = null) {
         return { x: (vw - w) / 2, y: (vh - h) / 2, w, h };
     }
     const fracRect = (sc, f) => ({ x: sc.x + sc.w * (f.fx - f.fw / 2), y: sc.y + sc.h * (f.fy - f.fh / 2), w: sc.w * f.fw, h: sc.h * f.fh });
-    // Secret ingredient: Vegan Scarlett's tray appears from the 5th customer (the first order that asks for her) and stays for the rest of the shift.
-    function veganUnlocked() { const k = BURRITO_ORDERS.findIndex(o => o.items.includes('vegan')); return k >= 0 && bgOrderIdx >= k; }
+    // Tickets sit in a row, centred: with n customers waiting, slot i of n.
+    function ticketRect(sc, slot, n = MAX_WAITING) { const T = LAYOUT.tickets, step = T.fw + T.gap, fx = .5 + (slot - (n - 1) / 2) * step; return fracRect(sc, { fx, fy: T.fy, fw: T.fw, fh: T.fh }); }
     function burritoLayout(vw, vh) {
         const sc = sceneRect(vw, vh), T = LAYOUT.trays;
         LAYOUT_RT.scale = sc.w / 1280;
         const all = T.order.map((id, i) => ({ id, slot: fracRect(sc, T.slots[i]) }));
         const trays = all.filter(t => t.id !== 'vegan' || veganUnlocked()).map(t => ({ id: t.id, rect: { x: t.slot.x + t.slot.w * .05, y: t.slot.y + t.slot.h * .05, w: t.slot.w * .9, h: t.slot.h * .9 } }));
-        const S = LAYOUT.serve, serveRect = { x: sc.x + sc.w * LAYOUT.serve.fx - S.w / 2, y: sc.y + sc.h * LAYOUT.serve.fy - S.h / 2, w: S.w, h: S.h };
-        const B = LAYOUT.start, startRect = { x: vw / 2 - B.w / 2, y: vh * B.fy, w: B.w, h: B.h };
-        const popup = fracRect(sc, LAYOUT.popup);
-        return { trays, exitRect: LAYOUT.exit, serveRect, startRect, popup, sc, lockedSlot: veganUnlocked() ? null : all[5].slot };
+        const btn = (B) => ({ x: sc.x + sc.w * B.fx - B.w / 2, y: sc.y + sc.h * B.fy - B.h / 2, w: B.w, h: B.h });
+        const S = LAYOUT.start, startRect = { x: vw / 2 - S.w / 2, y: vh * S.fy, w: S.w, h: S.h };
+        const tn = Math.max(1, queue.length), tickets = [0, 1, 2].map(i => ticketRect(sc, i, tn));
+        return { trays, exitRect: LAYOUT.exit, serveRect: btn(LAYOUT.serve), binRect: btn(LAYOUT.bin), startRect, tickets, sc, lockedSlot: veganUnlocked() ? null : all[5].slot };
     }
 
     function roundRect(px, py, w, h, r) {
@@ -402,6 +483,11 @@ export function createLevel3(ui, hostOpts = null) {
     // The rolled-up burrito (shown during 'roll' and 'resolve'): a wrapped tube with Scarlett's head poking out of the right end.
     function drawBurrito(p, mood) {
         const t = performance.now() / 1000;
+        if (ART.burrito_rolled) {   // Scarlett's own finished, rolled burrito (burrito-rolled.webp) replaces the code-drawn tube and the head
+            const im = ART.burrito_rolled, w = 250 * (.75 + .25 * Math.min(1, p / .6)), k = w / im.width;
+            ctx.save(); ctx.globalAlpha *= Math.min(1, p / .45); ctx.drawImage(im, -w / 2, -im.height * k / 2, w, im.height * k); ctx.restore();
+            return;
+        }
         const sq = Math.min(1, p / .5);                       // 0-0.5: the tortilla folds in on itself and gets thinner
         const tube = Math.max(0, Math.min(1, (p - .35) / .4)); // 0.35-0.75: it turns into a tube
         const h = 92 * (1 - sq * .45), w = 160 - tube * 20;
@@ -429,15 +515,15 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.translate(cx, cy);
         let scale = 1, rot = 0, alpha = 1;
         if (bgPhase === 'resolve') {   // the finished burrito sits for a moment, then slides off (served) or shakes (missed)
-            const p = Math.max(0, (bgPhaseT - 1.1) / .7);
+            const p = Math.max(0, (bgPhaseT - .8) / .7);
             if (bgResolveOk) { ctx.translate(p * 420, 0); alpha = 1 - p; }
-            else rot = Math.sin(bgPhaseT * 40) * Math.max(0, 1 - bgPhaseT / 1.1) * .08;
+            else rot = Math.sin(bgPhaseT * 40) * Math.max(0, 1 - bgPhaseT / .8) * .08;
         }
         ctx.globalAlpha = alpha;
         ctx.rotate(rot);
         ctx.scale(scale * LAYOUT.tortilla.scale * LAYOUT_RT.scale, scale * LAYOUT.tortilla.scale * LAYOUT_RT.scale);   // V11.65: the tortilla is big, it is the star of the counter
         if (bgPhase === 'roll' || bgPhase === 'resolve') {
-            const p = bgPhase === 'roll' ? Math.min(1, bgPhaseT / 1.5) : 1;
+            const p = bgPhase === 'roll' ? Math.min(1, bgPhaseT / ROLL_T) : 1;
             if (bgPhase === 'roll') {   // ingredients are still visible while it folds, fading as it closes
                 if (ART.tortilla) ctx.drawImage(ART.tortilla, -76, -76 * ART.tortilla.height / ART.tortilla.width, 152, 152 * ART.tortilla.height / ART.tortilla.width); else { ctx.fillStyle = '#e8c383'; ctx.beginPath(); ctx.ellipse(0, 0, 80, 46, 0, 0, 7); ctx.fill(); }
                 ctx.save(); ctx.globalAlpha = 1 - Math.min(1, p / .4);
@@ -466,7 +552,6 @@ export function createLevel3(ui, hostOpts = null) {
         });
         ctx.restore();
     }
-
     // Screen 2's background: the top-down prep table (code stand-in). Real art: table-bg.webp (+ table-bg-vegan.webp once the 6th tray is unlocked).
     function drawTable(vw, vh, sc, lockedSlot) {
         const art = (veganUnlocked() && ART.table) || ART.tableVegan || ART.table;
@@ -530,20 +615,148 @@ export function createLevel3(ui, hostOpts = null) {
             ctx.fillText('The queue has reached the dance floor. Olly has one pair of hands and a deep sense of regret.', vw / 2, vh * .2 + 30);
             ctx.shadowBlur = 0;
         }
+        if (easy) {   // the 'you seem to be having trouble' offer (after 3 failed shifts in a row)
+            const u = Math.max(.7, vw / 1280), pw = Math.min(vw * .7, 760), ph = 118 * u, pxx = vw / 2 - pw / 2, pyy = vh * .6 - ph / 2;
+            ctx.fillStyle = 'rgba(20,6,24,.9)'; roundRect(pxx, pyy, pw, ph, 16); ctx.fill(); ctx.strokeStyle = '#e9c46a'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); roundRect(pxx, pyy, pw, ph, 16); ctx.stroke(); ctx.setLineDash([]);
+            ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9b8'; ctx.font = `700 ${24 * u}px Georgia`; ctx.fillText('You seem to be having a bit of trouble.', vw / 2, pyy + 42 * u);
+            ctx.fillStyle = '#f3dce8'; ctx.font = `italic 600 ${16 * u}px Georgia`; wrapText(`Here is an easier round: ${EASY_COUNT} customers, plenty of patience, and the orders stay on their tickets. Get ${EASY_PASS} right and it counts.`, vw / 2, pyy + 72 * u, pw - 40, 21 * u);
+        }
         const sr = LAYOUT_RT.start || startRect;   // START: a small translucent plate on the counter's front panel, so it never hides Olly or the sign
         ctx.fillStyle = artRect ? 'rgba(20,6,24,.62)' : '#ef6fa8'; roundRect(sr.x, sr.y, sr.w, sr.h, 12); ctx.fill();
         if (artRect) { ctx.strokeStyle = '#ff8fc0'; ctx.lineWidth = 2; roundRect(sr.x, sr.y, sr.w, sr.h, 12); ctx.stroke(); }
         ctx.textAlign = 'center'; ctx.fillStyle = artRect ? '#ffe3f0' : '#241018'; ctx.font = '700 20px Georgia'; ctx.fillText('START ♥', sr.x + sr.w / 2, sr.y + 33);
     }
     // The customer's portrait in the pop-up: art if it exists (goth-1..5 / soul-1..4, by the order the customers come in), else the code-drawn one.
-    function portraitKey(idx) { return 'portrait_' + BURRITO_ORDERS[idx].portrait.replace(/-/g, '_'); }
-    function drawPortrait(rect, idx) {
+    function portraitKey(c) { return 'portrait_' + c.portrait.replace(/-/g, '_'); }
+    function drawPortrait(rect, idx, c) {
         ctx.save(); ctx.fillStyle = '#120b16'; roundRect(rect.x, rect.y, rect.w, rect.h, 12); ctx.fill(); ctx.clip();
-        const im = ART[portraitKey(idx)];
+        const im = ART[portraitKey(c)];
         if (im) { const k = Math.max(rect.w / im.width, rect.h / im.height); ctx.drawImage(im, rect.x + (rect.w - im.width * k) / 2, rect.y + (rect.h - im.height * k) / 2, im.width * k, im.height * k); }
-        else { ctx.translate(rect.x + rect.w / 2, rect.y + rect.h * .5); const k = rect.w / 120; ctx.scale(k, k); drawCustomer(0, 0, idx, BURRITO_ORDERS[idx].kind); }
+        else { ctx.translate(rect.x + rect.w / 2, rect.y + rect.h * .5); const k = rect.w / 120; ctx.scale(k, k); drawCustomer(0, 0, idx, c.kind); }
         ctx.restore();
         ctx.strokeStyle = '#6f4a61'; ctx.lineWidth = 2; roundRect(rect.x, rect.y, rect.w, rect.h, 12); ctx.stroke();
+    }
+
+    // ================= V11.84: the new drawing (queue tickets, arrival card, patience bars, hints) =================
+    // Patience colour: green while they are happy, orange as they get cross, red when they are about to leave.
+    function patienceColor(f) {
+        const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+        const G = [94, 209, 106], O = [255, 165, 52], R = [232, 57, 74];
+        const c = f > .5 ? lerp(O, G, (f - .5) / .5) : lerp(R, O, Math.max(0, f) / .5);
+        return `rgb(${c[0]},${c[1]},${c[2]})`;
+    }
+    function drawPatienceBar(x, y, w, h, f) {
+        f = Math.max(0, Math.min(1, f));
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,.55)'; roundRect(x, y, w, h, h / 2); ctx.fill();
+        if (f > 0) {
+            ctx.fillStyle = patienceColor(f);
+            if (f < .22) ctx.globalAlpha = .65 + .35 * Math.sin(performance.now() / 90);   // nearly out of time: the bar flashes
+            roundRect(x, y, Math.max(h, w * f), h, h / 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; roundRect(x, y, w, h, h / 2); ctx.stroke();
+        ctx.restore();
+    }
+    // Shrink the font until the text fits the width. Returns the size used.
+    function fitFont(text, maxW, px, weight = '700', style = '') {
+        let s = px;
+        while (s > 9) { ctx.font = `${style} ${weight} ${s}px Georgia`.trim(); if (ctx.measureText(text).width <= maxW) break; s -= 1; }
+        return s;
+    }
+    // One waiting customer's ticket along the top: portrait, name, the order (hidden "? ? ?" unless it is the easy round) and the patience bar.
+    function drawTicket(r, q, selected, state) {
+        const u = LAYOUT_RT.scale, f = q.left / q.max;
+        ctx.save();
+        ctx.fillStyle = 'rgba(20,12,24,.94)'; roundRect(r.x, r.y, r.w, r.h, 12 * u); ctx.fill();
+        if (selected) { ctx.shadowColor = '#ffe9b8'; ctx.shadowBlur = 14; }
+        ctx.strokeStyle = state === 'ok' ? '#7be08f' : state === 'bad' ? '#ff6b82' : selected ? '#ffe9b8' : '#6f4a61';
+        ctx.lineWidth = selected || state ? 4 : 2; roundRect(r.x, r.y, r.w, r.h, 12 * u); ctx.stroke(); ctx.shadowBlur = 0;
+        const barH = 13 * u, pr = r.h - barH - 26 * u, pRect = { x: r.x + 10 * u, y: r.y + 10 * u, w: pr, h: pr };
+        drawPortrait(pRect, q.i, q.c);
+        const tx = pRect.x + pr + 12 * u, tw = r.x + r.w - tx - 10 * u;
+        ctx.textAlign = 'left'; ctx.fillStyle = '#f9e3ee';
+        const nm = q.c.customer.split(' (')[0]; ctx.font = `700 ${fitFont(nm, tw, 18 * u)}px Georgia`; ctx.fillText(nm, tx, r.y + 30 * u);
+        if (easy) {   // easy round: the order stays on the ticket
+            ctx.fillStyle = '#ffe9b8'; ctx.font = `700 ${14 * u}px Georgia`;
+            wrapText(orderLine(q.c.items).replace('!', ''), tx, r.y + 54 * u, tw, 17 * u);
+        } else { ctx.fillStyle = '#8a6b78'; ctx.font = `700 ${16 * u}px Georgia`; ctx.fillText('? ? ?', tx, r.y + 56 * u); ctx.font = `italic ${12 * u}px Georgia`; ctx.fillText('(remember it!)', tx, r.y + 74 * u); }
+        drawPatienceBar(r.x + 10 * u, r.y + r.h - barH - 9 * u, r.w - 20 * u, barH, f);
+        if (selected && !state) { ctx.fillStyle = '#ffe9b8'; ctx.beginPath(); ctx.moveTo(r.x + r.w / 2 - 9 * u, r.y - 11 * u); ctx.lineTo(r.x + r.w / 2 + 9 * u, r.y - 11 * u); ctx.lineTo(r.x + r.w / 2, r.y - 2 * u); ctx.fill(); }
+        ctx.restore();
+    }
+    // The big arrival card in the middle of the screen. s = size while it flies up to the queue; panelA = how visible the diet/order panels are.
+    function drawAnnounceCard(sc, ann) {
+        const u = LAYOUT_RT.scale, c = ann.c;
+        const cw = sc.w * .8, ch = sc.h * .76;
+        let cx = sc.x + sc.w / 2, cy = sc.y + sc.h * .5, s = 1, panelA = Math.min(1, Math.max(0, (ann.t - ANN_INTRO) / .45)), cardA = Math.min(1, ann.t / .25);
+        if (ann.fly) {
+            const k = Math.min(1, ann.fly / ANN_FLY), e = k * k * (3 - 2 * k), tr = ticketRect(sc, queue.length, queue.length + 1);
+            cx += (tr.x + tr.w / 2 - cx) * e; cy += (tr.y + tr.h / 2 - cy) * e; s = 1 + (tr.w / cw - 1) * e; panelA *= Math.max(0, 1 - e * 2.6);
+        }
+        ctx.save();
+        ctx.fillStyle = `rgba(0,0,0,${.6 * (ann.fly ? Math.max(0, 1 - ann.fly / ANN_FLY) : cardA)})`; ctx.fillRect(0, 0, ui.canvas.width, ui.canvas.height);   // dim the table behind the card
+        ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cw / 2, -ch / 2); ctx.globalAlpha = cardA;
+        ctx.fillStyle = 'rgba(22,10,28,.97)'; roundRect(0, 0, cw, ch, 22 * u); ctx.fill();
+        ctx.strokeStyle = '#e787ad'; ctx.lineWidth = 4; roundRect(0, 0, cw, ch, 22 * u); ctx.stroke();
+        // top line + portrait (slides in) + name + what they say
+        ctx.textAlign = 'left'; ctx.fillStyle = '#c9a3b8'; ctx.font = `600 ${15 * u}px Georgia`;
+        ctx.fillText(`ROUND ${curRound}  ·  CUSTOMER ${ann.i + 1} OF ${list.length}  ·  SERVED ${bgScore}`, 28 * u, 32 * u);
+        const ps = ch * .4, slide = 1 - Math.pow(1 - Math.min(1, ann.t / .5), 3), px0 = 28 * u - (1 - slide) * 160 * u;
+        drawPortrait({ x: px0, y: 48 * u, w: ps, h: ps }, ann.i, c);
+        const bx = 28 * u + ps + 28 * u, bw = cw - bx - 28 * u;
+        ctx.fillStyle = '#f9e3ee'; ctx.font = `700 ${fitFont(c.customer, bw, 34 * u)}px Georgia`; ctx.fillText(c.customer, bx, 84 * u);
+        const sayA = Math.min(1, Math.max(0, (ann.t - .45) / .3));
+        ctx.save(); ctx.globalAlpha *= sayA;
+        const byy = 106 * u, bh = ps - 66 * u;
+        ctx.fillStyle = 'rgba(255,233,184,.12)'; roundRect(bx, byy, bw, bh, 16 * u); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,233,184,.5)'; ctx.lineWidth = 2; roundRect(bx, byy, bw, bh, 16 * u); ctx.stroke();
+        ctx.fillStyle = '#ffe9b8'; ctx.font = `italic 600 ${30 * u}px Georgia`; ctx.textAlign = 'center';
+        wrapText(`"${c.arrive}"`, bx + bw / 2, byy + bh / 2 - 6 * u, bw - 36 * u, 36 * u);
+        ctx.restore();
+        // the two panels: dietary requirement (amber) and the actual order (pink), big enough to read and remember
+        ctx.save(); ctx.globalAlpha *= panelA;
+        const py = 48 * u + ps + 22 * u, ph = ch - py - 50 * u, gap = 20 * u, dw = (cw - 56 * u - gap) * .36, ow = (cw - 56 * u - gap) - dw;
+        ctx.fillStyle = 'rgba(255,170,60,.12)'; roundRect(28 * u, py, dw, ph, 16 * u); ctx.fill();
+        ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 3; ctx.setLineDash([10 * u, 6 * u]); roundRect(28 * u, py, dw, ph, 16 * u); ctx.stroke(); ctx.setLineDash([]);
+        ctx.textAlign = 'center'; ctx.fillStyle = '#ffb347'; ctx.font = `700 ${16 * u}px Georgia`; ctx.fillText('⚠ DIETARY REQUIREMENT', 28 * u + dw / 2, py + 28 * u);
+        ctx.fillStyle = '#fff1d6'; ctx.font = `700 ${34 * u}px Georgia`; wrapText(c.diet, 28 * u + dw / 2, py + ph / 2 + 8 * u, dw - 28 * u, 40 * u);
+        const ox = 28 * u + dw + gap;
+        ctx.fillStyle = 'rgba(255,111,168,.12)'; roundRect(ox, py, ow, ph, 16 * u); ctx.fill();
+        ctx.strokeStyle = '#ff8fc0'; ctx.lineWidth = 3; roundRect(ox, py, ow, ph, 16 * u); ctx.stroke();
+        ctx.fillStyle = '#ff8fc0'; ctx.font = `700 ${16 * u}px Georgia`; ctx.fillText('THE ORDER', ox + ow / 2, py + 28 * u);
+        const line = orderLine(c.items); ctx.fillStyle = '#ffffff'; ctx.font = `700 ${fitFont(line, ow - 30 * u, 38 * u)}px Georgia`; ctx.fillText(line, ox + ow / 2, py + 72 * u);
+        const n = c.items.length, step = Math.min(120 * u, (ow - 30 * u) / n), ix0 = ox + ow / 2 - step * (n - 1) / 2;
+        c.items.forEach((id, k) => { drawIngredient(id, ix0 + k * step, py + ph - 56 * u, 56 * u); ctx.fillStyle = '#ffe3f0'; ctx.font = `700 ${12 * u}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(labelFor(id), ix0 + k * step, py + ph - 14 * u); });
+        // reading-time bar + prompt
+        const left = 1 - Math.min(1, Math.max(0, (ann.t - ANN_INTRO) / annRead()));
+        drawTimerBar(28 * u, ch - 38 * u, cw - 56 * u, 6 * u, left, '#ffe9b8');
+        ctx.fillStyle = '#c9a3b8'; ctx.font = `600 ${14 * u}px Georgia`; ctx.fillText(`Remember it, then it is hidden.  Ready? Click, ${keyLabel(getBindings().jump)} or controller ${padLabel(getPadBindings().jump)}.`, cw / 2, ch - 12 * u);
+        ctx.restore();
+        ctx.restore();
+    }
+    function drawRoundIntro(sc, vw, vh) {
+        const u = LAYOUT_RT.scale, a = Math.min(1, bgPhaseT / .3, (1.9 - bgPhaseT) / .3), n = list.filter(c => c.round === curRound).length;
+        ctx.save(); ctx.globalAlpha = Math.max(0, a);
+        ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, vw, vh);
+        ctx.textAlign = 'center'; ctx.fillStyle = '#ffe3f0'; ctx.shadowColor = '#ff4f9a'; ctx.shadowBlur = 20; ctx.font = `700 ${72 * u}px Georgia`;
+        ctx.fillText(easy ? 'EASY ROUND' : `ROUND ${curRound}`, vw / 2, vh * .45); ctx.shadowBlur = 0;
+        ctx.font = `italic 600 ${26 * u}px Georgia`; ctx.fillStyle = '#e3b9cf';
+        ctx.fillText(n === 1 ? 'One customer. Do try to look calm.' : `${n} customers, and they will not be queuing politely.`, vw / 2, vh * .45 + 48 * u);
+        ctx.restore();
+    }
+    function drawButton(r, label, sub, enabled, color) {
+        const u = LAYOUT_RT.scale;
+        ctx.save(); ctx.globalAlpha = enabled ? 1 : .45;
+        ctx.fillStyle = color; roundRect(r.x, r.y, r.w, r.h, 12 * u); ctx.fill();
+        ctx.fillStyle = '#241018'; ctx.font = `700 ${19 * u}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(label, r.x + r.w / 2, r.y + r.h / 2 + 7 * u);
+        if (sub) { ctx.fillStyle = '#ffe3f0'; ctx.font = `600 ${13 * u}px Georgia`; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.fillText(sub, r.x + r.w / 2, r.y + r.h + 18 * u); }
+        ctx.restore();
+    }
+    let kbActive = false;   // true once the keyboard / controller has been used: only then is the selection ring drawn
+    function hintLines() {
+        const b = getBindings(), pb = getPadBindings(), K = keyLabel, P = padLabel;
+        return [`MOUSE: drag ingredients onto the tortilla, click a ticket to pick who it is for, then SERVE.`,
+            `KEYBOARD: ◀ ▶ choose  ${K(b.jump)} drop  ·  ▲ ▼ choose customer  ·  ${K(b.heavy)} serve  ·  ${K(b.attack)} bin.      CONTROLLER: stick choose  ${P(pb.jump)} drop  ·  stick up/down customer  ·  ${P(pb.heavy)} serve  ·  ${P(pb.attack)} bin.`];
     }
 
     function draw() {
@@ -559,7 +772,8 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.save();
         ctx.scale(sx, sy);
 
-        const { trays, exitRect, serveRect, startRect, popup, sc, lockedSlot } = burritoLayout(vw, vh);
+        const { trays, exitRect, serveRect, binRect, startRect, tickets, sc, lockedSlot } = burritoLayout(vw, vh);
+        const u = LAYOUT_RT.scale;
         const drawExit = () => {
             ctx.fillStyle = 'rgba(255,255,255,.1)'; roundRect(exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8); ctx.fill();
             ctx.fillStyle = '#f3dce8'; ctx.font = '600 13px Georgia'; ctx.textAlign = 'center';
@@ -575,41 +789,29 @@ export function createLevel3(ui, hostOpts = null) {
             ctx.fillStyle = '#f3dce8'; ctx.font = '700 28px Georgia';
             ctx.fillText('Service Done!', vw / 2, vh * .4);
             ctx.font = '600 17px Georgia';
-            ctx.fillText(`You got ${bgScore} / ${BURRITO_ORDERS.length} orders right.`, vw / 2, vh * .4 + 36);
+            ctx.fillText(`You served ${bgScore} / ${list.length} customers.`, vw / 2, vh * .4 + 36);
             ctx.font = '600 13px Georgia'; ctx.fillStyle = '#c9a3b8';
             ctx.fillText('Click anywhere to run another shift, or Exit Preview to leave.', vw / 2, vh * .4 + 64);
             ctx.restore();
             return;
         }
 
-        const order = currentOrder(), timing = currentTiming();
-        // --- customer pop-up at the top: portrait, name, what they say, and the written order (shown for a few seconds, then hidden)
-        ctx.fillStyle = 'rgba(20,12,24,.92)'; roundRect(popup.x, popup.y, popup.w, popup.h, 14); ctx.fill();
-        ctx.strokeStyle = '#6f4a61'; ctx.lineWidth = 2; roundRect(popup.x, popup.y, popup.w, popup.h, 14); ctx.stroke();
-        const pr = popup.h - 24, pRect = { x: popup.x + 12, y: popup.y + (popup.h - pr) / 2, w: pr, h: pr };
-        drawPortrait(pRect, bgOrderIdx);
-        const tx = pRect.x + pr + 18;
-        ctx.textAlign = 'left'; ctx.fillStyle = '#c9a3b8'; ctx.font = '600 11px Georgia';
-        ctx.fillText(`ROUND ${order.round} · ORDER ${orderNumberInRound()} · SCORE ${bgScore}/${BURRITO_ORDERS.length}`, tx, popup.y + 20);
-        ctx.fillStyle = '#f9e3ee'; ctx.font = '700 15px Georgia'; ctx.fillText(order.customer, tx, popup.y + 40);
-        ctx.font = 'italic 13px Georgia'; ctx.fillStyle = '#e3b9cf'; ctx.textAlign = 'left';
-        const words = `"${order.line}"`.split(' '); let line = '', ly = popup.y + 60;
-        for (const w of words) { const tst = line ? line + ' ' + w : w; if (ctx.measureText(tst).width > popup.w - (tx - popup.x) - 20 && line) { ctx.fillText(line, tx, ly); line = w; ly += 16; } else line = tst; }
-        ctx.fillText(line, tx, ly);
-        const oy = popup.y + popup.h - 14;
-        if (bgPhase === 'reveal') {
-            ctx.fillStyle = '#ffe9b8'; ctx.font = '700 13px Georgia'; ctx.fillText('ORDER: ' + order.items.map(labelFor).join(' + '), tx, oy);
-            drawTimerBar(popup.x + popup.w - 150, popup.y + 12, 130, 6, 1 - bgPhaseT / timing.reveal, '#ffe9b8');
-        } else {
-            ctx.fillStyle = '#8a6b78'; ctx.font = '700 13px Georgia'; ctx.fillText('ORDER: ? ? ?  (remember it!)', tx, oy);
-            if (bgPhase === 'assemble') drawTimerBar(popup.x + popup.w - 150, popup.y + 12, 130, 6, 1 - bgPhaseT / timing.assemble, '#ff9ab0');
-        }
+        // --- the waiting customers along the top (their tickets glide to their places)
+        queue.forEach((q, i) => {
+            const r = tickets[Math.min(i, 2)];
+            if (q.px === null || q.px === undefined) q.px = r.x; else q.px += (r.x - q.px) * .22;
+            const state = serving === q && bgPhase === 'resolve' ? (bgResolveOk ? 'ok' : 'bad') : null;
+            drawTicket({ ...r, x: q.px }, q, i === sel && (bgPhase === 'play' || serving === q), state);
+        });
+        if (!queue.length && (bgPhase === 'play')) { ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,227,240,.55)'; ctx.font = `italic 600 ${18 * u}px Georgia`; ctx.fillText('Nobody is waiting. Enjoy it while it lasts.', tickets[0].x + tickets[0].w / 2, tickets[0].y + tickets[0].h / 2); }
 
         // --- the tortilla in the middle of the table
         tortPos = { x: sc.x + sc.w * LAYOUT.tortilla.fx, y: sc.y + sc.h * LAYOUT.tortilla.fy, rx: sc.w * LAYOUT.tortilla.dropFw / 2, ry: sc.h * LAYOUT.tortilla.dropFh / 2 };
-        if (drag && drag.moved && bgPhase === 'assemble') {   // glow the drop area while an ingredient is being dragged
-            ctx.fillStyle = overTortilla(drag) ? 'rgba(255,233,184,.22)' : 'rgba(255,255,255,.06)';
+        if ((drag && drag.moved && bgPhase === 'play') || hintShake > 0) {   // glow the drop area while an ingredient is being dragged (or as a hint after a plain click)
+            const hot = drag && overTortilla(drag), pulse = hintShake > 0 ? .12 + .1 * Math.sin(performance.now() / 70) : 0;
+            ctx.fillStyle = hot ? 'rgba(255,233,184,.26)' : `rgba(255,255,255,${.07 + pulse})`;
             ctx.beginPath(); ctx.ellipse(tortPos.x, tortPos.y, tortPos.rx, tortPos.ry, 0, 0, 7); ctx.fill();
+            ctx.setLineDash([8, 6]); ctx.strokeStyle = hot ? '#ffe9b8' : 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
         }
         drawTortilla(tortPos.x, tortPos.y);
 
@@ -617,22 +819,35 @@ export function createLevel3(ui, hostOpts = null) {
 
         if (bgPhase === 'resolve') {
             ctx.fillStyle = bgResolveOk ? 'rgba(130,220,150,.94)' : 'rgba(230,100,120,.94)';
-            roundRect(vw / 2 - 140, popup.y + popup.h + 14, 280, 44, 10); ctx.fill();
-            ctx.fillStyle = '#1c1118'; ctx.font = '700 16px Georgia'; ctx.textAlign = 'center';
-            ctx.fillText(bgResolveOk ? 'SERVED!' : 'MISSED!', vw / 2, popup.y + popup.h + 14 + 29);
+            const bw = 300 * u, by = sc.y + sc.h * .3;
+            roundRect(vw / 2 - bw / 2, by, bw, 50 * u, 12 * u); ctx.fill();
+            ctx.fillStyle = '#1c1118'; ctx.font = `700 ${19 * u}px Georgia`; ctx.textAlign = 'center';
+            ctx.fillText(bgResolveOk ? 'SERVED!' : 'MISSED!', vw / 2, by + 32 * u);
         }
-        if (bgPhase === 'assemble' && bgPlaced.length) {   // SERVE button
-            ctx.fillStyle = '#ef6fa8'; roundRect(serveRect.x, serveRect.y, serveRect.w, serveRect.h, 10); ctx.fill();
-            ctx.fillStyle = '#241018'; ctx.font = '700 17px Georgia'; ctx.textAlign = 'center'; ctx.fillText('SERVE ♥', serveRect.x + serveRect.w / 2, serveRect.y + 30);
+        if (bgPhase === 'play' || bgPhase === 'roll' || bgPhase === 'resolve') {
+            const target = queue[Math.min(sel, queue.length - 1)];
+            const can = bgPhase === 'play' && bgPlaced.length > 0 && !!target;
+            drawButton(serveRect, 'SERVE ♥', target ? '→ ' + shortName(target.c) : '', can, '#ef6fa8');
+            drawButton(binRect, 'BIN IT', '', bgPhase === 'play' && bgPlaced.length > 0, '#b9a2c9');
         }
+        // toasts: short messages under the tickets
+        toasts.forEach((t, i) => { ctx.save(); ctx.globalAlpha = Math.min(1, (2.6 - t.t) * 2); ctx.textAlign = 'center'; ctx.font = `700 ${17 * u}px Georgia`; ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
+            ctx.fillStyle = t.bad ? '#ffb3c0' : '#ffe9b8'; ctx.fillText(t.text, vw / 2, sc.y + sc.h * .285 + i * 24 * u); ctx.restore(); });
+        // round and score in the corner, controls hint along the bottom
+        ctx.textAlign = 'left'; ctx.fillStyle = '#f3dce8'; ctx.font = `700 ${14 * u}px Georgia`; ctx.shadowColor = '#000'; ctx.shadowBlur = 5;
+        ctx.fillText(`ROUND ${curRound}  ·  SERVED ${bgScore} / ${list.length}`, 20, 66);
+        ctx.font = `600 ${11 * u}px Georgia`; ctx.fillStyle = 'rgba(255,227,240,.85)'; ctx.textAlign = 'center';
+        hintLines().forEach((l, i) => ctx.fillText(l, vw / 2, sc.y + sc.h - 24 * u + i * 14 * u)); ctx.shadowBlur = 0;
         drawExit();
-        // keyboard selection ring + dragged ingredient
-        const all = [...trays, { rect: serveRect }];
-        if (!drag && bgPhase === 'assemble' && selIdx < all.length) {
-            const r = all[selIdx].rect; ctx.strokeStyle = '#ffe9b8'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); roundRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8, 12); ctx.stroke(); ctx.setLineDash([]);
+        // keyboard / controller selection ring + the dragged ingredient
+        if (!drag && bgPhase === 'play' && kbActive) {
+            const all = [...trays.map(t => t.rect), serveRect, binRect];
+            const r = all[Math.min(selIdx, all.length - 1)]; ctx.strokeStyle = '#ffe9b8'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); roundRect(r.x - 5, r.y - 5, r.w + 10, r.h + 10, 12); ctx.stroke(); ctx.setLineDash([]);
         }
-        if (drag && drag.moved) { ctx.save(); ctx.globalAlpha = .9; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 10; drawIngredient(drag.id, drag.x, drag.y, 54 * LAYOUT_RT.scale); ctx.restore(); }
+        if (drag && drag.moved) { ctx.save(); ctx.globalAlpha = .95; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 14; drawIngredient(drag.id, drag.x, drag.y, 74 * u); ctx.restore(); }
 
+        if (bgPhase === 'roundIntro') drawRoundIntro(sc, vw, vh);
+        if (bgPhase === 'announce' && ann) drawAnnounceCard(sc, ann);
         ctx.restore();
     }
 
@@ -652,14 +867,19 @@ export function createLevel3(ui, hostOpts = null) {
         const vh = (wrap && wrap.clientHeight) || ui.canvas.clientHeight || 600;
         return burritoLayout(vw, vh);
     }
-    // V11.65: DRAG AND DROP. Press on a tray item and drag it onto the tortilla. A plain click (no drag) still places it, as before.
+    // DRAG AND DROP: press on a tray item and drag it onto the tortilla. A plain click without a drag only shows a hint.
     function handleClick(e) {
         const p = canvasPointLogical(e);
-        const { trays, exitRect, serveRect, startRect } = layoutNow();
+        const { trays, exitRect, serveRect, binRect, startRect, tickets } = layoutNow();
+        kbActive = false;
         if (pointInRect(p, exitRect)) { if (hostB) finishBurrito(false); else ui.onExit?.(); return; }
-        if (bgPhase === 'intro') { if (pointInRect(p, LAYOUT_RT.start || startRect)) startBurritoOrder(); return; }
+        if (bgPhase === 'intro') { if (pointInRect(p, LAYOUT_RT.start || startRect)) startShift(); return; }
         if (bgPhase === 'gameEnd') { if (hostB) finishBurrito(true); else restartGame(); return; }
-        if (bgPhase === 'assemble' && bgPlaced.length && pointInRect(p, serveRect)) { serveBurrito(); return; }
+        if (bgPhase === 'announce') { if (ann && !ann.fly && ann.t >= ANN_INTRO + .6) endAnnounce(); return; }
+        if (bgPhase !== 'play') return;
+        for (let i = 0; i < queue.length && i < 3; i++) if (pointInRect(p, tickets[i])) { sel = i; playSfx('click'); return; }
+        if (pointInRect(p, serveRect)) { serveBurrito(); return; }
+        if (pointInRect(p, binRect)) { binBurrito(); return; }
         const hit = trays.find(c => pointInRect(p, c.rect));
         if (!hit) return;
         drag = { id: hit.id, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false };
@@ -675,19 +895,29 @@ export function createLevel3(ui, hostOpts = null) {
         if (!drag) return;
         const d = drag; drag = null;
         try { ui.canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-        if (!d.moved || overTortilla(d)) placeBurritoItem(d.id);   // click, or dropped on the tortilla; dropped anywhere else = cancelled
+        if (d.moved) { if (overTortilla(d)) placeBurritoItem(d.id); }   // dropped on the tortilla = placed; dropped anywhere else = cancelled
+        else { hintShake = 1.2; toast('Drag it onto the tortilla!'); }
     }
-    // Keyboard: Left/Right (or A/D) choose, Enter/Space place the chosen one, 1-5 place directly (1 = Scarlett). Controller can map to the same keys later.
+    // Keyboard AND controller (the controller sends the same keys, see gamepad.js). Uses whatever keys the player has bound in Settings.
     function handleKey(e) {
         if (!hostB && !raf) return;
-        const ids = [...layoutNow().trays.map(t => t.id), 'serve'];
-        if (bgPhase === 'intro') { if (e.key === 'Enter' || e.key === ' ') { startBurritoOrder(); e.preventDefault(); e.stopPropagation(); } return; }
-        if (bgPhase === 'gameEnd') { if (e.key === 'Enter' || e.key === ' ') { if (hostB) finishBurrito(true); else restartGame(); e.preventDefault(); } return; }
-        if (e.key === 'ArrowLeft' || e.key === 'a') selIdx = (selIdx + ids.length - 1) % ids.length;
-        else if (e.key === 'ArrowRight' || e.key === 'd') selIdx = (selIdx + 1) % ids.length;
-        else if (e.key === 'Enter' || e.key === ' ') { if (ids[selIdx] === 'serve') serveBurrito(); else placeBurritoItem(ids[selIdx]); }
-        else if (/^[1-6]$/.test(e.key) && ids[+e.key - 1] && ids[+e.key - 1] !== 'serve') placeBurritoItem(ids[+e.key - 1]);
-        else if (e.key === 's') serveBurrito();
+        const k = String(e.key).toLowerCase(), b = getBindings();
+        const confirm = k === 'enter' || k === ' ' || k === b.jump;
+        const left = k === 'arrowleft' || k === b.left, right = k === 'arrowright' || k === b.right, up = k === 'arrowup' || k === b.up, down = k === 'arrowdown' || k === b.down;
+        if (bgPhase === 'intro') { if (confirm) { startShift(); e.preventDefault(); e.stopPropagation(); } return; }
+        if (bgPhase === 'gameEnd') { if (confirm) { if (hostB) finishBurrito(true); else restartGame(); e.preventDefault(); } return; }
+        if (bgPhase === 'announce') { if (confirm && ann && !ann.fly && ann.t >= ANN_INTRO + .6) endAnnounce(); e.preventDefault(); e.stopPropagation(); return; }
+        if (bgPhase !== 'play') return;
+        const ids = [...layoutNow().trays.map(t => t.id), 'serve', 'bin'];
+        kbActive = true;
+        if (left) selIdx = (selIdx + ids.length - 1) % ids.length;
+        else if (right) selIdx = (selIdx + 1) % ids.length;
+        else if (up && queue.length) { sel = (sel + 1) % queue.length; playSfx('click'); }
+        else if (down && queue.length) { sel = (sel + queue.length - 1) % queue.length; playSfx('click'); }
+        else if (confirm) { const id = ids[Math.min(selIdx, ids.length - 1)]; if (id === 'serve') serveBurrito(); else if (id === 'bin') binBurrito(); else placeBurritoItem(id); }
+        else if (k === b.heavy) serveBurrito();
+        else if (k === b.attack) binBurrito();
+        else if (/^[1-6]$/.test(e.key) && ids[+e.key - 1] && ids[+e.key - 1] !== 'serve' && ids[+e.key - 1] !== 'bin') placeBurritoItem(ids[+e.key - 1]);
         else return;
         e.preventDefault(); e.stopPropagation();
     }
@@ -722,13 +952,15 @@ export function createLevel3(ui, hostOpts = null) {
         if (raf) cancelAnimationFrame(raf); raf = 0;
         unbindInput();
         overlay.style.display = 'none';
-        onDone?.({ finished, passed: finished && bgScore >= pass, score: bgScore, total: BURRITO_ORDERS.length });
+        const need = easy ? EASY_PASS : pass, passed = finished && bgScore >= need;
+        if (finished) burritoFails = passed ? 0 : burritoFails + 1;   // 3 failed shifts in a row = the easy round next time
+        onDone?.({ finished, passed, score: bgScore, total: list.length, need, easy });
     }
     function runBurrito(onDone, opts = {}) {
         const overlay = document.getElementById('burrito-overlay') || Object.assign(document.createElement('div'), { id: 'burrito-overlay' });
         overlay.style.cssText = 'position:fixed;inset:0;z-index:10020;background:#0a0710;display:block;overflow:hidden;';
         if (!overlay.parentElement) document.body.appendChild(overlay);
-        ui.canvas.style.cssText = 'display:block;width:100%;height:100%;';
+        ui.canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;';
         if (ui.canvas.parentElement !== overlay) overlay.appendChild(ui.canvas);
         hostB = { overlay, onDone, pass: opts.pass || 6 };
         bindInput();
