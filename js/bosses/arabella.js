@@ -67,6 +67,21 @@ export function createArabella(api) {
     // ---- spoken intro (Scarlett picked option 1, 24 Dec): she says her line, THEN the 3-2-1. The fight screen asks for preIntroMs and calls beginIntro.
     const SPEECH_PRE = 500, SPEECH_VOICE = 2900, SPEECH_POST = 500, SPEECH_MS = SPEECH_PRE + SPEECH_VOICE + SPEECH_POST, SPEECH_LINE = 'Oh, good. A volunteer. We were running low.';
     let speechAt = -1e9;
+    // ---- her voice lines (Scarlett's recordings, 24 Dec; files are assets/audio/sfx/arabella-*.mp3). At most one line every 7 s, never over her intro; a new line cuts off the last.
+    const LINES = {
+        stillTrying: ['arabella-still-trying', "Oh, darling, still trying."],
+        predictable: ['arabella-predictable', 'How utterly predictable.'],
+        feelBad: ['arabella-feel-bad', "I'd almost feel bad for you if I wasn't so terribly underwhelmed."],
+        hardly: ['arabella-hardly-a-challenge', 'Honestly, this is hardly a challenge, is it?'],
+        intellect: ['arabella-intellectual', 'I was hoping for a bit more intellectual stimulation.'],
+        bore: ['arabella-dont-bore-me', "Don't bore me again."]
+    };
+    let lastLineAt = -1e9;
+    api.preload?.(Object.values(LINES).map(l => l[0]));
+    function say(key, now, force = false) {
+        if (!force && (now - lastLineAt < 7000 || now - speechAt < SPEECH_MS + 500)) return;
+        lastLineAt = now; api.voice?.(LINES[key][0], 1);
+    }
     function drawBubble(c, x, y, text) {
         c.save(); c.font = '600 20px "Cormorant Garamond", Georgia, serif';
         const w = c.measureText(text).width + 34, h = 42;
@@ -144,7 +159,7 @@ export function createArabella(api) {
     }
     function endRunes(now, why) {   // all three broken (she reels, wide open) or the runes timed out (she carries on)
         shield = false; ritualReadyAt = performance.now() + RITUAL_COOLDOWN; api.loopSfx?.('arabella-incantation', false);
-        if (why === 'broken') { releaseChains(now); hurtAt = now; set('idle', now); nextAt = now + STAGGER_MS; api.status('The runes shatter! She reels. HIT HER!'); api.shake?.(.35); }
+        if (why === 'broken') { say('stillTrying', now); releaseChains(now); hurtAt = now; set('idle', now); nextAt = now + STAGGER_MS; api.status('The runes shatter! She reels. HIT HER!'); api.shake?.(.35); }
         else api.status('The runes fizzle out on their own. She looks smug.');
     }
     function updateEvil(dt, now, ax, px) {
@@ -252,12 +267,12 @@ export function createArabella(api) {
                 evil.hp -= EVIL_PUNCH_DMG; evil.hurtAt = now; evil.x = Math.max(120, Math.min(api.W - 120, evil.x + (evil.x >= px ? 1 : -1) * 46));
                 if (evil.wind) { evil.wind = 0; api.status('Interrupted! Evil Olly gets to feel it himself.'); }
                 api.sfx('olly-hurt', .5, .8);
-                if (evil.hp <= 0) { evil.phase = 'fade'; evil.t0 = now; burstEvil(now); api.status('Evil Olly is banished. Rude of him to turn up.'); }
+                if (evil.hp <= 0) { say('bore', now); evil.phase = 'fade'; evil.t0 = now; burstEvil(now); api.status('Evil Olly is banished. Rude of him to turn up.'); }
             }
         },
         stop() { evil = null; goat = null; runes.cleanup(); shield = false; api.loopSfx?.('arabella-incantation', false); },
-        onDodge() {},
-        onHalf(now) { enraged = true; api.status('Arabella has had enough of being polite.'); },
+        onDodge(now) { if (state !== 'idle' && Math.random() < .5) say('predictable', now); },   // Olly rolled out of her attack
+        onHalf(now) { enraged = true; say('intellect', now + 1500, true); api.status('Arabella has had enough of being polite.'); },
         onHit(now, heavy) {
             hurtAt = now; hurtDir = api.getX() >= api.playerX() ? 1 : -1;
             if (state === 'crack' && !hitDone && (now - start) / 1000 * CRACK_FPS < CRACK_HIT) { api.status('Interrupted!'); toIdle(now, 1200); return; }   // pink: a hit before the crack interrupts it; red (spin) and purple (blast) do not
@@ -280,8 +295,8 @@ export function createArabella(api) {
                     goat.x += goatDir * GOAT_SPEED * dt; api.shake?.(.05);
                     if (!goatHit && Math.abs(goat.x - px) < GOAT_HIT_R) {
                         goatHit = true;
-                        if (api.isAirborne?.() || api.isDodging(now)) api.status('You hop the goat. It looks offended.');
-                        else api.hurtDirect(GOAT_DMG, 'GOAT CHARGE');
+                        if (api.isAirborne?.() || api.isDodging(now)) { api.status('You hop the goat. It looks offended.'); say('predictable', now); }
+                        else { api.hurtDirect(GOAT_DMG, 'GOAT CHARGE'); say('hardly', now); }
                     }
                     if (evil && evil.phase === 'fight' && !goatEvilHit && Math.abs(goat.x - evil.x) < GOAT_HIT_R) {   // the goat does not check who it is barging
                         goatEvilHit = true; evil.hp -= 15; evil.hurtAt = now; evil.wind = 0; evil.x = Math.max(120, Math.min(api.W - 120, evil.x + goatDir * 90)); api.status('The goat barges Evil Olly. Marvellous.');
@@ -345,7 +360,7 @@ export function createArabella(api) {
                     hitDone = true; chainAt = now; chainEnd = 0; api.shake?.(.4); api.sfx('chain-drop', .8, 1);
                     const safe = api.isAirborne?.() || api.isDodging(now);
                     if (Math.abs(px - chainX) <= CHAIN_R && !safe) {
-                        trapUntil = now + TRAP_MS; api.stunPlayer(TRAP_MS); api.hurtDirect(CHAIN_DMG, 'CHAINS');
+                        say('feelBad', now); trapUntil = now + TRAP_MS; api.stunPlayer(TRAP_MS); api.hurtDirect(CHAIN_DMG, 'CHAINS');
                         api.status('CHAINED! Mash the punch button to break free.');
                     } else api.status('The chains burst up and miss you. Rude.');
                 }
