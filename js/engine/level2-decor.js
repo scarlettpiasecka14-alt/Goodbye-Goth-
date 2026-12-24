@@ -23,7 +23,7 @@ const STILL = [
     { img: 'web', x: 1386, y: 0, w: 150, a: .55 },                          // top-right corner
 ];
 const MUSH = [   // glowing mushroom clumps at path edges: [x of the base, y of the base, drawn width]
-    [470, 622, 62], [1030, 616, 66], [700, 984, 78], [1120, 985, 66], [980, 262, 52],
+    [440, 880, 64], [600, 935, 70], [790, 940, 64], [1120, 985, 66],   // V11.92: each spot checked against the walk grid, so every clump sits on open grass (the old one at 470,622 was inside a tree)
 ];
 const SPORES = [   // drifting magic wisps: [x, y, width, speed]
     [610, 790, 120, 1], [790, 215, 110, .8], [270, 690, 100, 1.2],

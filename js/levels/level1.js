@@ -1083,13 +1083,36 @@ export function createLevel1(ui, opts = {}) {
         c.v = (Math.random() * 3) | 0; c.set = (Math.random() * cloudSprites.length) | 0;
         c.ph = Math.random() * 6.28; c.age = first ? Math.random() : 0;
     }
+    // V11.92: "once the fog is gone it stays gone". The rolling ground-fog clouds used to be thinned only roughly (by how much ground under each cloud was
+    // explored) and always faded out right around Olly, so they kept coming back as he walked on: clear where he stood, fog again a few steps away.
+    // Now, on the fog-of-war levels (1 and 2), the clouds are painted on a small private canvas and then rubbed out wherever the ground has been explored
+    // (clearedCanvas, painted from the same "revealed" grid that records Olly's footsteps and every melted fog bank). Explored ground can never get fog back.
+    const GROUND_SCALE = .5;
+    const groundCanvas = FOG_COVER ? Object.assign(document.createElement('canvas'), { width: Math.floor(WORLD_W * GROUND_SCALE), height: Math.floor(WORLD_H * GROUND_SCALE) }) : null;
+    const groundCtx = groundCanvas ? groundCanvas.getContext('2d') : null;
+    const clearedCanvas = FOG_COVER ? Object.assign(document.createElement('canvas'), { width: Math.floor(WORLD_W * GROUND_SCALE), height: Math.floor(WORLD_H * GROUND_SCALE) }) : null;
+    const clearedCtx = clearedCanvas ? clearedCanvas.getContext('2d') : null;
+    const clearedDrawn = FOG_COVER ? Array.from({ length: ROWS }, () => new Uint8Array(COLS)) : null;
+    function syncClearedMask() {   // paints any newly explored grid cells onto clearedCanvas (cheap: only new cells cost anything)
+        for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
+            if (!revealed[row][col] || clearedDrawn[row][col]) continue;
+            clearedDrawn[row][col] = 1;
+            const cx = (col * GRID + GRID / 2) * GROUND_SCALE, cy = (row * GRID + GRID / 2) * GROUND_SCALE, r = GRID * 1.15 * GROUND_SCALE;
+            const g = clearedCtx.createRadialGradient(cx, cy, r * .3, cx, cy, r);
+            g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.7, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+            clearedCtx.fillStyle = g; clearedCtx.beginPath(); clearedCtx.arc(cx, cy, r, 0, Math.PI * 2); clearedCtx.fill();
+        }
+    }
     function drawGroundFog(t, dt) {
         if (!GF) return;
+        const cover = FOG_COVER;
+        const gx = cover ? groundCtx : ctx;   // fog-of-war levels paint on the private canvas first
         if (!cloudSprites.length) { buildCloudSprites(); for (let i = 0; i < (GF.count || 28); i++) { const c = {}; spawnCloud(c, true); groundClouds.push(c); } }
         const mot = FC_MOTION * (fogCalm() ? .4 : 1);
         const reach = GF.reachX || 560, down = GF.reachDown || 300, push = (GF.push ?? 90);
         const ollyVx = mistLastT === null ? 0 : 0;
-        ctx.save();
+        if (cover) { syncClearedMask(); gx.setTransform(GROUND_SCALE, 0, 0, GROUND_SCALE, 0, 0); gx.clearRect(0, 0, WORLD_W, WORLD_H); }
+        gx.save();
         const base = (GF.alpha ?? .6) * (1 + (fogCalm() ? 0 : (FC.pulse || 0)) * Math.sin(t / 1000 * Math.PI * 2 / (FC.pulseSeconds || 6)));
         for (const c of groundClouds) {
             c.x += c.vx * mot * dt; c.y += c.vy * mot * dt;
@@ -1108,7 +1131,7 @@ export function createLevel1(ui, opts = {}) {
             let clear = 1;   // V11.72: thin the smoke over the jukebox and DJ stage (GF.keepClear in fog-config.js) so they stay visible
             if (GF.keepClear && currentRoom === (GF.stage?.room || currentRoom)) for (const k of GF.keepClear) { const f = Math.min(1, Math.hypot(c.x - k.x, (c.y - k.y) * 1.3) / k.r); clear = Math.min(clear, k.min + (1 - k.min) * f); }
             // V11.77 FIX: fog Olly has already cleared stays clear. A cloud over ground he has walked through fades away (it checks 3 spots across the cloud against the "explored" grid), and every cloud thins out right around Olly so he is never hidden in it.
-            if (FOG_COVER) {
+            if (false) {   // V11.92: replaced by the cleared mask below
                 // V11.84: 9 spots (3 across x 3 down) instead of 3 in one row, because a cloud is as tall as it is wide; a cloud mostly over cleared ground now fades out almost completely.
                 let seen = 0;
                 for (let q = -1; q <= 1; q++) for (let r = -1; r <= 1; r++) { const col = Math.floor((c.x + q * w * .3) / GRID), row = Math.floor((c.y + r * h * .3) / GRID); if (row >= 0 && row < ROWS && col >= 0 && col < COLS && revealed[row][col]) seen++; }
@@ -1116,11 +1139,16 @@ export function createLevel1(ui, opts = {}) {
                 c.vis = (c.vis ?? visTarget) + (visTarget - (c.vis ?? visTarget)) * Math.min(1, dt * 2.5);
                 clear *= c.vis;
             }
-            clear *= Math.max(0, Math.min(1, (Math.hypot(c.x - x, (c.y - y) * 1.4) - 70) / (w * .5 + 60)));   // thin near Olly: fully clear at his feet, full strength a cloud-width away
-            ctx.globalAlpha = Math.min(1, base * c.age * lightPulse * clear * (c.stage ? (GF.stageBoost || 1.3) : 1));
-            ctx.drawImage(spr, c.x - w / 2, c.y - h / 2 + bob, w, h);
+            if (!cover) clear *= Math.max(0, Math.min(1, (Math.hypot(c.x - x, (c.y - y) * 1.4) - 70) / (w * .5 + 60)));   // thin near Olly: fully clear at his feet, full strength a cloud-width away
+            gx.globalAlpha = Math.min(1, base * c.age * lightPulse * clear * (c.stage ? (GF.stageBoost || 1.3) : 1));
+            gx.drawImage(spr, c.x - w / 2, c.y - h / 2 + bob, w, h);
         }
-        ctx.restore();
+        gx.restore();
+        if (cover) {
+            gx.setTransform(1, 0, 0, 1, 0, 0);
+            gx.globalCompositeOperation = 'destination-out'; gx.drawImage(clearedCanvas, 0, 0); gx.globalCompositeOperation = 'source-over';
+            ctx.drawImage(groundCanvas, 0, 0, WORLD_W, WORLD_H);
+        }
     }
 
     let lastMistPaint = -1e9;
