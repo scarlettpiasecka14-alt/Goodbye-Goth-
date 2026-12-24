@@ -3496,7 +3496,7 @@ export function createLevel1(ui, opts = {}) {
     const cutscenePreloads = {};
     function preloadCutscene(src) {
         if (!src || cutscenePreloads[src]) return;
-        const v = document.createElement('video'); v.preload = 'auto'; v.playsInline = true; v.src = src; v.load();
+        const v = document.createElement('video'); v.preload = 'auto'; v.playsInline = true; v.muted = true; v.src = src; v.load();   // V11.89: silent until playTakenCutscene really plays it
         cutscenePreloads[src] = v;
     }
     function playTakenCutscene(done, customSources) {
@@ -3506,6 +3506,7 @@ export function createLevel1(ui, opts = {}) {
         const pre = customSources && cutscenePreloads[customSources[0]];
         if (pre) delete cutscenePreloads[customSources[0]];
         const video = pre || document.createElement('video');
+        video.muted = false;
         video.playsInline = true; video.autoplay = true; video.controls = false; video.preload = 'auto';
         video.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;';
         overlay.appendChild(video);
