@@ -11,6 +11,7 @@
    his normal walking and jumping. cfg = LEVEL2.boss.aftermath (level2-config.js). */
 
 import { showRewardPopup } from './reward-chest.js?v=11910';
+import { isUsingPad } from '../controls.js?v=11910';
 
 const PICKUPS = {
     bow: { name: "Sophia's Bow", quip: "It hums, flickers, and quietly decides it belongs to you now. Fairies are like that." },
@@ -26,6 +27,8 @@ for (const [k, f] of [['bow', 'olly-bow'], ['fairyDust', 'fairy-dust'], ['tea', 
 const sophiaBowImg = new Image(); sophiaBowImg.src = 'assets/items/sophia-bow.webp';   // V11.02: Scarlett's art for the bow lying on the grass
 // V11.02: Scarlett's green-screen clip of Olly picking up the bow and it changing into his (keyed into a sprite sheet)
 const bowClip = { img: new Image(), data: null, req: false };
+const introClip = { img: new Image(), data: null, req: false };   // V11.85: Scarlett's Vidu clip - Olly in his combat stance takes the bow off his back and aims (plays before the first draw)
+const awayClip = { img: new Image(), data: null, req: false };   // V11.85: Scarlett's Vidu 'bow away' clip (lowers the bow, slings it on his back, back to idle)
 const holdClip = { img: new Image(), data: null, req: false };   // V11.03: Olly pulls the bow off his back and holds it up (Scarlett's frame pack)
 const HOLD_K = .49;   // V11.22: Scarlett wanted Olly slightly bigger here (was .46, +6.5%) so he matches his normal fight size
 // V11.03: Scarlett's bow-and-arrow frames (draw from the back = 0-18, aim and pull = 18-46, release = 54-60), built into a sprite sheet
@@ -34,17 +37,20 @@ const SHOOT_READY = 18, SHOOT_FULL = 46, SHOOT_REL0 = 54, SHOOT_REL1 = 60;
 const NOCK = [-32, -224], ARROW_LEN = 129;   // where the arrow sits (px from his feet, world scale) and how far the bow hand is along it
 const ollyBowImg = new Image(); ollyBowImg.src = 'assets/items/olly-bow.webp';
 const BASKET_OPEN_MS = 3000;   // V11.22: wobble + light before the pop-up (Patricia's chest takes about 4 s)
-const BOW_CLIP_K = .426;   // world px per clip px - sizes the clip's Olly to match the fight Olly (V11.22: +6.5% with HOLD_K, so the two clips stay the same size as each other)
+const BOW_CLIP_K = .45;   // world px per clip px - sizes the clip's Olly to match the fight Olly (V11.22: +6.5% with HOLD_K, so the two clips stay the same size as each other)
 const OLLY_BOW_PITCH = .85;   // V11.78: Olly reuses Sophia's draw/release recording at a lower pitch (playback rate .85)
-const BLEND_MS = 380, BLEND_IN_MS = 130, BLEND_OUT_MS = 900;   // V11.79: into a pose from his normal sprite = quick (no 'two Ollys'), back to his normal sprite = slow and soft (was a flash)
+const BLEND_MS = 260, BLEND_IN_MS = 160, BLEND_OUT_MS = 300;   // V11.84: now a quick 'dip' (old pose fades out, THEN the new one fades in) so only one Olly is ever on screen   // V11.79: into a pose from his normal sprite = quick (no 'two Ollys'), back to his normal sprite = slow and soft (was a flash)
+const INTRO_K = .455, INTRO_SLIDE = -37;   // world px per clip px (sizes him to match his fight sprite), and how far his feet slide by the end so they land where the draw clip has them
 const SHOOT_INTRO_MS = 0;   // V11.80: the clip now starts straight at the drawn-bow pose (frames 0-17 were the old bow coming off his back, and are copies of frame 18)
 
 export function createBossAftermath(cfg, api) {
     arena.src || (arena.src = 'assets/arenas/cfg-arena.webp');
     if (cfg.tom?.sprite && !tomImg.src) tomImg.src = cfg.tom.sprite;
     if (cfg.shootClip && !shootClip.req) { shootClip.req = true; shootClip.img.src = cfg.shootClip + '.webp?v=11910'; fetch(cfg.shootClip + '.json?v=11910').then(r => r.json()).then(d => { shootClip.data = d; }).catch(() => {}); }
-    if (cfg.holdClip && !holdClip.req) { holdClip.req = true; holdClip.img.src = cfg.holdClip + '.webp'; fetch(cfg.holdClip + '.json').then(r => r.json()).then(d => { holdClip.data = d; }).catch(() => {}); }
-    if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp'; fetch(cfg.bowClip + '.json').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
+    if (cfg.introClip && !introClip.req) { introClip.req = true; introClip.img.src = cfg.introClip + '.webp?v=11910'; fetch(cfg.introClip + '.json?v=11910').then(r => r.json()).then(d => { introClip.data = d; }).catch(() => {}); }
+    if (cfg.awayClip && !awayClip.req) { awayClip.req = true; awayClip.img.src = cfg.awayClip + '.webp?v=11910'; fetch(cfg.awayClip + '.json?v=11910').then(r => r.json()).then(d => { awayClip.data = d; }).catch(() => {}); }
+    if (cfg.holdClip && !holdClip.req) { holdClip.req = true; holdClip.img.src = cfg.holdClip + '.webp?v=11910'; fetch(cfg.holdClip + '.json?v=11910').then(r => r.json()).then(d => { holdClip.data = d; }).catch(() => {}); }
+    if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp?v=11910'; fetch(cfg.bowClip + '.json?v=11910').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
     const W = api.W, floorY = api.floorY;
     let holdX = 0, phase = 'pickups', phaseAt = 0, phaseReal = performance.now(), lastActReal = performance.now(), hintedAt = 0, tomArrivedReal = 0, banner = null, sparks = [], bowFx = null, basketFx = null, ended = false;
     const items = (cfg.pickups || []).map((kind, i, all) => ({ kind, x: W * (.5 + .16 * i - .08 * (all.length - 3)), got: false }));
@@ -69,7 +75,7 @@ export function createBossAftermath(cfg, api) {
     };
     const itemAt = p => items.find(it => !it.got && Math.abs(p.x - it.x) < 80 && p.y > floorY - 140 && p.y < floorY + 50);
     const onMove = e => {
-        const p = toLogical(e); aimX = p.x; aimY = p.y;
+        const p = toLogical(e); if (tutLastM) tutAimMoved += Math.hypot(p.x - tutLastM.x, p.y - tutLastM.y); tutLastM = p; aimX = p.x; aimY = p.y;
         const hand = (phase === 'pickups' && !bowFx && !basketFx && !!itemAt(p)) || (phase === 'tom' && tom?.arrived && Math.abs(p.x - tom.x) < 80 && p.y > floorY - 170);   // hand cursor only on clickable things
         canvas.style.cursor = hand ? 'pointer' : '';
     };
@@ -81,6 +87,7 @@ export function createBossAftermath(cfg, api) {
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
     function cleanup() {
+        tutHide();
         canvas.style.cursor = '';
         canvas.removeEventListener('mousedown', onDown);
         window.removeEventListener('mousemove', onMove);
@@ -89,10 +96,60 @@ export function createBossAftermath(cfg, api) {
     }
 
     // -- helpers ------------------------------------------------------------------------------
+
+    // -- V11.84: bow tutorial (same style as the Zombie Goth one: a banner at the top with the lesson, the player's own controls, and a Skip button) ---------
+    // Steps: 1 aim, 2 draw, 3 let go to shoot, 4 hit the three lanterns. A step ticks over when the player does it (or does something later, so nobody is held up).
+    let tutLastM = null, tutEl = null, tutStep = 0, tutDone = false, tutAimMoved = 0, tutShots = 0, tutPraiseAt = 0, tutLast = '';
+    const badge = t => `<span style="display:inline-block;font:700 12px/1 Georgia,serif;letter-spacing:.06em;padding:3px 7px;margin:0 2px;border-radius:6px;border:1px solid rgba(239,135,170,.85);background:#3a1a30;color:#fff;vertical-align:2px;-webkit-text-stroke:0;text-shadow:none">${t}</span>`;
+    function tutHide() { if (tutEl) { tutEl.remove(); tutEl = null; tutLast = ''; } }
+    function tutSkip() { tutDone = true; tutHide(); }
+    function tutShow(label, html, progress) {
+        if (!tutEl) {
+            tutEl = document.createElement('div'); tutEl.className = 'gg-tutorial-banner';
+            tutEl.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6001;width:min(640px,86vw);box-sizing:border-box;padding:4px 10px;color:#fffafc;font-family:Georgia,serif;text-align:center;pointer-events:none;text-shadow:0 0 6px rgba(0,0,0,.85),0 2px 10px rgba(0,0,0,.8);-webkit-text-stroke:2px rgba(11,5,14,.75);paint-order:stroke fill;';
+            const head = document.createElement('div'); head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:3px;';
+            const l = document.createElement('span'); l.style.cssText = 'font:700 13px Georgia,serif;letter-spacing:.18em;color:#ff9cc0;';
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'gg-tutorial-skip';   // 'skip' in the class name: the controller's Start button presses it
+            b.style.cssText = 'padding:3px 9px;border-radius:6px;border:1px solid rgba(239,135,170,.45);background:rgba(15,7,18,.55);color:#ff9cc0;font:700 10px Georgia,serif;letter-spacing:.12em;cursor:pointer;opacity:.8;pointer-events:auto;-webkit-text-stroke:0;text-shadow:none;';
+            b.addEventListener('click', e => { e.stopPropagation(); tutSkip(); });
+            head.append(l, b); tutEl.append(head, document.createElement('div'));
+            (document.getElementById('combat') || document.body).appendChild(tutEl);
+        }
+        tutEl.querySelector('span').textContent = label;
+        tutEl.querySelector('button').textContent = isUsingPad() ? 'SKIP TUTORIAL (START)' : 'SKIP TUTORIAL';
+        const body = `<div style="font:400 italic 20px/1.4 Georgia,serif">${html}</div>` + (progress ? `<div style="margin-top:6px;font:600 13px Georgia,serif;letter-spacing:.12em;color:#ffd9e8">${progress}</div>` : '');
+        if (body !== tutLast) { tutEl.children[1].innerHTML = body; tutLast = body; }
+    }
+    function tutTick() {   // called every frame during bow practice
+        if (tutDone || !api.player()) return;
+        const pad = isUsingPad(), hit = targets.filter(t => t.hit).length;
+        // work out the furthest step the player has reached
+        let reached = 0;
+        if (tutAimMoved > 140 || padAim != null || drawing || tutShots) reached = 1;
+        if (drawing || tutShots) reached = 2;
+        if (tutShots) reached = 3;
+        tutStep = Math.max(tutStep, reached);
+        if (hit >= targets.length) { if (!tutPraiseAt) tutPraiseAt = now0(); if (now0() - tutPraiseAt > 2600) { tutSkip(); return; } tutShow('WELL SHOT', "That's the lot. Robin Hood would be mildly impressed.", ''); return; }
+        const L = [
+            ['STEP 1', pad ? `Aim: hold ${badge('LT')} and tilt the ${badge('LEFT STICK')} towards a lantern.` : `Aim: move the ${badge('MOUSE')} to point at a lantern.`],
+            ['STEP 2', pad ? `Hold ${badge('RT')} to draw the bow. The longer you hold, the faster the arrow flies. A dotted line shows where it will go.` : `Hold ${badge('RIGHT-CLICK')} (or ${badge('LEFT-CLICK')}) to draw the bow. The longer you hold, the faster the arrow flies. A dotted line shows where it will go.`],
+            ['STEP 3', pad ? `Let go of ${badge('RT')} to shoot. Arrows drop as they fly, so aim a little above the bullseye.` : `Let go of the button to shoot. Arrows drop as they fly, so aim a little above the bullseye.`],
+            ['YOUR TURN', 'Hit the bullseye on all three lanterns.']
+        ];
+        const i = Math.min(tutStep, 3);
+        tutShow(L[i][0], L[i][1], i === 3 ? pips(hit, targets.length) : '');
+    }
+    const pips = (done, total) => { let t = ''; for (let i = 0; i < total; i++) t += i < done ? '● ' : '○ '; return t.trim(); };
     const now0 = () => performance.now();
     const shootOn = () => !!(shootClip.data && shootClip.img.complete && shootClip.data.frames.length > SHOOT_REL1);
     let shootIntroAt = -1e9, relAt = -1e9, bowUntil = -1e9;   // V11.79: bowUntil = the bow stays out until then (while drawing, and a moment after a shot)
+    const introOn = () => !!(introClip.data && introClip.img.complete && introClip.img.naturalWidth);
+    const introMs = () => introOn() ? introClip.data.frames.length / introClip.data.fps * 1000 : SHOOT_INTRO_MS;   // V11.85: how long the 'take the bow off your back' clip lasts
     const bowOut = () => drawing || now0() < bowUntil;
+    // V11.85: putting the bow away = Scarlett's 'bow away' clip (the old shot ends with his arm out; this lowers it and slings the bow on his back, ending on his idle pose)
+    const awayLoaded = () => !!(awayClip.data && awayClip.img.complete && awayClip.img.naturalWidth);
+    const awayMs = () => awayLoaded() ? awayClip.data.frames.length / awayClip.data.fps * 1000 : 0;
+    const awayOn = () => awayLoaded() && !drawing && bowUntil < 1e14 && now0() >= bowUntil && now0() < bowUntil + awayMs();
     const pullNow = () => Math.max(0, Math.min(1, (now0() - drawStart) / 900));
     function nockPoint() { const p = api.player(), dx = aimX >= p.x ? 1 : -1; return { x: p.x + NOCK[0] * dx, y: floorY - 8 + NOCK[1] + (api.jumpOffset() || 0) }; }
     function chest() { const p = api.player(); return { x: p.x, y: floorY - 165 + (api.jumpOffset() || 0) }; }
@@ -109,18 +166,19 @@ export function createBossAftermath(cfg, api) {
     }
     function setPhase(p, now) {
         phase = p; phaseAt = now; phaseReal = now0(); lastActReal = now0(); hintedAt = 0;
-        if (p === 'hold') { holdX = api.player().x; api.status('Olly takes the bow off his back...'); }
+        if (p === 'hold') { holdX = api.player().x; api.status('Olly holds his new bow high...'); api.rewardChime?.(); }
+        if (p !== 'practice') tutHide(); else { tutAimMoved = 0; tutStep = 0; tutShots = 0; }
         if (p === 'practice') api.status('Bow practice! Hold right-click (or LT) to draw, aim at the bullseye on a hanging mushroom, let go to shoot.');
         if (p === 'tom') { tom = { x: W + 90, arrived: false }; api.status('Someone is shuffling over...'); }
     }
-    function startDraw() { if (!drawing) { if (!bowOut()) shootIntroAt = now0(); drawing = true; drawStart = Math.max(now0(), shootIntroAt + SHOOT_INTRO_MS); bowUntil = 1e15; api.sfx('sophia-bow-draw-split', .7, OLLY_BOW_PITCH); } }
+    function startDraw() { if (!drawing) { if (!bowOut()) shootIntroAt = now0(); drawing = true; drawStart = Math.max(now0(), shootIntroAt + introMs()); bowUntil = 1e15; api.sfx('sophia-bow-draw-split', .7, OLLY_BOW_PITCH); } }
     function release() {
         if (!drawing) return;
         drawing = false;
         const pull = pullNow();
         if (pull < .12) { bowUntil = now0() + 200; return; }   // a tap isn't a shot   // a tap isn't a shot
         const o = shootOn() ? nockPoint() : chest(), ang = Math.atan2(aimY - o.y, aimX - o.x), sp = 900 + 900 * pull;
-        relAt = now0(); bowUntil = relAt + 1000;   // V11.79: bow stays out for a second after a shot, then he puts it away
+        relAt = now0(); bowUntil = relAt + 1000; tutShots++;   // V11.79: bow stays out for a second after a shot, then he puts it away
         const ox = shootOn() ? o.x + Math.cos(ang) * ARROW_LEN : o.x, oy = shootOn() ? o.y + Math.sin(ang) * ARROW_LEN : o.y;
         arrows.push({ x: ox, y: oy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, born: now0() });
         api.sfx('sophia-arrow-release-split', .8, OLLY_BOW_PITCH);   // V11.78: Scarlett's bow sound (the release half), lower than Sophia's so they differ
@@ -229,7 +287,9 @@ export function createBossAftermath(cfg, api) {
     function shooterParams() {   // where Olly is and which frame of Scarlett's shooting clip he is on right now
         const D = shootClip.data, p = api.player(), t = now0(), dir = aimX >= p.x ? 1 : -1;
         let fi;
-        if (t - shootIntroAt < SHOOT_INTRO_MS) fi = Math.floor((t - shootIntroAt) / SHOOT_INTRO_MS * SHOOT_READY);      // taking the bow off his back
+        let intro = null, away = null;
+        if (introOn() && t - shootIntroAt < introMs()) { intro = Math.min(introClip.data.frames.length - 1, Math.floor((t - shootIntroAt) / 1000 * introClip.data.fps)); fi = SHOOT_READY; }   // V11.85: taking the bow off his back (the new clip)
+        else if (awayOn()) { away = Math.min(awayClip.data.frames.length - 1, Math.floor((t - bowUntil) / 1000 * awayClip.data.fps)); fi = SHOOT_READY; }   // V11.85: bow going back on his back
         else if (drawing) fi = SHOOT_READY + pullNow() * (SHOOT_FULL - SHOOT_READY);   // the string comes back as he holds
         else if (t - relAt < (SHOOT_REL1 - SHOOT_REL0 + 1) * 50) fi = SHOOT_REL0 + Math.floor((t - relAt) / 50);   // let go
         else if (t - relAt < 1000) fi = SHOOT_REL1;   // hold the follow-through, then fade back to standing
@@ -238,10 +298,23 @@ export function createBossAftermath(cfg, api) {
         const fx = p.x, fy = floorY - 8 + (api.jumpOffset() || 0);
         const nx = fx + NOCK[0] * dir, ny = fy + NOCK[1];
         const th = 0;   // V11.79: Olly stays upright while aiming (Scarlett: only the bow and arrow should change, never his whole body)
-        return { D, fi, dir, fx, fy, nx, ny, th };
+        return { D, fi, dir, fx, fy, nx, ny, th, intro, away };
     }
     function renderShooter(c, alpha, P) {   // Olly drawn from Scarlett's frames, tipped to follow where he's aiming
-        const { D, fi, dir, fx, fy, nx, ny, th } = P, f = D.frames[fi], k = HOLD_K / D.scale;
+        const { D, fi, dir, fx, fy, nx, ny, th, intro, away } = P;
+        if (away != null) {   // V11.85: bow away clip: starts on the draw clip's feet-spot and slides onto his idle spot as he settles
+            const AD = awayClip.data, g = AD.frames[away], ak = INTRO_K / AD.scale, slide = INTRO_SLIDE * (1 - away / (AD.frames.length - 1));
+            c.save(); c.globalAlpha *= alpha; c.translate(fx, fy); c.scale(dir, 1);
+            c.drawImage(awayClip.img, g[0], g[1], g[2], g[3], g[4] * INTRO_K + slide, g[5] * INTRO_K, g[2] * ak, g[3] * ak);
+            c.restore(); return;
+        }
+        if (intro != null) {   // V11.85: the 'bow out' clip, standing on the same feet-spot as his idle, sliding to the draw clip's spot as he raises the bow
+            const ID = introClip.data, g = ID.frames[intro], ik = INTRO_K / ID.scale, slide = INTRO_SLIDE * intro / (ID.frames.length - 1);
+            c.save(); c.globalAlpha *= alpha; c.translate(fx, fy); c.scale(dir, 1);
+            c.drawImage(introClip.img, g[0], g[1], g[2], g[3], g[4] * INTRO_K + slide, g[5] * INTRO_K, g[2] * ik, g[3] * ik);
+            c.restore(); return;
+        }
+        const f = D.frames[fi], k = HOLD_K / D.scale;
         c.save(); c.globalAlpha *= alpha; c.translate(nx, ny); c.rotate(dir * th); c.scale(dir, 1); c.translate(-(fx + NOCK[0]), -(fy + NOCK[1]));
         c.drawImage(shootClip.img, f[0], f[1], f[2], f[3], fx + f[4] * HOLD_K, fy + f[5] * HOLD_K, f[2] * k, f[3] * k);
         c.restore();
@@ -265,7 +338,7 @@ export function createBossAftermath(cfg, api) {
     let curKey = null, lastSnap = null, blend = null;
     const bowOn = () => !!(bowFx && bowFx.clip && bowClip.data && bowClip.img.complete);
     const holdOn = () => phase === 'hold' && !!holdClip.data && holdClip.img.complete;
-    const clipKey = () => bowOn() ? 'bow' : holdOn() ? 'hold' : (phase === 'practice' && shootOn() && bowOut()) ? 'shoot' : null;   // V11.79: his bow-and-arrow pose only shows while the bow buttons are in use
+    const clipKey = () => bowOn() ? 'bow' : holdOn() ? 'hold' : (phase === 'practice' && shootOn() && (bowOut() || awayOn())) ? 'shoot' : null;   // V11.79: his bow-and-arrow pose only shows while the bow buttons are in use
     function syncBlend() {
         const key = clipKey();
         if (key === curKey) return;
@@ -282,9 +355,11 @@ export function createBossAftermath(cfg, api) {
     function drawClipLayer(c, now) {
         syncBlend();
         const k = blendK();
-        if (blend?.from) blend.from(c, curKey ? 1 : 1 - k);   // the pose we are leaving: stays solid under the new clip, or fades out over his normal sprite (a fade of both at once left him see-through halfway)
+        // V11.84: ONE Olly at a time. The first half of a change fades the old pose out on its own, the second half fades the new one in on its own.
+        // (Before, the old pose stayed solid or faded on top of the next one, so two Ollys were visible together.)
+        if (blend?.from && k < .5) blend.from(c, 1 - 2 * k);
         if (!curKey) return;
-        const a = blend ? k : 1;
+        const a = blend ? Math.max(0, 2 * k - 1) : 1;
         if (curKey === 'bow') {
             const D = bowClip.data, fi = Math.min(D.frames.length - 1, Math.floor((now - bowFx.at) / 1000 * D.fps)), x = bowFx.x;
             renderFrame(c, a, D, bowClip.img, fi, x, BOW_CLIP_K);
@@ -301,11 +376,11 @@ export function createBossAftermath(cfg, api) {
     }
     function ollyAlpha() {   // how visible his normal fight sprite should be (level1.js multiplies the sprite by this)
         syncBlend();
-        blendK();
-        if (curKey) return blend && !blend.from ? 1 : 0;   // his normal sprite sits solid underneath while a clip fades in over it, and is hidden once a clip is fully up
-        return 1;
+        const k = blendK();
+        if (curKey) return blend && !blend.from ? Math.max(0, 1 - 2 * k) : 0;   // V11.84: his normal sprite fades out first (first half) and is then hidden while the clip fades in
+        return blend ? Math.max(0, 2 * k - 1) : 1;   // going back to normal: the old pose fades out first, then the normal sprite fades in
     }
-    function bowOverlayAlpha() { syncBlend(); const k = blendK(); return !curKey && blend ? k : 1; }   // the bow in his hands fades in as he settles back to his normal sprite
+    function bowOverlayAlpha() { syncBlend(); const k = blendK(); return !curKey && blend ? Math.max(0, 2 * k - 1) : 1; }   // the bow in his hands fades in as he settles back to his normal sprite
     function drawOllyBow(c, now) {   // the bow in Olly's hands, pointed where he's aiming (until his bow animation exists)
         const o = chest(), ang = Math.atan2(aimY - o.y, aimX - o.x);
         const pull = drawing ? pullNow() : 0;
@@ -417,6 +492,7 @@ export function createBossAftermath(cfg, api) {
                 return;
             }
             if (phase === 'practice') {
+                tutTick();   // V11.84: the bow tutorial banner
                 // controller: LT = aim with the left stick, RT = draw, let go of RT to shoot
                 const gp = navigator.getGamepads?.()[0];
                 if (gp) {

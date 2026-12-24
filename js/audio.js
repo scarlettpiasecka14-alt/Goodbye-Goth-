@@ -335,6 +335,34 @@ export function playSophiaMagic(kind = 'appear', gain = 1) {
         chime(.12, 4186, .5, .03);
     }
 }
+// V11.84: the "you got the bow" reward sound, made in code (about 2.8 s): a soft choir-like "ahhh" (a major chord of gently wobbling tones
+// squeezed through a vowel-shaped filter, swelling up then fading) plus a little run of bright sparkle chimes on top. A real recording can replace it later.
+export function playRewardChime(gain = 1) {
+    const c = getCtx();
+    if (!c || (c.state !== 'running' && !held)) return;
+    wake();
+    const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
+    if (v <= 0) return;
+    const t0 = c.currentTime + .02, dur = 2.8;
+    const vowel = [[800, 1], [1150, .5], [2900, .12]];   // 'ah' formants: where the voice-like colour sits
+    [261.63, 329.63, 392, 523.25, 659.25].forEach((f, i) => {   // C major spread over two octaves
+        for (const det of [-6, 6]) {
+            const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det;
+            const lfo = c.createOscillator(); lfo.frequency.value = 5 + i * .4; const lg = c.createGain(); lg.gain.value = 4; lfo.connect(lg); lg.connect(o.detune);   // gentle vibrato
+            const g = c.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * .035, t0 + .9); g.gain.setValueAtTime(v * .035, t0 + 1.6); g.gain.linearRampToValueAtTime(0, t0 + dur);
+            for (const [fc, lv] of vowel) { const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = fc; bp.Q.value = 6; const bg = c.createGain(); bg.gain.value = lv; o.connect(bp); bp.connect(bg); bg.connect(g); }
+            g.connect(sfxGain); o.start(t0); lfo.start(t0); o.stop(t0 + dur + .05); lfo.stop(t0 + dur + .05);
+        }
+    });
+    [1046.5, 1318.5, 1568, 2093, 2637, 3136].forEach((f, i) => {   // sparkles climbing up the scale
+        const at = .5 + i * .22;
+        for (const [m, lv] of [[1, 1], [2.76, .2]]) {
+            const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f * m;
+            const g = c.createGain(); g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v * .1 * lv, t0 + at + .008); g.gain.exponentialRampToValueAtTime(.001, t0 + at + .9);
+            o.connect(g); g.connect(sfxGain); o.start(t0 + at); o.stop(t0 + at + .95);
+        }
+    });
+}
 export function playRandomSfx(names, gain = 1) { playSfx(names[Math.floor(Math.random() * names.length)], gain); }
 export function preloadSfx(names) { names.forEach(loadBuffer); }
 // V9.46: download + decode EVERY sound effect straight away (about 1.3 MB in all). Before, only a handful were ready at the start, and any other sound that played before it had finished decoding went through
