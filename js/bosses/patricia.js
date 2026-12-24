@@ -6,7 +6,7 @@ import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playM
 import { actionHint, unlockControl } from '../controls.js?v=11810';
 import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=11810';
 import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=11840';
-import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=11810';
+import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=11851';
 
 /* V9.1: Chain Goth combat animation packs.
    Each pack is ONE small image holding the chosen frames of an animation (built from the
