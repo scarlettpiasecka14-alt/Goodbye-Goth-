@@ -3,6 +3,8 @@
 // and the grab + burrow rebuilt. She runs on Level 1's fight screen: level1.js hands her `api`
 // (positions, damage, rings, sounds) and she does the rest.
 
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=11910';   // V11.85: the shared countdown beat
+
 const DIR = 'assets/characters/devilsfingers';
 const TK_REF = 76.5;   // V11.54: the size her pale trunk should have on screen in every frame of every clip (sqrt of its pixel area; measured in tools/build_df_anchors.py)
 const REF_CX = -16;   // V11.22: where her base sits in the standing pose (frame 0 of the crawl clip, screen px at her atlas scale); every clip is slid to put its base here
@@ -121,8 +123,12 @@ export function createDevilsFingers(api) {
     // V11.56: her 3-2-1 (devilsfingers321.mp4, 3.04s, with its own sound). The clip plays in real time from the moment the fight starts; level1.js
     // shows the numbers on the beats below (ms from the start of the clip): 3 right away, 2 and 1 on the even beats, FIGHT! on the loudest sound in the clip
     // (2.05s - she spreads her tentacles wide and the roar hits), and the clip's last second plays out under FIGHT!.
-    const INTRO_MS = 3040;
-    let introAt = 0;
+    const CLIP_MS = 3040, CLIP_ROAR_MS = 2050;
+    // V11.85: the shared countdown is longer than her 3.04 s clip, and the clip must not be slowed down (its sound can't be). So she holds her first
+    // pose for INTRO_LEAD ms, then the clip plays in real time so that the roar (2.05 s in) lands exactly on FIGHT! (the 4th beat), and its last pose holds.
+    const INTRO_LEAD = 3 * ZOMBIE_COUNTDOWN_PHASE_MS - CLIP_ROAR_MS;
+    const INTRO_MS = 4 * ZOMBIE_COUNTDOWN_PHASE_MS;
+    let introAt = 0, introSfxDone = true;
     const HURT_CLIP_MS = 20 * 55;   // V11.51: length of the hurt-reaction clip
 
     // ---- Burrowing ----
@@ -257,12 +263,12 @@ export function createDevilsFingers(api) {
             if (at && at.ring === 'pink' && !hitDone && now - start < at.hitMs) { api.status('Interrupted!'); toIdle(now, 1100); return; }
             if (state === 'idle') { nextAt = Math.max(nextAt, now + 450); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
         },
-        countdownBeats: [0, 680, 1360, 2050], countdownTotalMs: INTRO_MS,   // V11.56: when 3, 2, 1, FIGHT! appear and when the countdown ends (read by level1.js)
-        start(now) { toIdle(now, 1000); api.setX(api.W - 320); introAt = now; api.sfx('devils-fingers-321', .9); },
-        ready(now) { introAt = 0; toIdle(now, 600); },   // called when the 3-2-1 ends
+        start(now) { toIdle(now, 1000); api.setX(api.W - 320); introAt = now; introSfxDone = false; },   // V11.85: the clip's sound now starts after INTRO_LEAD (see update)
+        ready(now) { introAt = 0; introSfxDone = true; toIdle(now, 600); },   // called when the 3-2-1 ends
         die(now) { set('death', now); deathStart = now; api.status("Devil's Fingers thrashes, droops and turns to stone."); return DEATH_MS + 600; },   // V11.52: Scarlett's death clip (thrash, droop, turn to grey stone); the last frame is held for 0.6s
         update(dt, now) {
             const x = api.getX(), px = api.playerX(), elapsed = now - start;
+            if (!introSfxDone && introAt && now - introAt >= INTRO_LEAD) { introSfxDone = true; api.sfx('devils-fingers-321', .9); }   // V11.85: her 3-2-1 sound starts with the clip, so the roar lands on FIGHT!
             // V11.22: she only turns to face Olly while she's idle (and only if he's clearly on the other side, after a short pause).
             // Before, she re-aimed every frame, so if Olly ran past her mid-attack the whole picture mirrored in place - a jump of up
             // to 570px in one frame. Now she commits to a direction when an attack starts, like a real wind-up.
@@ -388,7 +394,7 @@ export function createDevilsFingers(api) {
             else if (state === 'grab_catch') { clip = 'df_grab'; idx = elapsed / MS.df_grab; }
             else if (state === 'grab_qte') { clip = 'df_grab'; idx = COCOON_IDX; }   // the sealed cocoon
             else if (state === 'grab_escape' || state === 'grab_fail') { clip = 'df_grab'; idx = RELEASE_FROM + elapsed / MS.df_grab; }
-            else if (state === 'idle' && introAt && now - introAt < INTRO_MS + 80) { clip = 'df_intro'; idx = (now - introAt) / MS.df_intro; }   // V11.56: the 3-2-1 clip
+            else if (state === 'idle' && introAt && now - introAt < INTRO_MS + 80) { clip = 'df_intro'; idx = Math.min(COUNT.df_intro - 1, Math.max(0, now - introAt - INTRO_LEAD) / MS.df_intro); }   // V11.56: the 3-2-1 clip
             else if (state === 'idle' && hurtAt && now - hurtAt < HURT_CLIP_MS && atlases.df_hurt?.img?.complete) { clip = 'df_hurt'; idx = (now - hurtAt) / MS.df_hurt; }   // V11.51: she flinches (only while idle; mid-attack she keeps the squash below)
             else if (state === 'creepycrawl') { clip = 'df_creepycrawl'; idx = elapsed / MS.df_creepycrawl; }
             else if (state === 'death') { clip = 'df_death'; idx = (now - deathStart) / MS.df_death; }   // V11.52: plays once and holds the final stone frame (no fade)

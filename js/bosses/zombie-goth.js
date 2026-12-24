@@ -62,7 +62,8 @@ const ZOMBIE_PREP_FRAME_MS = 100;
 const ZOMBIE_PREP_SEQUENCE = [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1];
 const ZOMBIE_PREP_CYCLE_MS = ZOMBIE_PREP_FRAME_MS * ZOMBIE_PREP_SEQUENCE.length;
 const ZOMBIE_PREP_TOTAL_MS = 5000;
-const ZOMBIE_COUNTDOWN_PHASE_MS = 1500;
+// V11.85: THE one countdown for every fight. Each of 3, 2, 1, FIGHT! lasts this long (was 1.5 s for the Level 1 fights, about 0.7-0.8 s for Devil's Fingers and Sophia). Change this one number to speed up or slow down every fight.
+const ZOMBIE_COUNTDOWN_PHASE_MS = 1800;
 const ZOMBIE_INTRO_TOTAL_MS = ZOMBIE_COUNTDOWN_PHASE_MS * 4;
 const ZOMBIE_LONG_HURT_SEQUENCE = [0, 1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 const ZOMBIE_LONG_HURT_FRAME_MS = [50, 50, 55, 60, 80, 150, 400, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 70, 120];

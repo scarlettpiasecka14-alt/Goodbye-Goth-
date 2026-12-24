@@ -281,7 +281,7 @@ export const JOURNAL = {
             {
                 id: 'heavycd', name: 'HEAVY ATTACK RECHARGE', where: "Patricia's chest", key: 'item:heavycd',
                 image: 'assets/items/heavy-attack-reward.webp', imageFit: 'contain', unlock: seen('item:heavycd'),
-                about: "Not so much an item as all that fighting finally paying off. Olly's Heavy Attack is ready again 25% sooner: every 45 seconds, rather than every minute.",
+                about: "Not so much an item as all that fighting finally paying off. Olly's Heavy Attack is ready again 50% sooner: every 30 seconds, rather than every minute.",
                 tom: "He has asked me to write that it's because of his 'natural athleticism'. There. Written."
             },
             {
