@@ -86,6 +86,7 @@ export const LEVEL3 = {
     key: { x: 900, y: 545, room: 'corridor' },                     // V11.78 (Scarlett, 21 Dec): the crimson pin drops in the corridor beside the door to the Ritual Chamber (the end away from the vault door) once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
     gate: { x: 770, y: 610, room: 'ritual' },                       // THE GATE: the occult star in the Ritual Chamber (the "boss" mechanism in the engine's words). Scarlett: "gate" = whatever takes Olly to the boss fight - L1 gate, L2 portal, L3 the star he pricks his finger on
     gateNear: { x: 770, y: 650, r: 230 },
+    gateCutsceneVideo: 'assets/video/arabella/arabella-fall.mp4?v=1',   // 24 Dec: Scarlett's fall clip (Olly pricks his finger, the book glows, the floor opens, he falls). Plays after the star blazes; the text beats below are the fallback if it is missing
     gateCutsceneBeats: [   // PLACEHOLDER words for the gate cutscene (Olly pricks his finger, the floor opens, he falls into the dungeon, Arabella's intro)
         'Olly pricks his finger on the pin.',
         'The star drinks one small drop and blazes red.',
@@ -258,6 +259,7 @@ export const LEVEL3 = {
         image: 'assets/level3/arabella-encounter.webp',   // Scarlett's encounter card
         fallbackImage: ENC + 'gate-interaction.webp',       // stand-in if the card above is missing
         text: "The floor has dropped you into a dungeon, and she has clearly been expecting company. She is in no hurry, and she finds your little flinch adorable. (Placeholder wording: Arabella's real intro text goes here. Her fight is built in its own thread.)",
+        entranceVideo: 'assets/video/arabella/arabella-entrance.mp4?v=1',   // 24 Dec: her entrance cutscene, played when Olly presses I'M READY, then the 3-2-1
         fight: 'arabella', music: 'boss', deathCutscene: null, aftermath: null,   // V11.84: her fight is built (js/bosses/arabella.js); music is Patricia's boss track until she has her own
         combatName: 'ARABELLA', maxHp: 360
     },
