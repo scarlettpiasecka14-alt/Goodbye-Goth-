@@ -332,7 +332,7 @@ export const JOURNAL = {
             {
                 id: 'lost-souls-club-history', name: 'THE LOST SOULS CLUB: A BRIEF HISTORY', where: 'Level 3 · The Lost Souls Club', key: 'curio:vaultHistory',
                 quip: "I have done some investigating. You are welcome.",
-                image: 'assets/level3/club-crest.webp', imageFit: 'contain', unlock: s => vaultClues(s) >= 3,
+                image: 'assets/level3/club-crest.webp', imageFit: 'contain', unlock: s => vaultClues(s) >= 3 && seen('curio:vaultHistory')(s),
                 about: "I've been doing some investigating. Apparently, the club was founded in 752 AD. Interestingly, the Goths seem to have left reminders of the vault's access code scattered around the premises: a watch stopped at seven, a room key marked 52A, and a rather conspicuous letter D. Put them together and you get 752AD.",
                 tom: "I suspect they hid these objects in case one of them forgot the code. Which, frankly, seems entirely plausible."
             },
