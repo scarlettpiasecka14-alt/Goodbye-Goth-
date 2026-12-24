@@ -95,7 +95,7 @@ const ARROW_W = 150;   // V11.70: ONE size for every arrow (plain, pink, lightni
 const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-lightning-charge',
     'sophia-vanish', 'sophia-appear', 'sophia-storm', 'sophia-hurt-1', 'sophia-hurt-2', 'sophia-hurt-3', 'sophia-hurt-heavy', 'sophia-giggle-1'];
 const sophiaSfxHave = {};
-const CODE_MADE = { 'sophia-vanish': 'vanish', 'sophia-appear': 'appear', 'sophia-storm': 'storm' };
+const CODE_MADE = { 'sophia-storm': 'storm' };   // 24 Dec: Scarlett does not like the code-made vanish and appear sounds, so those two are silent until her own files exist
 let sophiaSfxChecked = false;
 function checkSophiaSfx() {   // which of her sound files exist yet (checked once; missing ones are simply skipped)
     if (sophiaSfxChecked) return;
@@ -126,11 +126,11 @@ function createChaosFairy(api) {
     const BOW_AT = { shot: [90, 270], heavy: [115, 405], electric: [90, 270] };   // V11.71: [px in front, px above floor] = the arrow tip in the full-draw frame of her planted draw clip (plain/lightning) and her raised bow hand (pink)   // V11.31: all three arrows use the shot clip, so they all leave from the same bow hand: [px in front of her, px above the floor]
     const LANE_Y = { high: 262, low: 42 };   // high = over a crouching Olly's head, low = under a jumping Olly's feet
     const ATTACKS = {                     // PROVISIONAL numbers for Scarlett to tune   (23 Dec: 'end' is now 800 ms after the arrow leaves, not 400-450, so the bridge clip back to hover can play; the pause before her next move is 400 ms shorter to match)
-        shot: { dmg: 12, fireAt: 1500, end: 2300, speed: 950, label: 'ARROW', ring: null },
-        heavy: { dmg: 0, fireAt: 1500, end: 2300, speed: 800, label: 'POISON VINE ARROW', ring: 'pink' },   // V11.78: pink (a hit interrupts it), not yellow: she must be able to react
-        electric: { dmg: 18, fireAt: 2300, end: 3100, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
+        shot: { dmg: 12, fireAt: 1300, end: 2100, speed: 950, label: 'ARROW', ring: null },
+        heavy: { dmg: 0, fireAt: 1300, end: 2100, speed: 800, label: 'POISON VINE ARROW', ring: 'pink' },   // V11.78: pink (a hit interrupts it), not yellow: she must be able to react
+        electric: { dmg: 18, fireAt: 1900, end: 2700, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
     };
-    const WARN_MS = 1500;                 // how long the lane marker + ring show before an arrow flies
+    const WARN_MS = 1300;                 // how long the lane marker + ring show before an arrow flies
     // V11.59: her half-health clip is re-timed so her mouth moves for the WHOLE voice line. The clip's own mouth movement only lasts about 1.4 s
     // (its mouth first opens at 3.6 s) but the recorded line is 2.4 s of speech, so: the flinch plays normally, the still standing part is sped up x2,
     // and the talking part is slowed to 1/1.7 speed. Each entry is [source start ms, source end ms, speed]. Change the speeds to re-time it.
@@ -156,7 +156,7 @@ function createChaosFairy(api) {
     const VINE_R = 150, VINE_LIFE = 3800, VINE_TICK = 600, VINE_DMG = 7;   // V11.70: the pink arrow's poisonous vines: how wide, how long, how often they sting, and for how much
     let vines = [], blinkFrom = 1;
     let bowSfx = true;      // V11.77: has this arrow's bow draw+release sound started yet
-    const BOW_RATE = 1.17;   // V11.78
+    const BOW_RATE = 1.35;   // V11.78
     const BOW_RELEASE_AT = 1750;   // ms into sophia-bow-draw.mp3 (3.11 s) where the release burst peaks (measured, not heard: burst 1.58-2.22 s, loudest ~1.8 s)
     let chargeSfx = true;   // V11.75: has this lightning arrow's charge+zap sound started yet
     const ZAP_AT = 1570;    // ms into 'sophia-lightning-charge.mp3' (1.91 s long) where its loudest zap peaks (measured, not heard), so it starts that long before the arrow leaves
@@ -208,6 +208,7 @@ function createChaosFairy(api) {
     }
     function pickLane() {
         let l = Math.random() < .5 ? 'high' : 'low';
+        if (Math.random() < .65 && Math.abs(crouchScore - airScore) > .8) l = crouchScore > airScore ? 'low' : 'high';   // 24 Dec: aim against his habit
         if (l === lane && laneRun >= 2) l = l === 'high' ? 'low' : 'high';   // never three the same in a row
         laneRun = l === lane ? laneRun + 1 : 1; lane = l;
         return l;
@@ -232,7 +233,7 @@ function createChaosFairy(api) {
             sfx('sophia-vanish', .8);
             // where she'll come back: the other side of Olly if there's room, otherwise just away from him
             const side = x < px ? 1 : -1;
-            const cand = [side, -side].map(sd => px + sd * (340 + Math.random() * 140)).map(v => Math.max(170, Math.min(api.W - 170, v)));
+            const cand = [side, -side].map(sd => px + sd * (300 + Math.random() * 120)).map(v => Math.max(170, Math.min(api.W - 170, v)));
             blinkTo = cand.find(v => Math.abs(v - px) >= 260) ?? cand[0];
             blinkFrom = Math.sign(x - blinkTo) || 1;   // V11.70: which side she swoops in from when she reappears (where she left)
         } else if (id === 'storm') {
@@ -243,17 +244,40 @@ function createChaosFairy(api) {
             sfx('sophia-giggle-1', .8);
         }
     }
+    // 24 Dec: HER BRAIN. She used to pick almost at random (a quarter of her moves were 'vanish' whatever Olly was doing). Now she reads Olly:
+    //  - he stays close and keeps hitting her (or just camps next to her): she vanishes to get away, and comes back a short distance off, already lining up a shot;
+    //  - he stands still for a moment: she punishes it with the poison-vine arrow (it lands where he stands) or the lightning arrow;
+    //  - he is far away: arrows (plain, lightning), the dart storm and, in the second half, the pixie swarm;
+    //  - she remembers whether he tends to crouch or to jump and aims her arrows the other way about 2 times in 3.
+    let lastPx = 0, stillSince = 0, nearSince = 0, crouchScore = 0, airScore = 0, hitLog = [], forceNext = null;
+    function readOlly(dt, now, d, px, crouching, airborne) {
+        if (Math.abs(px - lastPx) > 140 * dt) stillSince = now;
+        lastPx = px;
+        nearSince = d < 260 ? (nearSince || now) : 0;
+        const k = Math.max(0, 1 - dt / 5);
+        crouchScore = crouchScore * k + (crouching ? dt : 0); airScore = airScore * k + (airborne ? dt : 0);
+    }
     function pick(now) {
-        const x = api.getX(), d = Math.abs(api.playerX() - x);
-        if (now >= blinkReadyAt && (d < 220 || Math.random() < .18)) return 'vanish';
-        if (half && now >= pixieReadyAt && !storm && Math.random() < .4) return 'pixies';   // 23 Dec: second-stage attack
-        if (now >= stormReadyAt && !storm && Math.random() < .3) return 'storm';
-        const pool = ['shot', 'shot', 'heavy', 'electric'].filter(a => a !== last);
+        const x = api.getX(), px = api.playerX(), d = Math.abs(px - x);
+        hitLog = hitLog.filter(t => now - t < 4000);
+        const pressured = hitLog.length >= 2 || (nearSince && now - nearSince > 900);
+        const still = now - stillSince > 1400;
+        if (now >= blinkReadyAt && d < 300 && pressured) return 'vanish';
+        if (half && now >= pixieReadyAt && !storm && d > 250 && Math.random() < .45) return 'pixies';
+        if (now >= stormReadyAt && !storm && d > 280 && Math.random() < .4) return 'storm';
+        if (still && Math.random() < .6) return last === 'heavy' ? 'electric' : 'heavy';
+        const pool = (d > 650 ? ['shot', 'shot', 'electric'] : ['shot', 'shot', 'heavy', 'electric']).filter(a => a !== last);
         return pool[Math.floor(Math.random() * pool.length)];
     }
-    let flyT0 = 0, flyI0 = 0;   // 23 Dec: the hover loop can be re-started at a chosen frame (see resumeHover)
+    let flyT0 = 0, flyI0 = 0, idleT0 = 0;
+    // 24 Dec: her idle hover is now the UPRIGHT hover the bridge clips start and end on (the last 12 frames of cfg_br_aimout, rocked gently back and forth), not the leaning flying loop.
+    // That is what made every attack jump: the leaning loop and the upright clips are different poses. The leaning loop is still used for flying (countdown, vanish, reappear).
+    function idleFrame(now) {
+        const n = atlases.cfg_br_aimout.frames.length, hi = n - 1, lo = n - 12, span = hi - lo, m = ((now - idleT0) / 130) % (2 * span);
+        return ['cfg_br_aimout', hi - (m < span ? m : 2 * span - m)];
+    }   // 23 Dec: the hover loop can be re-started at a chosen frame (see resumeHover)
     function flyIdx(now) { return ((now - flyT0) * FLY_SPEED / MS + flyI0) % FLY_LOOP; }
-    function resumeHover(now) { flyT0 = now; flyI0 = 12; }   // 23 Dec: frame 12 of her hover loop is the upright hover pose that the bridge clips end on, so after one the loop carries on from there instead of from a random leaning frame   // V11.78: wings beat 1.5x faster   // the hover loop (CFfly.mp4): wings flapping, on the spot
+    function resumeHover(now) { flyT0 = now; flyI0 = 12; idleT0 = now; }   // 23 Dec: frame 12 of her hover loop is the upright hover pose that the bridge clips end on, so after one the loop carries on from there instead of from a random leaning frame   // V11.78: wings beat 1.5x faster   // the hover loop (CFfly.mp4): wings flapping, on the spot
     function frame(now) {
         const e = now - start;
         if (state === 'storm' && hasClip('cfg_br_storm')) return ['cfg_br_storm', Math.min(1, e / stormEnd) * (atlases.cfg_br_storm.frames.length - 1)];   // 23 Dec: her new hover-spin-hover clip, stretched over the whole dart storm
@@ -274,6 +298,7 @@ function createChaosFairy(api) {
             const r = now - firedAt, br = heavyA ? 'cfg_br_up' : 'cfg_br_aimout';
             if (r < BR_OUT_MS && hasClip(br)) { const p = Math.min(1, r / BR_OUT_MS), n = atlases[br].frames.length - 1; return [br, heavyA ? (1 - p) * n : p * n]; }
         }
+        if (state === 'idle' && hasClip('cfg_br_aimout')) return idleFrame(now);
         return ['cfg_fly', flyIdx(now)];   // V11.70: idle, every arrow windup, vanishing and reappearing all use the hover clip (the code moves her for the flying, see flyOffset)
     }
     // V11.70: the flying, done in code: the hover clip is the same, but she is moved. Vanishing = she lifts up and drifts away from Olly while fading;
@@ -487,6 +512,7 @@ function createChaosFairy(api) {
             return { pct: Math.min(1, stunN / STUN_HITS) * keep, full: false, recovering: now < stunCoolUntil };
         },
         onHit(now, heavy) {
+            hitLog.push(now);
             const x = api.getX(), away = x >= api.playerX() ? 1 : -1;
             flashUntil = now + 160; flinchUntil = now + (heavy ? 450 : 300); flinchHeavy = !!heavy; flinchDir = away;
             api.setX(Math.max(140, Math.min(api.W - 140, x + away * (heavy ? 60 : 24))));
@@ -521,7 +547,7 @@ function createChaosFairy(api) {
             else if (Math.random() < .6) say(Math.random() < .7 ? 'ouch' : 'pay', now);
         },
         start(now) {
-            set('idle', 0); start = now; nextAt = now + 1800; blinkReadyAt = now + 5000; stormReadyAt = now + 7000;
+            set('idle', 0); start = now; nextAt = now + 1200; blinkReadyAt = now + 5000; stormReadyAt = now + 7000;
             arrows = []; storm = null; vines = []; darts = []; pix = []; sparks = []; hitStars = []; prevFrame = null; lastDrawn = null; stunN = 0; stunCoolUntil = 0; pixieReadyAt = 0; staggerReadyAt = 0;
             api.setX(api.W - 320);
             introAt = -1e9; half = false;
@@ -529,7 +555,7 @@ function createChaosFairy(api) {
         beginIntro(now) {   // V10.95: called on the fight's first drawn frame - the speech bubble and her pre-fight line
             introAt = now; introSaid = false; behindCount = 0;
         },
-        ready(now) { set('idle', now); nextAt = now + 1200; blinkReadyAt = now + 5000; stormReadyAt = now + 7000; introAt = -1e9; },   // the 3-2-1 has ended: FIGHT!
+        ready(now) { set('idle', now); nextAt = now + 700; blinkReadyAt = now + 5000; stormReadyAt = now + 7000; introAt = -1e9; },   // the 3-2-1 has ended: FIGHT!
         // V10.95: like Patricia - she says her piece (the only speech bubble), THEN the 3-2-1
         preIntroMs: INTRO_MS,
         // V11.55: her countdown is her own clip (giggle, then a flick of fairy dust). The fight screen asks for these:
@@ -554,6 +580,7 @@ function createChaosFairy(api) {
         },
         update(dt, now) {
             const x = api.getX(), px = api.playerX(), elapsed = now - start;
+            readOlly(dt, now, Math.abs(px - x), px, api.isCrouching?.(), api.isAirborne?.());
             sparks = sparks.filter(p => now - p.born < p.life);
             for (const p of sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .96; p.vy = p.vy * .96 + 30 * dt; }
             hitStars = hitStars.filter(h => now - h.born < 260);
@@ -603,7 +630,7 @@ function createChaosFairy(api) {
                 }
             }
             if (state === 'idle') {
-                if (now >= nextAt && now >= flinchUntil) begin(pick(now), now);
+                if (now >= nextAt && now >= flinchUntil) { const f = forceNext; forceNext = null; begin(f || pick(now), now); }
                 return;
             }
             if (state === 'stun') {
@@ -616,7 +643,7 @@ function createChaosFairy(api) {
                 return;
             }
             if (state === 'hurt') {
-                if (elapsed >= hurtDur) { set('idle', now); nextAt = Math.max(nextAt, now + (half ? 600 : 800)); }
+                if (elapsed >= hurtDur) { set('idle', now); nextAt = Math.max(nextAt, now + (half ? 350 : 500)); }
                 return;
             }
             if (state === 'vanish') {
@@ -633,7 +660,7 @@ function createChaosFairy(api) {
                 return;
             }
             if (state === 'appear') {
-                if (elapsed >= APPEAR_MS) { set('idle', now); nextAt = now + 1300; blinkReadyAt = now + (half ? BLINK_COOLDOWN - 1200 : BLINK_COOLDOWN); api.status('Dizzy from the twirl - hit her now!'); }
+                if (elapsed >= APPEAR_MS) { set('idle', now); nextAt = now + 450; forceNext = 'shot'; blinkReadyAt = now + (half ? BLINK_COOLDOWN - 1200 : BLINK_COOLDOWN); api.status("She's back - and she's lining up a shot!"); }
                 return;
             }
             if (state === 'storm') {
@@ -671,7 +698,7 @@ function createChaosFairy(api) {
                 if ((state === 'shot' || state === 'heavy') && !bowSfx && !fired && elapsed >= Math.max(0, a.fireAt - BOW_RELEASE_AT / BOW_RATE)) { bowSfx = true; sfx('sophia-bow-draw', .85, BOW_RATE); }   // V11.78: the windup is shorter than the sound, so it plays a touch faster to keep the release on the shot
                 if (state === 'electric' && !chargeSfx && !fired && elapsed >= a.fireAt - ZAP_AT) { chargeSfx = true; sfx('sophia-lightning-charge', .9); }
                 if (!fired && elapsed >= a.fireAt) { fired = true; fireArrow(a, now); if (state === 'electric') boltFlash = now + 140; }
-                if (elapsed >= a.end) { set('idle', now); resumeHover(now); nextAt = now + (half ? 700 : 950) - RECOV_EXTRA; }
+                if (elapsed >= a.end) { set('idle', now); resumeHover(now); nextAt = now + (half ? 650 : 750) - RECOV_EXTRA; }
             }
         },
         draw(c, now) {
@@ -739,7 +766,7 @@ function createChaosFairy(api) {
             if (arrowState && clip === 'cfg_fly' && now - firedAt < 260) tilt += dir * .07 * (1 - (now - firedAt) / 260);       // ...and snaps forward as the arrow leaves
             const fo = flyOffset(now);
             const brP = atlases[clip]?.frames?.length > 1 ? idx / (atlases[clip].frames.length - 1) : 0;   // 23 Dec: how far through a bridge clip she is
-            const liftTarget = clip === 'cfg_fly' || clip === 'cfg_br_storm' ? IDLE_LIFT + Math.sin(now / 420) * 5 : clip === 'cfg_br_aim' || clip === 'cfg_br_up' ? IDLE_LIFT * (1 - brP) : clip === 'cfg_br_aimout' ? IDLE_LIFT * brP : 0;   // V11.78: she now eases up into the hover (and settles back down) instead of jumping 24 px, so the change from a held pose to flying no longer looks like a flash
+            const liftTarget = clip === 'cfg_fly' || clip === 'cfg_br_storm' || (clip === 'cfg_br_aimout' && state === 'idle') ? IDLE_LIFT + Math.sin(now / 420) * 5 : clip === 'cfg_br_aim' || clip === 'cfg_br_up' ? IDLE_LIFT * (1 - brP) : clip === 'cfg_br_aimout' ? IDLE_LIFT * brP : 0;   // V11.78: she now eases up into the hover (and settles back down) instead of jumping 24 px, so the change from a held pose to flying no longer looks like a flash
             liftNow += (liftTarget - liftNow) * Math.min(1, (now - liftAt) / 140); liftAt = now;
             const lift = liftNow;   // she hovers 24 px off the floor, bobbing gently; fo = the code-driven flying offset
             const alpha = alphaNow(now);
