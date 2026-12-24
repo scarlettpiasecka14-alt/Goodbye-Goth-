@@ -721,6 +721,7 @@ export function createPatriciaFight(S) {
         if (patVid && patVid.v.error) patVid.failed = true;
         if (patVid && !patVid.failed) {   // the cutscene is (almost always) already loaded: straight in
             patVid.ov.style.opacity = '1'; patVid.ov.style.pointerEvents = 'auto'; patVid.skip.style.display = 'block';
+            patVid.started = true;   // V11.89: must come before play(), because the video refuses to run until this is set
             try { patVid.v.currentTime = 0; } catch (e) {}
             patVid.v.muted = false; patVid.v.volume = 1;
             // V9.99c: boost cutscene volume via Web Audio gain (the video file is too quiet on its own)
@@ -728,7 +729,6 @@ export function createPatriciaFight(S) {
             patVid.v.play().catch(() => { patVid.v.muted = true; patVid.v.play().catch(() => {}); });
             setTimeout(() => { if (patVid && patVid.started && !patVid.done && patVid.v.currentTime < .05) patCutsceneDone(); }, 3000);   // it never started: carry on rather than sit on black
             playMusic('', 120);   // the video carries the boss music itself
-            patVid.started = true;
         } else setTimeout(patCutsceneDone, 600);   // no cutscene file yet: skip it
     }
 
@@ -1172,18 +1172,21 @@ export function createPatriciaFight(S) {
         skip.type = 'button'; skip.textContent = 'SKIP ▸'; skip.style.display = 'none';
         skip.style.cssText += 'display:none;position:absolute;right:22px;bottom:22px;padding:8px 16px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font:700 13px Georgia,serif;cursor:pointer;opacity:.85;';
         ov.appendChild(v); ov.appendChild(skip); document.body.appendChild(ov);
-        patVid = { ov, v, skip, ready: false, failed: false, started: false, done: false };
+        // V11.89: 'me' is THIS copy of the video. Every listener below checks it, so a copy left over from an earlier attempt (Try Again makes a new one each time) can never act on the current one.
+        const me = patVid = { ov, v, skip, ready: false, failed: false, started: false, done: false };
         let i = 0;
-        const next = () => { if (i >= PAT_CUTSCENE_FILES.length) { patVid.failed = true; return; } v.src = PAT_CUTSCENE_FILES[i++] + '?v=9420'; v.load(); };
+        const next = () => { if (patVid !== me) return; if (i >= PAT_CUTSCENE_FILES.length) { me.failed = true; return; } v.src = PAT_CUTSCENE_FILES[i++] + '?v=9420'; v.load(); };
         v.addEventListener('error', next);
-        v.addEventListener('canplaythrough', () => { patVid.ready = true; });
-        v.addEventListener('loadeddata', () => { patVid.ready = true; });
-        v.addEventListener('ended', () => patCutsceneDone());
-        skip.addEventListener('click', () => patCutsceneDone());
+        v.addEventListener('canplaythrough', () => { me.ready = true; });
+        v.addEventListener('loadeddata', () => { me.ready = true; });
+        v.addEventListener('ended', () => { if (patVid === me) patCutsceneDone(); });
+        skip.addEventListener('click', () => { if (patVid === me) patCutsceneDone(); });
+        // V11.89: her defeat lines ("this isn't over") were heard over her opening lines after Try Again. The fight used to secretly PLAY this video on mute as it opened, then pause and un-mute it,
+        // so any hiccup in that hand-over left it running out loud. Now it is only downloaded, stays silent until she is beaten (triggerPatriciaDefeat turns the sound on),
+        // and if the browser ever starts it early it is stopped on the spot.
+        v.muted = true; v.volume = 0;
+        v.addEventListener('play', () => { if (!me.started || me.done) { v.muted = true; v.pause(); } });
         next();
-        // warm-up: a muted play/pause makes the browser really download and decode the first frames now (preload alone is only a hint)
-        v.muted = true;
-        v.play().then(() => { if (!patVid.started) { v.pause(); try { v.currentTime = 0; } catch (e) {} } v.muted = false; }).catch(() => { v.muted = false; });
     }
     function patDeathCleanup() {
         if (patVid) { try { patVid.v.pause(); patVid.v.removeAttribute('src'); patVid.v.load(); } catch (e) {} try { patVid._ac?.close(); } catch (e) {} patVid.ov.remove(); patVid = null; }

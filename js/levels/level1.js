@@ -28,7 +28,7 @@ import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11810';   //
 import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11810';
 import { playTomTalk } from '../engine/tom-talk.js?v=11810';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
 import { CHAIN_ATLAS_DATA, chainAtlas, CHAIN_STUN_HITS, CHAIN_STUN_HIT_WINDOW_MS, CHAIN_STUN_MS, CHAIN_HURT_NORMAL_MS, CHAIN_HURT_HEAVY_MS, setChainHard, createChainGothFight } from '../bosses/chain-goth.js?v=11810';
-import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11810';
+import { patAtlas, preloadPatriciaEssentials, loadPatriciaAssets, PAT_HP, PAT_FLOOR_SHIFT, PAT_OLLY_SCALE, VEIL_IMMUNITY_MS, PAT_STUN_MS, PAT_STUN_HITS, PAT_STUN_WINDOW_MS, PAT_STUN_COOLDOWN_MS, chestPack, createPatriciaFight } from '../bosses/patricia.js?v=11890';
 import { createVault } from '../engine/vault.js?v=11810';   // V11.75: the Lost Souls Vault side quest and the Soul Turner's menu
 const GOTH_HURT_SFX = ['goth-hurt-1', 'goth-hurt-2', 'goth-hurt-3', 'goth-hurt-4'];
 // Floor warning rings. pink = attack incoming (jump or dodge), yellow = must JUMP it, red = must DODGE it (jumping won't help).
@@ -3496,7 +3496,7 @@ export function createLevel1(ui, opts = {}) {
     const cutscenePreloads = {};
     function preloadCutscene(src) {
         if (!src || cutscenePreloads[src]) return;
-        const v = document.createElement('video'); v.preload = 'auto'; v.playsInline = true; v.src = src; v.load();
+        const v = document.createElement('video'); v.preload = 'auto'; v.playsInline = true; v.muted = true; v.src = src; v.load();   // V11.89: silent until playTakenCutscene really plays it
         cutscenePreloads[src] = v;
     }
     function playTakenCutscene(done, customSources) {
@@ -3506,6 +3506,7 @@ export function createLevel1(ui, opts = {}) {
         const pre = customSources && cutscenePreloads[customSources[0]];
         if (pre) delete cutscenePreloads[customSources[0]];
         const video = pre || document.createElement('video');
+        video.muted = false;
         video.playsInline = true; video.autoplay = true; video.controls = false; video.preload = 'auto';
         video.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;';
         overlay.appendChild(video);
