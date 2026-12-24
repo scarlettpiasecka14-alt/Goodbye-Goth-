@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, setLevelMapMusic, playKeyChime, playBatChime, playBatFlap, playBatShimmer, playRewardChime, playDaggerSnap } from '../audio.js?v=11910';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, setLevelMapMusic, playKeyChime, playBatChime, playBatFlap, playBatShimmer, playRewardChime, playDaggerSnap, playTentacleWarning } from '../audio.js?v=11910';
 import { activeKey, readTutorial, writeTutorial, resetTutorials } from '../saves.js?v=11910';
 import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11910';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -3724,6 +3724,7 @@ export function createLevel1(ui, opts = {}) {
         status: t => { ui.combatStatus.textContent = t; },
         ring: (c, x, r, kind, prog, active, nowMs, windupMs) => drawAttackRing(c, x, COMBAT_GROUND_Y + RING_FLOOR_OFFSET, r, kind, prog, active, nowMs, windupMs),
         sfx: (n, v, r) => playSfx(n, v, r),
+        warnSfx: (k, v) => playTentacleWarning(k, v),   // V11.86: Devil's Fingers' code-made slam warning + thump
         voice: (n, v) => playVoiceLine(n, v),   // V10.91: spoken lines (one at a time - a new line cuts off the last)
         preload: names => preloadSfx(names),
         hpFrac: () => combatMax ? combatHp / combatMax : 1,
