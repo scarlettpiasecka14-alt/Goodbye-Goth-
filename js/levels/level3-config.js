@@ -167,7 +167,7 @@ export const LEVEL3 = {
         relationshipChallenge: {
             role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
             image: ENC + 'relationship-challenge-encounter.webp',   // PLACEHOLDER art
-            text: "Princess Burrito: orders come in, then the order is hidden. Build each burrito from memory before the timer runs out, then press Serve. It's a test of love, listening, and how much sour cream the Princess can legally have. Are you ready?"
+            text: "Princess Burrito: customers queue up, tell you their dietary requirements and their order once, and then it is hidden. Drag the ingredients onto the tortilla, serve the right customer before their patience runs out, and keep several waiting at once. It's a test of love, listening, and how much sour cream the Princess can legally have. Are you ready?"
         },
         princessQuestion: {
             role: 'princessQuestion', name: 'PRINCESS QUESTION',
@@ -203,6 +203,7 @@ export const LEVEL3 = {
     },
     relationshipCompleted: {
         image: ENC + 'relationship-challenge-completed.webp',
+        imageL3: 'assets/encounters/level3/relationship-challenge-completed.webp',   // V11.84: drop Scarlett's Level 3 'challenge complete' screen here and it is used automatically
         title: 'CHALLENGE COMPLETE!',
         copy: "Every burrito served, every order remembered. The Princess would be proud, and slightly full."
     },
