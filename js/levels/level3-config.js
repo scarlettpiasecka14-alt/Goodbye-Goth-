@@ -282,7 +282,7 @@ export const LEVEL3 = {
         image: 'assets/level3/arabella-encounter.webp',   // Scarlett's encounter card
         fallbackImage: ENC + 'gate-interaction.webp',       // stand-in if the card above is missing
         text: "The floor has dropped you into a dungeon, and she has clearly been expecting company. She is in no hurry, and she finds your little flinch adorable. (Placeholder wording: Arabella's real intro text goes here. Her fight is built in its own thread.)",
-        entranceVideo: 'assets/video/arabella/arabella-entrance.mp4?v=11910',   // 24 Dec: her entrance cutscene, played when Olly presses I'M READY, then the 3-2-1
+        entranceVideo: 'assets/video/arabella/arabella-entrance.mp4?v=11910',   // 24 Dec: her entrance cutscene, played straight after the fall clip and before her encounter card
         fight: 'arabella', music: 'boss', deathCutscene: null, aftermath: null,   // V11.84: her fight is built (js/bosses/arabella.js); music is Patricia's boss track until she has her own
         combatName: 'ARABELLA', maxHp: 360
     },

@@ -42,6 +42,7 @@ export const CHEAT_MENU = [
     { title: 'Level 3 Vault of Souls', items: [
         { label: 'Collect all 3 vault clues', code: 'vault clues' }, { label: 'Go to the vault door (guard beaten)', code: 'vault door' }, { label: 'Go to the Corridor', code: 'corridor' },
         { label: 'Open the prison of souls', code: 'vault prison' }, { label: 'Free the souls (in the Soul Room)', code: 'vault release' }, { label: 'Give me the Soul Turner', code: 'soul turner' } ] },
+    { title: 'Level 3 cutscene', items: [ { label: 'Watch the Arabella cutscene (then her fight)', code: 'arabella cutscene' } ] },
     { title: 'Tutorials and intros', items: [
         { label: 'Show combat tutorial again', code: 'tutorial' }, { label: 'ZG 3-2-1: new', code: 'intro new' }, { label: 'ZG 3-2-1: old', code: 'intro old' }, { label: 'ZG 3-2-1: random', code: 'intro random' } ] },
 ];
@@ -143,6 +144,7 @@ function runCode(raw) {
     if (c === 'corridor') return hooks.corridor?.() ? 'In the Corridor.' : 'Only in Level 3, on the map.';
     if (c === 'vault door') return hooks.vaultDoor?.() ? 'At the vault door, Zombie Goth beaten.' : 'Only in Level 3, on the map.';
     if (c === 'vault prison') return hooks.vaultPrison?.() ? 'Prison opened.' : 'Only in Level 3, on the map.';
+    if (c === 'arabella cutscene') return hooks.arabellaCutscene?.() ? 'Cutscene starting...' : 'Only in Level 3, on the map.';
     if (c === 'soul turner') return hooks.giveTurner?.() ? 'The Soul Turner is in your backpack.' : 'Could not do that right now.';
     if (c === 'god' || c === 'god on') { hooks.setGod(true); return 'No damage: ON'; }
     if (c === 'god off') { hooks.setGod(false); return 'No damage: OFF'; }

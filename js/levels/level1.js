@@ -2942,8 +2942,11 @@ export function createLevel1(ui, opts = {}) {
             showBossIntro();
         };
         const next = () => { if (i >= beats.length) { finish(); return; } overlay.textContent = beats[i++]; timer = setTimeout(next, 3200); };
-        overlay.addEventListener('click', () => next());   // click to skip ahead
-        setTimeout(() => { overlay.style.opacity = '1'; setTimeout(() => { if (LV.gateCutsceneVideo) { done || playTakenCutscene(() => { overlay.remove(); finish(); }, [LV.gateCutsceneVideo]); } else next(); }, 1700); }, 2200);   // let the star blaze, fade to black, then the fall clip (24 Dec; the old text beats if there is no clip)
+        // 24 Dec (Scarlett): the entrance starts directly after the fall, so both clips play back to back, then her encounter card (I'M READY starts the 3-2-1). Each clip has its own SKIP.
+        const clips = [LV.gateCutsceneVideo, LV.boss?.entranceVideo].filter(Boolean);
+        const playClips = n => { if (n >= clips.length) finish(); else playTakenCutscene(() => playClips(n + 1), [clips[n]]); };
+        if (!clips.length) overlay.addEventListener('click', () => next());   // text beats only: click to skip ahead
+        setTimeout(() => { overlay.style.opacity = '1'; setTimeout(() => { if (clips.length) playClips(0); else next(); }, 1700); }, 2200);   // let the star blaze, fade to black, then the fall clip (24 Dec; the old text beats if there is no clip)
     }
     function startBurrito() {
         mode = 'relationship';
@@ -5196,8 +5199,7 @@ export function createLevel1(ui, opts = {}) {
     function startBoss() {
         if (L3) {
             djState.locked = true;
-            const ev = LV.boss?.entranceVideo;   // 24 Dec: her entrance cutscene plays first (own skip button), then the fight's 3-2-1
-            if (ev) { bossIntroPending = false; ui.bossIntro.classList.add('hidden'); playTakenCutscene(() => startLevel2Boss(), [ev]); } else startLevel2Boss();
+            startLevel2Boss();   // her entrance cutscene has already played, straight after the fall (see playL3GateCutscene)
             return;
         }   // V11.84: Arabella's real fight (was the stand-in screen, startSatanistStandIn, still here for reference)
         if (LV) { startLevel2Boss(); return; }   // V9.94: Sophia, the Chaos Fairy Goth
@@ -5690,6 +5692,7 @@ export function createLevel1(ui, opts = {}) {
         corridor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; applyRoom('corridor', 'fromClub'); return true; },
         // V11.85: 'room ritual' / 'room club' / 'room prison' ... stands Olly at the first entrance of any Level 3 room (testing shortcut)
         goRoom: id => { if (!L3 || mode !== 'map' || l3Busy || !LV.rooms[id]) return false; const R = LV.rooms[id]; applyRoom(id, Object.keys(R.entries)[0]); return true; },
+        arabellaCutscene: () => { if (!L3 || mode !== 'map' || l3Busy) return false; if (currentRoom !== 'ritual') applyRoom('ritual', Object.keys(LV.rooms.ritual.entries)[0]); keyCollected = true; gateOpened = false; playL3GateCutscene(); return true; },   // 24 Dec: watch the fall + entrance cutscene, then her card
         vaultDoor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; const z = enemies.find(e => e.type === 'soulzombie'); if (z) { z.dead = true; z.hp = 0; } applyRoom('vault', 'fromCorridor'); x = 770; y = 640; saveGame(true); return true; },   // stands just in front of the round door
         vaultPrison: () => { if (!L3 || mode !== 'map' || l3Busy) return false; vault.dev.openPrison(); return true; },
         vaultRelease: () => { if (!L3 || currentRoom !== 'prison' || mode !== 'map' || l3Busy) return false; vault.dev.release(); return true; },   // V11.85: test the souls leaving (stand in the Soul Room first)
