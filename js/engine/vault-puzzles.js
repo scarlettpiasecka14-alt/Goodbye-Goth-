@@ -37,6 +37,7 @@ const CSS = `
 .cr-board{position:relative;width:min(520px,72vw,62vh);aspect-ratio:1;border:3px solid #b9893a;border-radius:6px;background:#05020a;box-shadow:0 0 24px rgba(0,0,0,.6)}
 .cr-tile{position:absolute;appearance:none;padding:0;margin:0;cursor:pointer;border:1px solid rgba(233,196,106,.85);box-sizing:border-box;background-color:#000;transition:left .13s,top .13s}
 .cr-tile:hover,.cr-tile:focus-visible,.cr-tile.gg-pad-focus{outline:3px solid #fff2d8;z-index:2}
+.cr-tile.cr-sel{outline:4px solid #e9c46a;z-index:3;box-shadow:0 0 18px #e9c46a;filter:brightness(1.25)}
 .cr-goal{width:150px}
 .cr-goal img{width:100%;border:2px solid #b9893a;border-radius:4px;display:block}
 .cr-goal div{font:700 12px Georgia,serif;letter-spacing:.14em;color:#d9c3d2;margin-top:4px}
@@ -101,77 +102,86 @@ export function keyToValue(e) {
     return null;
 }
 
-/* ========================================================================== THE LOST CLUB CREST (sliding tiles) */
+/* ========================================================================== THE LOST CLUB CREST (swap the pieces)
+   V11.84 (Scarlett, 22 Dec): the old version was a "sliding tile" puzzle, which always has one piece taken out to make a gap. With a mostly-black crest that gap was
+   invisible, so it looked as if a piece was missing and the puzzle could not be finished. Now EVERY piece is on the board (nine of them, none missing): click one piece,
+   then click another, and they swap places. The finished crest is no longer shown beside the board; there is NO free peek (Scarlett 23 Dec): the first hint is words only, and only the SECOND hint also shows the
+   finished crest for a few seconds, so the player has to remember it or be properly stuck. The "having trouble" easy round (after 3 fails) keeps the picture on screen and uses only 6 bigger pieces. */
 export function crestPuzzle({ img, speak, onSolved, onClose }) {
-    let cols = 3, rows = 3, tiles = [], fails = 0, moves = 0, solved = false, easy = false, dead = false;
+    let cols = 3, rows = 3, tiles = [], sel = -1, fails = 0, swaps = 0, solved = false, easy = false, dead = false, peekTimer = 0, revealWatch = 0;
     const hints = ['Start with the banner along the bottom. Once the lettering reads, the rest tends to behave.',
-        'The four corners are rather alike, being mostly black. Compare them with the small picture beside the board.'];
+        'Very well, here is the finished crest. It will not stay long. The four corners are rather alike, being mostly black: look for the hourglass, the moon and the two roses.'];
     let hi = 0;
-    const F = makeFrame({ title: 'THE LOST CLUB CREST', sub: 'Slide the pieces until the club\'s emblem is whole again.', speak, onClose, getHint: () => hints[Math.min(hi++, hints.length - 1)] });
+    const F = makeFrame({ title: 'THE LOST CLUB CREST', sub: 'The crest has been shuffled. Click a piece, then another, to swap them. Put the whole emblem back together.', speak, onClose, getHint: () => { const n = hi++; if (n >= 1) revealGoalAfterTom(); return hints[Math.min(n, hints.length - 1)]; } });
     const row = el('div', 'cr-row'); F.body.appendChild(row);
     const board = el('div', 'cr-board'); row.appendChild(board);
-    const side = el('div', 'cr-goal', `<img src="${img}" alt="The finished crest" draggable="false"><div>THE GOAL</div>`);
-    const resetBtn = el('button', 'vp-btn', 'SHUFFLE AGAIN'); resetBtn.type = 'button'; resetBtn.style.marginTop = '14px'; resetBtn.style.display = 'block';
-    side.appendChild(resetBtn); row.appendChild(side);
-    const blank = () => tiles.indexOf(tiles.length - 1);
-    const adj = (a, b) => { const ar = Math.floor(a / cols), ac = a % cols, br = Math.floor(b / cols), bc = b % cols; return Math.abs(ar - br) + Math.abs(ac - bc) === 1; };
-    function shuffle() {
-        const n = cols * rows; tiles = [...Array(n).keys()];
-        let prev = -1;
-        for (let i = 0; i < 160 || tiles.every((v, k) => v === k); i++) {
-            const b = blank(), opts = [];
-            const r = Math.floor(b / cols), c = b % cols;
-            if (r > 0) opts.push(b - cols); if (r < rows - 1) opts.push(b + cols); if (c > 0) opts.push(b - 1); if (c < cols - 1) opts.push(b + 1);
-            const pool = opts.filter(o => o !== prev); const pick = pool[Math.floor(Math.random() * pool.length)];
-            prev = b; [tiles[b], tiles[pick]] = [tiles[pick], tiles[b]];
-        }
-        moves = 0;
+    const side = el('div', 'cr-goal');
+    const peekImg = el('img'); peekImg.src = img; peekImg.alt = 'The finished crest'; peekImg.draggable = false; side.appendChild(peekImg);
+    const peekLabel = el('div', '', ''); side.appendChild(peekLabel);
+    const resetBtn = el('button', 'vp-btn', 'SHUFFLE AGAIN'); resetBtn.type = 'button'; resetBtn.style.marginTop = '10px'; resetBtn.style.display = 'block'; side.appendChild(resetBtn);
+    row.appendChild(side);
+    function setGoalVisible(on) { peekImg.style.display = on ? 'block' : 'none'; }
+    function updatePeekUi() { peekLabel.textContent = (easy || peekImg.style.display === 'block') ? 'THE GOAL' : ''; if (easy) setGoalVisible(true); }
+    // The 2nd hint: once Tom's box has been dismissed, the finished crest shows for 8 seconds (the first hint is words only).
+    function revealGoalAfterTom() {
+        clearInterval(revealWatch);
+        revealWatch = setInterval(() => {
+            if (dead) { clearInterval(revealWatch); return; }
+            if (document.querySelector('.tt-wrap')) return;
+            clearInterval(revealWatch); setGoalVisible(true); updatePeekUi();
+            clearTimeout(peekTimer); peekTimer = setTimeout(() => { if (!dead && !easy) { setGoalVisible(false); updatePeekUi(); } }, 8000);
+        }, 250);
     }
+    function shuffle() {
+        const n = cols * rows;
+        do { tiles = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [tiles[i], tiles[j]] = [tiles[j], tiles[i]]; } }
+        while (tiles.filter((v, k) => v === k).length > 1);   // never start (nearly) solved
+        sel = -1; swaps = 0;
+    }
+    const isSolved = () => tiles.every((v, k) => v === k);
     function render() {
         board.innerHTML = '';
         tiles.forEach((t, pos) => {
-            if (t === tiles.length - 1) return;   // the empty space
-            const b = el('button', 'cr-tile'); b.type = 'button'; b.setAttribute('aria-label', 'Crest piece');
+            const b = el('button', 'cr-tile' + (pos === sel ? ' cr-sel' : '')); b.type = 'button'; b.setAttribute('aria-label', 'Crest piece');
             b.style.left = (pos % cols) * 100 / cols + '%'; b.style.top = Math.floor(pos / cols) * 100 / rows + '%';
             b.style.width = 100 / cols + '%'; b.style.height = 100 / rows + '%';
             const tc = t % cols, tr = Math.floor(t / cols);
             b.style.backgroundImage = `url(${img})`; b.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
             b.style.backgroundPosition = `${cols > 1 ? tc * 100 / (cols - 1) : 0}% ${rows > 1 ? tr * 100 / (rows - 1) : 0}%`;
-            b.addEventListener('click', () => move(pos));
+            b.addEventListener('click', () => pick(pos));
             board.appendChild(b);
         });
+        updatePeekUi();
     }
-    function move(pos) {
+    function pick(pos) {
         if (solved || dead) return;
-        const b = blank(); if (!adj(pos, b)) return;
-        [tiles[pos], tiles[b]] = [tiles[b], tiles[pos]]; moves++;
-        if (moves % 100 === 0) { fails++; checkTrouble(); }
-        render();
-        if (tiles.every((v, k) => v === k)) {
+        if (sel < 0) { sel = pos; render(); board.children[pos]?.focus?.({ preventScroll: true }); return; }
+        if (sel === pos) { sel = -1; render(); board.children[pos]?.focus?.({ preventScroll: true }); return; }
+        [tiles[sel], tiles[pos]] = [tiles[pos], tiles[sel]]; sel = -1; swaps++;
+        if (swaps % 40 === 0) { fails++; checkTrouble(); }
+        render(); board.children[pos]?.focus?.({ preventScroll: true });
+        if (isSolved()) {
             solved = true; board.classList.add('vp-win'); F.clearTrouble();
-            // fill the gap with the last piece so the crest looks complete
-            const n = tiles.length - 1, tc = n % cols, tr = Math.floor(n / cols);
-            const b2 = el('div', 'cr-tile'); b2.style.cursor = 'default';
-            b2.style.left = tc * 100 / cols + '%'; b2.style.top = tr * 100 / rows + '%'; b2.style.width = 100 / cols + '%'; b2.style.height = 100 / rows + '%';
-            b2.style.backgroundImage = `url(${img})`; b2.style.backgroundSize = `${cols * 100}% ${rows * 100}%`;
-            b2.style.backgroundPosition = `${cols > 1 ? tc * 100 / (cols - 1) : 0}% ${rows > 1 ? tr * 100 / (rows - 1) : 0}%`;
-            board.appendChild(b2);
             setTimeout(() => { if (!dead) onSolved(); }, 1100);
         }
     }
     function checkTrouble() {
-        if (fails >= 3 && !easy && !solved) F.trouble('You seem to be having trouble. Want an easier version, with fewer pieces?', 'EASIER VERSION', () => { easy = true; cols = 2; rows = 3; fails = 0; shuffle(); render(); });
+        if (fails >= 3 && !easy && !solved) F.trouble('You seem to be having trouble. Want an easier version, with fewer, bigger pieces and the finished crest left on show?', 'EASIER VERSION', () => { easy = true; cols = 2; rows = 2; fails = 0; shuffle(); render(); });
     }
     resetBtn.addEventListener('click', () => { if (solved) return; fails++; shuffle(); render(); checkTrouble(); });
-    shuffle(); render();
+    shuffle(); setGoalVisible(false); render();
     return {
         el: F.wrap,
-        destroy() { dead = true; },
-        onKey(e) {   // arrow keys slide the piece next to the gap in that direction
-            const dir = { ArrowRight: [-1, 0], ArrowLeft: [1, 0], ArrowDown: [0, -1], ArrowUp: [0, 1] }[e.key];
-            if (!dir) return false;
-            const b = blank(), r = Math.floor(b / cols) + dir[1], c = (b % cols) + dir[0];
-            if (r >= 0 && r < rows && c >= 0 && c < cols) move(r * cols + c);
+        destroy() { dead = true; clearTimeout(peekTimer); clearInterval(revealWatch); },
+        onKey(e) {   // arrow keys move between pieces, Enter or Space picks / swaps the one you are on (a controller uses the menu highlight and A)
+            const btns = [...board.querySelectorAll('.cr-tile')];
+            const cur = btns.indexOf(document.activeElement);
+            if (e.key === 'Enter' || e.key === ' ') { if (cur >= 0) { btns[cur].click(); return true; } return false; }
+            const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+            if (!d) return false;
+            const pos = cur >= 0 ? cur : 0, c = pos % cols + d[0], r = Math.floor(pos / cols) + d[1];
+            if (cur < 0) { btns[0]?.focus(); return true; }
+            if (c >= 0 && c < cols && r >= 0 && r < rows) btns[r * cols + c]?.focus();
             return true;
         }
     };
@@ -229,6 +239,7 @@ export function conduitPuzzle({ speak, onSolved, onClose }) {
         'Straight pieces run in a line and corners turn. Click a piece to turn it, and watch where the glow stops.'];
     const F = makeFrame({ title: 'THE SOUL CONDUITS', sub: 'The club drinks from the chambers. Turn the pipes so that the flow runs the other way.', speak, onClose, getHint: () => hints[Math.min(hi++, hints.length - 1)] });
     const grid = el('div', 'cd-grid'); F.body.appendChild(grid);
+    const fedLabel = el('div', 'ci-decoded', ''); fedLabel.style.marginTop = '8px'; F.body.appendChild(fedLabel);
     const resetBtn = el('button', 'vp-btn', 'SCRAMBLE AGAIN'); resetBtn.type = 'button'; resetBtn.style.marginTop = '12px'; F.body.appendChild(resetBtn);
     const at = (c, r) => (c >= 0 && c < 5 && r >= 0 && r < 5) ? cells[r * 5 + c] : null;
     function build() {
@@ -244,9 +255,9 @@ export function conduitPuzzle({ speak, onSolved, onClose }) {
             let right = 0; for (let k = 0; k < 4; k++) if (rotMask(x.base, k) === p.want) { right = k; break; }
             x.right = right; x.rot = (right + 1 + Math.floor(Math.random() * 3)) % 4;   // always starts wrong
         });
-        if (easy) {   // easier version: most pipes are already the right way round; two are left to turn
+        if (easy) {   // easier version: most pipes are already the right way round; three are left to turn
             const path = PATH.map(p => at(p.c, p.r)); path.forEach(x => { x.rot = x.right; });
-            const wrong = path.slice().sort(() => Math.random() - .5).slice(0, 2); wrong.forEach(x => { x.rot = (x.right + 1) % 4; });
+            const wrong = path.slice().sort(() => Math.random() - .5).slice(0, 3); wrong.forEach(x => { x.rot = (x.right + 1) % 4; });
         }
         cells.forEach(x => { x.deg = x.rot * 90; });
         solved = false; rotations = 0;
@@ -290,7 +301,11 @@ export function conduitPuzzle({ speak, onSolved, onClose }) {
             b.addEventListener('click', () => turn(x, b));
             grid.appendChild(b);
         });
-        if (!solved && CHAMBERS.every((ch, i) => on.has(at(ch.c, ch.r)))) {
+        // V11.84: the counter under the board, and a STRICT finish: all three chambers fed AND every pipe of the three routes carrying the glow (not just two pieces joined up)
+        const fed = CHAMBERS.filter(ch => on.has(at(ch.c, ch.r))).length;
+        const routeDone = PATH.every(p => on.has(at(p.c, p.r)));
+        fedLabel.textContent = `Chambers fed: ${fed} of ${CHAMBERS.length}`;
+        if (!solved && fed === CHAMBERS.length && routeDone) {
             solved = true; grid.classList.add('vp-win'); F.clearTrouble();
             setTimeout(() => { if (!dead) onSolved(); }, 1200);
         }
@@ -298,7 +313,7 @@ export function conduitPuzzle({ speak, onSolved, onClose }) {
     function turn(x, btn) {
         if (solved || dead) return;
         x.rot = (x.rot + 1) % 4; x.deg += 90; rotations++;
-        if (rotations % 40 === 0) { fails++; checkTrouble(); }
+        if (rotations % 60 === 0) { fails++; checkTrouble(); }
         const idx = cells.indexOf(x); render();
         grid.children[idx]?.focus?.({ preventScroll: true });   // keep the highlight where the player was
     }

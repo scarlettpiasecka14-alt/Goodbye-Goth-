@@ -309,31 +309,31 @@ export const JOURNAL = {
                 tom: "I suspect magic may be involved. I have not yet investigated. I would like that noted somewhere official."
             },
             {
-                id: 'vault-watch', name: 'A WATCH STOPPED AT SEVEN', where: 'Level 3 · The Main Club', key: 'curio:vaultWatch',
-                quip: "Seven o'clock. Always seven o'clock.",
+                id: 'vault-watch', name: 'A Watch Stuck at Seven', where: 'Level 3 · The Main Club', key: 'curio:vaultWatch',
+                quip: "Time has clearly given up.",
                 image: 'assets/level3/clues/clue-watch-seven.webp', imageFit: 'contain', unlock: seen('curio:vaultWatch'),
-                about: s => clueLine(s) + "A pocket watch found near the DJ's corner of the club. It has stopped at seven o'clock, and it looks as though it has been stopped for a very long time.",
-                tom: "A watch that doesn't work. How useful. Still, seven seems rather prominent. I'll make a note."
+                about: s => clueLine(s) + "A pocket watch found near the DJ's corner of the club. It looks as though it has been stopped for a very long time.",
+                tom: "A watch stuck on 7 o'clock. How mysterious. Best hold on to that."
             },
             {
-                id: 'vault-key', name: 'A ROOM KEY MARKED 52A', where: 'Level 3 · The Corridor', key: 'curio:vaultKey',
+                id: 'vault-key', name: 'A Room Key Marked 52A', where: 'Level 3 · The Corridor', key: 'curio:vaultKey',
                 quip: "A key to a room I have not been shown.",
                 image: 'assets/level3/clues/clue-room-key-52a.webp', imageFit: 'contain', unlock: seen('curio:vaultKey'),
                 about: s => clueLine(s) + "An ornate brass key with a tag reading 52A, found on the floor of the Corridor beside the sofa. Nobody has yet explained which room it belongs to.",
-                tom: "Hmm. A rather peculiar room key. I wonder what 52A refers to. Best hold onto this."
+                tom: "Hmm. A rather peculiar room key. I wonder what 52A refers to. Maybe it unlocks something, or maybe not. I'll keep a hold of it."
             },
             {
-                id: 'vault-keychain', name: 'A KEYCHAIN WITH A LETTER D', where: 'Level 3 · The Ritual Chamber', key: 'curio:vaultKeychain',
+                id: 'vault-keychain', name: 'A Keychain with a Letter D', where: 'Level 3 · The Ritual Chamber', key: 'curio:vaultKeychain',
                 quip: "Somebody's initials. Possibly.",
                 image: 'assets/level3/clues/clue-keychain-d.webp', imageFit: 'contain', unlock: seen('curio:vaultKeychain'),
                 about: s => clueLine(s) + "A large letter D on a chain with a little bat and a ruby, left in the Ritual Chamber. It was not hidden well.",
-                tom: "A single letter? How mysterious. Perhaps somebody's rather unimaginative initials. Let's keep it anyway."
+                tom: "A single letter? How mysterious. Perhaps somebody's rather unimaginative initials. Another clue... they all seem to go together, but I'm not sure how."
             },
             {
                 id: 'lost-souls-club-history', name: 'THE LOST SOULS CLUB: A BRIEF HISTORY', where: 'Level 3 · The Lost Souls Club', key: 'curio:vaultHistory',
                 quip: "I have done some investigating. You are welcome.",
                 image: 'assets/level3/club-crest.webp', imageFit: 'contain', unlock: s => vaultClues(s) >= 3,
-                about: "I've been doing some investigating. Apparently, the club was founded in 752 AD. Interestingly, the Goths seem to have left reminders of the vault's access code scattered around the premises: a watch stopped at seven, a room key marked 52A, and a rather conspicuous letter D. Put them together and you get 752AD.",
+                about: "I've been doing some investigating. Apparently, the club was founded in 752 AD. Interestingly, the Goths seem to have left reminders of the vault's access code scattered around the premises: a watch stuck at seven, a room key marked 52A, and a rather conspicuous letter D. Put them together and you get 752AD.",
                 tom: "I suspect they hid these objects in case one of them forgot the code. Which, frankly, seems entirely plausible."
             },
             {

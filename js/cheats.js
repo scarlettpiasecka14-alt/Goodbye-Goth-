@@ -40,7 +40,7 @@ export const CHEAT_MENU = [
         { label: "Tom's journal", code: 'tom' }, { label: 'Princess Question', code: 'question' }, { label: 'Finish level + get key/pendant', code: 'pendant' } ] },
     { title: 'Level 3 Vault of Souls', items: [
         { label: 'Collect all 3 vault clues', code: 'vault clues' }, { label: 'Go to the vault door (guard beaten)', code: 'vault door' }, { label: 'Go to the Corridor', code: 'corridor' },
-        { label: 'Open the prison of souls', code: 'vault prison' }, { label: 'Give me the Soul Turner', code: 'soul turner' } ] },
+        { label: 'Open the prison of souls', code: 'vault prison' }, { label: 'Free the souls (in the Soul Room)', code: 'vault release' }, { label: 'Give me the Soul Turner', code: 'soul turner' } ] },
     { title: 'Tutorials and intros', items: [
         { label: 'Show combat tutorial again', code: 'tutorial' }, { label: 'ZG 3-2-1: new', code: 'intro new' }, { label: 'ZG 3-2-1: old', code: 'intro old' }, { label: 'ZG 3-2-1: random', code: 'intro random' } ] },
 ];
@@ -136,7 +136,9 @@ function runCode(raw) {
     // above (same as every other code here), so it lands here as "level".
     if (c === 'level' || c === 'level2') { return hooks.showWinScreen?.() ? 'Jumped to the end-of-Level-1 screen.' : 'Could not do that right now.'; }
     if (c === 'club' || c === 'lost souls club') return hooks.goToLevel3?.() ? 'Jumped to Level 3: The Lost Souls Club.' : 'Already in Level 3 (or not on a level map).';   // V11.40
+    if (c === 'vault release') return hooks.vaultRelease?.() ? 'The souls are leaving...' : 'Stand in the Soul Room first (code: vault prison).';   // V11.85
     if (c === 'vault clues') return hooks.vaultClues?.() ? 'All three vault clues collected.' : 'Only in Level 3.';   // V11.75
+    { const rm = c.match(/^room (club|corridor|ritual|vault|prison)$/); if (rm) return hooks.goRoom?.(rm[1]) ? 'In room: ' + rm[1] + '.' : 'Only in Level 3, on the map (or that room does not exist yet).'; }   // V11.85
     if (c === 'corridor') return hooks.corridor?.() ? 'In the Corridor.' : 'Only in Level 3, on the map.';
     if (c === 'vault door') return hooks.vaultDoor?.() ? 'At the vault door, Zombie Goth beaten.' : 'Only in Level 3, on the map.';
     if (c === 'vault prison') return hooks.vaultPrison?.() ? 'Prison opened.' : 'Only in Level 3, on the map.';

@@ -7,9 +7,10 @@ import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '.
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=11910';
 import { createLevel2 } from './level2.js?v=11910';
-import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11910';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
+import { LEVEL3, GUEST_LIST_SPOT, L3_PROPS, L3_PROP_DIR } from './level3-config.js?v=11910';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11910';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11910';   // V11.67: one fog settings block per level
+import { createClubDecor } from '../engine/club-decor.js?v=11910';   // V11.88: Level 3 atmosphere (smoke, flames, disco ball, dust, glitter, bats)
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11910';   // V11.30: glow, particles, vignette, reflections, optional darkness
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11910';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11910';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
@@ -560,7 +561,7 @@ export function createLevel1(ui, opts = {}) {
     // function, so Level 1's Patricia/Zombie Goth/Chain Goth fights are completely untouched.
     const CHAIN_FLOOR_Y = LV ? 535 + 100 : 535;
     const fx = createFx(LV ? 2 : 1);   // V11.30: one effects painter for this level (map + fights)
-    MAP_ZOOM = LV ? LV.mapZoom : 1.5;
+    MAP_ZOOM = LV ? (LV.rooms?.[LV.startRoom]?.zoom || LV.mapZoom) : 1.5;   // V11.85: Level 3's first room has its own zoom
     WORLD_H = L3 ? LV.worldH : 1024;
     ACTIVE_ROWS = L3 ? WORLD_H / WALK_CELL : WALK_ROWS;
     ACTIVE_WALK = LV ? decodeWalkRle(LV.walkRle, ACTIVE_ROWS) : WALK;
@@ -1990,7 +1991,8 @@ export function createLevel1(ui, opts = {}) {
             ctx.fillStyle = '#1b1420';
             ctx.fillRect(0, 0, WORLD_W, WORLD_H)
         }
-        if (L3) drawRoomDressing(t / 1000);   // V11.40: code-drawn glows over the room picture (souls, DJ, the star)
+        if (L3) drawRoomDressing(t / 1000);
+        if (L3 && mode === 'map' && fxOn()) clubDecor.drawGround(ctx, t / 1000, currentRoom);   // V11.88: smoke, flames, disco ball, dust, glitter (map only, off with Low graphics)   // V11.40: code-drawn glows over the room picture (souls, DJ, the star)
         if (WALK_DEBUG) drawWalkDebug(ctx);
         // V9.27: Goths only emerge from the mist as you get close (so the Chain Goth is not on screen at the start).
         // V11.15: enemy icons no longer fade in/out as Olly nears (Scarlett: no other icon does). The fog hides them, same as every other marker.
@@ -2045,6 +2047,7 @@ export function createLevel1(ui, opts = {}) {
         const nud = dagger ? dagger.nudge() : { x: 0, y: 0 };   // V11.26: Olly leans toward the dagger, then flinches back
         drawOlly(ctx, playerX + nud.x, playerY + nud.y, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
         if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
+        if (L3 && mode === 'map' && fxOn()) clubDecor.drawAir(ctx, t / 1000, Math.min(dt, .05), currentRoom);   // V11.88: the odd bat flying past
         if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
             if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
             const bn = mode === 'map' && bat.canInspect(x, y);
@@ -2639,6 +2642,7 @@ export function createLevel1(ui, opts = {}) {
                     portraits: { Tom: 'assets/characters/tom/tom-front.webp', Olly: 'assets/characters/olly-portrait.webp', Soul: 'assets/level3/soul-portrait.webp' },
                     onDone: () => { l3Busy = was; done?.(); } });
             },
+            goPrison: () => { l3Busy = false; changeRoom('prison', 'fromVault'); },   // V11.85: the Soul Room is a walkable room; the vault door fades into it
             zombieDead: () => enemies.some(e => e.type === 'soulzombie' && e.dead),
             giveTurner: () => { inventory.soulTurner = 1; refreshInventoryUI(); playSfx('pickup'); }
         }
@@ -2709,7 +2713,7 @@ export function createLevel1(ui, opts = {}) {
         if (stopped) return;   // 22 Dec: a torn-down Level 3 must not answer key presses
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || mode !== 'map' || l3Busy) return;
         if (!(e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump')) return;
-        const t = l3Doors().find(d => (d.kind === 'clue' || d.kind === 'vaultSpot') && Math.hypot(x - d.x, y - d.y) < 120);
+        const t = l3Doors().find(d => (d.kind === 'clue' || d.kind === 'vaultSpot' || d.kind === 'cage' || d.kind === 'look') && Math.hypot(x - d.x, y - d.y) < (d.pad || 120));
         if (t) { e.preventDefault(); l3Activate(t); }
     });
     let ritualT0 = null;                                  // when the star was lit (for the glow ramp); null = not lit this session
@@ -2746,6 +2750,7 @@ export function createLevel1(ui, opts = {}) {
     function applyRoom(id, entryKey) {
         const R = LV.rooms[id]; if (!R) return;
         currentRoom = id;
+        MAP_ZOOM = R.zoom || LV.mapZoom;   // V11.85: each Level 3 room has its own camera zoom (Olly's sprite size never changes, only the zoom)
         mapBg = roomImage(id);
         ACTIVE_WALK = decodeWalkRle(R.walk, ACTIVE_ROWS);
         walkDebugCanvas = null;
@@ -2783,6 +2788,10 @@ export function createLevel1(ui, opts = {}) {
         if (currentRoom === DJ_BOOTH.room) list.push({ id: 'djBooth', kind: 'djBooth', x: DJ_BOOTH.x, y: DJ_BOOTH.y, hint: DJ_BOOTH.hint });
         if (currentRoom === GUEST_LIST_SPOT.room) list.push({ id: 'guestList', kind: 'guestList', x: GUEST_LIST_SPOT.x, y: GUEST_LIST_SPOT.y, hint: GUEST_LIST_SPOT.hint });
         if (currentRoom === 'vault') list.push({ id: 'vaultSpot', kind: 'vaultSpot', x: LV.vault.x, y: LV.vault.y, hint: 'The vault door' });
+        if (currentRoom === 'prison') {   // V11.85: the Soul Room: the four cage padlocks, then the things to look at
+            list.push(...vault.cageDoors());
+            (R.looks || []).forEach(l => list.push({ id: 'look:' + l.id, kind: 'look', x: l.x, y: l.y, look: l, hint: l.name }));
+        }
         list.push(...vault.clueDoors(currentRoom));   // V11.75: the three vault clues, until each is collected
         return list;
     }
@@ -2790,7 +2799,7 @@ export function createLevel1(ui, opts = {}) {
         if (!L3 || mode !== 'map' || l3Busy) return null;
         for (const d of l3Doors()) {
             const big = d.kind === 'star';
-            if (near(d.x, d.y, big ? 80 : 62, big ? 170 : 110)) return d;
+            if (near(d.x, d.y, big ? 80 : 62, big ? 170 : (d.pad || 110))) return d;
             // V11.79: a door with a key in its lock can be clicked on the key itself, as long as Olly is standing in front of that door
             const ks = d.keySprite;
             if (ks && Math.hypot(pt.x - ks.cx, pt.y - ks.cy) < 62 && Math.hypot(x - d.x, y - d.y) < 230) return d;
@@ -2811,6 +2820,8 @@ export function createLevel1(ui, opts = {}) {
         if (d.kind === 'guestList') { openGuestList(); return; }
         if (d.kind === 'vaultSpot') { playSfx('click'); vault.doorClick(); return; }
         if (d.kind === 'clue') { vault.collectClue(d.clue); return; }
+        if (d.kind === 'cage') { playSfx('click'); vault.cageClick(d.cage); return; }   // V11.85: a padlock in the Soul Room
+        if (d.kind === 'look') { playSfx('click'); l3Talk(d.look.tom); return; }
     }
     // V11.73 (Scarlett's gate rules, same as Level 1 and 2): the gate icon sits in the middle of the occult star.
     //  - Clicking it without the pin in the backpack (tasks unfinished, OR finished but the pin not picked up yet): a still card, only KEEP EXPLORING.
@@ -2880,7 +2891,19 @@ export function createLevel1(ui, opts = {}) {
         const ramp = ritualT0 == null ? 1 : Math.min(1, (performance.now() - ritualT0) / 2400);
         return ramp * (0.86 + 0.14 * Math.sin(t * 2.3));
     }
+    const clubDecor = L3 ? createClubDecor() : null;
+    const propImgs = {};
+    function drawProps() {   // V11.86: pixel-art set dressing (js/levels/level3-config.js L3_PROPS); a missing picture is skipped
+        (L3_PROPS[currentRoom] || []).forEach(p => {
+            let im = propImgs[p.img]; if (!im) { im = propImgs[p.img] = new Image(); im.src = L3_PROP_DIR + p.img + '.png'; }
+            if (!(im.complete && im.naturalWidth)) return;
+            const w = p.h * im.naturalWidth / im.naturalHeight;
+            ctx.drawImage(im, p.x - w / 2, p.y - p.h, w, p.h);
+        });
+    }
     function drawRoomDressing(t) {
+        drawProps();
+        if (currentRoom === 'prison') vault.drawPrisonSouls(ctx);   // V11.85: the souls in the cages, over the empty-cage room, until they are freed
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         if (currentRoom === 'club') {
@@ -2909,6 +2932,8 @@ export function createLevel1(ui, opts = {}) {
         ctx.restore();
     }
     const l3KeyImgs = {};
+    const bookIcon = new Image(); if (L3) bookIcon.src = L3_PROP_DIR + 'spellbook.png';   // V11.86
+    const vaultIcon = new Image(); if (L3) vaultIcon.src = 'assets/items/vault-door-icon.webp?v=11910';   // V11.86: the Soul Vault door icon
     function drawL3Markers(t) {
         l3Doors().forEach(d => {
             const bob = Math.sin(t * 4.8) * 4.5;
@@ -2916,6 +2941,12 @@ export function createLevel1(ui, opts = {}) {
                 if (!l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 38, t, Math.hypot(x - d.x, y - d.y));
                 vault.drawClue(ctx, d, t);
                 if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150 && mouseOver(d.x, d.y, 48)) drawInspectPill(ctx, d.x, d.y - (d.clue.h || 56) / 2 - 14);
+                return;
+            }
+            if (d.kind === 'cage') { vault.drawCage(ctx, d, t, drawOrbPulse); return; }   // V11.85: the padlock icons in the Soul Room
+            if (d.kind === 'look') {   // V11.85: something to look at: a soft purple glow like the other curiosities, INSPECT only on hover
+                if (!l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 38, t, Math.hypot(x - d.x, y - d.y));
+                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150 && mouseOver(d.x, d.y, 48)) drawInspectPill(ctx, d.x, d.y - 30);
                 return;
             }
             if (d.kind === 'djBooth') {
@@ -2951,8 +2982,18 @@ export function createLevel1(ui, opts = {}) {
                     ctx.drawImage(gateLockSprite, -gateLockSprite.naturalWidth * gs / 2, -gateLockSprite.naturalHeight * gs / 2, gateLockSprite.naturalWidth * gs, gateLockSprite.naturalHeight * gs);
                     ctx.restore();
                 }
-            } else if (d.kind === 'vaultDoor' || d.kind === 'star' || d.kind === 'vaultSpot') {
-                drawOrbPulse(ctx, d.x, d.y, t);
+            } else if (d.kind === 'vaultDoor' || d.kind === 'vaultSpot') {   // V11.86: Scarlett's round vault-door icon (falls back to the glowing orb if the picture is missing)
+                if (vaultIcon.complete && vaultIcon.naturalWidth) {
+                    const ih = 92 + Math.sin(t * 2.4) * 3, iw = ih * vaultIcon.naturalWidth / vaultIcon.naturalHeight;
+                    ctx.save(); ctx.shadowColor = 'rgba(190,120,255,.75)'; ctx.shadowBlur = 18 + Math.sin(t * 2.4) * 6;
+                    ctx.drawImage(vaultIcon, d.x - iw / 2, d.y - ih / 2, iw, ih); ctx.restore();
+                } else drawOrbPulse(ctx, d.x, d.y, t);
+            } else if (d.kind === 'star') {   // V11.86: the occult star's icon is Scarlett's open spellbook on its stand (falls back to the glowing orb)
+                if (bookIcon.complete && bookIcon.naturalWidth) {
+                    const ih = 96 + Math.sin(t * 2.4) * 3, iw = ih * bookIcon.naturalWidth / bookIcon.naturalHeight;
+                    ctx.save(); ctx.shadowColor = 'rgba(255,60,70,.85)'; ctx.shadowBlur = 20 + Math.sin(t * 2.4) * 7;
+                    ctx.drawImage(bookIcon, d.x - iw / 2, d.y - ih * .62, iw, ih); ctx.restore();
+                } else drawOrbPulse(ctx, d.x, d.y, t);
             } else {   // an ordinary doorway: a bobbing arrow pointing where it goes
                 ctx.save(); ctx.translate(d.x, d.y - bob);
                 ctx.shadowColor = 'rgba(255,146,195,.8)'; ctx.shadowBlur = 16;
@@ -4851,7 +4892,7 @@ export function createLevel1(ui, opts = {}) {
             // V11.61: Level 3 has its own cheeky reaction per wrong answer (wrong buttons keep their config order, so slot = which one).
             const wrongData = LV ? LV.princessQuestionData.answers.filter(a => !a.correct) : null;
             const react = wrongData && Number.isInteger(slot) ? wrongData[slot]?.reaction : null;
-            ui.puzzleFeedback.textContent = react ? '❌ ' + react : '❌ Incorrect. The princess remains imprisoned, and somewhere a goth has just judged you.';
+            ui.puzzleFeedback.textContent = '';   // Scarlett 23 Dec: a wrong answer is just the sound and the voice line, no commentary under the question
         }
     }
     let bossIntroPending = false;   // true while the Patricia screen is up (also saved, so Load Game brings it back)
@@ -5327,8 +5368,11 @@ export function createLevel1(ui, opts = {}) {
         // V11.75: Vault shortcuts (Level 3 only): collect the clues, stand at the vault door with the guard beaten, open the prison, hand over the Soul Turner
         vaultClues: () => { if (!L3) return false; vault.dev.allClues(); ui.dialogue.textContent = 'All three vault clues collected.'; return true; },
         corridor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; applyRoom('corridor', 'fromClub'); return true; },
+        // V11.85: 'room ritual' / 'room club' / 'room prison' ... stands Olly at the first entrance of any Level 3 room (testing shortcut)
+        goRoom: id => { if (!L3 || mode !== 'map' || l3Busy || !LV.rooms[id]) return false; const R = LV.rooms[id]; applyRoom(id, Object.keys(R.entries)[0]); return true; },
         vaultDoor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; const z = enemies.find(e => e.type === 'soulzombie'); if (z) { z.dead = true; z.hp = 0; } applyRoom('vault', 'fromCorridor'); x = 770; y = 640; saveGame(true); return true; },   // stands just in front of the round door
         vaultPrison: () => { if (!L3 || mode !== 'map' || l3Busy) return false; vault.dev.openPrison(); return true; },
+        vaultRelease: () => { if (!L3 || currentRoom !== 'prison' || mode !== 'map' || l3Busy) return false; vault.dev.release(); return true; },   // V11.85: test the souls leaving (stand in the Soul Room first)
         giveTurner: () => { inventory.soulTurner = 1; refreshInventoryUI(); saveGame(true); return true; },
         isGod: () => cheatGod,
         setGod: v => { cheatGod = !!v; },
