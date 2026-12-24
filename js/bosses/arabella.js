@@ -82,7 +82,7 @@ export function createArabella(api) {
     // ---- she can DODGE a punch (Scarlett, 24 Dec): when she is standing or walking (never mid-attack, never while shielded) and Olly's punch would land, she sometimes sidesteps.
     const DODGE_CHANCE = .28, DODGE_COOLDOWN = 2600, DODGE_MS = 240, DODGE_DIST = 120;
     let dodgeUntil = 0, dodgeReadyAt = 0, dodgeFrom = 0, dodgeTo = 0, dodgeStart = -1e9;
-    api.preload?.([...Object.values(LINES).map(l => l[0]), 'arabella-demitrius-charge', 'arabella-whistle', 'arabella-hurt-1', 'arabella-hurt-2', 'arabella-hurt-3', 'arabella-hurt-4']);
+    api.preload?.([...Object.values(LINES).map(l => l[0]), 'arabella-demitrius-charge', 'arabella-whistle', 'arabella-had-enough', 'arabella-hurt-1', 'arabella-hurt-2', 'arabella-hurt-3', 'arabella-hurt-4']);
     function say(key, now, force = false) {
         if (!force && (now - lastLineAt < 7000 || now - speechAt < SPEECH_MS + 500)) return;
         lastLineAt = now; api.voice?.(LINES[key][0], 1);
@@ -298,7 +298,8 @@ export function createArabella(api) {
         },
         stop() { evil = null; goat = null; runes.cleanup(); shield = false; api.loopSfx?.('arabella-incantation', false); },
         onDodge(now) { if (state !== 'idle' && Math.random() < .5) say('predictable', now); },   // Olly rolled out of her attack
-        onHalf(now) { enraged = true; api.status('Arabella has had enough of being polite.'); },
+        onHalf(now) { enraged = true; lastLineAt = now; api.voice?.('arabella-had-enough', 1);   // her half-health line (cuts off any other line)
+            api.status('Arabella has had enough of being polite.'); },
         onHit(now, heavy) {
             hurtAt = now; hurtDir = api.getX() >= api.playerX() ? 1 : -1;
             if (state === 'crack' && !hitDone && (now - start) / 1000 * CRACK_FPS < CRACK_HIT) { api.status('Interrupted!'); toIdle(now, 1200); return; }   // pink: a hit before the crack interrupts it; red (spin) and purple (blast) do not
