@@ -1,3 +1,4 @@
+import { getActiveSlot, readUnlocks, writeUnlocks } from './saves.js?v=11910';
 /* Goodbye Goth - keyboard bindings. One place decides which key does which action.
    Defaults can be changed in Settings > Controls > CUSTOMISE (saved in the browser).
    Arrow keys always move too, and the mouse (left click interacts/confirms) is not rebindable. Saving lives in Settings (no key).
@@ -126,14 +127,15 @@ export function isUsingPad() { return padOn; }
    spoiled. Map basics are always there; the rest unlock when the game teaches them:
    punch / dodge at the first fight, Heavy at its reward screen, crouch at Patricia's "Get Down",
    potion in Patricia's pre-fight scene, veil from her chest. A New Game starts the list again. */
-const UNLOCK_KEY = 'goodbyeGothControlsUnlocked_v1';
 const ALWAYS = ['up', 'down', 'left', 'right', 'jump', 'inventory'];
-let unlocked = new Set();
-try { unlocked = new Set(JSON.parse(localStorage.getItem(UNLOCK_KEY) || '[]')); } catch (e) {}
-export function isUnlocked(id) { return ALWAYS.includes(id) || unlocked.has(id); }
+// V11.85: the unlocked list belongs to the ACTIVE SAVE SLOT now (see saves.js). It is re-read whenever the active slot changes.
+let unlocked = new Set(), unlockedFor = -1;
+function sync() { const n = getActiveSlot(); if (n !== unlockedFor) { unlockedFor = n; unlocked = new Set(readUnlocks()); } }
+export function isUnlocked(id) { sync(); return ALWAYS.includes(id) || unlocked.has(id); }
 export function unlockControl(...ids) {
+    sync();
     let changed = false;
     for (const id of ids) if (!isUnlocked(id)) { unlocked.add(id); changed = true; }
-    if (changed) try { localStorage.setItem(UNLOCK_KEY, JSON.stringify([...unlocked])); } catch (e) {}
+    if (changed) writeUnlocks([...unlocked]);
 }
-export function resetUnlocks() { unlocked = new Set(); try { localStorage.removeItem(UNLOCK_KEY); } catch (e) {} }
+export function resetUnlocks() { unlocked = new Set(); unlockedFor = getActiveSlot(); writeUnlocks([]); }   // V11.85: only the active slot

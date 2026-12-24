@@ -501,7 +501,8 @@ export function createBossAftermath(cfg, api) {
                 c.save(); drawOllyBow(c, now); c.restore();
             }
             if (phase === 'tom' && tom && tomImg.complete && tomImg.naturalWidth) {
-                const h = 118, w = h * tomImg.naturalWidth / tomImg.naturalHeight, bob = tom.arrived ? Math.sin(now / 400) * 3 : Math.abs(Math.sin(now / 140)) * -10;
+                // V11.85: Tom was drawn 118 px tall next to a 300 px Olly (39% of Olly), but on the map he is 38.75 px beside a 144 px Olly (27%). Same ratio as the map now: 300 x 0.269 = 81.
+                const h = 81, w = h * tomImg.naturalWidth / tomImg.naturalHeight, bob = tom.arrived ? Math.sin(now / 400) * 3 : Math.abs(Math.sin(now / 140)) * -10;
                 c.drawImage(tomImg, tom.x - w / 2, floorY - 10 - h + bob, w, h);
                 if (tom.arrived) { c.save(); c.globalAlpha = .5 + .3 * Math.sin(now / 250); c.strokeStyle = '#ffd9e8'; c.lineWidth = 3; c.beginPath(); c.ellipse(tom.x, floorY - 6, 40, 9, 0, 0, Math.PI * 2); c.stroke(); c.restore(); }
             }

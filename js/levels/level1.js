@@ -1,6 +1,6 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
 import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, setLevelMapMusic, playKeyChime, playBatChime, playBatFlap, playBatShimmer } from '../audio.js?v=11910';
-import { activeKey } from '../saves.js?v=11910';
+import { activeKey, readTutorial, writeTutorial, resetTutorials } from '../saves.js?v=11910';
 import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11910';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
@@ -12,6 +12,7 @@ import { createLevel3 } from './level3.js?v=11910';   // its relationship challe
 import { fogFor } from '../engine/fog-config.js?v=11910';   // V11.67: one fog settings block per level
 import { createClubDecor } from '../engine/club-decor.js?v=11910';   // V11.88: Level 3 atmosphere (smoke, flames, disco ball, dust, glitter, bats)
 import { createMapDecor } from '../engine/map-decor.js?v=11910';   // V11.85: Level 1 map atmosphere (cobwebs, ivy, wax, mist, moths, bat fly-bys, crow)
+import { createLevel2Decor } from '../engine/level2-decor.js?v=11910';   // V11.86: Level 2 leaves, fireflies, spores, ivy, mushrooms, webs
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11910';   // V11.30: glow, particles, vignette, reflections, optional darkness
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11910';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11910';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
@@ -19,7 +20,7 @@ import { preloadFireGoth } from '../bosses/fire-goth.js?v=11910';
 import { preloadArabella } from '../bosses/arabella.js?v=11910';
 import { showCauldronScene, ARABELLA_ITEMS, arabellaIcon, HORN_USES, HORN_DAMAGE, VIAL_DRAIN_PER_MIN, FURY_MULT } from '../engine/arabella-rewards.js?v=11910';   // V11.85: Arabella's prize
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11910';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11910';
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11910';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11910';
 import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11910';   // V10.75
 import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11910';
@@ -44,8 +45,8 @@ const RING_FLOOR_OFFSET = 62;   // how far below Olly's ground line the Zombie G
 // as a dark square, then changes shape, then actually pops up"). Kick off the real download the instant the game loads.
 const ringTutorialImgs = {};
 for (const k of Object.keys(RING_TUTORIAL_ASPECT)) { const im = new Image(); im.src = `assets/tutorial/ring-${k}.webp?v=11910`; ringTutorialImgs[k] = im; }
-function ringTutorialSeen(kind) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[kind]; } catch (e) { return false; } }
-export function resetRingTutorials() { try { localStorage.removeItem(TUTORIAL_KEY); } catch (e) {} }
+function ringTutorialSeen(kind) { return !!readTutorial()[kind]; }   // V11.85: per save slot
+export function resetRingTutorials() { resetTutorials(); }   // V11.85: only the active slot's lessons
 // V9.23: how close the map camera is (was 1.42; 1.7 in V9.23). Bigger = closer, characters and objects look larger.
 let MAP_ZOOM = 1.5;   // V9.94: Level 2 sets its own (createLevel1)
 // V9.27: the map camera sits this many map-pixels above Olly, so you see more of what is ahead/north (the church corner at the start).
@@ -571,6 +572,7 @@ export function createLevel1(ui, opts = {}) {
     // offset (first pass, tuned against Scarlett's annotated screenshot) for the rest of this
     // function, so Level 1's Patricia/Zombie Goth/Chain Goth fights are completely untouched.
     const CHAIN_FLOOR_Y = LV ? 535 + 100 : 535;
+    const decor2 = (LV && !L3) ? createLevel2Decor() : null;   // V11.86
     const fx = createFx(LV ? 2 : 1);   // V11.30: one effects painter for this level (map + fights)
     MAP_ZOOM = LV ? (LV.rooms?.[LV.startRoom]?.zoom || LV.mapZoom) : 1.5;   // V11.85: Level 3's first room has its own zoom
     WORLD_H = L3 ? LV.worldH : 1024;
@@ -1176,6 +1178,28 @@ export function createLevel1(ui, opts = {}) {
 
             // Long, slow S-shaped wisps. They deliberately overlap so they
             // read as one drifting bank of cemetery mist, not random strokes.
+            // V11.85: Level 2 (FC.smallWisps) swaps the big S-shaped lines for lots of SMALL wisps. Each one is short (about 24-44 map px), drifts
+            // slowly on its own path, fades in and out over its own little lifetime and curls gently, like the sparkles and wisps on the map's other interactive things.
+            if (FC.smallWisps) {
+                const n = p.edge ? 2 : 5;
+                for (let j = 0; j < n; j++) {
+                    const life = ((tm / (6200 + j * 700 + (i % 5) * 230) + p.seed * .37 + j * .21) % 1 + 1) % 1;   // 0..1 through this wisp's lifetime
+                    const fade = Math.sin(life * Math.PI);                                                          // 0 at birth, 1 in the middle, 0 at the end
+                    if (fade < .03) continue;
+                    const ang = p.seed * 1.7 + j * 2.4;                                                             // each wisp has its own home spot and drift direction
+                    const hx = px + Math.cos(ang) * p.rx * (.2 + .13 * j), hy = py + Math.sin(ang) * p.ry * (.16 + .1 * j);
+                    const cx0 = hx + Math.cos(ang + 1) * life * 34, cy0 = hy - life * 20 + Math.sin(life * 6 + j) * 5;   // drifts a little up and sideways
+                    const sp = 12 + ((i + j) % 4) * 4, curl = Math.sin(life * 5 + j * 1.3) * 7;
+                    mistCtx.beginPath();
+                    mistCtx.moveTo(cx0 - sp, cy0 + curl * .4);
+                    mistCtx.bezierCurveTo(cx0 - sp * .5, cy0 - 6 + curl, cx0 + sp * .1, cy0 + 6 - curl, cx0 + sp, cy0 - curl * .5);
+                    mistCtx.strokeStyle = `rgba(${FC.wisp},${Math.min(1, .5 * fade * amt * .8)})`;
+                    mistCtx.lineWidth = 2 + (j % 2) * .8;
+                    mistCtx.lineCap = 'round';
+                    mistCtx.stroke();
+                }
+                continue;
+            }
             const wispCount = p.edge ? 1 : (i % 3 === 0 ? 3 : 2);
             for (let j = 0; j < wispCount; j++) {
                 const phase = tm / (2500 + j * 500 + i * 43) + p.seed * .8 + j * 1.9;
@@ -1550,8 +1574,8 @@ export function createLevel1(ui, opts = {}) {
         while (bagSlots.length < bagCapacity) bagSlots.push(null);
     }
     // V11.22: how many times the bag has been opened, kept in the same saved-flags box as the ring tutorials (so a New Game resets it)
-    function bagHintOpens() { try { return +(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}').bagHint) || 0; } catch (e) { return 0; } }
-    function countBagOpen() { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'); o.bagHint = (+o.bagHint || 0) + 1; localStorage.setItem(TUTORIAL_KEY, JSON.stringify(o)); } catch (e) {} }
+    function bagHintOpens() { return +readTutorial().bagHint || 0; }
+    function countBagOpen() { const o = readTutorial(); o.bagHint = (+o.bagHint || 0) + 1; writeTutorial(o); }
     // Swap two slots (drag and drop, or LB / RB on a controller).
     function moveBagItem(from, to) {
         if (from === to || from < 0 || to < 0 || from >= bagSlots.length || to >= bagSlots.length) return;
@@ -2097,7 +2121,8 @@ export function createLevel1(ui, opts = {}) {
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
         updateFogParting(t);
-        fx.mapWorld(ctx, t / 1000, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });   // V11.30: lantern/candle glow + drifting particles, under the fog
+        fx.mapWorld(ctx, t / 1000, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });
+        if (decor2 && mode === 'map' && fxOn()) decor2.draw(ctx, t / 1000, dt, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });   // V11.86: Level 2 forest atmosphere (map only, off with low graphics, never blocks anything)   // V11.30: lantern/candle glow + drifting particles, under the fog
         if (prefOn('fog')) {
             if (FOG_COVER) {
                 // V11.67: the fog sheet itself sways a few pixels and gently "breathes" (gets a touch thinner and thicker); calm mode and motion 0 switch this off.
@@ -5077,8 +5102,12 @@ export function createLevel1(ui, opts = {}) {
     let patResumeFromSave = false;
     // V11.23: every level frozen so far, plus this one as it stands now (without its own copy of the others, so nothing nests).
     function freezeThisLevel() { const { frozen, ...snap } = buildState(); return { ...frozenLevels, [LV ? LV.number : 1]: snap }; }   // V11.75: was [LV ? 2 : 1], which would have frozen Level 3 over Level 2
+    // V11.85: true while Olly is in (or has just lost) a level boss fight: Patricia (isBoss), or Sophia / any later Queen Goth (target.boss).
+    // The old test only knew about Patricia, so Save and Quit after Sophia killed Olly saved a plain map and her fight could not be re-entered.
+    const inBossFight = () => (isBoss || !!target?.boss) && mode !== 'map' && mode !== 'bossintro';
+    let foeHalfFromSave = false;   // V11.85: loaded from a save made after Sophia was already at half health
     function saveAndQuit() {
-        if (isBoss && mode !== 'map') bossIntroPending = true;   // quitting during / after the Patricia fight: Load Game brings you back to her screen
+        if (inBossFight()) bossIntroPending = true;   // quitting during / after a boss fight: Load Game brings you back to that boss's screen
         saveGame(true);
         location.reload();   // back to the title screen; Load Game returns to this screen
     }
@@ -5313,7 +5342,11 @@ export function createLevel1(ui, opts = {}) {
         isBoss = false;
         target = level2Boss;
         combatCheckpoint = { x, y };
+        // V11.85: a save made after she reached half health resumes the second half, exactly like Try Again does
+        const resumeHalf = foeHalfFromSave; foeHalfFromSave = false;
+        if (resumeHalf) { foeHalfCheckpoint = true; foeResumeHalf = true; }
         startCombat(false);
+        if (resumeHalf) { combatHp = Math.ceil(combatMax / 2); ui.enemyHp.style.width = '50%'; ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`; foeResumeHalf = false; }
     }
     // V10.82: meeting Tom, Stardew-Valley style (per Scarlett): the short wordless video still plays
     // first, full screen; then the map comes back, Olly can walk about, Tom stands in the corner and
@@ -5388,8 +5421,9 @@ export function createLevel1(ui, opts = {}) {
                 puzzleSolved,
                 keyCollected,
                 gateOpened,
-                bossIntroPending,
-                patCheckpoint: bossIntroPending && patCheckpoint,   // V9.93: she was already at half health when you saved - Load Game resumes the second half instead of restarting
+                bossIntroPending: bossIntroPending || inBossFight(),   // V11.85: also true mid-fight, so even an autosave during a boss fight returns to that boss's screen
+                foeHalf: !!(target?.boss && foeHalfCheckpoint && (bossIntroPending || inBossFight())),   // V11.85: Sophia was already past half health
+                patCheckpoint: (bossIntroPending || inBossFight()) && patCheckpoint,   // V9.93: she was already at half health when you saved - Load Game resumes the second half instead of restarting
                 heavyUnlocked,
                 patriciaDefeated,
                 inventory,
@@ -5488,6 +5522,7 @@ export function createLevel1(ui, opts = {}) {
             revealAround(x, y, true);
             ui.dialogue.textContent = LV ? LV.dialogue.loaded : '📂 Game loaded. Welcome back to the cemetery.';
             patResumeFromSave = !!(state.bossIntroPending && state.patCheckpoint);   // V9.93
+            foeHalfFromSave = !!(state.bossIntroPending && state.foeHalf && LV);   // V11.85
             if (state.bossIntroPending) { gateOpened = true; showBossIntro(); }
             // V9.90: she was already beaten when this save was made, but nothing before this persisted
             // that - loading just dropped you on a finished-looking map with no way to actually move on.
