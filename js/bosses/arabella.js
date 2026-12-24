@@ -13,6 +13,7 @@
 const DIR = 'assets/level3/arabella';
 const atlases = {};
 const arena = new Image();
+const tomImg = new Image();   // Tom rides the goat (Scarlett, 24 Dec)
 const goatImg = new Image();   // her goat, side-on and facing RIGHT (Scarlett to supply assets/level3/arabella/goat.png); a code-drawn goat stands in until then
 let requested = false;
 import { createRunes } from './arabella-runes.js?v=11880';
@@ -21,6 +22,7 @@ export function preloadArabella() {
     requested = true;
     arena.src = 'assets/level3/arabella-arena.png';
     goatImg.src = `${DIR}/goat.png?v=11890`;
+    tomImg.src = 'assets/characters/tom/tom-front.webp';
     fetch(`${DIR}/atlas_data.json?v=11880`).then(r => r.json()).then(data => {
         for (const name of ['intro', 'hurt', 'walk', 'whip', 'omen', 'evil']) {
             const d = data[name]; if (!d) continue;
@@ -63,7 +65,7 @@ export function createArabella(api) {
     // ---- Goat Charge (Scarlett, 23 Dec; red = heavy, cannot be interrupted, JUMP it or roll it): she whistles, her goat barges across the whole arena.
     // A red ring marks the lane at Olly's spot (it follows him, then locks), then the goat runs from one side to the other. It also barges Evil Olly.
     const GOAT_CAST_MS = 1400, GOAT_LOCK_FRAC = .7, GOAT_SPEED = 1150, GOAT_DMG = 14, GOAT_HIT_R = 85;
-    let goat = null, laneX = 0, goatDir = 1, goatHit = false, goatEvilHit = false;
+    let goatCalls = 0, goat = null, laneX = 0, goatDir = 1, goatHit = false, goatEvilHit = false;
     // ---- spoken intro (Scarlett picked option 1, 24 Dec): she says her line, THEN the 3-2-1. The fight screen asks for preIntroMs and calls beginIntro.
     const SPEECH_PRE = 500, SPEECH_VOICE = 2900, SPEECH_POST = 500, SPEECH_MS = SPEECH_PRE + SPEECH_VOICE + SPEECH_POST, SPEECH_LINE = 'Oh, good. A volunteer. We were running low.';
     let speechAt = -1e9;
@@ -80,7 +82,7 @@ export function createArabella(api) {
     // ---- she can DODGE a punch (Scarlett, 24 Dec): when she is standing or walking (never mid-attack, never while shielded) and Olly's punch would land, she sometimes sidesteps.
     const DODGE_CHANCE = .28, DODGE_COOLDOWN = 2600, DODGE_MS = 240, DODGE_DIST = 120;
     let dodgeUntil = 0, dodgeReadyAt = 0, dodgeFrom = 0, dodgeTo = 0, dodgeStart = -1e9;
-    api.preload?.(Object.values(LINES).map(l => l[0]));
+    api.preload?.([...Object.values(LINES).map(l => l[0]), 'arabella-demitrius-charge', 'arabella-whistle']);
     function say(key, now, force = false) {
         if (!force && (now - lastLineAt < 7000 || now - speechAt < SPEECH_MS + 500)) return;
         lastLineAt = now; api.voice?.(LINES[key][0], 1);
@@ -95,6 +97,15 @@ export function createArabella(api) {
         c.restore();
     }
     function drawGoat(c, gx, floorY, dir, now) {
+        drawGoatBody(c, gx, floorY, dir, now);
+        // Tom is sat on its back, bouncing and screaming (a code-composited stand-in; he is a bubble of soot, so he just tilts about)
+        c.save(); c.translate(gx - dir * 8, floorY - 188 - Math.abs(Math.sin(now / 70)) * 9); c.rotate(Math.sin(now / 55) * .25);
+        if (tomImg.complete && tomImg.naturalWidth) c.drawImage(tomImg, -45, -40, 90, 80);
+        c.restore();
+        c.save(); c.font = '700 22px "Cormorant Garamond", Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#fbeef6'; c.strokeStyle = 'rgba(20,10,28,.9)'; c.lineWidth = 4;
+        const tx = gx - dir * 10 + Math.sin(now / 45) * 3, ty = floorY - 262; c.strokeText('AAAAAAAAH!', tx, ty); c.fillText('AAAAAAAAH!', tx, ty); c.restore();
+    }
+    function drawGoatBody(c, gx, floorY, dir, now) {
         c.save(); c.translate(gx, floorY + 4); c.scale(dir, 1);
         const run = now / 70;
         if (goatImg.complete && goatImg.naturalWidth) {
@@ -152,7 +163,7 @@ export function createArabella(api) {
         last = id; return id;
     }
     function begin(id, now) {
-        if (id === 'goat') { if (!askedRed) { askedRed = true; api.queueRingTutorial('red'); } api.status('Arabella whistles... something with horns is on its way. JUMP it!'); say('hardly', now); laneX = api.playerX(); set('goat', now); goat = null; return; }
+        if (id === 'goat') { if (!askedRed) { askedRed = true; api.queueRingTutorial('red'); } api.status('Arabella calls for her goat... something with horns is on its way. JUMP it!'); goatCalls++; if (goatCalls % 2) { lastLineAt = now; api.voice?.('arabella-demitrius-charge', 1); } else { api.sfx('arabella-whistle', .8, 1); say('hardly', now + 600); } laneX = api.playerX(); set('goat', now); goat = null; return; }
         if (id === 'summon') { if (!askedPurple) { askedPurple = true; api.queueRingTutorial('purple'); } api.status('Arabella raises her hand... something is being summoned.'); api.sfx('moth-veil', .6, .5); set('summon', now); return; }
         if (id === 'ritual') { if (!askedPurple) { askedPurple = true; api.queueRingTutorial('purple'); } api.status('Arabella chants... she is about to protect herself!'); api.sfx('moth-veil', .6, .6); set('ritual', now); return; }
         if (id === 'crack') { if (!askedPink) { askedPink = true; api.queueRingTutorial('pink'); } api.status('Arabella flicks her whip... DODGE or hit her first!'); }
