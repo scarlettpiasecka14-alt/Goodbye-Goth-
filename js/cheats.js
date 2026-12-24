@@ -1,5 +1,6 @@
 /* Goodbye Goth - test cheats. Tap the Option key (Alt on Windows), or press Cmd+S (Ctrl+S), to open the panel, then type a code and press Enter. Meant for testing, not for the story.
    The level hands us its hooks through level.cheat. */
+import { resetTutorials } from './saves.js?v=11910';   // tutorials are remembered per save slot
 let panel, hooks = null, badge, godOn = false;
 const CSS = `
 .gg-cheat{position:fixed;right:14px;bottom:14px;z-index:20000;width:300px;background:#17101c;border:1px solid #e787ad;border-radius:14px;padding:12px 14px;
@@ -148,7 +149,7 @@ function runCode(raw) {
     if (c === 'heal' || c === 'hp') { hooks.refillHp(); return 'HP refilled.'; }
     if (c === 'arabella gifts' || c === 'gifts') return hooks.giveArabellaGifts?.() ? "Arabella's rewards given: Fury (+25% melee), Horn (5 throws), Vial of Blood." : 'Not available here.';
     if (c === 'heavy') { hooks.unlockHeavy(); return 'Heavy Attack unlocked.'; }
-    if (c === 'tutorial') { try { localStorage.removeItem('goodbyeGothRingTutorial_v1'); } catch (e) {} return 'Tutorials reset. Start the Zombie Goth fight (type zombie goth) to see the combat tutorial again.'; }   // V10.68
+    if (c === 'tutorial') { try { resetTutorials(); } catch (e) {} return 'Tutorials reset. Start the Zombie Goth fight (type zombie goth) to see the combat tutorial again.'; }   // V10.68
     { const im = c.match(/^intro (new|old|random)$/); if (im) { hooks.setIntro?.(im[1]); return 'Zombie Goth 3-2-1: ' + im[1]; } }
     if (c === 'mushrooms' || c === 'mushroom') return hooks.playFindPrincess?.() ? 'Find the Princess started.' : 'Only in Level 2, on the map.';   // V9.94
     if (c === 'tom') return hooks.playTom?.() ? "Tom's journal opened." : 'Only in Level 2, on the map.';
