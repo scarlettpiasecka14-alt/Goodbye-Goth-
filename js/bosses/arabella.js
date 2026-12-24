@@ -78,11 +78,11 @@ export function createArabella(api) {
         intellect: ['arabella-intellectual', 'I was hoping for a bit more intellectual stimulation.'],
         bore: ['arabella-dont-bore-me', "Don't bore me again."]
     };
-    let lastLineAt = -1e9;
+    let lastLineAt = -1e9, lastHurt = 0;
     // ---- she can DODGE a punch (Scarlett, 24 Dec): when she is standing or walking (never mid-attack, never while shielded) and Olly's punch would land, she sometimes sidesteps.
     const DODGE_CHANCE = .28, DODGE_COOLDOWN = 2600, DODGE_MS = 240, DODGE_DIST = 120;
     let dodgeUntil = 0, dodgeReadyAt = 0, dodgeFrom = 0, dodgeTo = 0, dodgeStart = -1e9;
-    api.preload?.([...Object.values(LINES).map(l => l[0]), 'arabella-demitrius-charge', 'arabella-whistle']);
+    api.preload?.([...Object.values(LINES).map(l => l[0]), 'arabella-demitrius-charge', 'arabella-whistle', 'arabella-hurt-1', 'arabella-hurt-2', 'arabella-hurt-3', 'arabella-hurt-4']);
     function say(key, now, force = false) {
         if (!force && (now - lastLineAt < 7000 || now - speechAt < SPEECH_MS + 500)) return;
         lastLineAt = now; api.voice?.(LINES[key][0], 1);
@@ -264,6 +264,10 @@ export function createArabella(api) {
         countdownMs: INTRO_MS + 400,
         preIntroMs: SPEECH_MS,   // she says her line first, then the 3-2-1
         beginIntro(now) { speechAt = now; start = now + SPEECH_MS; api.voice?.('arabella-intro', 1); },   // the intro clip waits for the 3-2-1 (it holds its first frame while she talks)
+        hurtSfx() {   // her own hurt sounds (one of four, never the same twice in a row)
+            let n; do { n = 1 + Math.floor(Math.random() * 4); } while (n === lastHurt);
+            lastHurt = n; api.sfx('arabella-hurt-' + n, .85, 1);
+        },
         hidesOlly: () => false,
         untargetable: now => state === 'death' || shield || now < dodgeUntil,
         consumePunch(now) {
