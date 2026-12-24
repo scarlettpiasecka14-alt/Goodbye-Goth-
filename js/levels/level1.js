@@ -1,6 +1,6 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, setLevelMapMusic, playKeyChime, playBatChime, playBatFlap, playBatShimmer } from '../audio.js?v=11910';
-import { activeKey, readTutorial, writeTutorial, resetTutorials } from '../saves.js?v=11910';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, setLevelMapMusic, playKeyChime, playBatChime, playBatFlap, playBatShimmer, playRewardChime } from '../audio.js?v=11910';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, setLevelMapMusic, playKeyChime, playBatChime, playBatFlap, playBatShimmer, playRewardChime } from '../saves.js?v=11910';
 import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11910';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
@@ -136,6 +136,8 @@ const QUICK_USABLE = ['veil', 'potion', 'fairyDust', 'horn', 'vial'];   // the o
 // V10.76: per Scarlett - the potion sound ends in a gasp that lands after the fight has started.
 // The gasp starts at about 12.2s (checked on a spectrogram); stop at 11.8s so it never plays.
 const POTION_SFX_MAX_MS = 11800;
+// V11.84: the drinking animation is only about 2.8 seconds long, so the tea and pre-fight potion now cut the long sound off when the animation ends (soft fade on the last quarter-second)
+const DRINK_ANIM_SFX_MS = 2900;
 const DRINK_FRAMES = 50, DRINK_FRAME_MS = 50, DRINK_HEAL_FRAME = 28;
 const QUICK_DRINK_FRAME_MS = 20;   // V11.43: the mid-fight quick potion plays the same 50 frames 2.5x faster (about 1 second)
 const DRINK_ART = { w: 369, h: 527, feetY: 524, centerX: 191 };
@@ -3761,7 +3763,8 @@ export function createLevel1(ui, opts = {}) {
         cutscene: (src, done) => playTakenCutscene(done, [src]),
         finish: () => endCombat(true),
         music: n => playMusic(n),
-        drinkTea: done => { loadDrinkFrames(); drinkAnim = { start: gnow(), healed: false, tea: true, done }; playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS); },   // V11.03: Olly's drink animation, for the tea
+        rewardChime: () => playRewardChime(),   // V11.84: the made-in-code 'ahhh' sparkle for the bow held high
+        drinkTea: done => { loadDrinkFrames(); drinkAnim = { start: gnow(), healed: false, tea: true, done }; playSfx('Drinking_potion', 1, 1, DRINK_ANIM_SFX_MS); },   // V11.03: Olly's drink animation, for the tea
         setPlayerX: v => { player.x = v; }   // V11.02: lets the bow clip park Olly on the spot
     });
     function giveBossReward(kind) {
@@ -5214,7 +5217,7 @@ export function createLevel1(ui, opts = {}) {
             if (!prefight.ready) { if (note) note.textContent = 'Let her finish...'; return; }
             closeBag(); setBagGlow(false);
             prefight.ready = false;
-            if (drink) { drinkAnim = { start: gnow(), healed: false }; inventory.potion = 0; refreshInventoryUI(); playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS); }
+            if (drink) { drinkAnim = { start: gnow(), healed: false }; inventory.potion = 0; refreshInventoryUI(); playSfx('Drinking_potion', 1, 1, DRINK_ANIM_SFX_MS); }
             else { startPrefightCountdown(); ui.combatStatus.textContent = 'Saved for later. Press ' + actionHint('potion') + ' mid-fight to drink it in a hurry.'; }   // V10.70
             return;
         }
@@ -5299,8 +5302,8 @@ export function createLevel1(ui, opts = {}) {
             c.drawImage(img, -DRINK_ART.centerX * k, -DRINK_ART.feetY * k, DRINK_ART.w * k, DRINK_ART.h * k);
             const vb = drinkAnim.tea && vialBoxes && vialBoxes[f];
             if (vb && teaCupImg.complete && teaCupImg.naturalWidth) {   // cup over the vial, tilting toward his mouth as the vial does
-                const cw = 125 * k, ch = cw * teaCupImg.naturalHeight / teaCupImg.naturalWidth, tilt = f < 8 ? .15 : f < 18 ? .15 + (f - 8) / 10 * 1.5 : 1.65;   // V11.79: bigger (92 -> 125) and tipped the right way: the art is drawn before the mirror flip, so a positive angle turns the cup's open rim down toward his mouth (it used to tip it away from him, like pouring tea on himself)
-                c.save(); c.translate((vb[0] - DRINK_ART.centerX) * k, (vb[1] - DRINK_ART.feetY) * k); c.rotate(tilt);
+                const cw = 150 * k, ch = cw * teaCupImg.naturalHeight / teaCupImg.naturalWidth, tilt = f < 8 ? .15 : f < 18 ? .15 + (f - 8) / 10 * 1.5 : 1.65, down = 14 * k;   // V11.84: cup 125 -> 150 wide and slid 14 art-px down the cup's own axis, so the bottom of the old bottle no longer pokes out   // V11.79: bigger (92 -> 125) and tipped the right way: the art is drawn before the mirror flip, so a positive angle turns the cup's open rim down toward his mouth (it used to tip it away from him, like pouring tea on himself)
+                c.save(); c.translate((vb[0] - DRINK_ART.centerX) * k - Math.sin(tilt) * down, (vb[1] - DRINK_ART.feetY) * k + Math.cos(tilt) * down); c.rotate(tilt);
                 c.drawImage(teaCupImg, -cw / 2, -ch / 2, cw, ch); c.restore();
             }
         }

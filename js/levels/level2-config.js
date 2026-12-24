@@ -222,6 +222,8 @@ export const LEVEL2 = {
             practice: true,
             bowClip: 'assets/characters/olly/bow/bow-transform',
             holdClip: 'assets/characters/olly/bow/bow-hold',
+            awayClip: 'assets/characters/olly/bow/bow-away',   // V11.85: Scarlett's 'bow away' clip
+            introClip: 'assets/characters/olly/bow/bow-ready',   // V11.85: Scarlett's Vidu clip: stands, takes the bow off his back, aims
             shootClip: 'assets/characters/olly/bow/bow-shoot',   // V11.03: bow practice uses Scarlett's draw/aim/release frames   // V11.03: Olly pulls the bow off his back and holds it up, then practice   // V11.02: Olly picks the bow up and it changes into his
             tom: { sprite: 'assets/characters/tom/tom-front.webp', cutscene: 'assets/video/tom/tom-backstory.mp4?v=11910' }
         },
