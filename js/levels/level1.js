@@ -3757,8 +3757,10 @@ export function createLevel1(ui, opts = {}) {
         try { document.fonts?.load('italic 600 24px "Cormorant Garamond"'); } catch (e) {}
         c.save();
         c.font = 'italic 600 27px "Cormorant Garamond", Georgia, serif';
-        const w = Math.min(544, c.measureText(text).width + 72), h = 56, k = 11;
-        const bx = Math.max(16, Math.min(COMBAT_W - w - 16, x + shiftX - w / 2)), by = tipY - 18 - h;
+        const big = Math.max(1, (window.ggTextScale?.() || 1));   // V11.90: the bubble grows with the Text size setting
+        const w = Math.min(big > 1 ? COMBAT_W - 32 : 544, c.measureText(text).width + 72), h = 56 * big, k = 11;
+        const by = tipY - 18 - h, clear = big > 1 && by < 175;   // a big bubble this high up would slide under the health panels, so keep it between them
+        const bx = Math.max(clear ? 300 : 16, Math.min(COMBAT_W - w - (clear ? 335 : 16), x + shiftX - w / 2));
         const baseL = Math.max(bx + 24, Math.min(bx + w - 56, x - 11));
         c.translate(x, tipY); c.scale(.85 + .15 * pop, .85 + .15 * pop); c.translate(-x, -tipY);
         c.globalAlpha = pop;
@@ -3944,7 +3946,7 @@ export function createLevel1(ui, opts = {}) {
         timers.forEach((tm, i) => {
             cctx.save(); cctx.textAlign = 'center'; cctx.font = '700 24px system-ui, sans-serif';
             cctx.lineWidth = 5; cctx.strokeStyle = 'rgba(10,6,14,.85)'; cctx.fillStyle = tm.color;
-            const tx = player.x, ty = player.y - 320 + jumpOffset - i * 32;
+            const tx = player.x, big = Math.max(1, window.ggTextScale?.() || 1), ty = player.y - 320 + (big - 1) * 170 + jumpOffset - i * (big > 1 ? 28 * big : 32);   // V11.90: bigger words sit closer to his head, clear of the HUD
             cctx.strokeText(tm.text, tx, ty); cctx.fillText(tm.text, tx, ty);
             cctx.restore();
         });

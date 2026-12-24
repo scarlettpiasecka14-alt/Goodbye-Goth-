@@ -337,7 +337,7 @@ export function createBossAftermath(cfg, api) {
         const t = now0() - banner.at, life = banner.life || 3800;   // V11.22: banners run on the real clock (see the note in update())
         if (t > life) { banner = null; return; }
         const a = Math.min(1, t / 250, (life - t) / 400);
-        const bw = 760, bh = 130, bx = W / 2 - bw / 2, by = 60;
+        const k = Math.max(1, (window.ggTextScale?.() || 1)), bw = 760 * (1 + (k - 1) * .6), bh = 130 * k, bx = W / 2 - bw / 2, by = 60;   // V11.90: grows with the Text size setting
         c.save(); c.globalAlpha = a;
         c.fillStyle = 'rgba(24,14,28,.92)'; c.strokeStyle = 'rgba(239,183,201,.7)'; c.lineWidth = 2;
         c.beginPath(); c.roundRect ? c.roundRect(bx, by, bw, bh, 16) : c.rect(bx, by, bw, bh); c.fill(); c.stroke();
@@ -345,10 +345,10 @@ export function createBossAftermath(cfg, api) {
         if (icon && icon.complete && icon.naturalWidth) c.drawImage(icon, bx + 26, by + 12, 106, 106);   // Scarlett's item icons
         else if (banner.kind) drawItem(c, banner.kind, bx + 80, by + 92, 1, now);
         c.fillStyle = '#f3c6d6'; c.font = '700 28px "Cormorant Garamond", Georgia, serif'; c.textAlign = 'left';
-        c.fillText(banner.title, bx + 160, by + 48);
+        c.fillText(banner.title, bx + 160, by + 48 * k);
         c.fillStyle = '#fbeef6'; c.font = '600 19px "Cormorant Garamond", Georgia, serif';
-        const words = banner.text.split(' '); let line = '', ly = by + 80;
-        for (const w of words) { if (c.measureText(line + w).width > bw - 190) { c.fillText(line, bx + 160, ly); line = ''; ly += 24; } line += w + ' '; }
+        const words = banner.text.split(' '); let line = '', ly = by + 80 * k;
+        for (const w of words) { if (c.measureText(line + w).width > bw - 190) { c.fillText(line, bx + 160, ly); line = ''; ly += 24 * k; } line += w + ' '; }
         c.fillText(line, bx + 160, ly);
         c.restore();
     }

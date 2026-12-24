@@ -195,8 +195,12 @@ export function createLevel3(ui, hostOpts = null) {
         const trays = all.filter(t => t.id !== 'vegan' || veganUnlocked()).map(t => ({ id: t.id, rect: { x: t.slot.x + t.slot.w * .05, y: t.slot.y + t.slot.h * .05, w: t.slot.w * .9, h: t.slot.h * .9 } }));
         const S = LAYOUT.serve, serveRect = { x: sc.x + sc.w * LAYOUT.serve.fx - S.w / 2, y: sc.y + sc.h * LAYOUT.serve.fy - S.h / 2, w: S.w, h: S.h };
         const B = LAYOUT.start, startRect = { x: vw / 2 - B.w / 2, y: vh * B.fy, w: B.w, h: B.h };
-        const popup = fracRect(sc, LAYOUT.popup);
-        return { trays, exitRect: LAYOUT.exit, serveRect, startRect, popup, sc, lockedSlot: veganUnlocked() ? null : all[5].slot };
+        const popup = fracRect(sc, LAYOUT.popup), k = Math.max(1, (window.ggTextScale?.() || 1)), E = LAYOUT.exit;
+        if (k > 1) {   // V11.90: bigger text needs a bigger customer pop-up. It grows sideways and upwards, so it stays off the tortilla
+            const gw = popup.w * (k - 1) * .5, gh = popup.h * (k - 1) * .7;
+            popup.x -= gw / 2; popup.w += gw; popup.y -= gh * .75; popup.h += gh;
+        }
+        return { trays, exitRect: { x: E.x, y: E.y, w: E.w * k, h: E.h * k }, serveRect, startRect, popup, sc, lockedSlot: veganUnlocked() ? null : all[5].slot };
     }
 
     function roundRect(px, py, w, h, r) {
@@ -342,7 +346,7 @@ export function createLevel3(ui, hostOpts = null) {
         else if (ART[tr.id]) drawIngredient(tr.id, cx, cy, 86 * u);   // her picture of the ingredient, one generous pile
         else for (const [dx, dy] of [[-18, 6], [16, 8], [-2, -10], [-24, -14], [22, -12]]) drawIngredient(tr.id, cx + dx * u, cy + dy * u, 30 * u);   // a small pile
         ctx.globalAlpha = state === 'disabled' ? .55 : 1;
-        ctx.fillStyle = '#ffe3f0'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.font = `700 ${Math.max(10, 11 * u)}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(c.label, cx, r.y + r.h - 8 * u);
+        ctx.fillStyle = '#ffe3f0'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.font = `700 ${Math.max(10, 11 * u)}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(c.label, cx, r.y + r.h - 8 * u, r.w - 6);
         ctx.restore();
     }
     // Princess Scarlett's head, drawn by code, with an expression for each mood. (Art would replace this: one head per mood.)
@@ -586,19 +590,19 @@ export function createLevel3(ui, hostOpts = null) {
         // --- customer pop-up at the top: portrait, name, what they say, and the written order (shown for a few seconds, then hidden)
         ctx.fillStyle = 'rgba(20,12,24,.92)'; roundRect(popup.x, popup.y, popup.w, popup.h, 14); ctx.fill();
         ctx.strokeStyle = '#6f4a61'; ctx.lineWidth = 2; roundRect(popup.x, popup.y, popup.w, popup.h, 14); ctx.stroke();
-        const pr = popup.h - 24, pRect = { x: popup.x + 12, y: popup.y + (popup.h - pr) / 2, w: pr, h: pr };
+        const k = Math.max(1, (window.ggTextScale?.() || 1)), pr = (popup.h - 24) / k, pRect = { x: popup.x + 12, y: popup.y + (popup.h - pr) / 2, w: pr, h: pr };
         drawPortrait(pRect, bgOrderIdx);
         const tx = pRect.x + pr + 18;
         ctx.textAlign = 'left'; ctx.fillStyle = '#c9a3b8'; ctx.font = '600 11px Georgia';
-        ctx.fillText(`ROUND ${order.round} · ORDER ${orderNumberInRound()} · SCORE ${bgScore}/${BURRITO_ORDERS.length}`, tx, popup.y + 20);
-        ctx.fillStyle = '#f9e3ee'; ctx.font = '700 15px Georgia'; ctx.fillText(order.customer, tx, popup.y + 40);
+        ctx.fillText(`ROUND ${order.round} · ORDER ${orderNumberInRound()} · SCORE ${bgScore}/${BURRITO_ORDERS.length}`, tx, popup.y + 20 * k, popup.w - (tx - popup.x) - 160);
+        ctx.fillStyle = '#f9e3ee'; ctx.font = '700 15px Georgia'; ctx.fillText(order.customer, tx, popup.y + 40 * k);
         ctx.font = 'italic 13px Georgia'; ctx.fillStyle = '#e3b9cf'; ctx.textAlign = 'left';
-        const words = `"${order.line}"`.split(' '); let line = '', ly = popup.y + 60;
-        for (const w of words) { const tst = line ? line + ' ' + w : w; if (ctx.measureText(tst).width > popup.w - (tx - popup.x) - 20 && line) { ctx.fillText(line, tx, ly); line = w; ly += 16; } else line = tst; }
+        const words = `"${order.line}"`.split(' '); let line = '', ly = popup.y + 60 * k;
+        for (const w of words) { const tst = line ? line + ' ' + w : w; if (ctx.measureText(tst).width > popup.w - (tx - popup.x) - 20 && line) { ctx.fillText(line, tx, ly); line = w; ly += 16 * k; } else line = tst; }
         ctx.fillText(line, tx, ly);
         const oy = popup.y + popup.h - 14;
         if (bgPhase === 'reveal') {
-            ctx.fillStyle = '#ffe9b8'; ctx.font = '700 13px Georgia'; ctx.fillText('ORDER: ' + order.items.map(labelFor).join(' + '), tx, oy);
+            ctx.fillStyle = '#ffe9b8'; ctx.font = '700 13px Georgia'; ctx.fillText('ORDER: ' + order.items.map(labelFor).join(' + '), tx, oy, popup.w - (tx - popup.x) - 14);
             drawTimerBar(popup.x + popup.w - 150, popup.y + 12, 130, 6, 1 - bgPhaseT / timing.reveal, '#ffe9b8');
         } else {
             ctx.fillStyle = '#8a6b78'; ctx.font = '700 13px Georgia'; ctx.fillText('ORDER: ? ? ?  (remember it!)', tx, oy);
