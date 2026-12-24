@@ -385,7 +385,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
 
       <div id="player-hud" class="player-hud" aria-label="Olly health">
         <div class="player-hud-name">OLLY</div>
-        <div class="player-hud-bar"><div id="player-hp-fill" class="player-hp-fill"></div></div>
+        <div class="player-hud-bar" style="position:relative"><div id="player-hp-fill" class="player-hp-fill"></div><div id="player-vial-fill" style="position:absolute;right:0;top:0;height:100%;width:0;background:linear-gradient(90deg,#9b0f2c,#e0173f);pointer-events:none;transition:width .6s"></div></div>
         <div id="player-hp-text" class="player-hp-text">100 / 100 HP</div>
         <div class="hud-btn-row">
           <button id="inventory-button" type="button" style="min-height:34px;padding:6px 10px;font-size:12px;">🎒 BACKPACK <span id="inventory-count">0/6</span></button>
@@ -518,7 +518,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
 
   const ui = {
     canvas:document.getElementById('world'), dialogue:document.getElementById('dialogue'),
-    hpEl:document.getElementById('player-hp-text'), hpFill:document.getElementById('player-hp-fill'), gothEl:document.getElementById('goth-count'), relEl:document.getElementById('rel-state'), puzzleEl:document.getElementById('puzzle-state'),
+    hpEl:document.getElementById('player-hp-text'), hpFill:document.getElementById('player-hp-fill'), vialFill:document.getElementById('player-vial-fill'), gothEl:document.getElementById('goth-count'), relEl:document.getElementById('rel-state'), puzzleEl:document.getElementById('puzzle-state'),
     inventory:document.getElementById('inventory'), inventoryButton:document.getElementById('inventory-button'), inventoryClose:document.getElementById('inventory-close'),
     journal:document.getElementById('journal'), journalOpenButton:document.getElementById('journal-open-button'),
     encounter:document.getElementById('encounter'), encounterImage:document.getElementById('encounter-image'), encounterName:document.getElementById('encounter-name'), encounterSpecies:document.getElementById('encounter-species'), encounterText:document.getElementById('encounter-text'), encounterReady:document.getElementById('encounter-ready'), encounterExplore:document.getElementById('encounter-explore'),
