@@ -232,6 +232,7 @@ const ollyCombatSprites = {
 const ollyReactionSprites = {
     hurt: Array.from({ length: 6 }, () => new Image()),
     shock: Array.from({ length: 9 }, () => new Image()),   // V11.71: Olly's electric-shock reaction (Scarlett's clip), played for Patricia's lightning stun
+    recover: Array.from({ length: 10 }, () => new Image()),   // 23 Dec: shaking off the shock and putting his fists back up (Scarlett's clip)
     ko: Array.from({ length: 8 }, () => new Image())
 };
 
@@ -239,6 +240,9 @@ const OLLY_HURT_FRAME_MS = [70, 80, 80, 90, 100, 150];
 const OLLY_HURT_TOTAL_MS = OLLY_HURT_FRAME_MS.reduce((a, b) => a + b, 0);
 const OLLY_SHOCK_FRAME_MS = [80, 90, 90, 90, 100, 100, 110, 120, 120];   // V11.71: adds up to 900ms = PAT_LIGHT_STUN_MS, so the animation lasts exactly as long as the stun
 const OLLY_SHOCK_TOTAL_MS = OLLY_SHOCK_FRAME_MS.reduce((a, b) => a + b, 0);
+// 23 Dec: the recovery plays AFTER the 900ms stun. It is only a picture: he can already move, and any move cuts it off.
+const OLLY_RECOVER_FRAME_MS = [60, 60, 70, 80, 90, 60, 50, 50, 60, 90];
+const OLLY_RECOVER_TOTAL_MS = OLLY_RECOVER_FRAME_MS.reduce((a, b) => a + b, 0);
 const OLLY_KO_FRAME_MS = [90, 100, 120, 140, 170, 190, 210, 430];
 const OLLY_KO_TOTAL_MS = OLLY_KO_FRAME_MS.reduce((a, b) => a + b, 0);
 
@@ -358,6 +362,7 @@ function loadCombatAssets() {
     ollyCombatSprites.punch.forEach((img, i) => img.src = `assets/characters/combat/olly-punch-${i+1}.webp?v=11910`);
     ollyReactionSprites.hurt.forEach((img, i) => img.src = `assets/characters/combat/olly-hurt-${i + 1}.webp?v=11910`);
     ollyReactionSprites.shock.forEach((img, i) => img.src = `assets/characters/combat/olly-shock-${String(i + 1).padStart(2, '0')}.webp?v=11910`);
+    ollyReactionSprites.recover.forEach((img, i) => img.src = `assets/characters/combat/olly-recover-${String(i + 1).padStart(2, '0')}.webp?v=11910`);
     ollyReactionSprites.ko.forEach((img, i) => img.src = `assets/characters/combat/olly-ko-${i + 1}.webp?v=11910`);
     zombieCombatFrames.idle[0].src = 'assets/characters/combat/zombie-ready-crouch.webp?v=11910';
     zombieCombatFrames.walk.forEach((img, i) => img.src = `assets/characters/combat/zombie-walk3-${String(i + 1).padStart(2, '0')}.webp?v=11910`);   // V10.86: Scarlett's resent walk
@@ -1391,6 +1396,7 @@ export function createLevel1(ui, opts = {}) {
         combatLastFrame = 0,
         combatFacing = 'right',
         combatAnimationState = 'idle',
+        shockRecoverStart = -1e9,   // 23 Dec: when the recovery picture begins (the moment the shock stun ends)
         combatAnimationStart = 0,
         combatAnimationUntil = 0,
         combatDodgeDirection = -1,
@@ -3048,6 +3054,7 @@ export function createLevel1(ui, opts = {}) {
     function drawEncounter() {}
 
     function resetCombatVisual() {
+        shockRecoverStart = -1e9;
         enemyAttackPhase = null;
         zombieCombatX = COMBAT_W - 320;
         zombieCombatPrevX = zombieCombatX;
@@ -3269,6 +3276,7 @@ export function createLevel1(ui, opts = {}) {
     }
     function getCombatAnimationFrame(nowMs) {
         const state = combatAnimationState;
+        if ((state !== 'idle' && state !== 'shock') || jumping || crouching) shockRecoverStart = -1e9;   // 23 Dec: doing anything else ends the recovery for good
         let cfg = null,
             frames = null;
         if (state === 'dodge') {
@@ -3366,6 +3374,15 @@ export function createLevel1(ui, opts = {}) {
             // repositioning in the ring - same "is he really moving" check footsteps use.
             const reallyWalking = (held.left !== held.right) && !jumping && !zombieIntroActive && !playerDeathTriggered && nowMs >= dodgeUntil;
             const walkCycleFrame = reallyWalking ? ollyCombatWalkCycleFrame(nowMs / 1000) : null;
+            // 23 Dec: just after a shock stun, show him recovering into his guard (standing still only).
+            if (reallyWalking) shockRecoverStart = -1e9;
+            let recoverMs = nowMs - shockRecoverStart;
+            if (recoverMs >= 0 && recoverMs < OLLY_RECOVER_TOTAL_MS) {
+                let i = 0;
+                while (recoverMs >= OLLY_RECOVER_FRAME_MS[i]) recoverMs -= OLLY_RECOVER_FRAME_MS[i++];
+                const img = ollyReactionSprites.recover[i];
+                if (img.complete && img.naturalWidth) return { img, state: 'idle', progress: 0, drawDir: combatFacing, kScale: .4487, shiftX: 17, feetNudge: -4 };
+            }
             return {
                 img: walkCycleFrame || (ollySprite.complete && ollySprite.naturalWidth ? ollySprite : ollyCombatSprites.idle),
                 state: reallyWalking ? 'walk' : 'idle',
@@ -3537,6 +3554,7 @@ export function createLevel1(ui, opts = {}) {
             combatAnimationState = attackName === 'LIGHTNING STUN' ? 'shock' : 'hurt';
             combatAnimationStart = nowMs;
             combatAnimationUntil = nowMs + shockMs;
+            shockRecoverStart = combatAnimationState === 'shock' ? combatAnimationUntil : -1e9;   // V11.89
         }
         ui.combatStatus.textContent = `💥 ${attackName}!`;   // V10.71: no damage numbers on screen (Scarlett: bars only, numbers stay internal)
         kickShake(damage >= 15 ? 11 : (damage >= 10 ? 8 : 5), damage >= 15 ? 360 : 240);   // V9.30
@@ -4216,7 +4234,7 @@ export function createLevel1(ui, opts = {}) {
                 finalH = targetH;
             }
             c.save();
-            c.translate(0, anim?.feetNudge || 0);   // V10.4: nudges the pose only, shadow stays pinned
+            c.translate((anim?.shiftX || 0) * (dir === 'left' ? -1 : 1), anim?.feetNudge || 0);   // V10.4: nudges the pose only, shadow stays pinned
             c.scale(dir === 'left' ? -1 : 1, 1);
             if (anim.crouchSlices) {
                 // V10.99: per Scarlett - at the right crouch height he looked "shrunk rather than lowered" (the whole picture was
