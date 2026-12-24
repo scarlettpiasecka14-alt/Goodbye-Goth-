@@ -446,6 +446,13 @@ and it goes back to 🔍, same bug, no need to re-explain it from scratch.
   mid-stage-2 instead of a clean restart. Waiting on Scarlett to confirm
   whether her repro was a fresh approach or a loaded save before digging
   further in the right place.
+  Update (24 Dec, V11.89): Scarlett heard it on 5 of 8 starts, after pressing
+  Try Again. The death video was being secretly played on mute as the fight
+  opened, then paused and un-muted; if the browser reported that muted start as
+  failed, the code un-muted it without pausing it. Never reproduced naturally
+  (Chromium and WebKitGTK, real sound recorded), only by forcing that failure.
+  Fixed by never playing it before she is beaten. **Needs Scarlett's Try Again
+  test on her own browser.**
 
 ### Patricia — combat/collision
 - 🆕 (Dec 3) Her hurt reaction only seems to play roughly every 5th hit -
