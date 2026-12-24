@@ -2754,6 +2754,7 @@ export function createLevel1(ui, opts = {}) {
         cameraX = x; cameraY = y - CAM_LEAD_Y;
         tomX = x; tomY = y;
         if (id === 'vault') vaultState.visited = true;
+        l3DoorArmed = false;   // re-arms once Olly steps clear of the doorway he arrived at
         setTimeout(() => { if (currentRoom === id) R.doors.forEach(d => d.to && roomImage(d.to)); }, 1500);   // quietly fetch the rooms next door (small files) so the next fade is instant
     }
     // Walk through a door: fade out, swap rooms, fade in. Nothing else is touched.
@@ -2774,6 +2775,18 @@ export function createLevel1(ui, opts = {}) {
             };
             go(0);
         }, 340);
+    }
+    // 23 Dec (Scarlett): walking INTO a doorway takes you through it - no arrow to press. The trigger is "armed" only once Olly has stood clear of
+    // every doorway, so arriving through a door (or coming back from a fight beside one) never bounces him straight back out.
+    let l3DoorArmed = false;
+    function l3WalkThroughDoors() {
+        if (!L3 || !LV || mode !== 'map' || l3Busy) return;
+        const R = LV.rooms[currentRoom]; if (!R) return;
+        const hit = R.doors.find(d => d.kind === 'passage' && Math.hypot(x - d.x, y - d.y) < 55);
+        if (!hit) { l3DoorArmed = true; return; }
+        if (!l3DoorArmed) return;
+        l3DoorArmed = false;
+        l3Activate(hit);
     }
     // What is under the click? (doors, the star = Level 3's gate, the vault spot)
     function l3Doors() {
@@ -2953,7 +2966,9 @@ export function createLevel1(ui, opts = {}) {
                 }
             } else if (d.kind === 'vaultDoor' || d.kind === 'star' || d.kind === 'vaultSpot') {
                 drawOrbPulse(ctx, d.x, d.y, t);
-            } else {   // an ordinary doorway: a bobbing arrow pointing where it goes
+            } else if (d.kind === 'passage') {
+                // 23 Dec (Scarlett): no arrow on doorways any more - you just walk through the door (see l3WalkThroughDoors)
+            } else {   // any other doorway: a bobbing arrow pointing where it goes
                 ctx.save(); ctx.translate(d.x, d.y - bob);
                 ctx.shadowColor = 'rgba(255,146,195,.8)'; ctx.shadowBlur = 16;
                 ctx.fillStyle = '#ffd2e6'; ctx.strokeStyle = '#a02a62'; ctx.lineWidth = 3;
@@ -4181,7 +4196,7 @@ export function createLevel1(ui, opts = {}) {
     function combatAttack() {
         if (patReward) { patChestInteract(); return; }   // V9.42: after Patricia falls, attack / click = open the chest
         if (pausedAt) return;
-        if (foe && mode === 'combat' && !zombieIntroActive && !playerDeathTriggered && foe.consumePunch(fnow(gnow()))) return;   // V9.96: mashing out of Devil's Fingers' grab
+        if (foe && mode === 'combat' && !zombieIntroActive && !playerDeathTriggered && foe.consumePunch?.(fnow(gnow()))) return;   // V9.96: mashing out of Devil's Fingers' grab
         if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
             return;
 
@@ -5291,7 +5306,7 @@ export function createLevel1(ui, opts = {}) {
             const dt = Math.min(0.05, (t - (now || t)) / 1000);
             now = t;
             if (mode === 'map' && (!LV || mapBg.ggReady))   // V10.82: no walking about unseen while the map loads
-                updateMovement(dt);
+                { updateMovement(dt); l3WalkThroughDoors(); }
             setLoopSfx('ambience', mode === 'map', .3);
             setLoopSfx('footsteps', mode === 'map' && (held.up || held.down || held.left || held.right) && !ui.inventory?.matches?.(':not(.hidden)'), .8);
             drawWorld(t, dt);
