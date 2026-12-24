@@ -248,7 +248,10 @@ function showImageTransitionScreen(image, alt, onContinue, label) {
         <img class="full-art-image" src="${image}" alt="${alt}">
       </button>
     </section>`;
-  document.getElementById('full-art-continue').addEventListener('click', onContinue, { once: true });
+  // V11.85: ignore clicks for the first half second, so the press that opened this card (a held Enter / Space / controller button) cannot also skip straight through it
+  const shownAt = performance.now();
+  const cont = document.getElementById('full-art-continue');
+  cont.addEventListener('click', function go(e){ if(performance.now() - shownAt < 500) return; cont.removeEventListener('click', go); onContinue(e); });
   // V11.74: if the picture is missing, show a plain text card instead of a broken image (the whole screen is still click-to-continue)
   const img = root.querySelector('.full-art-image');
   img?.addEventListener('error', () => {

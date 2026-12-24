@@ -1,6 +1,6 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
 import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic } from '../audio.js?v=11910';
-import { activeKey } from '../saves.js?v=11910';
+import { activeKey, readTutorial, writeTutorial, resetTutorials } from '../saves.js?v=11910';
 import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=11910';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
@@ -10,12 +10,13 @@ import { createLevel2 } from './level2.js?v=11910';
 import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11910';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11910';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11910';   // V11.67: one fog settings block per level
+import { createLevel2Decor } from '../engine/level2-decor.js?v=11910';   // V11.86: Level 2 leaves, fireflies, spores, ivy, mushrooms, webs
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11910';   // V11.30: glow, particles, vignette, reflections, optional darkness
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11910';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11910';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11910';
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11910';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
-import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11910';
+import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11910';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11910';
 import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11910';   // V10.75
 import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11910';
@@ -39,8 +40,8 @@ const RING_FLOOR_OFFSET = 62;   // how far below Olly's ground line the Zombie G
 // as a dark square, then changes shape, then actually pops up"). Kick off the real download the instant the game loads.
 const ringTutorialImgs = {};
 for (const k of Object.keys(RING_TUTORIAL_ASPECT)) { const im = new Image(); im.src = `assets/tutorial/ring-${k}.webp?v=11910`; ringTutorialImgs[k] = im; }
-function ringTutorialSeen(kind) { try { return !!(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'))[kind]; } catch (e) { return false; } }
-export function resetRingTutorials() { try { localStorage.removeItem(TUTORIAL_KEY); } catch (e) {} }
+function ringTutorialSeen(kind) { return !!readTutorial()[kind]; }   // V11.85: per save slot
+export function resetRingTutorials() { resetTutorials(); }   // V11.85: only the active slot's lessons
 // V9.23: how close the map camera is (was 1.42; 1.7 in V9.23). Bigger = closer, characters and objects look larger.
 let MAP_ZOOM = 1.5;   // V9.94: Level 2 sets its own (createLevel1)
 // V9.27: the map camera sits this many map-pixels above Olly, so you see more of what is ahead/north (the church corner at the start).
@@ -559,6 +560,7 @@ export function createLevel1(ui, opts = {}) {
     // offset (first pass, tuned against Scarlett's annotated screenshot) for the rest of this
     // function, so Level 1's Patricia/Zombie Goth/Chain Goth fights are completely untouched.
     const CHAIN_FLOOR_Y = LV ? 535 + 100 : 535;
+    const decor2 = (LV && !L3) ? createLevel2Decor() : null;   // V11.86
     const fx = createFx(LV ? 2 : 1);   // V11.30: one effects painter for this level (map + fights)
     MAP_ZOOM = LV ? LV.mapZoom : 1.5;
     WORLD_H = L3 ? LV.worldH : 1024;
@@ -841,7 +843,7 @@ export function createLevel1(ui, opts = {}) {
         }
     }
 
-    function eraseFogPatchProgress(p, delta) {
+    function eraseFogPatchProgress(p, delta, full) {
         if (delta <= 0) return;
         fogCtx.save();
         fogCtx.globalCompositeOperation = 'destination-out';
@@ -849,9 +851,11 @@ export function createLevel1(ui, opts = {}) {
         const rx = p.rx * 1.16;
         const ry = p.ry * 1.16;
         const g = fogCtx.createRadialGradient(p.x, p.y, Math.min(rx, ry) * .16, p.x, p.y, Math.max(rx, ry));
-        const strength = Math.min(1, delta * 1.35);
+        // V11.84 FIX: "delta" is now the share of the fog STILL LEFT that this step removes (1 = all of it), so the bank melts in a straight line and ends at exactly zero.
+        // Before, each tiny step removed 1.35 x its share of the ORIGINAL fog, which can never add up to everything, so about a quarter of every bank was left behind as a faint ghost.
+        const strength = Math.min(1, delta);
         g.addColorStop(0, `rgba(0,0,0,${strength})`);
-        g.addColorStop(.66, `rgba(0,0,0,${strength * .92})`);
+        g.addColorStop(full ? .86 : .66, `rgba(0,0,0,${strength * (full ? 1 : .92)})`);
         g.addColorStop(1, 'rgba(0,0,0,0)');
         fogCtx.fillStyle = g;
         fogCtx.beginPath();
@@ -860,9 +864,18 @@ export function createLevel1(ui, opts = {}) {
         fogCtx.restore();
     }
 
+    // V11.84: the "explored" grid used to be filled only along Olly's own footsteps. When a whole fog bank melted, the ground it covered was never marked,
+    // so the drifting ground-fog clouds happily rolled back in over the cleared bank (the "fog reappears" bug, worst in the top-left start corner).
+    function markPatchExplored(p) {
+        for (let row = 0; row < ROWS; row++) for (let col = 0; col < COLS; col++) {
+            const dx = (col * GRID + GRID / 2 - p.x) / (p.rx * 1.1), dy = (row * GRID + GRID / 2 - p.y) / (p.ry * 1.1);
+            if (dx * dx + dy * dy <= 1) revealed[row][col] = true;
+        }
+    }
     function beginFogPatchClear(index, t) {
         if (fogPatchClearing[index] !== null || fogPatchFade[index] >= .999) return;
         fogPatchClearing[index] = t;
+        markPatchExplored(FOG_PATCHES[index]);   // V11.84: the whole bank's footprint counts as explored, so ground fog cannot drift back over it
         fogPartingBursts.push({ x, y, start: t });
         ui.dialogue.textContent = '🌫️ The fog parts around you...';
     }
@@ -874,7 +887,7 @@ export function createLevel1(ui, opts = {}) {
             const eased = 1 - Math.pow(1 - progress, 2.2);
             const delta = eased - fogPatchApplied[i];
             if (delta > 0) {
-                eraseFogPatchProgress(FOG_PATCHES[i], delta);
+                eraseFogPatchProgress(FOG_PATCHES[i], delta / Math.max(.0001, 1 - fogPatchApplied[i]), progress >= 1);   // V11.84: share of what is left (see eraseFogPatchProgress)
                 fogPatchApplied[i] = eased;
                 fogPatchFade[i] = eased;
             }
@@ -1082,9 +1095,11 @@ export function createLevel1(ui, opts = {}) {
             if (GF.keepClear && currentRoom === (GF.stage?.room || currentRoom)) for (const k of GF.keepClear) { const f = Math.min(1, Math.hypot(c.x - k.x, (c.y - k.y) * 1.3) / k.r); clear = Math.min(clear, k.min + (1 - k.min) * f); }
             // V11.77 FIX: fog Olly has already cleared stays clear. A cloud over ground he has walked through fades away (it checks 3 spots across the cloud against the "explored" grid), and every cloud thins out right around Olly so he is never hidden in it.
             if (FOG_COVER) {
+                // V11.84: 9 spots (3 across x 3 down) instead of 3 in one row, because a cloud is as tall as it is wide; a cloud mostly over cleared ground now fades out almost completely.
                 let seen = 0;
-                for (let q = -1; q <= 1; q++) { const col = Math.floor((c.x + q * w * .25) / GRID), row = Math.floor(c.y / GRID); if (row >= 0 && row < ROWS && col >= 0 && col < COLS && revealed[row][col]) seen++; }
-                c.vis = (c.vis ?? 1) + ((1 - seen / 3) - (c.vis ?? 1)) * Math.min(1, dt * 2.5);
+                for (let q = -1; q <= 1; q++) for (let r = -1; r <= 1; r++) { const col = Math.floor((c.x + q * w * .3) / GRID), row = Math.floor((c.y + r * h * .3) / GRID); if (row >= 0 && row < ROWS && col >= 0 && col < COLS && revealed[row][col]) seen++; }
+                const visTarget = Math.pow(1 - seen / 9, 2);
+                c.vis = (c.vis ?? visTarget) + (visTarget - (c.vis ?? visTarget)) * Math.min(1, dt * 2.5);
                 clear *= c.vis;
             }
             clear *= Math.max(0, Math.min(1, (Math.hypot(c.x - x, (c.y - y) * 1.4) - 70) / (w * .5 + 60)));   // thin near Olly: fully clear at his feet, full strength a cloud-width away
@@ -1151,6 +1166,28 @@ export function createLevel1(ui, opts = {}) {
 
             // Long, slow S-shaped wisps. They deliberately overlap so they
             // read as one drifting bank of cemetery mist, not random strokes.
+            // V11.85: Level 2 (FC.smallWisps) swaps the big S-shaped lines for lots of SMALL wisps. Each one is short (about 24-44 map px), drifts
+            // slowly on its own path, fades in and out over its own little lifetime and curls gently, like the sparkles and wisps on the map's other interactive things.
+            if (FC.smallWisps) {
+                const n = p.edge ? 2 : 5;
+                for (let j = 0; j < n; j++) {
+                    const life = ((tm / (6200 + j * 700 + (i % 5) * 230) + p.seed * .37 + j * .21) % 1 + 1) % 1;   // 0..1 through this wisp's lifetime
+                    const fade = Math.sin(life * Math.PI);                                                          // 0 at birth, 1 in the middle, 0 at the end
+                    if (fade < .03) continue;
+                    const ang = p.seed * 1.7 + j * 2.4;                                                             // each wisp has its own home spot and drift direction
+                    const hx = px + Math.cos(ang) * p.rx * (.2 + .13 * j), hy = py + Math.sin(ang) * p.ry * (.16 + .1 * j);
+                    const cx0 = hx + Math.cos(ang + 1) * life * 34, cy0 = hy - life * 20 + Math.sin(life * 6 + j) * 5;   // drifts a little up and sideways
+                    const sp = 12 + ((i + j) % 4) * 4, curl = Math.sin(life * 5 + j * 1.3) * 7;
+                    mistCtx.beginPath();
+                    mistCtx.moveTo(cx0 - sp, cy0 + curl * .4);
+                    mistCtx.bezierCurveTo(cx0 - sp * .5, cy0 - 6 + curl, cx0 + sp * .1, cy0 + 6 - curl, cx0 + sp, cy0 - curl * .5);
+                    mistCtx.strokeStyle = `rgba(${FC.wisp},${Math.min(1, .5 * fade * amt * .8)})`;
+                    mistCtx.lineWidth = 2 + (j % 2) * .8;
+                    mistCtx.lineCap = 'round';
+                    mistCtx.stroke();
+                }
+                continue;
+            }
             const wispCount = p.edge ? 1 : (i % 3 === 0 ? 3 : 2);
             for (let j = 0; j < wispCount; j++) {
                 const phase = tm / (2500 + j * 500 + i * 43) + p.seed * .8 + j * 1.9;
@@ -1519,8 +1556,8 @@ export function createLevel1(ui, opts = {}) {
         while (bagSlots.length < bagCapacity) bagSlots.push(null);
     }
     // V11.22: how many times the bag has been opened, kept in the same saved-flags box as the ring tutorials (so a New Game resets it)
-    function bagHintOpens() { try { return +(JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}').bagHint) || 0; } catch (e) { return 0; } }
-    function countBagOpen() { try { const o = JSON.parse(localStorage.getItem(TUTORIAL_KEY) || '{}'); o.bagHint = (+o.bagHint || 0) + 1; localStorage.setItem(TUTORIAL_KEY, JSON.stringify(o)); } catch (e) {} }
+    function bagHintOpens() { return +readTutorial().bagHint || 0; }
+    function countBagOpen() { const o = readTutorial(); o.bagHint = (+o.bagHint || 0) + 1; writeTutorial(o); }
     // Swap two slots (drag and drop, or LB / RB on a controller).
     function moveBagItem(from, to) {
         if (from === to || from < 0 || to < 0 || from >= bagSlots.length || to >= bagSlots.length) return;
@@ -2055,7 +2092,8 @@ export function createLevel1(ui, opts = {}) {
         // v6.5.16e: unexplored cemetery remains covered; revealed areas stay clear.
         updateFogPatchClears(t);
         updateFogParting(t);
-        fx.mapWorld(ctx, t / 1000, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });   // V11.30: lantern/candle glow + drifting particles, under the fog
+        fx.mapWorld(ctx, t / 1000, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });
+        if (decor2 && mode === 'map' && fxOn()) decor2.draw(ctx, t / 1000, dt, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });   // V11.86: Level 2 forest atmosphere (map only, off with low graphics, never blocks anything)   // V11.30: lantern/candle glow + drifting particles, under the fog
         if (prefOn('fog')) {
             if (FOG_COVER) {
                 // V11.67: the fog sheet itself sways a few pixels and gently "breathes" (gets a touch thinner and thicker); calm mode and motion 0 switch this off.
@@ -4866,8 +4904,12 @@ export function createLevel1(ui, opts = {}) {
     let patResumeFromSave = false;
     // V11.23: every level frozen so far, plus this one as it stands now (without its own copy of the others, so nothing nests).
     function freezeThisLevel() { const { frozen, ...snap } = buildState(); return { ...frozenLevels, [LV ? LV.number : 1]: snap }; }   // V11.75: was [LV ? 2 : 1], which would have frozen Level 3 over Level 2
+    // V11.85: true while Olly is in (or has just lost) a level boss fight: Patricia (isBoss), or Sophia / any later Queen Goth (target.boss).
+    // The old test only knew about Patricia, so Save and Quit after Sophia killed Olly saved a plain map and her fight could not be re-entered.
+    const inBossFight = () => (isBoss || !!target?.boss) && mode !== 'map' && mode !== 'bossintro';
+    let foeHalfFromSave = false;   // V11.85: loaded from a save made after Sophia was already at half health
     function saveAndQuit() {
-        if (isBoss && mode !== 'map') bossIntroPending = true;   // quitting during / after the Patricia fight: Load Game brings you back to her screen
+        if (inBossFight()) bossIntroPending = true;   // quitting during / after a boss fight: Load Game brings you back to that boss's screen
         saveGame(true);
         location.reload();   // back to the title screen; Load Game returns to this screen
     }
@@ -5102,7 +5144,11 @@ export function createLevel1(ui, opts = {}) {
         isBoss = false;
         target = level2Boss;
         combatCheckpoint = { x, y };
+        // V11.85: a save made after she reached half health resumes the second half, exactly like Try Again does
+        const resumeHalf = foeHalfFromSave; foeHalfFromSave = false;
+        if (resumeHalf) { foeHalfCheckpoint = true; foeResumeHalf = true; }
         startCombat(false);
+        if (resumeHalf) { combatHp = Math.ceil(combatMax / 2); ui.enemyHp.style.width = '50%'; ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`; foeResumeHalf = false; }
     }
     // V10.82: meeting Tom, Stardew-Valley style (per Scarlett): the short wordless video still plays
     // first, full screen; then the map comes back, Olly can walk about, Tom stands in the corner and
@@ -5177,14 +5223,16 @@ export function createLevel1(ui, opts = {}) {
                 puzzleSolved,
                 keyCollected,
                 gateOpened,
-                bossIntroPending,
-                patCheckpoint: bossIntroPending && patCheckpoint,   // V9.93: she was already at half health when you saved - Load Game resumes the second half instead of restarting
+                bossIntroPending: bossIntroPending || inBossFight(),   // V11.85: also true mid-fight, so even an autosave during a boss fight returns to that boss's screen
+                foeHalf: !!(target?.boss && foeHalfCheckpoint && (bossIntroPending || inBossFight())),   // V11.85: Sophia was already past half health
+                patCheckpoint: (bossIntroPending || inBossFight()) && patCheckpoint,   // V9.93: she was already at half health when you saved - Load Game resumes the second half instead of restarting
                 heavyUnlocked,
                 patriciaDefeated,
                 inventory,
                 journalSeen,   // V10.15: Tom's Journal - which entries have been uncovered
                 frozen: frozenLevels,   // V11.23: the other levels' progress, kept for when Olly can travel back
                 checkpoint,
+                fog: FOG_COVER ? { cells: revealed.map(r => r.map(v => v ? 1 : 0).join('')), fade: fogPatchFade.map(f => Math.round(f * 100) / 100) } : undefined,   // V11.84: which fog is cleared, so Load Game and coming back to the level keep it cleared
                 enemies: enemies.map(e => ({
                     dead: e.dead,
                     hp: e.hp
@@ -5263,11 +5311,18 @@ export function createLevel1(ui, opts = {}) {
             cameraX = x;
             cameraY = y - CAM_LEAD_Y;
             stats();
+            // V11.84: put the cleared fog back exactly as it was saved (old saves have none: only the area round Olly opens, as before).
+            if (FOG_COVER && state.fog && Array.isArray(state.fog.cells)) {
+                state.fog.cells.slice(0, ROWS).forEach((str, r) => { for (let c = 0; c < COLS; c++) if (str && str[c] === '1') revealed[r][c] = true; });
+                if (Array.isArray(state.fog.fade)) state.fog.fade.slice(0, FOG_PATCHES.length).forEach((f, i) => { if (Number.isFinite(f) && f > 0) { fogPatchFade[i] = 1; fogPatchApplied[i] = 1; fogPatchClearing[i] = null; } });
+                rebuildFog();
+            }
             lastFogRevealX = null;
             lastFogRevealY = null;
             revealAround(x, y, true);
             ui.dialogue.textContent = LV ? LV.dialogue.loaded : '📂 Game loaded. Welcome back to the cemetery.';
             patResumeFromSave = !!(state.bossIntroPending && state.patCheckpoint);   // V9.93
+            foeHalfFromSave = !!(state.bossIntroPending && state.foeHalf && LV);   // V11.85
             if (state.bossIntroPending) { gateOpened = true; showBossIntro(); }
             // V9.90: she was already beaten when this save was made, but nothing before this persisted
             // that - loading just dropped you on a finished-looking map with no way to actually move on.

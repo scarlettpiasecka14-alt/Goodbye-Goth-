@@ -61,3 +61,37 @@ export function loadPoint(n, id) {
     if (cur && cur.savedAt !== p.state.savedAt && !readPoints(n).some(q => q.state.savedAt === cur.savedAt)) addPoint(n, cur, 'before');
     return ls.set(slotKey(n), JSON.stringify(p.state));
 }
+
+// ---- V11.85: tutorial progress and unlocked controls, kept PER SAVE SLOT ----------------------------
+// Before, "which tutorials has the player seen" and "which controls are unlocked" lived in ONE shared place for all five slots, so
+// starting a New Game in any slot wiped them for every other slot (that is why Level 2 showed every tutorial again). Now each slot has its own
+// copy, next to its save. The first time a slot that already has a save is asked, its copy is seeded from the old shared one (and, if it is
+// already in Level 2 or later, with the Level 1 lessons it must have finished), so nobody who has played already is made to repeat anything.
+const LEGACY_TUT = 'goodbyeGothRingTutorial_v1', LEGACY_UNLOCK = 'goodbyeGothControlsUnlocked_v1';
+const tutKey = n => `goodbyeGothTutorials_slot${n}`;
+const unlockKey = n => `goodbyeGothUnlocks_slot${n}`;
+const L1_LESSONS = ['pink', 'red', 'duck', 'zgWarmup', 'zgTutorial', 'coachCrouch'];       // everything Level 1 teaches that Level 2 must not repeat
+const L1_CONTROLS = ['attack', 'dodge', 'heavy', 'crouch', 'potion', 'veil'];
+function readJson(k, fallback) { try { const r = ls.get(k); return r ? JSON.parse(r) : fallback; } catch (e) { return fallback; } }
+export function readTutorial() {
+    const n = getActiveSlot(), raw = ls.get(tutKey(n));
+    if (raw) { try { return JSON.parse(raw) || {}; } catch (e) { return {}; } }
+    const o = {}, sv = readSlot(n);
+    if (sv) {
+        Object.assign(o, readJson(LEGACY_TUT, {}));
+        if (sv.level >= 2) for (const k of L1_LESSONS) o[k] = 1;
+        ls.set(tutKey(n), JSON.stringify(o));
+    }
+    return o;
+}
+export function writeTutorial(o) { ls.set(tutKey(getActiveSlot()), JSON.stringify(o)); }
+export function markTutorial(k) { const o = readTutorial(); o[k] = 1; writeTutorial(o); }
+export function resetTutorials(n = getActiveSlot()) { ls.set(tutKey(n), '{}'); ls.set(unlockKey(n), '[]'); }   // a New Game in slot n: only that slot starts its lessons again
+export function readUnlocks() {
+    const n = getActiveSlot(), raw = ls.get(unlockKey(n));
+    if (raw) { try { return JSON.parse(raw) || []; } catch (e) { return []; } }
+    const sv = readSlot(n), a = [];
+    if (sv) { a.push(...readJson(LEGACY_UNLOCK, [])); if (sv.level >= 2) a.push(...L1_CONTROLS); ls.set(unlockKey(n), JSON.stringify([...new Set(a)])); }
+    return [...new Set(a)];
+}
+export function writeUnlocks(list) { ls.set(unlockKey(getActiveSlot()), JSON.stringify(list)); }
