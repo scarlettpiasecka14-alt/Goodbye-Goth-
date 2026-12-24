@@ -335,6 +335,41 @@ export function playSophiaMagic(kind = 'appear', gain = 1) {
         chime(.12, 4186, .5, .03);
     }
 }
+// V11.86: Devil's Fingers' tentacle slam, made in code (no files to send). 'windup' ~0.8 s: a low wooden creak and a rumble that both swell and rise in
+// pitch, getting louder right up to the hit, so you can HEAR it coming. 'slam' ~0.4 s: a heavy low thump with a dull crack of noise on top.
+export function playTentacleWarning(kind = 'windup', gain = 1) {
+    const c = getCtx();
+    if (!c || (c.state !== 'running' && !held)) return;
+    wake();
+    const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
+    if (v <= 0) return;
+    const t0 = c.currentTime;
+    const noiseBuf = (dur) => { const b = c.createBuffer(1, Math.round(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; };
+    if (kind === 'slam') {
+        const o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(130, t0); o.frequency.exponentialRampToValueAtTime(38, t0 + .35);
+        const g = c.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * .55, t0 + .012); g.gain.exponentialRampToValueAtTime(.001, t0 + .4);
+        o.connect(g); g.connect(sfxGain); o.start(t0); o.stop(t0 + .42);
+        const n = c.createBufferSource(); n.buffer = noiseBuf(.2);
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
+        const ng = c.createGain(); ng.gain.setValueAtTime(v * .35, t0); ng.gain.exponentialRampToValueAtTime(.001, t0 + .18);
+        n.connect(lp); lp.connect(ng); ng.connect(sfxGain); n.start(t0); n.stop(t0 + .2);
+        return;
+    }
+    const dur = .8;
+    const creak = c.createOscillator(); creak.type = 'sawtooth';   // the creak: a rough low tone that wobbles and climbs
+    creak.frequency.setValueAtTime(62, t0); creak.frequency.exponentialRampToValueAtTime(150, t0 + dur);
+    const wob = c.createOscillator(); wob.frequency.value = 17; const wobG = c.createGain(); wobG.gain.value = 9; wob.connect(wobG); wobG.connect(creak.frequency);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 6;
+    lp.frequency.setValueAtTime(220, t0); lp.frequency.exponentialRampToValueAtTime(900, t0 + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v * .08, t0 + .15); g.gain.linearRampToValueAtTime(v * .3, t0 + dur - .05); g.gain.linearRampToValueAtTime(0, t0 + dur);
+    creak.connect(lp); lp.connect(g); g.connect(sfxGain); creak.start(t0); wob.start(t0); creak.stop(t0 + dur + .01); wob.stop(t0 + dur + .01);
+    const n = c.createBufferSource(); n.buffer = noiseBuf(dur);   // the rumble: rushing air that brightens as the tentacle swings up
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
+    bp.frequency.setValueAtTime(180, t0); bp.frequency.exponentialRampToValueAtTime(1400, t0 + dur);
+    const ng = c.createGain(); ng.gain.setValueAtTime(0, t0); ng.gain.linearRampToValueAtTime(v * .28, t0 + dur - .05); ng.gain.linearRampToValueAtTime(0, t0 + dur);
+    n.connect(bp); bp.connect(ng); ng.connect(sfxGain); n.start(t0); n.stop(t0 + dur);
+}
 export function playRandomSfx(names, gain = 1) { playSfx(names[Math.floor(Math.random() * names.length)], gain); }
 export function preloadSfx(names) { names.forEach(loadBuffer); }
 // V9.46: download + decode EVERY sound effect straight away (about 1.3 MB in all). Before, only a handful were ready at the start, and any other sound that played before it had finished decoding went through
