@@ -19,7 +19,7 @@ import { createFireGoth } from '../bosses/fire-goth.js?v=11910';   // V11.42: Le
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
 // V11.70: her draw clip, Flutter idle and mist-hover intro are retired (not loaded any more). cfg_fly (CFfly.mp4) is now her idle, her 3-2-1 and her flying; cfg_321 (sophia321fight.mp4) is her intro line.
-const CFG_CLIPS = ['cfg_aim', 'cfg_up', 'cfg_fly', 'cfg_321', 'cfg_dust', 'cfg_hurt', 'cfg_hurt_heavy', 'cfg_half'];
+const CFG_CLIPS = ['cfg_aim', 'cfg_up', 'cfg_fly', 'cfg_321', 'cfg_dust', 'cfg_hurt', 'cfg_hurt_heavy', 'cfg_half', 'cfg_br_aim', 'cfg_br_aimout', 'cfg_br_up', 'cfg_br_storm'];   // 23 Dec: the last four are Scarlett's 'bridge' clips (prompts 8-11): they join her hover to her aim / bow-up / storm poses without a jump
 const atlases = {};
 const requested = {};
 function loadAtlasSet(dir, names) {
@@ -124,10 +124,10 @@ function createChaosFairy(api) {
     const RS = .6;                        // her size next to Olly (PROVISIONAL)
     const BOW_AT = { shot: [90, 270], heavy: [115, 405], electric: [90, 270] };   // V11.71: [px in front, px above floor] = the arrow tip in the full-draw frame of her planted draw clip (plain/lightning) and her raised bow hand (pink)   // V11.31: all three arrows use the shot clip, so they all leave from the same bow hand: [px in front of her, px above the floor]
     const LANE_Y = { high: 262, low: 42 };   // high = over a crouching Olly's head, low = under a jumping Olly's feet
-    const ATTACKS = {                     // PROVISIONAL numbers for Scarlett to tune
-        shot: { dmg: 12, fireAt: 1500, end: 1900, speed: 950, label: 'ARROW', ring: null },
-        heavy: { dmg: 0, fireAt: 1500, end: 1950, speed: 800, label: 'POISON VINE ARROW', ring: 'pink' },   // V11.78: pink (a hit interrupts it), not yellow: she must be able to react
-        electric: { dmg: 18, fireAt: 2300, end: 2750, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
+    const ATTACKS = {                     // PROVISIONAL numbers for Scarlett to tune   (23 Dec: 'end' is now 800 ms after the arrow leaves, not 400-450, so the bridge clip back to hover can play; the pause before her next move is 400 ms shorter to match)
+        shot: { dmg: 12, fireAt: 1500, end: 2300, speed: 950, label: 'ARROW', ring: null },
+        heavy: { dmg: 0, fireAt: 1500, end: 2300, speed: 800, label: 'POISON VINE ARROW', ring: 'pink' },   // V11.78: pink (a hit interrupts it), not yellow: she must be able to react
+        electric: { dmg: 18, fireAt: 2300, end: 3100, speed: 1250, label: 'LIGHTNING ARROW', ring: 'red' }
     };
     const WARN_MS = 1500;                 // how long the lane marker + ring show before an arrow flies
     // V11.59: her half-health clip is re-timed so her mouth moves for the WHOLE voice line. The clip's own mouth movement only lasts about 1.4 s
@@ -144,6 +144,12 @@ function createChaosFairy(api) {
     let darts = [], dartN = 0, dartSpawned = 0, stormEnd = 3500;   // V11.72: the glitter storm is now a rain of poison darts (random 3-5, each one lands where Olly is standing when its ring appears)
     let arrows = [], storm = null, stormMark = 0, sparks = [], deathStart = 0, introLine = null;
     let boltFlash = 0;
+    const HURT_FROM = { cfg_hurt: 7, cfg_hurt_heavy: 1 };   // 22 Dec: the first frames of her light hurt clip are her standing still (the flinch only starts at frame 8, about 0.6 s in), which is why she looked half a second slow to react. We now start the clip where the flinch begins.
+    // 23 Dec: BRIDGE CLIPS. Each attack used to swap straight from her hover clip to a different pose clip (a cross-fade over two different drawings).
+    // Now: hover -> cfg_br_aim (0.5 s) -> her aim clip -> shot -> cfg_br_aimout (0.8 s) -> hover; the pink arrow uses cfg_br_up (0.9 s) in and the same clip run backwards (0.8 s) out;
+    // the dust storm is one cfg_br_storm clip (hover, spin, hover) stretched over the attack. If a clip has not loaded she falls back to the old behaviour.
+    const BR_AIM_MS = 500, BR_UP_MS = 900, BR_OUT_MS = 800, RECOV_EXTRA = BR_OUT_MS - 400;
+    let lastDrawn = null, fadeMs = 350;   // 22 Dec: the clip drawn last frame, so every change of clip gets a proper cross-fade
     const HURT_LIGHT = 420, HURT_HEAVY = 700;   // V11.31: how long a stagger lasts (a real hurt clip sets its own length)
     const FLY_SPEED = 1.5, FLY_LOOP = 18, IDLE_LIFT = 24;   // V11.70: her hover clip repeats every 18 frames (1.5 s); she floats 24 px above the floor
     const VINE_R = 150, VINE_LIFE = 3800, VINE_TICK = 600, VINE_DMG = 7;   // V11.70: the pink arrow's poisonous vines: how wide, how long, how often they sting, and for how much
@@ -157,6 +163,19 @@ function createChaosFairy(api) {
     let hurtDur = 0, staggerReadyAt = 0, hurtClip = 'cfg_hurt';   // hurtClip = which of her two hurt clips this stagger plays
     let halfSaid = false;   // V11.58: has her half-health line been said yet in this half-health moment
     let cdElapsed = -1, cdSeen = -1e9;   // V11.55: where the 3-2-1 countdown is (ms), told to her by the fight screen every frame it runs
+    let lastCrouchAt = -1e9, lastAirAt = -1e9;
+    // 23 Dec: SOPHIA'S STUN (same rules as Chain Goth): three hits within 9.5 s (a heavy hit counts as two) leave her dizzy for 3.5 s. She drops out of the air, sways in place,
+    // little stars circle her head, she can't attack, and Olly does double damage (like Patricia's stun). After it she can't be stunned again for 6 s.
+    // Pink windups can be interrupted as before; red, yellow and purple attacks (lightning arrow, dart storm, vanish) can't, so hits during those don't build the stun.
+    const STUN_HITS = 3, STUN_WINDOW = 9500, STUN_MS = 3500, STUN_COOL = 6000;
+    // 23 Dec: PIXIE SWARM, her second-stage attack (Scarlett's pick, 2.11). Only after half health. Yellow ring (ranged: she can't be hurt while it lasts).
+    // After a 1.2 s gather, 7 glowing pixies leave her one every 0.26 s and flutter across the arena in wavy paths at different heights. A pixie that touches Olly stings for 7.
+    // Standing Olly is hit by pixies between his feet and head; crouching, he is under the high ones; jumping, he is over the low ones; a dodge-roll beats them all.
+    const PIX_N = 7, PIX_GAP = 260, PIX_WARN = 1200, PIX_SPEED = 520, PIX_DMG = 7, PIX_END = PIX_WARN + (PIX_N - 1) * PIX_GAP + 2400, PIX_COOL = 11000;
+    const PIX_BASE = [70, 150, 230, 110, 270, 190, 60];   // starting height of each pixie's wave (px above the floor)
+    let pix = [], pixSpawned = 0, pixieReadyAt = 0;
+    function pixY(p, t) { return p.y0 + p.amp * Math.sin(p.ph + (t - p.born) / 300); }
+    let stunN = 0, stunLast = -1e9, stunCoolUntil = 0;
     let flinchUntil = 0, flinchHeavy = false, flinchDir = 1, flashUntil = 0, hitStars = [];
     let liftNow = 0, liftAt = 0;
     let prevFrame = null, prevAt = -1e9;          // short cross-fade when she changes clip, so clips don't pop
@@ -178,7 +197,7 @@ function createChaosFairy(api) {
         else if (CODE_MADE[name]) playSophiaMagic(CODE_MADE[name], v);   // 22 Dec: made in code until her own MP3 exists
     }
     function tut(kind) { if (!seen[kind]) { seen[kind] = true; api.queueRingTutorial(kind); } }
-    function set(s, now) { if (now > 0) { prevFrame = frame(now); prevAt = now; } state = s; start = now; fired = false; interrupted = false; }
+    function set(s, now) { state = s; start = now; fired = false; interrupted = false; }
     function glitter(x, y, n, now, spread = 60, col = null) {   // sparkle sizes below are in fight-canvas pixels (1440 wide)
         for (let i = 0; i < n; i++) {
             const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 200;
@@ -199,10 +218,13 @@ function createChaosFairy(api) {
         if (ATTACKS[id]) {
             pickLane();
             if (id === 'electric') lane = 'low';   // V11.31: the lightning arrow flies straight, then drops to the floor - so it is always the jump-over one
-            const how = lane === 'high' ? 'aimed HIGH - crouch!' : 'aimed LOW - jump!';
-            if (id === 'shot') { api.status(`She draws her bow... ${how}`); bowSfx = false; }   // V11.76: the one bow draw+release sound is started from update() so its release lands on the shot
+            const how = lane === 'high' ? 'aimed HIGH - crouch!' : 'aimed LOW - jump!', howShot = lane === 'high' ? 'aimed HIGH - crouch under it!' : 'aimed LOW - jump over it!';   // 22 Dec: the plain arrow spells out the response
+            if (id === 'shot') { api.status(`She draws her bow... ${howShot}`); bowSfx = false; }   // V11.76: the one bow draw+release sound is started from update() so its release lands on the shot
             else if (id === 'heavy') { api.status('Her arrow drips with poison - it will strike the ground where you stand. Keep moving!'); bowSfx = false; }
             else { api.status(`The air crackles... lightning arrow, ${how}`); chargeSfx = false; }   // V11.75: the charge+zap sound is started from update() so its zap lands on the release
+        } else if (id === 'pixies') {
+            tut('yellow'); pix = []; pixSpawned = 0;
+            api.status("Pixie swarm! She can't be hurt while they fly - weave through, duck the high ones, jump the low ones.");
         } else if (id === 'vanish') {
             tut('purple');
             api.status("She's twirling - she's about to vanish!");
@@ -223,21 +245,34 @@ function createChaosFairy(api) {
     function pick(now) {
         const x = api.getX(), d = Math.abs(api.playerX() - x);
         if (now >= blinkReadyAt && (d < 220 || Math.random() < .18)) return 'vanish';
+        if (half && now >= pixieReadyAt && !storm && Math.random() < .4) return 'pixies';   // 23 Dec: second-stage attack
         if (now >= stormReadyAt && !storm && Math.random() < .3) return 'storm';
         const pool = ['shot', 'shot', 'heavy', 'electric'].filter(a => a !== last);
         return pool[Math.floor(Math.random() * pool.length)];
     }
-    function flyIdx(now) { return (now * FLY_SPEED / MS) % FLY_LOOP; }   // V11.78: wings beat 1.5x faster   // the hover loop (CFfly.mp4): wings flapping, on the spot
+    let flyT0 = 0, flyI0 = 0;   // 23 Dec: the hover loop can be re-started at a chosen frame (see resumeHover)
+    function flyIdx(now) { return ((now - flyT0) * FLY_SPEED / MS + flyI0) % FLY_LOOP; }
+    function resumeHover(now) { flyT0 = now; flyI0 = 12; }   // 23 Dec: frame 12 of her hover loop is the upright hover pose that the bridge clips end on, so after one the loop carries on from there instead of from a random leaning frame   // V11.78: wings beat 1.5x faster   // the hover loop (CFfly.mp4): wings flapping, on the spot
     function frame(now) {
         const e = now - start;
-        if (state === 'storm') return ['cfg_dust', e < 1800 ? e / 1800 * 16 : 16 + ((e - 1800) / 110) % 15];   // V11.72: slowed right down (it looked choppy): lift-off over 1.8 s, then the dust ribbons loop at about 9 fps while she rains the darts   // V11.70: the lift-off is quicker (1.1 s) and the part where the dust ribbons are visible gets the rest (2.4 s)
+        if (state === 'storm' && hasClip('cfg_br_storm')) return ['cfg_br_storm', Math.min(1, e / stormEnd) * (atlases.cfg_br_storm.frames.length - 1)];   // 23 Dec: her new hover-spin-hover clip, stretched over the whole dart storm
+        if (state === 'storm') return ['cfg_dust', 3 + Math.min(1, e / stormEnd) * 27];   // 22 Dec: her dust-spin clip plays ONCE, start to end, stretched over the whole attack (it used to loop its last 15 frames, and the loop jumped back from her final pose to her first each time)   // V11.72: slowed right down (it looked choppy): lift-off over 1.8 s, then the dust ribbons loop at about 9 fps while she rains the darts   // V11.70: the lift-off is quicker (1.1 s) and the part where the dust ribbons are visible gets the rest (2.4 s)
+        if (state === 'stun' && hasClip('cfg_hurt_heavy')) return ['cfg_hurt_heavy', atlases.cfg_hurt_heavy.frames.length - 1];   // 23 Dec: she holds the last frame of her big hurt pose (low, hunched)
         if (state === 'half' && hasClip('cfg_half')) return ['cfg_half', Math.min(atlases.cfg_half.frames.length - 1, halfSrcMs(e) / MS)];   // V11.58: her half-health clip, in real time
-        if (state === 'hurt' && hasClip(hurtClip)) return [hurtClip, Math.min(atlases[hurtClip].frames.length - 1, e / MS)];
+        if (state === 'hurt' && hasClip(hurtClip)) return [hurtClip, Math.min(atlases[hurtClip].frames.length - 1, (HURT_FROM[hurtClip] || 0) + e / MS)];
         if (state === 'death') return ['cfg_dust', Math.min(30, (now - deathStart) / 55)];
         if (now - cdSeen < 150) return ['cfg_fly', flyIdx(now)];   // V11.70: during the 3-2-1 she hovers on the spot (CFfly.mp4)
-        if (now - introAt < INTRO_MS && hasClip('cfg_321')) return ['cfg_321', Math.min(atlases.cfg_321.frames.length - 1, (now - introAt) / MS)];   // V11.70: her intro line plays over the giggle + dust-flick clip (sophia321fight.mp4) in real time, then holds its last standing frame
-        if (!fired && (state === 'shot' || state === 'electric') && hasClip('cfg_aim')) return ['cfg_aim', Math.min(atlases.cfg_aim.frames.length - 1, e / MS)];   // V11.71: plain + lightning arrows are drawn with the planted front-on bow draw (electricarrow frames 36-58, no glow, then she holds the full draw)
-        if (!fired && state === 'heavy' && hasClip('cfg_up')) return ['cfg_up', Math.min(atlases.cfg_up.frames.length - 1, e / MS)];   // V11.71: the pink arrow: she raises the bow overhead (Arrowshotattempt1 frames 0-28) so it is lobbed up and dives into the ground
+        if (now - introAt < INTRO_MS && hasClip('cfg_321')) return ['cfg_321', Math.min(atlases.cfg_321.frames.length - 1, (now - introAt) / INTRO_MS * atlases.cfg_321.frames.length)];   // 22 Dec: stretched so the clip ends exactly when her line (and the quiet half-second after it) ends, instead of finishing early and freezing   // V11.70: her intro line plays over the giggle + dust-flick clip (sophia321fight.mp4) in real time, then holds its last standing frame
+        const heavyA = state === 'heavy', arrowA = state === 'shot' || state === 'electric' || heavyA;
+        if (arrowA && !fired) {   // 23 Dec: windup = bridge clip first (hover to aim / hover to bow-up), then the old aim / bow-up clip carries on
+            const br = heavyA ? 'cfg_br_up' : 'cfg_br_aim', brMs = heavyA ? BR_UP_MS : BR_AIM_MS, main = heavyA ? 'cfg_up' : 'cfg_aim', has = hasClip(br);
+            if (has && e < brMs) return [br, e / brMs * (atlases[br].frames.length - 1)];
+            if (hasClip(main)) return [main, Math.min(atlases[main].frames.length - 1, (e - (has ? brMs : 0)) / MS)];   // V11.71: plain + lightning = the planted front-on bow draw; pink = bow raised overhead
+        }
+        if (arrowA && fired) {   // after the arrow leaves: back to hover (pink arrow: the bow-up clip played backwards)
+            const r = now - firedAt, br = heavyA ? 'cfg_br_up' : 'cfg_br_aimout';
+            if (r < BR_OUT_MS && hasClip(br)) { const p = Math.min(1, r / BR_OUT_MS), n = atlases[br].frames.length - 1; return [br, heavyA ? (1 - p) * n : p * n]; }
+        }
         return ['cfg_fly', flyIdx(now)];   // V11.70: idle, every arrow windup, vanishing and reappearing all use the hover clip (the code moves her for the flying, see flyOffset)
     }
     // V11.70: the flying, done in code: the hover clip is the same, but she is moved. Vanishing = she lifts up and drifts away from Olly while fading;
@@ -441,15 +476,29 @@ function createChaosFairy(api) {
             else { const n = 'sophia-hurt-' + (1 + Math.floor(Math.random() * 3)); sfx(n, .75); }
         },
         hidesOlly: () => false,
-        untargetable: now => state === 'half' || state === 'death' || state === 'gone' || (state === 'vanish' && now - start > VANISH_MS - 300) || (state === 'appear' && now - start < APPEAR_MS * .4),
+        untargetable: now => state === 'pixies' || state === 'half' || state === 'death' || state === 'gone' || (state === 'vanish' && now - start > VANISH_MS - 300) || (state === 'appear' && now - start < APPEAR_MS * .4),
         consumePunch: () => false,
         onDodge() {},
+        stunned: now => state === 'stun',
+        stunMeter(now) {   // for the STUN bar under her health bar: { pct 0-1, full, recovering }
+            if (state === 'stun') return { pct: Math.max(0, 1 - (now - start) / STUN_MS), full: true, recovering: false };
+            const keep = stunN > 0 ? Math.max(0, Math.min(1, (STUN_WINDOW - (now - stunLast)) / 800)) : 0;
+            return { pct: Math.min(1, stunN / STUN_HITS) * keep, full: false, recovering: now < stunCoolUntil };
+        },
         onHit(now, heavy) {
             const x = api.getX(), away = x >= api.playerX() ? 1 : -1;
             flashUntil = now + 160; flinchUntil = now + (heavy ? 450 : 300); flinchHeavy = !!heavy; flinchDir = away;
             api.setX(Math.max(140, Math.min(api.W - 140, x + away * (heavy ? 60 : 24))));
             glitter(x - away * 30, api.floorY - 190, heavy ? 22 : 12, now, 40);
             hitStars.push({ x: x - away * 40, y: api.floorY - 200, born: now, big: !!heavy });
+            if (!['electric', 'storm', 'vanish', 'gone', 'half', 'death', 'stun'].includes(state) && now >= stunCoolUntil) {   // 23 Dec: build the stun
+                if (now - stunLast > STUN_WINDOW) stunN = 0;
+                stunN += heavy ? 2 : 1; stunLast = now;
+                if (stunN >= STUN_HITS) {
+                    stunN = 0; set('stun', now); fired = true; nextAt = now + STUN_MS + 900;
+                    api.status("Sophia is dizzy - hit her while she's stunned!"); say('ouch', now, true);
+                }
+            }
             // V11.31: a real hurt response. Pink-ring arrows (the plain shot) are knocked out of her hands before she lets go; when she is just
             // standing about, a hit staggers her too. Red attacks (glowing/lightning arrows) can't be interrupted, so those only flash and flinch.
             // After a stagger she can't be staggered again for 1.2 s, so a punch combo can't lock her down for ever.
@@ -462,17 +511,17 @@ function createChaosFairy(api) {
             if (canStagger) {
                 set('hurt', now);
                 hurtClip = heavy && hasClip('cfg_hurt_heavy') ? 'cfg_hurt_heavy' : 'cfg_hurt';   // V11.55: big hits get the big reaction
-                hurtDur = hasClip(hurtClip) ? atlases[hurtClip].frames.length * MS : (heavy ? HURT_HEAVY : HURT_LIGHT);
+                hurtDur = hasClip(hurtClip) ? (atlases[hurtClip].frames.length - (HURT_FROM[hurtClip] || 0)) * MS : (heavy ? HURT_HEAVY : HURT_LIGHT);
                 staggerReadyAt = now + hurtDur + 600; nextAt = now + hurtDur + 700;
             } else if (heavy && state === 'idle') nextAt = Math.max(nextAt, now + 600);
             // hpFrac is read before this hit's damage is fully shown, so check a touch under half
-            if (!saidPay && (api.hpFrac?.() ?? 1) <= .52) { saidPay = true; say('trouble', now, true); }   // V11.56: half health = "You're in trouble now!"
+            if (!saidPay && (api.hpFrac?.() ?? 1) <= .52) saidPay = true;   // 22 Dec: this hit takes her to half health, so the half-health moment (onHalf) is about to say "You're in trouble now!" in time with her mouth. It used to say it here as well, which is why it played twice.
             else if (heavy) say(['badBoy', 'ouch', 'pay'][Math.floor(Math.random() * 3)], now);   // V11.57: "You'll pay for that" is back as one of her hurt reactions
             else if (Math.random() < .6) say(Math.random() < .7 ? 'ouch' : 'pay', now);
         },
         start(now) {
             set('idle', 0); start = now; nextAt = now + 1800; blinkReadyAt = now + 5000; stormReadyAt = now + 7000;
-            arrows = []; storm = null; vines = []; darts = []; sparks = []; hitStars = []; prevFrame = null; staggerReadyAt = 0;
+            arrows = []; storm = null; vines = []; darts = []; pix = []; sparks = []; hitStars = []; prevFrame = null; lastDrawn = null; stunN = 0; stunCoolUntil = 0; pixieReadyAt = 0; staggerReadyAt = 0;
             api.setX(api.W - 320);
             introAt = -1e9; half = false;
         },
@@ -487,17 +536,18 @@ function createChaosFairy(api) {
         // 1 as her arm comes up, FIGHT the instant the dust bursts out of her hand (about 2.15 s). countdownMs = how long the whole countdown lasts.
         countdownBeats: [0, 800, 1600, 2400], countdownMs: 3200,   // V11.70: her 3-2-1 is now the hover clip, so it uses four short, even beats (3.2 s in all; Patricia's is 6 s) instead of being pinned to the dust flick
         countdownTick(now, elapsedMs) { cdSeen = now; cdElapsed = elapsedMs; },
-        resumeHalf(now) { introAt = -1e9; half = true; saidPay = true; },   // Try Again after half health: no speech, she's already angry
+        resumeHalf(now) { introAt = -1e9; half = true; saidPay = true; pixieReadyAt = now + 4000; },   // Try Again after half health: no speech, she's already angry
         onHalf(now) {   // half health (her half-health animation goes here once it exists)
-            half = true; saidPay = true;
+            half = true; saidPay = true; pixieReadyAt = now + 6000;
             glitter(api.getX(), api.floorY - 200, 34, now, 90);
             api.shake?.(.6);
             if (hasClip('cfg_half')) { storm = null; darts = []; halfSaid = false; set('half', now); }   // V11.58: her own half-health clip; the voice line is said 1.85 s in (see update)
             else say('trouble', now, true);   // clip not loaded: the old glitter + shout
             api.status("She's furious now - faster attacks, shorter breathers!");
         },
+        winSfx() { sfx('sophia-giggle-1', .8); },   // 22 Dec: what she does when she knocks Olly out (so the old Zombie Goth groan is not used for her). Silent until her giggle file exists.
         die(now) {
-            set('death', now); deathStart = now; arrows = []; storm = null; vines = []; darts = [];
+            set('death', now); deathStart = now; arrows = []; storm = null; vines = []; darts = []; pix = [];
             glitter(api.getX(), api.floorY - 180, 40, now, 90);
             api.status('Sophia tumbles out of the air in a puff of glitter!');
             // V11.84: no death sound: the defeat cutscene plays straight away
@@ -510,16 +560,26 @@ function createChaosFairy(api) {
             hitStars = hitStars.filter(h => now - h.born < 260);
             if (state === 'death') return;
             // arrows: high ones miss a crouching Olly, low ones miss a jumping Olly, a dodge-roll beats both
+            // 22 Dec (plain arrow): the check now happens when the arrow's POINT reaches Olly (before it was the middle of the arrow, so it could register while the
+            // point was still in front of him), and Olly counts as safe if he was crouching / in the air at that moment OR in the last 0.15 s. Before, a low arrow
+            // only saw whether he was in the air during one single 80 ms slice, which made 'jump over it' feel random.
+            if (api.isCrouching?.()) lastCrouchAt = now;
+            if (api.isAirborne?.()) lastAirAt = now;
             for (const ar of arrows) {
                 ar.x += ar.vx * dt;
                 if (ar.id === 'heavy') {   // V11.70: it never hurts by itself - it sticks in the ground and poisonous vines burst up around it
                     if (Math.abs(ar.x - ar.x0) >= ar.span - 6) { ar.gone = true; vines.push({ x: ar.tx, born: now, until: now + VINE_LIFE, nextTick: now + 500 }); glitter(ar.tx, api.floorY - 20, 14, now, 60, '150,255,120'); api.shake?.(.25); api.status('Poisonous vines! Get off the vines!'); }
                     continue;
                 }
-                if (!ar.done && Math.abs(ar.x - px) < 40) {
+                const plain = ar.id === 'shot';   // 22 Dec: ONLY the plain arrow uses the new tip-contact + grace check; the lightning arrow keeps its old check exactly
+                const tipX = ar.x + Math.sign(ar.vx) * 24;   // the point of the arrow (the picture is drawn 1.5x, tip 16 px ahead of its centre)
+                if (!ar.done && Math.abs((plain ? tipX : ar.x) - px) < (plain ? 30 : 40)) {
                     ar.done = true;
-                    const dodged = (ar.lane === 'high' && api.isCrouching?.()) || (ar.lane === 'low' && api.isAirborne?.()) || api.isDodging?.(now);
-                    if (ar.lane === 'high' && api.isCrouching?.()) api.status(`↪ Ducked the ${ar.label.toLowerCase()}!`);
+                    const GRACE = plain ? 150 : 0;
+                    const ducked = ar.lane === 'high' && (api.isCrouching?.() || now - lastCrouchAt < GRACE), jumped = ar.lane === 'low' && (api.isAirborne?.() || now - lastAirAt < GRACE);
+                    const dodged = ducked || jumped || api.isDodging?.(now);
+                    if (ducked) api.status(`↪ Ducked the ${ar.label.toLowerCase()}!`);
+                    else if (jumped && plain) api.status(`↪ Jumped the ${ar.label.toLowerCase()}!`);
                     else ar.hit = api.hurt(ar.dmg, 1e5, ar.label, { ignoreAir: ar.lane === 'high', push: ar.id === 'heavy' ? 50 : 30 });
                     if (dodged && Math.random() < .4) say((dodgeLine++ % 2) ? 'whatever' : 'badBoy', now);
                 }
@@ -529,7 +589,7 @@ function createChaosFairy(api) {
             for (const d of darts) if (!d.done && now >= d.hitAt) {   // V11.72: a dart lands: hurts if Olly is on the ring and on the ground (jumping clear dodges it too)
                 d.done = true;
                 if (Math.abs(px - d.x) < DART_R) { api.hurt(DART_DMG, 1e5, 'POISON DART', { ignoreAir: false, push: 0 }); d.hit = true; }
-                glitter(d.x, api.floorY - 10, 8, now, 40, '140,255,120'); api.shake?.(5, 160);
+                glitter(d.x, api.floorY - 10, 8, now, 40, '140,255,120'); api.shake?.(.45);   // 22 Dec: was 5 (a 70 px jolt); now about 6 px
             }
             darts = darts.filter(d => now < d.hitAt + 700);
             for (const v of vines) if (now >= v.nextTick && Math.abs(px - v.x) < VINE_R * .9) { v.nextTick = now + VINE_TICK; api.hurt(VINE_DMG, 1e5, 'POISON VINES', { ignoreAir: false, push: 0 }); }   // standing in them hurts; jumping clear of the ground does not
@@ -545,6 +605,10 @@ function createChaosFairy(api) {
             }
             if (state === 'idle') {
                 if (now >= nextAt && now >= flinchUntil) begin(pick(now), now);
+                return;
+            }
+            if (state === 'stun') {
+                if (elapsed >= STUN_MS) { set('idle', now); nextAt = now + 900; stunCoolUntil = now + STUN_COOL; api.status('She shakes it off.'); }
                 return;
             }
             if (state === 'half') {   // V11.58: her half-health moment: she can't be hit while it plays; the voice line lands on the clip's own beat; then the fight carries on
@@ -579,7 +643,28 @@ function createChaosFairy(api) {
                     darts.push({ x: Math.max(80, Math.min(api.W - 80, px + (Math.random() - .5) * 60)), born: now, hitAt: now + DART_WARN, done: false });
                     dartSpawned++;
                 }
-                if (elapsed >= stormEnd) { set('idle', now); nextAt = now + 1200; stormReadyAt = now + 9000; }
+                if (elapsed >= stormEnd) { set('idle', now); resumeHover(now); nextAt = now + 1200; stormReadyAt = now + 9000; }
+                return;
+            }
+            if (state === 'pixies') {
+                if (elapsed < PIX_WARN && Math.random() < .5) glitter(x + (Math.random() - .5) * 160, api.floorY - 120 - Math.random() * 160, 1, now, 20, '255,230,140');   // the gather: gold motes drawn in round her
+                const dir0 = px < x ? -1 : 1;
+                while (pixSpawned < PIX_N && elapsed >= PIX_WARN + pixSpawned * PIX_GAP) {
+                    const i = pixSpawned++;
+                    pix.push({ x: x + dir0 * 40, vx: dir0 * PIX_SPEED * (.9 + .2 * ((i * 37) % 10) / 10), y0: PIX_BASE[i % PIX_BASE.length], amp: 55 + 20 * (i % 3), ph: i * 1.7, born: now, hit: false });
+                    glitter(x + dir0 * 40, api.floorY - 190, 6, now, 30, '255,230,140');
+                }
+                const crouch = api.isCrouching?.(), air = api.isAirborne?.();
+                const lo = air ? 110 : 0, hi = crouch ? 150 : 280;   // the heights Olly fills right now
+                for (const p of pix) {
+                    p.x += p.vx * dt;
+                    if (!p.hit && Math.abs(p.x - px) < 34) {
+                        const y = pixY(p, now);
+                        if (y > lo - 10 && y < hi + 10 && !api.isDodging?.(now)) { p.hit = true; api.hurt(PIX_DMG, 1e5, 'PIXIE STING', { ignoreAir: true, push: 0 }); glitter(p.x, api.floorY - y, 8, now, 20, '255,230,140'); }
+                    }
+                }
+                pix = pix.filter(p => p.x > -80 && p.x < api.W + 80);
+                if (elapsed >= PIX_END) { set('idle', now); resumeHover(now); pix = []; nextAt = now + 1200; pixieReadyAt = now + PIX_COOL; }
                 return;
             }
             const a = ATTACKS[state];
@@ -587,7 +672,7 @@ function createChaosFairy(api) {
                 if ((state === 'shot' || state === 'heavy') && !bowSfx && !fired && elapsed >= Math.max(0, a.fireAt - BOW_RELEASE_AT / BOW_RATE)) { bowSfx = true; sfx('sophia-bow-draw', .85, BOW_RATE); }   // V11.78: the windup is shorter than the sound, so it plays a touch faster to keep the release on the shot
                 if (state === 'electric' && !chargeSfx && !fired && elapsed >= a.fireAt - ZAP_AT) { chargeSfx = true; sfx('sophia-lightning-charge', .9); }
                 if (!fired && elapsed >= a.fireAt) { fired = true; fireArrow(a, now); if (state === 'electric') boltFlash = now + 140; }
-                if (elapsed >= a.end) { set('idle', now); nextAt = now + (half ? 700 : 950); }
+                if (elapsed >= a.end) { set('idle', now); resumeHover(now); nextAt = now + (half ? 700 : 950) - RECOV_EXTRA; }
             }
         },
         draw(c, now) {
@@ -607,6 +692,17 @@ function createChaosFairy(api) {
                 }
                 if (d.done) { const k = (now - d.hitAt) / 700; c.save(); c.globalAlpha = (1 - k) * .75; c.fillStyle = '#4fbf50'; c.beginPath(); c.ellipse(d.x, gy + 4, DART_R * (.5 + .5 * Math.min(1, k * 4)), 12, 0, 0, 7); c.fill(); c.restore(); }
             }
+            if (state === 'pixies' && elapsed < PIX_WARN) api.ring(c, x, 190, 'yellow', elapsed / PIX_WARN, false, now, PIX_WARN);
+            for (const p of pix) {   // the pixies: a gold glow, a bright core, two flapping wings and a short trail
+                for (let k = 5; k >= 0; k--) {
+                    const tt = now - k * 35, ty = floorY - pixY(p, tt), tx = p.x - p.vx * k * .035;
+                    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (k ? .16 : .85) * (1 - k / 7); const r = k ? 18 - k * 1.8 : 40; c.drawImage(glowSprite('255,225,130'), tx - r, ty - r, r * 2, r * 2); c.restore();
+                }
+                const py = floorY - pixY(p, now), flap = Math.sin(now / 35 + p.ph * 9);
+                c.save(); c.translate(p.x, py); c.fillStyle = 'rgba(255,255,255,.8)';
+                for (const sd of [-1, 1]) { c.beginPath(); c.ellipse(sd * 7, -4, 11, 5 + 4 * Math.abs(flap), sd * (.6 + .5 * flap), 0, Math.PI * 2); c.fill(); }
+                c.fillStyle = '#fff6c8'; c.beginPath(); c.arc(0, 0, 6.5, 0, Math.PI * 2); c.fill(); c.restore();
+            }
             for (const v of vines) drawVines(c, v, floorY, now);
             for (const ar of arrows) if (ar.id === 'heavy') api.ring(c, ar.tx, VINE_R, 'yellow', (now - ar.born) / (ar.span / ATTACKS.heavy.speed * 1000), false, now, ar.span / ATTACKS.heavy.speed * 1000);   // V11.70: the yellow ring marks where the pink arrow will land
             const atk = ATTACKS[state];
@@ -618,7 +714,7 @@ function createChaosFairy(api) {
                     api.ring(c, x, 200, kind, p, false, now, WARN_MS);
                     // the lane marker: a ghost of the arrow hovering at the height it's coming in
                     const pulse = .65 + .35 * Math.sin(now / 90);
-                    const mx = state === 'electric' ? px - dir * 90 : x + dir * 190, my = floorY - LANE_Y[lane], ma = Math.min(1, p * 2);   // V11.31: the lightning marker sits where the arrow will LAND (on the floor near Olly), because it now flies straight first
+                    const mx = state === 'electric' ? px - dir * 90 : state === 'shot' ? px - dir * 80 : x + dir * 190, my = floorY - LANE_Y[lane], ma = Math.min(1, p * 2);   // V11.31: the lightning marker sits where the arrow will LAND (on the floor near Olly), because it now flies straight first
                     if (state !== 'heavy') {   // V11.70: only a soft halo now - the ghost arrow that used to hover here looked like a second arrow, and was a different size
                         const g = c.createRadialGradient(mx, my, 0, mx, my, 70);
                         g.addColorStop(0, state === 'electric' ? `rgba(150,220,255,${.45 * ma * pulse})` : `rgba(255,190,110,${.45 * ma * pulse})`); g.addColorStop(1, 'rgba(255,190,110,0)');
@@ -636,13 +732,15 @@ function createChaosFairy(api) {
             const [clip, idx] = frame(now);
             let ox = 0, tilt = 0;
             if (now < flinchUntil) { const k = (flinchUntil - now) / (flinchHeavy ? 450 : 300); ox = flinchDir * (flinchHeavy ? 14 : 8) * k; tilt = flinchDir * (flinchHeavy ? .09 : .05) * k; }
+            if (state === 'stun') { ox += Math.sin(now / 240) * 7; tilt += Math.sin(now / 300) * .05; }   // dizzy sway, in place
             if (state === 'electric' && elapsed > 1500 && !fired) ox += (Math.random() - .5) * 9;
             if ((state === 'shot' || state === 'heavy' || state === 'electric') && now - firedAt < 260) { const k = (now - firedAt) / 260; ox -= dir * 18 * (1 - k) * (1 - k); }   // V11.70: a little kick back as the string lets go
             const arrowState = state === 'shot' || state === 'heavy' || state === 'electric';
             if (arrowState && !fired && clip === 'cfg_fly') tilt -= dir * .11 * Math.min(1, elapsed / ATTACKS[state].fireAt);   // V11.70: no draw clip any more, so she leans back as if pulling the string...
             if (arrowState && clip === 'cfg_fly' && now - firedAt < 260) tilt += dir * .07 * (1 - (now - firedAt) / 260);       // ...and snaps forward as the arrow leaves
             const fo = flyOffset(now);
-            const liftTarget = clip === 'cfg_fly' ? IDLE_LIFT + Math.sin(now / 420) * 5 : 0;   // V11.78: she now eases up into the hover (and settles back down) instead of jumping 24 px, so the change from a held pose to flying no longer looks like a flash
+            const brP = atlases[clip]?.frames?.length > 1 ? idx / (atlases[clip].frames.length - 1) : 0;   // 23 Dec: how far through a bridge clip she is
+            const liftTarget = clip === 'cfg_fly' || clip === 'cfg_br_storm' ? IDLE_LIFT + Math.sin(now / 420) * 5 : clip === 'cfg_br_aim' || clip === 'cfg_br_up' ? IDLE_LIFT * (1 - brP) : clip === 'cfg_br_aimout' ? IDLE_LIFT * brP : 0;   // V11.78: she now eases up into the hover (and settles back down) instead of jumping 24 px, so the change from a held pose to flying no longer looks like a flash
             liftNow += (liftTarget - liftNow) * Math.min(1, (now - liftAt) / 140); liftAt = now;
             const lift = liftNow;   // she hovers 24 px off the floor, bobbing gently; fo = the code-driven flying offset
             const alpha = alphaNow(now);
@@ -662,19 +760,27 @@ function createChaosFairy(api) {
                 }
                 c.translate(-x, -(floorY - 20));
             }
-            const xf = Math.min(1, (now - prevAt) / 300);   // V11.78: 0.3 s cross-fade between clips (was 0.14 s)
-            if (prevFrame && xf < 1 && prevFrame[0] !== clip) drawAtlas(c, prevFrame[0], prevFrame[1], x + ox + fo.dx, floorY - 20 - lift + fo.dy, faceRight ? 'right' : 'left', clipFace(prevFrame[0]), RS * fo.s, alpha * (1 - xf), filter, null);
-            const ok = alpha > 0 && drawAtlas(c, clip, idx, x + ox + fo.dx, floorY - 20 - lift + fo.dy, faceRight ? 'right' : 'left', clipFace(clip), RS * fo.s, alpha * (prevFrame && prevFrame[0] !== clip ? xf : 1), filter, null);
+            // 22 Dec: EVERY change of clip now cross-fades (intro -> 3-2-1, 3-2-1 -> idle, idle -> windup, windup -> hurt ...). It used to fade only when the attack state changed,
+            // so the intro-to-countdown switch popped. A hurt clip fades in fast (70 ms) so her reaction is instant; everything else takes 0.35 s.
+            // The old pose stays fully solid while the new one fades in on top (no see-through dip in the middle), then the old one fades out at the very end.
+            if (lastDrawn && lastDrawn[0] !== clip) { prevFrame = lastDrawn; prevAt = now; fadeMs = clip.startsWith('cfg_hurt') ? 70 : (clip.startsWith('cfg_br_') || lastDrawn[0].startsWith('cfg_br_')) ? 160 : 350; }   // bridge clips are drawn to match their neighbours, so they only need a short fade
+            lastDrawn = [clip, idx];
+            const xf = Math.min(1, (now - prevAt) / fadeMs), fading = prevFrame && xf < 1 && prevFrame[0] !== clip;
+            if (fading) drawAtlas(c, prevFrame[0], prevFrame[1], x + ox + fo.dx, floorY - 20 - lift + fo.dy, faceRight ? 'right' : 'left', clipFace(prevFrame[0]), RS * fo.s, alpha * Math.min(1, (1 - xf) * 2.2), filter, null);
+            const ok = alpha > 0 && drawAtlas(c, clip, idx, x + ox + fo.dx, floorY - 20 - lift + fo.dy, faceRight ? 'right' : 'left', clipFace(clip), RS * fo.s, alpha * (fading ? xf : 1), filter, null);
             if (!ok && alpha > 0 && state !== 'death' && cfgIdleStill.complete && cfgIdleStill.naturalWidth) {   // atlas still loading: her still picture, never a blob
                 const h = 380, w = h * cfgIdleStill.naturalWidth / cfgIdleStill.naturalHeight;
                 c.save(); c.globalAlpha = alpha; if (!faceRight) { c.translate(x * 2, 0); c.scale(-1, 1); }
                 c.drawImage(cfgIdleStill, x - w / 2, floorY - 20 - h, w, h); c.restore();
             }
             c.restore();
+            if (state === 'stun') {   // little stars circling her head (no flash): six pale-gold stars on a tilted ring
+                for (let i = 0; i < 6; i++) { const a = now / 420 + i * Math.PI / 3, sx = x + Math.cos(a) * 70, sy = floorY - 300 + Math.sin(a) * 16; star(c, sx, sy, 9 + 3 * Math.sin(a), '255,232,140', Math.sin(a) > 0 ? 1 : .55); }
+            }
             if (vanishDust > 0) drawDustSwirl(c, vx, floorY, now, vanishDust, 95, 330, 'front');   // ...and in front of her
             const [hbx, hby] = BOW_AT[state] || BOW_AT.shot, hx = x + ox + fo.dx + dir * hbx, hy = floorY - hby - lift + fo.dy;
-            if (arrowState && !fired && elapsed > 600) {   // V11.70: the ONE arrow you see before it flies: nocked in her hand (same art and size as the flying one). Nothing else is drawn as an arrow.
-                const g = Math.min(1, (elapsed - 600) / 500), col = state === 'electric' ? '150,215,255' : '255,130,210', R0 = 46 + 10 * Math.sin(now / 80);
+            if (arrowState && !fired && elapsed > (state === 'heavy' && hasClip('cfg_br_up') ? BR_UP_MS : 600)) {   // V11.70: the ONE arrow you see before it flies: nocked in her hand (same art and size as the flying one). Nothing else is drawn as an arrow.
+                const g = Math.min(1, (elapsed - (state === 'heavy' && hasClip('cfg_br_up') ? BR_UP_MS : 600)) / 500), col = state === 'electric' ? '150,215,255' : '255,130,210', R0 = 46 + 10 * Math.sin(now / 80);
                 if (state !== 'shot') { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = .85 * g; c.drawImage(glowSprite(col), hx - R0, hy - R0, R0 * 2, R0 * 2); c.restore(); }
                 if (clip !== 'cfg_aim') drawArrowShape(c, hx, hy, dir, state, now, g, 1.5, (tilt ? -tilt * dir : 0) + (clip === 'cfg_up' ? -.9 : 0));   // V11.71 (the pink arrow is nocked pointing up-and-forward because she holds the bow overhead): the plain/lightning draw clip already has the arrow nocked in her hand, so only the pink one is drawn by code
             }
