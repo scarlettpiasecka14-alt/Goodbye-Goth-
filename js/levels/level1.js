@@ -2840,6 +2840,7 @@ export function createLevel1(ui, opts = {}) {
         mode = 'cutscene2';
         gateOpened = true;
         preloadArabella();                 // V11.84: her sheets (about 17 MB) start downloading now, under the cutscene, not before
+        preloadCutscene(LV.gateCutsceneVideo); preloadCutscene(LV.boss?.entranceVideo);   // 24 Dec: the fall clip and her entrance clip
         inventory.key = 0;                 // the pin is used up (it stays "collected" so a reload does not drop a second one)
         refreshInventoryUI();
         djState.locked = true;             // the DJ's set is locked in once Olly goes through
@@ -2859,7 +2860,7 @@ export function createLevel1(ui, opts = {}) {
         };
         const next = () => { if (i >= beats.length) { finish(); return; } overlay.textContent = beats[i++]; timer = setTimeout(next, 3200); };
         overlay.addEventListener('click', () => next());   // click to skip ahead
-        setTimeout(() => { overlay.style.opacity = '1'; setTimeout(next, 1700); }, 2200);   // let the star blaze first, then fade to black
+        setTimeout(() => { overlay.style.opacity = '1'; setTimeout(() => { if (LV.gateCutsceneVideo) { done || playTakenCutscene(() => { overlay.remove(); finish(); }, [LV.gateCutsceneVideo]); } else next(); }, 1700); }, 2200);   // let the star blaze, fade to black, then the fall clip (24 Dec; the old text beats if there is no clip)
     }
     function startBurrito() {
         mode = 'relationship';
@@ -5000,7 +5001,12 @@ export function createLevel1(ui, opts = {}) {
         location.reload();   // back to the title screen; Load Game returns to this screen
     }
     function startBoss() {
-        if (L3) { djState.locked = true; startLevel2Boss(); return; }   // V11.84: Arabella's real fight (was the stand-in screen, startSatanistStandIn, still here for reference)
+        if (L3) {
+            djState.locked = true;
+            const ev = LV.boss?.entranceVideo;   // 24 Dec: her entrance cutscene plays first (own skip button), then the fight's 3-2-1
+            if (ev) { bossIntroPending = false; ui.bossIntro.classList.add('hidden'); playTakenCutscene(() => startLevel2Boss(), [ev]); } else startLevel2Boss();
+            return;
+        }   // V11.84: Arabella's real fight (was the stand-in screen, startSatanistStandIn, still here for reference)
         if (LV) { startLevel2Boss(); return; }   // V9.94: Sophia, the Chaos Fairy Goth
         bossIntroPending = false;
         ui.bossReady?.classList.add('hidden');

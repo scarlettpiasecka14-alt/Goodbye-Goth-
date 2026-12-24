@@ -262,8 +262,6 @@ export function createArabella(api) {
         background: arena,           // her dungeon arena (assets/level3/arabella-arena.png)
         hurtRate: 1,
         countdownMs: INTRO_MS + 400,
-        preIntroMs: SPEECH_MS,   // she says her line first, then the 3-2-1
-        beginIntro(now) { speechAt = now; start = now + SPEECH_MS; api.voice?.('arabella-intro', 1); },   // the intro clip waits for the 3-2-1 (it holds its first frame while she talks)
         hurtSfx() {   // her own hurt sounds (one of four, never the same twice in a row)
             let n; do { n = 1 + Math.floor(Math.random() * 4); } while (n === lastHurt);
             lastHurt = n; api.sfx('arabella-hurt-' + n, .85, 1);
@@ -447,7 +445,6 @@ export function createArabella(api) {
                 runes.drawPips(c, x, floorY - 470, now);
             }
             if (state === 'ritual') api.ring(c, x, 140, 'purple', Math.min(1, elapsed / RITUAL_CAST_MS), false, now, RITUAL_CAST_MS);
-            if (now - speechAt >= SPEECH_PRE && now - speechAt < SPEECH_PRE + SPEECH_VOICE) drawBubble(c, x, floorY - 480, SPEECH_LINE);   // her one speech bubble, before the 3-2-1
             if (goat) drawGoat(c, goat.x, floorY, goatDir, now);
             drawEvil(c, now);
             runes.draw(c, now);
