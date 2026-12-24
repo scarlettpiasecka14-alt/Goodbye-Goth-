@@ -731,8 +731,8 @@ export function createPatriciaFight(S) {
             patVid.started = true;   // V11.89: must come before play(), because the video refuses to run until this is set
             try { patVid.v.currentTime = 0; } catch (e) {}
             patVid.v.muted = false; patVid.v.volume = 1;
-            // V9.99c: boost cutscene volume via Web Audio gain (the video file is too quiet on its own)
-            try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(patVid.v); const gain = ac.createGain(); gain.gain.value = 2.0; src.connect(gain); gain.connect(ac.destination); patVid._ac = ac; } catch (e) {}
+            // V9.99c: boost cutscene volume via Web Audio gain (the video file was too quiet on its own). 22 Dec: V11.79 evened every cutscene out to -18 LUFS, so the boost is now 1.0 (it was 2.0, which made this one video 6 dB louder than all the others).
+            try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(patVid.v); const gain = ac.createGain(); gain.gain.value = 1.0; src.connect(gain); gain.connect(ac.destination); patVid._ac = ac; } catch (e) {}
             patVid.v.play().catch(() => { patVid.v.muted = true; patVid.v.play().catch(() => {}); });
             setTimeout(() => { if (patVid && patVid.started && !patVid.done && patVid.v.currentTime < .05) patCutsceneDone(); }, 3000);   // it never started: carry on rather than sit on black
             playMusic('', 120);   // the video carries the boss music itself
