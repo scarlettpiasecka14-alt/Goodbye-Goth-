@@ -77,6 +77,9 @@ export function createArabella(api) {
         bore: ['arabella-dont-bore-me', "Don't bore me again."]
     };
     let lastLineAt = -1e9;
+    // ---- she can DODGE a punch (Scarlett, 24 Dec): when she is standing or walking (never mid-attack, never while shielded) and Olly's punch would land, she sometimes sidesteps.
+    const DODGE_CHANCE = .28, DODGE_COOLDOWN = 2600, DODGE_MS = 240, DODGE_DIST = 120;
+    let dodgeUntil = 0, dodgeReadyAt = 0, dodgeFrom = 0, dodgeTo = 0, dodgeStart = -1e9;
     api.preload?.(Object.values(LINES).map(l => l[0]));
     function say(key, now, force = false) {
         if (!force && (now - lastLineAt < 7000 || now - speechAt < SPEECH_MS + 500)) return;
@@ -149,7 +152,7 @@ export function createArabella(api) {
         last = id; return id;
     }
     function begin(id, now) {
-        if (id === 'goat') { if (!askedRed) { askedRed = true; api.queueRingTutorial('red'); } api.status('Arabella whistles... something with horns is on its way. JUMP it!'); laneX = api.playerX(); set('goat', now); goat = null; return; }
+        if (id === 'goat') { if (!askedRed) { askedRed = true; api.queueRingTutorial('red'); } api.status('Arabella whistles... something with horns is on its way. JUMP it!'); say('hardly', now); laneX = api.playerX(); set('goat', now); goat = null; return; }
         if (id === 'summon') { if (!askedPurple) { askedPurple = true; api.queueRingTutorial('purple'); } api.status('Arabella raises her hand... something is being summoned.'); api.sfx('moth-veil', .6, .5); set('summon', now); return; }
         if (id === 'ritual') { if (!askedPurple) { askedPurple = true; api.queueRingTutorial('purple'); } api.status('Arabella chants... she is about to protect herself!'); api.sfx('moth-veil', .6, .6); set('ritual', now); return; }
         if (id === 'crack') { if (!askedPink) { askedPink = true; api.queueRingTutorial('pink'); } api.status('Arabella flicks her whip... DODGE or hit her first!'); }
@@ -251,7 +254,7 @@ export function createArabella(api) {
         preIntroMs: SPEECH_MS,   // she says her line first, then the 3-2-1
         beginIntro(now) { speechAt = now; start = now + SPEECH_MS; api.voice?.('arabella-intro', 1); },   // the intro clip waits for the 3-2-1 (it holds its first frame while she talks)
         hidesOlly: () => false,
-        untargetable: () => state === 'death' || shield,
+        untargetable: now => state === 'death' || shield || now < dodgeUntil,
         consumePunch(now) {
    // the fight screen asks every foe this when Olly punches. While he is chained, a punch loosens them (like breaking Devil's Fingers' grab)
             if (!trapUntil || now >= trapUntil) return false;
@@ -260,19 +263,27 @@ export function createArabella(api) {
             api.sfx('chain-rattle', .6, 1.1);
             return true;
         },
-        onPunch(now) {   // every real punch: breaks a rune standing beside Olly, or hurts Evil Olly
+        onPunch(now) {   // every real punch
+            const pxx = api.playerX(), ax = api.getX();
+            if (state === 'idle' && !shield && now >= dodgeReadyAt && now >= dodgeUntil && !trapUntil && Math.abs(pxx - ax) <= 330 && Math.random() < DODGE_CHANCE) {   // she sidesteps the punch
+                dodgeReadyAt = now + DODGE_COOLDOWN; dodgeUntil = now + 60; dodgeFrom = ax;
+                dodgeTo = clampX(ax + (ax >= pxx ? 1 : -1) * DODGE_DIST); if (Math.abs(dodgeTo - pxx) < 200) dodgeTo = clampX(ax - (ax >= pxx ? 1 : -1) * DODGE_DIST);
+                dodgeStart = now; nextAt = Math.max(nextAt, now + 500); say(Math.random() < .5 ? 'intellect' : 'bore', now);   // her dodge lines (Scarlett)
+                setTimeout(() => api.status('Arabella sidesteps your punch. How rude.'), 0);
+            }
+            // every real punch: breaks a rune standing beside Olly, or hurts Evil Olly
             runes.punch(now);
             const px = api.playerX();
             if (evil && evil.phase === 'fight' && Math.abs(px - evil.x) <= EVIL_PUNCH_REACH) {
                 evil.hp -= EVIL_PUNCH_DMG; evil.hurtAt = now; evil.x = Math.max(120, Math.min(api.W - 120, evil.x + (evil.x >= px ? 1 : -1) * 46));
                 if (evil.wind) { evil.wind = 0; api.status('Interrupted! Evil Olly gets to feel it himself.'); }
                 api.sfx('olly-hurt', .5, .8);
-                if (evil.hp <= 0) { say('bore', now); evil.phase = 'fade'; evil.t0 = now; burstEvil(now); api.status('Evil Olly is banished. Rude of him to turn up.'); }
+                if (evil.hp <= 0) { say('stillTrying', now); evil.phase = 'fade'; evil.t0 = now; burstEvil(now); api.status('Evil Olly is banished. Rude of him to turn up.'); }
             }
         },
         stop() { evil = null; goat = null; runes.cleanup(); shield = false; api.loopSfx?.('arabella-incantation', false); },
         onDodge(now) { if (state !== 'idle' && Math.random() < .5) say('predictable', now); },   // Olly rolled out of her attack
-        onHalf(now) { enraged = true; say('intellect', now + 1500, true); api.status('Arabella has had enough of being polite.'); },
+        onHalf(now) { enraged = true; api.status('Arabella has had enough of being polite.'); },
         onHit(now, heavy) {
             hurtAt = now; hurtDir = api.getX() >= api.playerX() ? 1 : -1;
             if (state === 'crack' && !hitDone && (now - start) / 1000 * CRACK_FPS < CRACK_HIT) { api.status('Interrupted!'); toIdle(now, 1200); return; }   // pink: a hit before the crack interrupts it; red (spin) and purple (blast) do not
@@ -284,6 +295,7 @@ export function createArabella(api) {
         update(dt, now) {
             const x = api.getX(), px = api.playerX(), elapsed = now - start;
             updateEvil(dt, now, x, px);
+            if (now - dodgeStart < DODGE_MS && state === 'idle') { api.setX(dodgeFrom + (dodgeTo - dodgeFrom) * Math.min(1, (now - dodgeStart) / DODGE_MS)); return; }
             runes.update(dt, now);
             if (state === 'goat') {
                 face = px < x ? 'left' : 'right';
@@ -295,8 +307,8 @@ export function createArabella(api) {
                     goat.x += goatDir * GOAT_SPEED * dt; api.shake?.(.05);
                     if (!goatHit && Math.abs(goat.x - px) < GOAT_HIT_R) {
                         goatHit = true;
-                        if (api.isAirborne?.() || api.isDodging(now)) { api.status('You hop the goat. It looks offended.'); say('predictable', now); }
-                        else { api.hurtDirect(GOAT_DMG, 'GOAT CHARGE'); say('hardly', now); }
+                        if (api.isAirborne?.() || api.isDodging(now)) api.status('You hop the goat. It looks offended.');
+                        else api.hurtDirect(GOAT_DMG, 'GOAT CHARGE');
                     }
                     if (evil && evil.phase === 'fight' && !goatEvilHit && Math.abs(goat.x - evil.x) < GOAT_HIT_R) {   // the goat does not check who it is barging
                         goatEvilHit = true; evil.hp -= 15; evil.hurtAt = now; evil.wind = 0; evil.x = Math.max(120, Math.min(api.W - 120, evil.x + goatDir * 90)); api.status('The goat barges Evil Olly. Marvellous.');
