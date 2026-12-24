@@ -277,7 +277,8 @@ export function createLevel3(ui, hostOpts = null) {
         const btn = (B) => ({ x: sc.x + sc.w * B.fx - B.w / 2, y: sc.y + sc.h * B.fy - B.h / 2, w: B.w, h: B.h });
         const S = LAYOUT.start, startRect = { x: vw / 2 - S.w / 2, y: vh * S.fy, w: S.w, h: S.h };
         const tn = Math.max(1, queue.length), tickets = [0, 1, 2].map(i => ticketRect(sc, i, tn));
-        return { trays, exitRect: LAYOUT.exit, serveRect: btn(LAYOUT.serve), binRect: btn(LAYOUT.bin), startRect, tickets, sc, lockedSlot: veganUnlocked() ? null : all[5].slot };
+        const k = Math.max(1, (window.ggTextScale?.() || 1)), E = LAYOUT.exit;   // V11.90: bigger text needs a bigger exit button
+        return { trays, exitRect: { x: E.x, y: E.y, w: E.w * k, h: E.h * k }, serveRect: btn(LAYOUT.serve), binRect: btn(LAYOUT.bin), startRect, tickets, sc, lockedSlot: veganUnlocked() ? null : all[5].slot };
     }
 
     function roundRect(px, py, w, h, r) {
@@ -423,7 +424,7 @@ export function createLevel3(ui, hostOpts = null) {
         else if (ART[tr.id]) drawIngredient(tr.id, cx, cy, 86 * u);   // her picture of the ingredient, one generous pile
         else for (const [dx, dy] of [[-18, 6], [16, 8], [-2, -10], [-24, -14], [22, -12]]) drawIngredient(tr.id, cx + dx * u, cy + dy * u, 30 * u);   // a small pile
         ctx.globalAlpha = state === 'disabled' ? .55 : 1;
-        ctx.fillStyle = '#ffe3f0'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.font = `700 ${Math.max(10, 11 * u)}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(c.label, cx, r.y + r.h - 8 * u);
+        ctx.fillStyle = '#ffe3f0'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4; ctx.font = `700 ${Math.max(10, 11 * u)}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(c.label, cx, r.y + r.h - 8 * u, r.w - 6);
         ctx.restore();
     }
     // Princess Scarlett's head, drawn by code, with an expression for each mood. (Art would replace this: one head per mood.)
@@ -724,7 +725,7 @@ export function createLevel3(ui, hostOpts = null) {
         ctx.fillStyle = 'rgba(255,111,168,.12)'; roundRect(ox, py, ow, ph, 16 * u); ctx.fill();
         ctx.strokeStyle = '#ff8fc0'; ctx.lineWidth = 3; roundRect(ox, py, ow, ph, 16 * u); ctx.stroke();
         ctx.fillStyle = '#ff8fc0'; ctx.font = `700 ${16 * u}px Georgia`; ctx.fillText('THE ORDER', ox + ow / 2, py + 28 * u);
-        const line = orderLine(c.items); ctx.fillStyle = '#ffffff'; ctx.font = `700 ${fitFont(line, ow - 30 * u, 38 * u)}px Georgia`; ctx.fillText(line, ox + ow / 2, py + 72 * u);
+        const line = orderLine(c.items); ctx.fillStyle = '#ffffff'; ctx.font = `700 ${fitFont(line, ow - 30 * u, 38 * u)}px Georgia`; ctx.fillText(line, ox + ow / 2, py + (72 + 24 * (Math.max(1, window.ggTextScale?.() || 1) - 1)) * u);   // larger text: a little more room under the heading
         const n = c.items.length, step = Math.min(120 * u, (ow - 30 * u) / n), ix0 = ox + ow / 2 - step * (n - 1) / 2;
         c.items.forEach((id, k) => { drawIngredient(id, ix0 + k * step, py + ph - 56 * u, 56 * u); ctx.fillStyle = '#ffe3f0'; ctx.font = `700 ${12 * u}px Georgia`; ctx.textAlign = 'center'; ctx.fillText(labelFor(id), ix0 + k * step, py + ph - 14 * u); });
         // reading-time bar + prompt

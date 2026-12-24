@@ -723,7 +723,7 @@ html, body, #app { width: 100% !important; height: 100% !important; margin: 0 !i
 .controls-list { margin-bottom: 32px; }   /* V10.88: the note under the list is gone, keep CLICK TO CONTINUE well clear */
 /* ===== V9.30: Settings -> display / accessibility options ===== */
 .player-hud, #combat .combat-topline { zoom: var(--gg-hud, 1); }
-#dialogue, #combat .combat-note, .encounter-copy, .story-copy, .ironic-copy, .quiz-feedback { zoom: var(--gg-text, 1); }
+/* V11.90: text size is handled for every font on the page by js/text-size.js */
 body.gg-hc #dialogue, body.gg-hc #combat .combat-note, body.gg-hc .player-hud, body.gg-hc #combat .combat-topline,
 body.gg-hc .encounter-copy, body.gg-hc .ironic-copy, body.gg-hc .quiz-feedback {
   color: #fff !important; font-weight: 700 !important; text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 8px rgba(0,0,0,.9) !important;
@@ -1112,3 +1112,15 @@ body.gg-calm *, body.gg-calm *::before, body.gg-calm *::after { animation-durati
 
 /* V11.82: while playing, only the HUD gear (next to Backpack, top-right) shows. The old bottom-left gear sat on the dialogue box on every map screen. It stays on the title screen, and O still opens Settings anywhere. */
 body:has(.game-screen) .gg-gear { display: none !important; }
+
+/* V11.90: bigger text (Settings > Display > Text size). text-size.js puts gg-big on the page whenever the text is larger than normal. */
+#gg-quickbar .qb-slot { width: calc(74px * max(1, var(--gg-size, 1))); height: calc(84px * max(1, var(--gg-size, 1))); }
+.gg-big #inventory .inventory-slots { width: min(calc(430px / var(--gg-size, 1)), 100%) !important; margin: 10px auto !important; }
+.gg-big #inventory .inventory-box { padding-top: 62px !important; }
+.gg-big #inventory .inventory-box:has(#inventory-item-panel:not(.hidden)) .inventory-empty-copy { display: none !important; }   /* the item's own description takes its place */
+.gg-big #inventory-item-panel { width: min(680px, 100%); }
+.gg-big .game-screen .player-hud { top: 74px !important; width: calc(205px * min(var(--gg-size, 1), 1.35)) !important; }
+.tj-overlay { grid-template-rows: minmax(0, 1fr) !important; }   /* the book never grows taller than the window, whatever is written in it */
+.gg-big .gg-keys { grid-template-columns: auto 1fr !important; }   /* one shortcut per line, so "Move down" is not squashed into a sliver */
+.gg-big #pat-reward-overlay .inventory-slot { height: clamp(84px, 14vh, 150px) !important; min-height: 0 !important; aspect-ratio: auto !important; }   /* flatter prize boxes leave room for the words */
+.gg-big #pat-reward-overlay .inventory-slot img { max-height: 66% !important; }

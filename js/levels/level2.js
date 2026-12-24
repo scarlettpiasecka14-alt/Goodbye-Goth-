@@ -1116,7 +1116,8 @@ export function createLevel2(ui, hostOpts = null) {
         return { w: h * ar, h };
     }
     function shellLayout() {
-        const exitRect = { x: 20, y: 14, w: 190, h: 34 };
+        const k = Math.max(1, (window.ggTextScale?.() || 1));   // V11.90: the box grows with the Text size setting
+        const exitRect = { x: 20, y: 14, w: 190 * k, h: 34 * k };
         return { exitRect };
     }
     function roundRect(px, py, w, h, r) {
@@ -1157,6 +1158,7 @@ export function createLevel2(ui, hostOpts = null) {
         ctx.restore();
     }
     function fpText(text, x, y, font, color = '#fbeef6') {
+        if (y > 52 && y < 130) y = 52 + (y - 52) * Math.max(1, window.ggTextScale?.() || 1);   // V11.90: the lines under the title spread out when the text is bigger
         ctx.save();
         ctx.textAlign = 'center';
         ctx.font = font;
