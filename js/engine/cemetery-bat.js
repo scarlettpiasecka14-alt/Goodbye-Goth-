@@ -32,9 +32,9 @@ const ready = im => im.complete && im.naturalWidth > 0;
 export function drawInspectPill(ctx, px, py) {
     const bob = Math.sin(performance.now() / 260) * 2;
     ctx.save(); ctx.font = '700 13px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const label = 'INSPECT', tw = ctx.measureText(label).width + 18; py += bob;
+    const label = 'INSPECT', tw = ctx.measureText(label).width + 18, ph = 22 * Math.max(1, (window.ggTextScale?.() || 1)); py += bob;
     ctx.fillStyle = 'rgba(24,10,34,.88)'; ctx.strokeStyle = '#ef87aa'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.roundRect(px - tw / 2, py - 11, tw, 22, 11); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(px - tw / 2, py - ph / 2, tw, ph, ph / 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffd2e2'; ctx.fillText(label, px, py + 1);
     ctx.restore();
 }

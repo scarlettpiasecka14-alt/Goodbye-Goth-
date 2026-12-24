@@ -6,24 +6,24 @@ import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '.
 // level2-config.js; the parts this file doesn't have (Find the Princess, Devil's Fingers, Sophia)
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=11810';
-import { createLevel2 } from './level2.js?v=11810';
+import { createLevel2 } from './level2.js?v=11900';
 import { LEVEL3, GUEST_LIST_SPOT } from './level3-config.js?v=11810';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
-import { createLevel3 } from './level3.js?v=11810';   // its relationship challenge, Princess Burrito
+import { createLevel3 } from './level3.js?v=11900';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11810';   // V11.67: one fog settings block per level
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11810';   // V11.30: glow, particles, vignette, reflections, optional darkness
-import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11810';
+import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11900';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11810';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11810';
-import { createBossAftermath } from '../engine/boss-aftermath.js?v=11810';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
+import { createBossAftermath } from '../engine/boss-aftermath.js?v=11900';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
 import { holdForBag, releaseBagHold, tickSlowMo, pausedAt, gnow, BITE_WINDUP_MS, RING_TUTORIAL_ASPECT, TUTORIAL_KEY, holdForTutorial, releaseTutorialHold, showRingTutorial, drawAttackRing, prefOn, SH, shakeUntil, shakeMag, shakeStart, kickShake, OLLY_DRAW_FOOT_OFFSET, zombieSprites, drawZombieSprite } from '../engine/shared.js?v=11810';
 import { zombieCombatFrames, zombieIntroMode, setZombieIntroMode, setZombieIntroNew, zombieCountdownFrames, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, createZombieGothFight } from '../bosses/zombie-goth.js?v=11810';
 import { mountHeavyPractice } from '../engine/heavy-practice.js?v=11810';   // V10.75
 import { createCombatTutorial } from '../engine/combat-tutorial.js?v=11810';
-import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11810';
-import { createBoundDagger } from '../engine/bound-dagger.js?v=11810';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
-import { drawInspectPill } from '../engine/cemetery-bat.js?v=11810';
+import { createCemeteryBat, showSpecialDiscovery } from '../engine/cemetery-bat.js?v=11900';
+import { createBoundDagger } from '../engine/bound-dagger.js?v=11900';   // V11.26: the Bound Dagger (Level 2)   // V11.25: the Cemetery Bat
+import { drawInspectPill } from '../engine/cemetery-bat.js?v=11900';
 import { drawCuriosityGlow, flushCuriosityHum } from '../engine/curiosity-glow.js?v=11810';   // V11.78: purple sparks + hum instead of an always-on INSPECT label
-import { createGuestList } from '../engine/guest-list.js?v=11810';   // the Fading Guest List curiosity (Level 3)
+import { createGuestList } from '../engine/guest-list.js?v=11900';   // the Fading Guest List curiosity (Level 3)
 import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=11810';   // V11.61: the DJ booth pop-up (Level 3)
 import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=11810';
 import { playTomTalk } from '../engine/tom-talk.js?v=11810';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
@@ -3757,8 +3757,10 @@ export function createLevel1(ui, opts = {}) {
         try { document.fonts?.load('italic 600 24px "Cormorant Garamond"'); } catch (e) {}
         c.save();
         c.font = 'italic 600 27px "Cormorant Garamond", Georgia, serif';
-        const w = Math.min(544, c.measureText(text).width + 72), h = 56, k = 11;
-        const bx = Math.max(16, Math.min(COMBAT_W - w - 16, x + shiftX - w / 2)), by = tipY - 18 - h;
+        const big = Math.max(1, (window.ggTextScale?.() || 1));   // V11.90: the bubble grows with the Text size setting
+        const w = Math.min(big > 1 ? COMBAT_W - 32 : 544, c.measureText(text).width + 72), h = 56 * big, k = 11;
+        const by = tipY - 18 - h, clear = big > 1 && by < 175;   // a big bubble this high up would slide under the health panels, so keep it between them
+        const bx = Math.max(clear ? 300 : 16, Math.min(COMBAT_W - w - (clear ? 335 : 16), x + shiftX - w / 2));
         const baseL = Math.max(bx + 24, Math.min(bx + w - 56, x - 11));
         c.translate(x, tipY); c.scale(.85 + .15 * pop, .85 + .15 * pop); c.translate(-x, -tipY);
         c.globalAlpha = pop;
@@ -3944,7 +3946,7 @@ export function createLevel1(ui, opts = {}) {
         timers.forEach((tm, i) => {
             cctx.save(); cctx.textAlign = 'center'; cctx.font = '700 24px system-ui, sans-serif';
             cctx.lineWidth = 5; cctx.strokeStyle = 'rgba(10,6,14,.85)'; cctx.fillStyle = tm.color;
-            const tx = player.x, ty = player.y - 320 + jumpOffset - i * 32;
+            const tx = player.x, big = Math.max(1, window.ggTextScale?.() || 1), ty = player.y - 320 + (big - 1) * 170 + jumpOffset - i * (big > 1 ? 28 * big : 32);   // V11.90: bigger words sit closer to his head, clear of the HUD
             cctx.strokeText(tm.text, tx, ty); cctx.fillText(tm.text, tx, ty);
             cctx.restore();
         });

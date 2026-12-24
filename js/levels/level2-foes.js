@@ -422,7 +422,7 @@ function createChaosFairy(api) {
     }
     function drawBubble(c, x, y, text) {
         c.save(); c.font = '600 20px "Cormorant Garamond", Georgia, serif';
-        const w = c.measureText(text).width + 34, h = 42;
+        const w = c.measureText(text).width + 34, h = 42 * Math.max(1, (window.ggTextScale?.() || 1));
         c.fillStyle = 'rgba(24,14,28,.88)'; c.strokeStyle = 'rgba(239,183,201,.7)'; c.lineWidth = 1.5;
         c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, y - h, w, h, 12) : c.rect(x - w / 2, y - h, w, h); c.fill(); c.stroke();
         c.beginPath(); c.moveTo(x - 8, y); c.lineTo(x + 4, y + 12); c.lineTo(x + 10, y); c.fill();
