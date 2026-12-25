@@ -124,11 +124,11 @@ export const LEVEL3 = {
     // V11.75: the three vault clues (Scarlett, 21 Dec). Each is a small picture lying on the map, in its own room. Inspect it: it is collected, vanishes, Tom comments and
     // it goes in his Journal (never the backpack). Together they spell the vault code 752AD. x, y = world pixels on the 1536 x 864 room.
     vaultClues: [
-        { id: 'watch', room: 'club', x: 520, y: 420, h: 56, img: 'assets/level3/clues/clue-watch-seven.webp', journalKey: 'curio:vaultWatch', name: 'A Watch Stuck at Seven',
+        { id: 'watch', room: 'club', x: 520, y: 420, h: 34, img: 'assets/level3/clues/clue-watch-seven.webp', journalKey: 'curio:vaultWatch', name: 'A Watch Stuck at Seven',
           tom: [{ speaker: 'Tom', text: 'A watch stuck on 7 o\'clock. How mysterious. Best hold on to that.' }] },
-        { id: 'key', room: 'corridor', x: 588, y: 570, h: 56, img: 'assets/level3/clues/clue-room-key-52a.webp', journalKey: 'curio:vaultKey', name: 'A Room Key Marked 52A',
+        { id: 'key', room: 'corridor', x: 588, y: 570, h: 34, img: 'assets/level3/clues/clue-room-key-52a.webp', journalKey: 'curio:vaultKey', name: 'A Room Key Marked 52A',
           tom: [{ speaker: 'Tom', text: 'Hmm. A rather peculiar room key. I wonder what 52A refers to. Maybe it unlocks something, or maybe not. I\'ll keep a hold of it.' }] },
-        { id: 'keychain', room: 'ritual', x: 1400, y: 560, h: 56, img: 'assets/level3/clues/clue-keychain-d.webp', journalKey: 'curio:vaultKeychain', name: 'A Keychain with a Letter D',
+        { id: 'keychain', room: 'ritual', x: 1400, y: 560, h: 34, img: 'assets/level3/clues/clue-keychain-d.webp', journalKey: 'curio:vaultKeychain', name: 'A Keychain with a Letter D',
           tom: [{ speaker: 'Tom', text: 'A single letter? How mysterious. Perhaps somebody\'s rather unimaginative initials. Another clue… they all seem to go together, but I\'m not sure how.' }] }
     ],
     // The star's glow is drawn by code over the picture: five points of the pentagram (world px) and its circle.

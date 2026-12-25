@@ -3027,9 +3027,9 @@ export function createLevel1(ui, opts = {}) {
         l3Doors().forEach(d => {
             const bob = Math.sin(t * 4.8) * 4.5;
             if (d.kind === 'clue') {   // V11.75: a small object on the floor with a gold glint; INSPECT shows once Olly is close
-                if (!l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 38, t, Math.hypot(x - d.x, y - d.y));
+                if (!l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 26, t, Math.hypot(x - d.x, y - d.y));
                 vault.drawClue(ctx, d, t);
-                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150 && mouseOver(d.x, d.y, 48)) drawInspectPill(ctx, d.x, d.y - (d.clue.h || 56) / 2 - 14);
+                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150 && mouseOver(d.x, d.y, 48)) drawInspectPill(ctx, d.x, d.y - (d.clue.h || 34) / 2 - 14);
                 return;
             }
             if (d.kind === 'cage') { vault.drawCage(ctx, d, t, drawOrbPulse); return; }   // V11.85: the padlock icons in the Soul Room
@@ -3052,7 +3052,7 @@ export function createLevel1(ui, opts = {}) {
             }
             if (d.kind === 'guestList') {
                 guestList.setDiscovered(!!journalSeen[GL_KEY]);
-                if (!journalSeen[GL_KEY] && !l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 38, t, Math.hypot(x - d.x, y - d.y));   // glows until it has been read
+                if (!journalSeen[GL_KEY] && !l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 28, t, Math.hypot(x - d.x, y - d.y));   // glows until it has been read
                 guestList.draw(ctx, guestListNear() && !l3Busy, guestListNear() && !l3Busy && mouseOver(d.x, d.y, 60));   // INSPECT only on hover; no name label ("A guest list") any more
                 return;
             }
