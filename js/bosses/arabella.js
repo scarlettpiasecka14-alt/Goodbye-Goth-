@@ -145,7 +145,6 @@ export function createArabella(api) {
     const OMEN_FROM = 16, OMEN_FPS = 12, OMEN_BURST = 52, OMEN_END = 72, LOCK_IDX = 47, CHAIN_IDX = 57;   // frames of her redone 23 Dec clip: star appears ~19, bursts ~39, hand pushes out 51-63
     const CHAIN_R = 130, TRAP_MS = 2200, MASH_STEP = 320, CHAIN_DMG = 6, CHAIN_UP_MS = 260, CHAIN_SINK_MS = 350, CHAIN_MISS_MS = 800;
     const HAND_Y = Math.round(270 * SZ), CHEST_Y = 170;   // px above the floor: her raised hand in the Star Blast clip, and Olly's chest
-    const POOL = ['crack', 'spin', 'blast', 'goat'];
     const RITUAL_CAST_MS = 1500, RITUAL_FROM = 17, RITUAL_TO = 38, RITUAL_COOLDOWN = 14000, STAGGER_MS = 2200;
     let state = 'intro', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
     let hurtAt = 0, hurtDir = 1, tickAt = 0, deathStart = 0, enraged = false;
@@ -155,13 +154,19 @@ export function createArabella(api) {
     const dirOf = () => face === 'right' ? 1 : -1;
     function set(s, now) { state = s; start = now; hitDone = false; tickAt = 0; }
     function toIdle(now, wait = 900) { set('idle', now); nextAt = now + wait * (enraged ? .7 : 1); }
+    let caught = false;   // V12.00: the chains have just caught him
     function pick(near) {
-        // close up she prefers the whips; from afar the Star Blast. Never the same attack twice in a row.
-        let pool = POOL.filter(id => id !== last);
-        if (!near && pool.includes('blast')) pool = ['blast', 'blast', ...pool];   // twice the chance of the Star Blast when Olly keeps his distance
+        // close up she prefers the whips; from afar the Star Blast and the goat. Never the same attack twice in a row.
+        // V12.00: she also reads Olly's habits (js/engine/olly-reader.js)
+        const o = api.olly, w = near ? { crack: 1.5, spin: 1.2, blast: 1, goat: .8 } : { crack: .3, spin: .2, blast: 3, goat: 1.6 };
+        if (near && (o.punches(3500) >= 3 || o.nearFor() > 3000)) w.spin *= 2.2;   // in her face: the whole whip comes round
+        if (o.stillFor() > 1300) { w.blast *= 2; w.goat *= 1.5; }                  // rooted to the spot: chains or goat
+        if (o.dodges(5000) + o.jumps(5000) >= 3) { w.spin *= near ? 1.7 : 1; w.crack *= .6; }   // hopping about: the spin lasts longer than one hop
+        if (caught) { w.goat *= 4; caught = false; }                               // straight after the chains, the goat
+        w[last] = 0;
         if (!shield && !evil && performance.now() >= evilReadyAt && Math.random() < .3) { last = 'summon'; return 'summon'; }   // Evil Olly
         if (enraged && !shield && !evil && performance.now() >= ritualReadyAt && Math.random() < .5) { last = 'ritual'; return 'ritual'; }   // after half health: sometimes the Protection Runes
-        const id = pool[Math.floor(Math.random() * pool.length)];
+        const id = o.choose(w);
         last = id; return id;
     }
     function begin(id, now) {
@@ -192,7 +197,7 @@ export function createArabella(api) {
             if (now - e.wind >= EVIL_WIND_MS) {
                 const safe = api.isAirborne?.() || api.isDodging(now);
                 if (adist <= EVIL_REACH && !safe) api.hurtDirect(EVIL_HIT_DMG, 'EVIL OLLY');
-                e.wind = 0; e.cool = now + EVIL_COOL_MS; e.strikeAt = now;
+                e.wind = 0; e.cool = now + EVIL_COOL_MS * (api.olly.tired() ? .55 : 1); e.strikeAt = now;
             }
             return;
         }
@@ -281,10 +286,10 @@ export function createArabella(api) {
         },
         onPunch(now) {   // every real punch
             const pxx = api.playerX(), ax = api.getX();
-            if (state === 'idle' && !shield && now >= dodgeReadyAt && now >= dodgeUntil && !trapUntil && Math.abs(pxx - ax) <= 330 && Math.random() < DODGE_CHANCE) {   // she sidesteps the punch
+            if (state === 'idle' && !shield && now >= dodgeReadyAt && now >= dodgeUntil && !trapUntil && Math.abs(pxx - ax) <= 330 && Math.random() < DODGE_CHANCE + (api.olly.punches(4000) >= 3 ? .2 : 0)) {   // she sidesteps the punch
                 dodgeReadyAt = now + DODGE_COOLDOWN; dodgeUntil = now + 60; dodgeFrom = ax;
                 dodgeTo = clampX(ax + (ax >= pxx ? 1 : -1) * DODGE_DIST); if (Math.abs(dodgeTo - pxx) < 200) dodgeTo = clampX(ax - (ax >= pxx ? 1 : -1) * DODGE_DIST);
-                dodgeStart = now; nextAt = Math.max(nextAt, now + 500); say(Math.random() < .5 ? 'intellect' : 'bore', now);   // her dodge lines (Scarlett)
+                dodgeStart = now; nextAt = enraged ? now + 350 : Math.max(nextAt, now + 500); say(Math.random() < .5 ? 'intellect' : 'bore', now);   // her dodge lines (Scarlett)
                 setTimeout(() => api.status('Arabella sidesteps your punch. How rude.'), 0);
             }
             // every real punch: breaks a rune standing beside Olly, or hurts Evil Olly
@@ -319,7 +324,8 @@ export function createArabella(api) {
                 if (!goat) {
                     if (elapsed < GOAT_CAST_MS * GOAT_LOCK_FRAC) laneX = Math.max(100, Math.min(api.W - 100, px));   // the red ring follows Olly, then locks
                     if (Math.random() < dt * 14) sparks.push({ x: x + (face === 'left' ? -30 : 30), y: api.floorY - 390 - Math.random() * 40, vx: (Math.random() - .5) * 60, vy: -60, born: now, life: 700, r: 4, purple: true });   // whistle notes
-                    if (elapsed >= GOAT_CAST_MS) { goatDir = Math.random() < .5 ? 1 : -1; goat = { x: goatDir > 0 ? -160 : api.W + 160 }; goatHit = goatEvilHit = false; api.sfx('arabella-goat', .9, 1); api.shake?.(.2); }
+                    if (elapsed >= GOAT_CAST_MS) { goatDir = Math.random() < .7 ? (px < x ? 1 : -1) : (px < x ? -1 : 1);   // V12.00: usually from BEHIND him, while he is watching her
+                        goat = { x: goatDir > 0 ? -160 : api.W + 160 }; goatHit = goatEvilHit = false; api.sfx('arabella-goat', .9, 1); api.shake?.(.2); }
                 } else {
                     goat.x += goatDir * GOAT_SPEED * dt; api.shake?.(.05);
                     if (!goatHit && Math.abs(goat.x - px) < GOAT_HIT_R) {
@@ -340,7 +346,7 @@ export function createArabella(api) {
                 if (elapsed >= SUMMON_CAST_MS) {
                     let ex = px < api.W / 2 ? px + 440 : px - 440; if (Math.abs(ex - x) < 200) ex = x < api.W / 2 ? x + 420 : x - 420;
                     evil = { x: Math.max(160, Math.min(api.W - 160, ex)), phase: 'enter', t0: now, hp: EVIL_HP, hurtAt: 0, wind: 0, cool: 0, strikeAt: 0, face: 'left' };
-                    toIdle(now, 900);
+                    toIdle(now, api.olly.tired() ? 550 : 900);
                 }
                 return;
             }
@@ -368,7 +374,7 @@ export function createArabella(api) {
             if (state === 'crack') {
                 const idx = elapsed / 1000 * CRACK_FPS;
                 if (idx >= CRACK_HIT && !hitDone) { hitDone = true; api.hurt(CRACK_DMG, CRACK_REACH, 'WHIP CRACK', { push: 46 }); api.shake?.(.2); }
-                if (idx >= CRACK_END) toIdle(now, 1000);
+                if (idx >= CRACK_END) toIdle(now, api.olly.tired() ? 600 : 1000);   // V12.00: she presses him while he is out of breath
                 return;
             }
             if (state === 'spin') {
@@ -384,12 +390,12 @@ export function createArabella(api) {
             if (state === 'blast') {
                 const idx = OMEN_FROM + elapsed / 1000 * OMEN_FPS;
                 if (idx < OMEN_BURST && Math.random() < dt * 30) spark(x + (Math.random() - .5) * 200, api.floorY - 40 - Math.random() * 300, now, true);
-                if (idx < LOCK_IDX) chainX = Math.max(160, Math.min(api.W - 160, px));   // the spot follows Olly until it locks
+                if (idx < LOCK_IDX) chainX = Math.max(160, Math.min(api.W - 160, px + Math.max(-130, Math.min(130, api.olly.speed() * .4))));   // the spot follows Olly until it locks (V12.00: a little ahead of him if he is running)
                 if (idx >= CHAIN_IDX && !hitDone) {   // her hand pushes forward: the ground opens
                     hitDone = true; chainAt = now; chainEnd = 0; api.shake?.(.4); api.sfx('chain-drop', .8, 1);
                     const safe = api.isAirborne?.() || api.isDodging(now);
                     if (Math.abs(px - chainX) <= CHAIN_R && !safe) {
-                        say('feelBad', now); trapUntil = now + TRAP_MS; api.stunPlayer(TRAP_MS); api.hurtDirect(CHAIN_DMG, 'CHAINS');
+                        caught = true; say('feelBad', now); trapUntil = now + TRAP_MS; api.stunPlayer(TRAP_MS); api.hurtDirect(CHAIN_DMG, 'CHAINS');
                         api.status('CHAINED! Mash the punch button to break free.');
                     } else api.status('The chains burst up and miss you. Rude.');
                 }

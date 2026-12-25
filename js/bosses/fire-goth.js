@@ -84,6 +84,7 @@ export function createFireGoth(api) {
     const POOL = ['claw', 'ring', 'bomb'];
     let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
     let hurtAt = 0, hitAt = 0, holdUntil = 0, hits = [], deathStart = 0, burnAt = 0, askedPink = false, askedYellow = false, embers = [];
+    let clawHit = CLAW_HIT, clawHurt = false, clawAgain = false;   // V12.00: this claw's own wind-up (sometimes held), whether it caught him, and whether it is already a second swipe
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     function set(s, now) { state = s; start = now; hitDone = false; burnAt = 0; }
     function toIdle(now, wait = 800) { set('idle', now); nextAt = now + wait; }
@@ -92,15 +93,21 @@ export function createFireGoth(api) {
         const dist = Math.abs(d), w = { claw: 1, ring: 1, bomb: 1 };
         if (dist < 260) { w.claw = 3; w.bomb = .3; } else if (dist > 330) { w.claw = .3; w.bomb = 2.5; }
         if (hits.filter(t => now - t < 4000).length >= 3) { w.ring = 6; w.claw = .5; }
+        // V12.00: and she reads Olly's habits (js/engine/olly-reader.js)
+        const o = api.olly;
+        if (o.stillFor() > 1300) { w.bomb *= 1.8; w.ring *= 1.5; }             // rooted to the spot: burn the spot
+        if (o.jumps(5000) + o.dodges(5000) >= 3) w.ring *= 2;                  // hopping and rolling early: the ring burns for longer than one hop
+        if (dist > 340) w.claw = 0;                                            // never swipes at thin air
         if (last) w[last] = 0;
-        let r = Math.random() * (w.claw + w.ring + w.bomb);
-        const id = (r -= w.claw) < 0 ? 'claw' : (r -= w.ring) < 0 ? 'ring' : 'bomb';
+        const id = o.choose(w);
         last = id; return id;
     }
     function begin(id, now) {
         if (id === 'ring') { if (!askedYellow) { askedYellow = true; api.queueRingTutorial('yellow'); } api.status('She raises her arms... FLAMES! Get out of the yellow ring, or jump over it!'); api.sfx('olly-heavy-attack', .3, 1.4); }
         else if (id === 'bomb') { if (!askedYellow) { askedYellow = true; api.queueRingTutorial('yellow'); } api.status('She cups a fireball... FIRE BOMB! Jump the flames (or dodge), then get her.'); api.sfx('olly-heavy-attack', .3, 1.2); }
         else { if (!askedPink) { askedPink = true; api.queueRingTutorial('pink'); } api.status('Fire Goth crouches back... DODGE or hit her first!'); }
+        if (id === 'claw') { clawHit = CLAW_HIT + api.olly.hold(300); clawHurt = false; clawAgain = false; }   // V12.00: if he always rolls at the first flash she holds the swipe a moment longer (the pink ring stretches with it)
+        api.olly.expectHit(id === 'claw' ? clawHit : id === 'ring' ? FIRE_ON * RING_MS : BEAM_ON * BOMB_MS);
         set(id, now);
     }
     // where the flames are right now: x range in front of / behind her (from the real frame so the damage matches what you see)
@@ -124,7 +131,7 @@ export function createFireGoth(api) {
         onDodge() {},
         onHit(now) {
             hitAt = now; hits.push(now); hits = hits.filter(t => now - t < 4000);   // no flash (Scarlett's rule): the rock-back, squash and hurt clip are the whole reaction
-            if (state === 'claw' && !hitDone && now - start < CLAW_HIT) { api.status('Interrupted!'); hurtAt = now; toIdle(now, HURT_MS + 200); return; }   // pink attacks can be interrupted
+            if (state === 'claw' && !hitDone && now - start < clawHit) { api.status('Interrupted!'); hurtAt = now; toIdle(now, HURT_MS + 200); return; }   // pink attacks can be interrupted
             if (state === 'idle') {
                 // the first hit staggers her for the whole hurt clip; hits during it just carry on; she then has half a second of poise so a combo cannot stun-lock her
                 if (now - hurtAt > HURT_MS + 500) { hurtAt = now; nextAt = Math.max(nextAt, now + HURT_MS + 200); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
@@ -148,18 +155,23 @@ export function createFireGoth(api) {
                 const d = px - x, want = Math.abs(d) > 300 ? Math.sign(d) : Math.abs(d) < 220 ? -Math.sign(d) : 0;
                 walking = want !== 0;
                 api.setX(clampX(x + want * (Math.abs(d) > 500 ? 240 : 170) * dt));
-                if (now >= nextAt && (Math.abs(d) <= 330 || now >= nextAt + 1500)) begin(pick(d, now), now);
+                const range = last === 'bomb' ? 330 : 430;   // V12.00: the bomb's flames reach 440 px, so she no longer has to walk right up to him to throw it
+                if (now >= nextAt && (Math.abs(d) <= range || now >= nextAt + 1500)) begin(pick(d, now), now);
                 return;
             }
             walking = false;
             if (state === 'claw') {
-                if (elapsed >= CLAW_HIT && !hitDone) {
+                if (elapsed >= clawHit && !hitDone) {
                     hitDone = true;
                     api.setX(clampX(x + (face === 'right' ? 1 : -1) * 70));   // she lunges forward as she swipes
-                    api.hurt(CLAW_DMG, CLAW_REACH, 'FLAME CLAW', { push: 40 });
+                    clawHurt = api.hurt(CLAW_DMG, CLAW_REACH, 'FLAME CLAW', { push: 40 });
                     api.shake?.(.2);
                 }
-                if (elapsed >= CLAW_END) toIdle(now, 900);
+                if (elapsed >= clawHit + CLAW_END - CLAW_HIT) {
+                    // V12.00: he slipped the swipe and is still in reach: under half health she sometimes swipes straight back (its own full pink warning, never a third)
+                    if (!clawHurt && !clawAgain && api.hpFrac() < .5 && Math.abs(px - x) < 330 && Math.random() < .6) { clawAgain = true; clawHit = CLAW_HIT; api.olly.expectHit(clawHit); set('claw', now); return; }
+                    toIdle(now, api.olly.tired() ? 550 : api.hpFrac() < .5 ? 700 : 900);   // she presses him while he is out of breath
+                }
                 return;
             }
             if (state === 'bomb') {
@@ -196,8 +208,8 @@ export function createFireGoth(api) {
                 if (idx < BEAM_ON) { const z = bombZone(); api.ring(c, z.cx, z.r, 'yellow', Math.min(1, idx / BEAM_ON), false, now, BEAM_ON * BOMB_MS); }
             }
             if (state === 'claw' && !hitDone) {
-                const p = Math.min(1, elapsed / CLAW_HIT), dir = face === 'right' ? 1 : -1;
-                api.ring(c, x + dir * 130, 190, 'pink', p, false, now, CLAW_HIT);
+                const p = Math.min(1, elapsed / clawHit), dir = face === 'right' ? 1 : -1;
+                api.ring(c, x + dir * 130, 190, 'pink', p, false, now, clawHit);
             }
             const hp_ = Math.max(0, Math.min(1, (now - hitAt) / 340)), hurtOn = hitAt && hp_ < 1 && state !== 'death';
             const away = x >= api.playerX() ? 1 : -1;
@@ -215,11 +227,11 @@ export function createFireGoth(api) {
             }
             else if (state === 'ring') ok = drawAtlas(c, 'ring', elapsed / RING_MS, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
             else if (state === 'claw' && atlases.claw?.img?.complete && (() => {   // her claw clip: crouches back, swipes with flame claws on frame 20 (= CLAW_HIT), recovers
-                const t = elapsed, idx = t < CLAW_HIT ? t / CLAW_HIT * CLAW_HIT_IDX : CLAW_HIT_IDX + Math.min(1, (t - CLAW_HIT) / (CLAW_END - CLAW_HIT)) * (CLAW_FRAMES - 1 - CLAW_HIT_IDX);
+                const t = elapsed, idx = t < clawHit ? t / clawHit * CLAW_HIT_IDX : CLAW_HIT_IDX + Math.min(1, (t - clawHit) / (CLAW_END - CLAW_HIT)) * (CLAW_FRAMES - 1 - CLAW_HIT_IDX);
                 return drawAtlas(c, 'claw', idx, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
             })()) ok = true;
             else if (state === 'claw') {   // her still picture (stand-in if the clip is missing): crouches back, then lunges
-                const t = elapsed, lean = t < CLAW_WIND ? -Math.sin(Math.min(1, t / CLAW_WIND) * Math.PI / 2) * 26 : -26 + Math.min(1, (t - CLAW_WIND) / 160) * 70;
+                const t = elapsed - (clawHit - CLAW_HIT), lean = t < CLAW_WIND ? -Math.sin(Math.min(1, t / CLAW_WIND) * Math.PI / 2) * 26 : -26 + Math.min(1, (t - CLAW_WIND) / 160) * 70;
                 const dir = face === 'right' ? 1 : -1;
                 ok = drawPose(c, x + dir * lean + jolt, floorY, face, filter, sqx, sqy, 1);
                 if (t >= CLAW_HIT - 40 && t < CLAW_HIT + 240) {   // flame swipe arc
