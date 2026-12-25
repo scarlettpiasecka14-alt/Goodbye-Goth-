@@ -2131,7 +2131,7 @@ export function createLevel1(ui, opts = {}) {
         }
         if (L4 && !gateOpened) drawMarker(ctx, boatIcon, boss.x, boss.y - 58, 84, 84, '', t / 1000);   // Level 4's gate icon, over the dock
         if (isL2 && !gateOpened) drawOrbPulse(ctx, boss.x, boss.y, t / 1000);
-        if (L3) drawL3Markers(t / 1000);   // V11.40: doors, the star (= the gate)   // V10.4: removed leftover -58 offset so the icon centers on the arch art
+        if (ROOMS) drawL3Markers(t / 1000);   // V11.40: doors, the star (= the gate)   // V10.4: removed leftover -58 offset so the icon centers on the arch art
         if (!LV && !gateOpened && gateLockSprite.complete && gateLockSprite.naturalWidth) {
             ctx.save();
             ctx.translate(boss.x, boss.y - 58 + Math.sin(t / 360) * 3);
@@ -2948,6 +2948,7 @@ export function createLevel1(ui, opts = {}) {
         if (d.kind === 'passage' || d.kind === 'vaultDoor') { playSfx('click'); changeRoom(d.to, d.entry); return; }
         if (d.kind === 'whipping') { playSfx('click'); l3Talk(LV.whippingTalk); return; }
         if (d.kind === 'star') { playSfx('click'); clickL3Gate(); return; }
+        if (d.kind === 'gate') { openInteractionEncounter('lockedGate'); return; }   // Level 5's lift: only the locked card until its item, cutscene and boss exist
         if (d.kind === 'djBooth') { openDjBooth(); return; }
         if (d.kind === 'guestList') { openGuestList(); return; }
         if (d.kind === 'vaultSpot') { playSfx('click'); vault.doorClick(); return; }
@@ -3163,7 +3164,7 @@ export function createLevel1(ui, opts = {}) {
                 if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 230 && mouseOver(ks.cx, ks.cy, 62)) drawInspectPill(ctx, ks.cx, ks.y - 12);
                 return;
             }
-            if (d.kind === 'whipping') {
+            if (d.kind === 'whipping' || d.kind === 'gate') {
                 if (gateLockSprite.complete && gateLockSprite.naturalWidth) {
                     ctx.save(); ctx.translate(d.x, d.y - bob); ctx.shadowColor = 'rgba(255,146,195,.55)'; ctx.shadowBlur = 14;
                     const gs = 60 / Math.max(gateLockSprite.naturalWidth, gateLockSprite.naturalHeight);
