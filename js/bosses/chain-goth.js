@@ -295,8 +295,8 @@ export function createChainGothFight(S) {
             c.globalCompositeOperation = 'source-over';
             c.restore();
         };
-        wave(-aimDir, t - CHAIN_SLAM_WARN_AT_MS);   // V11.85: slam one lands behind her (see CHAIN_SLAM_FLIP_AT_MS)
-        wave(aimDir, t - CHAIN_SLAM_HIT_AT_MS);     // slam two (mirrored) lands in front, toward Olly
+        wave(aimDir, t - CHAIN_SLAM_WARN_AT_MS);   // V11.92: slam one lands on Olly's side (she is drawn mirrored until CHAIN_SLAM_FLIP_AT_MS), as Scarlett asked
+        wave(-aimDir, t - CHAIN_SLAM_HIT_AT_MS);    // slam two lands on the other side
     }
 
     function drawChainCombat(c, enemyX, enemyY, nowMs) {
@@ -347,7 +347,7 @@ export function createChainGothFight(S) {
         }
 
         // V9.28: the walk art was drawn facing RIGHT (every other chain animation faces left), so flip it or she walks backwards.
-        const slamMirrored = S.zombieCombatState === 'slam' && (nowMs - S.zombieCombatStateStart) >= CHAIN_SLAM_FLIP_AT_MS;   // V11.85: second slam is mirrored
+        const slamMirrored = S.zombieCombatState === 'slam' && (nowMs - S.zombieCombatStateStart) < CHAIN_SLAM_FLIP_AT_MS;   // V11.92: the FIRST chain hit is the one that is mirrored now, so it lands on Olly's side
         const drawFace = slamMirrored ? (face === 'left' ? 'right' : 'left') : face;   // V9.30: the walk art now natively faces left like the rest of her animations
         const slamGlow = false;   // V9.80: no yellow glow around her whole body any more: the warning is only the floor ring + danger strips
         if (slamGlow) {   // the yellow "ghost": she glows yellow while the slam is coming
@@ -659,7 +659,7 @@ export function createChainGothFight(S) {
                 S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX + aim * step));
             }
             // V9.37: two shockwaves. Wave 0 runs toward Olly's side, wave 1 runs the other way. Both hurt anything on the ground (only jumping avoids them).
-            [[CHAIN_SLAM_WARN_AT_MS, -aim], [CHAIN_SLAM_HIT_AT_MS, aim]].forEach(([at, dirW], wi) => {
+            [[CHAIN_SLAM_WARN_AT_MS, aim], [CHAIN_SLAM_HIT_AT_MS, -aim]].forEach(([at, dirW], wi) => {
                 if (elapsed < at || elapsed >= at + CHAIN_WAVE_MS) return;
                 const bit = 1 << wi, waveT = elapsed - at;
                 if (!((S.chainSlamHitSound | 0) & bit)) { S.chainSlamHitSound = (S.chainSlamHitSound | 0) | bit; playSfx('chain-impact-spin', .95); ui.combatStatus.textContent = wi === 0 ? 'Shockwave! ...and another one the other way. JUMP!' : 'The second shockwave! JUMP!'; }

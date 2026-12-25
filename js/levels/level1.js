@@ -1275,7 +1275,7 @@ export function createLevel1(ui, opts = {}) {
     },
     {
         x: 1236,   // V11.84: moved from (1004,444) to the white X Scarlett marked (top of the map, on the path right of the lantern above the top-right chapel)
-        y: 88,
+        y: 122,   // V11.92: nudged down from 88 so her face is no longer cut off by the top of the screen
         type: 'chain',
         name: 'CHAIN GOTH',
         hp: 100,
