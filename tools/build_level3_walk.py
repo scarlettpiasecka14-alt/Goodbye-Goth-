@@ -17,7 +17,7 @@ ROOMS = {
   'block': [],
  },
  'vault': {
-  'walk': [[(250,675),(1420,675),(1672,941),(0,941)]],
+  'walk': [[(250,675),(1420,675),(1672,941),(0,941)], [(575,590),(1105,590),(1105,690),(575,690)]],   # V11.96: plus the steps up to the round door, so Olly can stand at the vault icon
   'block': [],
  },
  # V11.85: the prison of souls is now a walkable room (floor in front of the four cages; books bottom-left and the red-clothed table right are blocked)

@@ -24,7 +24,7 @@ export const FURY_DESC = `Arabella's temper, which you have decided to keep. Eve
 
 // ---- the cauldron scene: a dark overlay with the cauldron bubbling in the middle ----
 // grant = { fury(), horn(), vial() } are supplied by level1.js (they change the game state). onDone runs after CONTINUE.
-export function showCauldronScene({ grant, sfx, backdrop, onDone }) {
+export function showCauldronScene({ grant, sfx, backdrop, onDone, autoOpen }) {
     const ov = document.createElement('div');
     ov.id = 'arabella-cauldron-scene';
     ov.style.cssText = 'position:fixed;inset:0;z-index:10030;background:#0d070c;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#f5dce7;font:italic 22px Georgia,serif;text-align:center;';
@@ -72,6 +72,7 @@ export function showCauldronScene({ grant, sfx, backdrop, onDone }) {
             onDone: () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); ov.remove(); onDone?.(); }
         });
     }
+    if (autoOpen) setTimeout(openIt, 400);   // V11.98: the cauldron was already clicked on the map
     function onKey(e) { if (e.key === 'Enter' || e.key.toLowerCase() === 'e') openIt(); }
     window.addEventListener('keydown', onKey);
     stage.addEventListener('click', openIt);

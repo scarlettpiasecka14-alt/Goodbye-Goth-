@@ -25,7 +25,7 @@ const PROP = 'assets/level3/props/';
 export const L3_PROPS = {
     club: [ { img: 'chest', x: 190, y: 835, h: 90 }, { img: 'cauldron', x: 1400, y: 830, h: 120 } ],
     corridor: [ { img: 'candles-a', x: 62, y: 850, h: 70 }, { img: 'brazier', x: 1480, y: 850, h: 80 } ],
-    ritual: [ { img: 'altar', x: 770, y: 452, h: 190 }, { img: 'candles-b', x: 92, y: 800, h: 90 }, { img: 'candles-a', x: 1448, y: 800, h: 90 } ]
+    ritual: [ { img: 'candles-b', x: 92, y: 800, h: 90 }, { img: 'candles-a', x: 1448, y: 800, h: 90 } ]
 };
 export const L3_PROP_DIR = PROP;
 
@@ -48,14 +48,14 @@ export const LEVEL3 = {
     // (same bobbing icon + "walk up and click" rule as every other icon in the game).
     rooms: {
         club: {
-            name: 'The Main Club', img: IMG + 'club.webp?v=12010', walk: LEVEL3_WALK_CLUB, zoom: 1.5,
+            name: 'The Main Club', img: IMG + 'club.webp?v=12010', walk: LEVEL3_WALK_CLUB, zoom: 1.5, ollyScale: 1.0,
             entries: { start: { x: 700, y: 575 }, fromCorridor: { x: 1452, y: 392 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 1452, y: 365, to: 'corridor', entry: 'fromClub', hint: 'To the Corridor' }
             ]
         },
         corridor: {
-            name: 'The Corridor', img: IMG + 'corridor.webp?v=12010', walk: LEVEL3_WALK_CORRIDOR, zoom: 1.45,
+            name: 'The Corridor', img: IMG + 'corridor.webp?v=12010', walk: LEVEL3_WALK_CORRIDOR, zoom: 1.4, ollyScale: 1.45,
             entries: { fromClub: { x: 770, y: 735 }, fromRitual: { x: 810, y: 520 }, fromVault: { x: 1370, y: 745 } },
             doors: [
                 { id: 'toClub', kind: 'passage', x: 770, y: 806, to: 'club', entry: 'fromCorridor', hint: 'Back to the Main Club', down: true },
@@ -67,14 +67,14 @@ export const LEVEL3 = {
             ]
         },
         ritual: {
-            name: 'The Ritual Chamber', img: IMG + 'ritual.webp?v=12010', walk: LEVEL3_WALK_RITUAL, zoom: 1.4,
+            name: 'The Ritual Chamber', img: IMG + 'ritual.webp?v=12010', walk: LEVEL3_WALK_RITUAL, zoom: 1.4, ollyScale: 1.3,
             entries: { fromCorridor: { x: 770, y: 790 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 770, y: 812, to: 'corridor', entry: 'fromRitual', hint: 'Back to the Corridor', down: true }
             ]
         },
         vault: {   // the vault ANTECHAMBER (Scarlett's round-door picture): the Zombie Goth guards it; the round door leads on to the prison of souls (an overlay, see js/engine/vault.js)
-            name: 'The Vault Door', img: 'assets/level3/vault-antechamber.webp?v=12010', walk: LEVEL3_WALK_VAULT, zoom: 1.45,
+            name: 'The Vault Door', img: 'assets/level3/vault-antechamber.webp?v=12010', walk: LEVEL3_WALK_VAULT, zoom: 1.4, ollyScale: 1.3,
             entries: { fromCorridor: { x: 770, y: 780 }, fromPrison: { x: 770, y: 640 } },
             doors: [
                 { id: 'toCorridor', kind: 'passage', x: 770, y: 812, to: 'corridor', entry: 'fromVault', hint: 'Back to the Corridor', down: true }
@@ -83,7 +83,7 @@ export const LEVEL3 = {
         // V11.85 (Scarlett, 22 Dec): the Soul Room (prison of souls) is a real walkable room, not a full-screen picture. The four cage padlocks and the look-at objects are added by code
         // (see js/engine/vault.js cageDoors and `looks` below); the souls' picture is drawn over the empty-cage room until they are freed.
         prison: {
-            name: 'The Soul Room', img: 'assets/level3/vault-prison-empty.webp?v=12010', walk: LEVEL3_WALK_PRISON, zoom: 1.3,
+            name: 'The Soul Room', img: 'assets/level3/vault-prison-empty.webp?v=12010', walk: LEVEL3_WALK_PRISON, zoom: 1.3, ollyScale: 1.3,
             entries: { fromVault: { x: 770, y: 790 } },
             doors: [
                 { id: 'toVault', kind: 'passage', x: 770, y: 840, to: 'vault', entry: 'fromPrison', hint: 'Back to the Vault Door', down: true }
@@ -124,11 +124,11 @@ export const LEVEL3 = {
     // V11.75: the three vault clues (Scarlett, 21 Dec). Each is a small picture lying on the map, in its own room. Inspect it: it is collected, vanishes, Tom comments and
     // it goes in his Journal (never the backpack). Together they spell the vault code 752AD. x, y = world pixels on the 1536 x 864 room.
     vaultClues: [
-        { id: 'watch', room: 'club', x: 520, y: 420, h: 56, img: 'assets/level3/clues/clue-watch-seven.webp', journalKey: 'curio:vaultWatch', name: 'A Watch Stuck at Seven',
+        { id: 'watch', room: 'club', x: 520, y: 420, h: 34, img: 'assets/level3/clues/clue-watch-seven.webp', journalKey: 'curio:vaultWatch', name: 'A Watch Stuck at Seven',
           tom: [{ speaker: 'Tom', text: 'A watch stuck on 7 o\'clock. How mysterious. Best hold on to that.' }] },
-        { id: 'key', room: 'corridor', x: 588, y: 570, h: 56, img: 'assets/level3/clues/clue-room-key-52a.webp', journalKey: 'curio:vaultKey', name: 'A Room Key Marked 52A',
+        { id: 'key', room: 'corridor', x: 588, y: 570, h: 34, img: 'assets/level3/clues/clue-room-key-52a.webp', journalKey: 'curio:vaultKey', name: 'A Room Key Marked 52A',
           tom: [{ speaker: 'Tom', text: 'Hmm. A rather peculiar room key. I wonder what 52A refers to. Maybe it unlocks something, or maybe not. I\'ll keep a hold of it.' }] },
-        { id: 'keychain', room: 'ritual', x: 1400, y: 560, h: 56, img: 'assets/level3/clues/clue-keychain-d.webp', journalKey: 'curio:vaultKeychain', name: 'A Keychain with a Letter D',
+        { id: 'keychain', room: 'ritual', x: 1400, y: 560, h: 34, img: 'assets/level3/clues/clue-keychain-d.webp', journalKey: 'curio:vaultKeychain', name: 'A Keychain with a Letter D',
           tom: [{ speaker: 'Tom', text: 'A single letter? How mysterious. Perhaps somebody\'s rather unimaginative initials. Another clue… they all seem to go together, but I\'m not sure how.' }] }
     ],
     // The star's glow is drawn by code over the picture: five points of the pentagram (world px) and its circle.
@@ -140,6 +140,7 @@ export const LEVEL3 = {
     dialogue: {
         walking: 'The bass is doing something unpleasant to your ribcage. Nobody here seems to mind.',
         start: 'You come to in the middle of a goth club, standing on a pentagram, which feels like a bad sign. The DJ has not acknowledged you. The souls in the cages have, but only to sigh.',
+        pinWaiting: '\u{1F4CD} Your chores are done, but the club is not quite finished with you. Something in the Corridor, behind a door marked LOST SOULS VAULT, is waiting to be noticed. Go and have a look. (You do not have to do what it asks.)',   // MINE: tone thread to review
         keyAppears: '📍 Something crimson has clattered onto the floor somewhere. The club, it seems, considers your chores done.',
         keyPickup: '📍 Hmm. A mysterious crimson pin. Whatever could it be for...',
         gateLocked: 'The star waits, and the pin is in your bag. Open your backpack ({inv}), select the pin and press USE while standing beside the star.',

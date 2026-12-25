@@ -17,7 +17,7 @@ import { getVolumes } from '../audio.js?v=12010';
 
 const DIR = 'assets/items/guest-list/';
 const SRC = { before: DIR + 'guest-list-before.webp?v=12010', during: DIR + 'guest-list-during.webp?v=12010', after: DIR + 'guest-list-after.webp?v=12010' };
-const ICON_H = 68;          // how tall the list is drawn on the club floor (world px)
+const ICON_H = 46;          // how tall the list is drawn on the club floor (world px)
 const NOTICE_R = 170;       // how close Olly must stand to inspect it
 const PW = 657, PH = 724;   // the pictures' size
 

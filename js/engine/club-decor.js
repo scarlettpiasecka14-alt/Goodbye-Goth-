@@ -25,7 +25,7 @@ const ROOMS = {
     ritual: {
         smoke: [{ y: 560, sp: 5, x0: 200, w: 400, a: .2 }, { y: 690, sp: 4, x0: 1000, w: 380, a: .16 }],
         glitter: [{ x: 1000, y: 520, w: 280, a: .3, ph: 1 }],
-        flames: [{ x: 92, y: 735, h: 36 }, { x: 1448, y: 735, h: 36 }, { x: 640, y: 292, h: 30 }, { x: 900, y: 292, h: 30 }],
+        flames: [{ x: 92, y: 735, h: 36 }, { x: 1448, y: 735, h: 36 }],
         bats: true
     },
     vault: { smoke: [{ y: 640, sp: 4, x0: 500, w: 380, a: .14 }], flames: [] },

@@ -578,7 +578,7 @@ export function createLevel1(ui, opts = {}) {
     if (!LV) setTimeout(preloadLevel2Map, 15000);
     const keySprite = LV ? Object.assign(new Image(), { src: LV.keyItem.mapImg || LV.keyItem.img }) : goldenKeySprite;   // V11.71: Level 3's pin has a wide map sprite and a square backpack icon
     if (LV) ITEM_INFO.key = { ...ITEM_INFO.key, ...LV.keyItem };
-    const OLLY_MAP_DRAW_SCALE = 1.0;   // V11.78: ONE Olly size on every level (Scarlett 21 Dec). It was .92 / .80 / 1.0. Tom is sized from this too (see drawTomFollower).
+    let OLLY_MAP_DRAW_SCALE = 1.0;   // V11.78: ONE Olly size on every level (Scarlett 21 Dec). It was .92 / .80 / 1.0. Tom is sized from this too (see drawTomFollower).
     // Level 2 borrows Find the Princess / Devil's Fingers / Sophia from level2.js (its own overlay + canvas).
     let extras = null;
     if (LV && !L3) {
@@ -1372,6 +1372,8 @@ export function createLevel1(ui, opts = {}) {
         veilBeforeFight = null,   // V11.22: the veil count Olly walked into the current fight with; a knock-out puts it back (a win keeps the spent uses)
         veilUntil = -1e9,   // purely cosmetic: draws the shimmer while a veil use is active (the actual invincibility is player.invuln, same as dodge)
         keySpawnAnnounced = false,
+        vaultSeen = false,        // V11.96 (Scarlett, 22 Dec): Level 3's pin only drops once the player has FOUND the Vault side quest (clicked its door and seen the card). Finishing it stays optional.
+        pinHintShown = false,
         keyChimePending = false,   // V11.84: the key has dropped but its chime has not played yet (it waits for a clear map)
         inventory = {},
         frozenLevels = {},   // V11.23: finished levels' progress, by level number ({1: a full save of Level 1 as Olly left it})
@@ -1552,8 +1554,9 @@ export function createLevel1(ui, opts = {}) {
         y: gy
     });
     function reveal() { revealAround(x, y, true); }
+    function l3TasksDone() { return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length; }   // the three required Level 3 tasks (the Vault and the DJ are optional)
     function objectivesComplete() {
-        if (L3) return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length;   // V11.71: Level 3: the pin drops once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
+        if (L3) return l3TasksDone() && (vaultSeen || keyCollected);   // V11.71: Level 3: the pin drops once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
         return kills >= 2 && relationshipDone && puzzleSolved && (!LV || metTom)   // V9.94: Level 2 also needs Tom found
     }
     function unlockedBoss() {
@@ -1959,6 +1962,10 @@ export function createLevel1(ui, opts = {}) {
         ui.puzzleEl.textContent = puzzleSolved ? 'Answered' : 'Locked';
         if (ui.journalOpenButton) ui.journalOpenButton.classList.toggle('hidden', !(LV && metTom));   // V10.18: Tom's Journal button lives inside the backpack now - only shows once Tom's actually with you
         refreshInventoryUI();
+        if (L3 && l3TasksDone() && !vaultSeen && !keyCollected && !pinHintShown) {   // the pin is waiting for the player to find the Vault: say so, once
+            pinHintShown = true;
+            ui.dialogue.textContent = LV.dialogue.pinWaiting;
+        }
         if (objectivesComplete() && !keyCollected && !keySpawnAnnounced) {
             keySpawnAnnounced = true;
             keyChimePending = true;   // V11.84: the chime itself plays from the map loop, once the map is clear (see mapIsClear)
@@ -2713,6 +2720,7 @@ export function createLevel1(ui, opts = {}) {
     // goths and every "done" flag live in the same variables as every other level, so changing room can never reset them.
     // =====================================================================================================
     let l3Busy = false;                                   // a conversation is on screen: map clicks are paused
+    const CAULDRON_SPOT = { x: 1180, y: 720 };           // V11.98: where Arabella's cauldron stands in the Ritual Chamber (world px, on the walkable floor, outside the star)
     let vaultState = { visited: false, done: false };     // the optional Lost Souls Vault (saved): visited, done, clues{}, unlocked, talked, solved{}, released
     // V11.75: THE VAULT. js/engine/vault.js draws and decides; this `host` is everything it needs from the level.
     const vault = createVault({
@@ -2803,7 +2811,7 @@ export function createLevel1(ui, opts = {}) {
         if (stopped) return;   // 22 Dec: a torn-down Level 3 must not answer key presses
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || mode !== 'map' || l3Busy) return;
         if (!(e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump')) return;
-        const t = l3Doors().find(d => (d.kind === 'clue' || d.kind === 'vaultSpot' || d.kind === 'cage' || d.kind === 'look') && Math.hypot(x - d.x, y - d.y) < (d.pad || 120));
+        const t = l3Doors().find(d => (d.kind === 'clue' || d.kind === 'vaultSpot' || d.kind === 'cage' || d.kind === 'look' || d.kind === 'cauldron') && Math.hypot(x - d.x, y - d.y) < (d.pad || 120));
         if (t) { e.preventDefault(); l3Activate(t); }
     });
     let ritualT0 = null;                                  // when the star was lit (for the glow ramp); null = not lit this session
@@ -2840,7 +2848,8 @@ export function createLevel1(ui, opts = {}) {
     function applyRoom(id, entryKey) {
         const R = LV.rooms[id]; if (!R) return;
         currentRoom = id;
-        MAP_ZOOM = R.zoom || LV.mapZoom;   // V11.85: each Level 3 room has its own camera zoom (Olly's sprite size never changes, only the zoom)
+        MAP_ZOOM = R.zoom || LV.mapZoom;
+        OLLY_MAP_DRAW_SCALE = R.ollyScale || 1.0;   // V11.96: Olly (and Tom, who is sized from this) is drawn bigger in rooms with huge doors, so he is in proportion   // V11.85: each Level 3 room has its own camera zoom (Olly's sprite size never changes, only the zoom)
         mapBg = roomImage(id);
         ACTIVE_WALK = decodeWalkRle(R.walk, ACTIVE_ROWS);
         walkDebugCanvas = null;
@@ -2848,7 +2857,7 @@ export function createLevel1(ui, opts = {}) {
         if (e) { x = e.x; y = e.y; }
         cameraX = x; cameraY = y - CAM_LEAD_Y;
         tomX = x; tomY = y;
-        if (id === 'vault') vaultState.visited = true;
+        if (id === 'vault') { vaultState.visited = true; vaultSeen = true; }
         l3DoorArmed = false;   // re-arms once Olly steps clear of the doorway he arrived at
         setTimeout(() => { if (currentRoom === id) R.doors.forEach(d => d.to && roomImage(d.to)); }, 1500);   // quietly fetch the rooms next door (small files) so the next fade is instant
     }
@@ -2877,7 +2886,7 @@ export function createLevel1(ui, opts = {}) {
     function l3WalkThroughDoors() {
         if (!L3 || !LV || mode !== 'map' || l3Busy) return;
         const R = LV.rooms[currentRoom]; if (!R) return;
-        const hit = R.doors.find(d => d.kind === 'passage' && Math.hypot(x - d.x, y - d.y) < 55);
+        const hit = R.doors.find(d => (d.kind === 'passage' || d.kind === 'vaultDoor' || d.kind === 'whipping') && Math.hypot(x - d.x, y - d.y) < 70);   // V11.96: the corridor's Vault and Whipping doors work by walking too (only passages did before), and the trigger is a little wider (55 -> 70)
         if (!hit) { l3DoorArmed = true; return; }
         if (!l3DoorArmed) return;
         l3DoorArmed = false;
@@ -2896,6 +2905,8 @@ export function createLevel1(ui, opts = {}) {
             (R.looks || []).forEach(l => list.push({ id: 'look:' + l.id, kind: 'look', x: l.x, y: l.y, look: l, hint: l.name }));
         }
         list.push(...vault.clueDoors(currentRoom));   // V11.75: the three vault clues, until each is collected
+        // V11.98 (Scarlett 25 Dec): after Arabella falls, her cauldron stands in the Ritual Chamber and Olly walks up to it like any other map object (it no longer pops up by itself)
+        if (currentRoom === 'ritual' && patriciaDefeated && !vaultState.cauldronDone) list.push({ id: 'cauldron', kind: 'cauldron', x: CAULDRON_SPOT.x, y: CAULDRON_SPOT.y, hint: 'The cauldron' });
         return list;
     }
     function l3Target(pt, near) {
@@ -2915,6 +2926,7 @@ export function createLevel1(ui, opts = {}) {
         playTomTalk({ lines, portrait: 'assets/characters/tom/tom-front.webp', onDone: () => { l3Busy = false; done?.(); holdJournalNotes(false, 500); } });
     }
     function l3Activate(d) {
+        if (d.kind === 'vaultDoor' && !vaultSeen) { vaultSeen = true; vaultState.discovered = true; stats(); saveGame(true); }   // V11.96: the player has found the side quest (even if they walk away from the card): the pin may now drop
         if (d.kind === 'vaultDoor' && !vaultState.visited && LV.encounters?.vaultQuest) { openInteractionEncounter('vaultQuest', { to: d.to, entry: d.entry }); return; }   // V11.78: first time, the side-quest card (BEGIN QUEST / KEEP EXPLORING)
         if (d.kind === 'passage' || d.kind === 'vaultDoor') { playSfx('click'); changeRoom(d.to, d.entry); return; }
         if (d.kind === 'whipping') { playSfx('click'); l3Talk(LV.whippingTalk); return; }
@@ -2925,6 +2937,7 @@ export function createLevel1(ui, opts = {}) {
         if (d.kind === 'clue') { vault.collectClue(d.clue); return; }
         if (d.kind === 'cage') { playSfx('click'); vault.cageClick(d.cage); return; }   // V11.85: a padlock in the Soul Room
         if (d.kind === 'look') { playSfx('click'); l3Talk(d.look.tom); return; }
+        if (d.kind === 'cauldron') { playSfx('click'); arabellaCauldron(); return; }   // V11.98: walk up, click (or Enter / E / A): the cauldron opens and gives its three rewards
     }
     // V11.73 (Scarlett's gate rules, same as Level 1 and 2): the gate icon sits in the middle of the occult star.
     //  - Clicking it without the pin in the backpack (tasks unfinished, OR finished but the pin not picked up yet): a still card, only KEEP EXPLORING.
@@ -2932,7 +2945,7 @@ export function createLevel1(ui, opts = {}) {
     function clickL3Gate() {
         if (mode !== 'map' || l3Busy) return;
         if (gateOpened) { showBossIntro(); return; }   // the cutscene already happened (e.g. came back from SAVE AND QUIT)
-        if (!keyCollected) { openInteractionEncounter('lockedGate'); return; }
+        if (!keyCollected) { if (l3TasksDone() && !vaultSeen) { ui.dialogue.textContent = LV.dialogue.pinWaiting; } openInteractionEncounter('lockedGate'); return; }
         ui.dialogue.textContent = LV.dialogue.gateLocked.replace('{inv}', actionHint('inventory'));
     }
     // USE on the pin, standing by the star: Olly pricks his finger, the floor opens, he falls into the dungeon, Arabella's intro, then her encounter card (I'M READY / SAVE AND QUIT).
@@ -3046,9 +3059,16 @@ export function createLevel1(ui, opts = {}) {
         l3Doors().forEach(d => {
             const bob = Math.sin(t * 4.8) * 4.5;
             if (d.kind === 'clue') {   // V11.75: a small object on the floor with a gold glint; INSPECT shows once Olly is close
-                if (!l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 38, t, Math.hypot(x - d.x, y - d.y));
+                if (!l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 26, t, Math.hypot(x - d.x, y - d.y));
                 vault.drawClue(ctx, d, t);
-                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150 && mouseOver(d.x, d.y, 48)) drawInspectPill(ctx, d.x, d.y - (d.clue.h || 56) / 2 - 14);
+                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 150 && mouseOver(d.x, d.y, 48)) drawInspectPill(ctx, d.x, d.y - (d.clue.h || 34) / 2 - 14);
+                return;
+            }
+            if (d.kind === 'cauldron') {   // V11.98: her cauldron (Scarlett's prop picture) with a purple glow like the other things you can inspect; INSPECT shows on hover once Olly is close
+                let im = propImgs.cauldron; if (!im) { im = propImgs.cauldron = new Image(); im.src = L3_PROP_DIR + 'cauldron.png'; }
+                if (!l3Busy) drawCuriosityGlow(ctx, d.x, d.y - 50, 46, t, Math.hypot(x - d.x, y - d.y));
+                if (im.complete && im.naturalWidth) { const h = 130, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, d.x - w / 2, d.y + 18 - h, w, h); }
+                if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 170 && mouseOver(d.x, d.y - 50, 60)) drawInspectPill(ctx, d.x, d.y - 150);
                 return;
             }
             if (d.kind === 'cage') { vault.drawCage(ctx, d, t, drawOrbPulse); return; }   // V11.85: the padlock icons in the Soul Room
@@ -3071,7 +3091,7 @@ export function createLevel1(ui, opts = {}) {
             }
             if (d.kind === 'guestList') {
                 guestList.setDiscovered(!!journalSeen[GL_KEY]);
-                if (!journalSeen[GL_KEY] && !l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 38, t, Math.hypot(x - d.x, y - d.y));   // glows until it has been read
+                if (!journalSeen[GL_KEY] && !l3Busy) drawCuriosityGlow(ctx, d.x, d.y, 28, t, Math.hypot(x - d.x, y - d.y));   // glows until it has been read
                 guestList.draw(ctx, guestListNear() && !l3Busy, guestListNear() && !l3Busy && mouseOver(d.x, d.y, 60));   // INSPECT only on hover; no name label ("A guest list") any more
                 return;
             }
@@ -3954,9 +3974,11 @@ export function createLevel1(ui, opts = {}) {
         else if (hp > 1) { hp -= 1; inventory.vialLost = (inventory.vialLost || 0) + 1; stats(); }   // on the map the drain stops at 1 HP: only a fight can kill Olly (there is no map death screen)
     }
     // the cauldron after Arabella: the three rewards, then the (placeholder) defeat card
+    function arabellaComplete() { showCompletionScreen('assets/level3/arabella-encounter.webp', 'Arabella defeated', 'ARABELLA DEFEATED!', LV.complete.sub, 'SAVE AND QUIT', 'quit-after-boss'); }
     function arabellaCauldron() {
         stats(); saveGame(true);
         showCauldronScene({
+            autoOpen: true,   // V11.98: Olly already walked up to it, so it opens at once
             backdrop: 'assets/level3/arabella-arena.png',
             sfx: (n, v) => playSfx(n, v),
             grant: {
@@ -3964,7 +3986,7 @@ export function createLevel1(ui, opts = {}) {
                 horn() { inventory.horn = HORN_USES; syncBag(); refreshInventoryUI(); },
                 vial() { inventory.vial = 1; syncBag(); refreshInventoryUI(); }
             },
-            onDone: () => { saveGame(true); showCompletionScreen('assets/level3/arabella-encounter.webp', 'Arabella defeated', 'ARABELLA DEFEATED!', LV.complete.sub, 'SAVE AND QUIT', 'quit-after-boss'); }
+            onDone: () => { vaultState.cauldronDone = true; saveGame(true); arabellaComplete(); }
         });
     }
     function useFairyDust() {
@@ -4980,7 +5002,11 @@ export function createLevel1(ui, opts = {}) {
                 hp = maxHp;
                 patriciaDefeated = true;   // the saved "boss beaten" flag (for Level 2 it means Sophia)
                 if (L3) {   // V11.84: Arabella has no death clip: at 0 HP the defeat cutscene plays. PLACEHOLDER card until Scarlett's cutscene exists.
-                    arabellaCauldron();
+                    // V11.98: back on the map in the Ritual Chamber, her cauldron waiting: Olly has to walk up to it (see l3Doors / l3Activate 'cauldron')
+                    if (currentRoom !== 'ritual') applyRoom('ritual', Object.keys(LV.rooms.ritual.entries)[0]);
+                    x = CAULDRON_SPOT.x - 150; y = CAULDRON_SPOT.y;
+                    stats(); saveGame(true);
+                    ui.dialogue.textContent = 'Arabella is gone. Her cauldron is not. It is bubbling in a way that suggests it has opinions.';
                     return;
                 }
                 discover('item:bow');   // V10.65: Tom's Journal - she leaves her bow behind
@@ -5614,7 +5640,8 @@ export function createLevel1(ui, opts = {}) {
         if (lvOf(state) !== (LV ? LV.number : 1)) return false;   // V9.94: a save belongs to one level
         try {
             if (L3 && state.room && LV.rooms[state.room]) applyRoom(state.room);   // V11.40: back into the right room BEFORE the position is checked against its walls
-            if (L3 && state.vault && typeof state.vault === 'object') vaultState = { ...vaultState, ...state.vault };
+            if (L3) vaultSeen = false;
+            if (L3 && state.vault && typeof state.vault === 'object') { vaultState = { ...vaultState, ...state.vault }; if (vaultState.discovered || vaultState.visited) vaultSeen = true; }   // V11.96: old saves that already visited the vault count as having found it
             if (L3 && state.dj && typeof state.dj === 'object') { djState = { pick: DJ_PLAYLISTS.some(p => p.id === state.dj.pick) ? state.dj.pick : null, locked: !!state.dj.locked }; applyDjMusic(); }
             x = Number.isFinite(state.x) ? Math.min(WORLD_W - 40, Math.max(40, state.x)) : x;
             y = Number.isFinite(state.y) ? Math.min(WORLD_H - 40, Math.max(40, state.y)) : y;
@@ -5686,6 +5713,7 @@ export function createLevel1(ui, opts = {}) {
             // V9.90: she was already beaten when this save was made, but nothing before this persisted
             // that - loading just dropped you on a finished-looking map with no way to actually move on.
             // Put the win screen straight back up so "Ready" / "Save and Quit" are reachable again.
+            else if (patriciaDefeated && L3) { hp = maxHp; stats(); if (vaultState.cauldronDone) arabellaComplete(); }   // V11.98: Level 3: the cauldron waits on the map until it has been opened; after that, the level-complete card returns
             else if (patriciaDefeated) { isBoss = true; hp = maxHp; stats(); ui.win.classList.remove('hidden'); }
             return true;
         } catch (err) {
