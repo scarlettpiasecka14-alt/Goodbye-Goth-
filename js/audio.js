@@ -605,14 +605,16 @@ export function setClubPlaylist(file, fallbackIdx = 0) {   // file: path inside 
 // V11.62: the DJ's playlist list - hear a short preview of a playlist while the club music is quietly ducked.
 let previewEl = null;
 export function stopPreview() { if (previewEl) { clearTimeout(previewEl._t); try { previewEl.pause(); } catch (e) {} previewEl = null; } }
-export function previewTrack(file, fallbackIdx = 0, onEnd, ms = 12000) {   // plays the first `ms` of the file (or a map song if the file does not exist yet)
+export function previewTrack(file, fallbackIdx = 0, onEnd, ms = 16000) {   // plays the first `ms` of the file (or a map song if the file does not exist yet)
     stopPreview();
     const begin = (f, isFallback) => {
         const a = new Audio(`assets/audio/music/${f}`); a.volume = Math.max(0, Math.min(1, vol.master * vol.music * trimFor(f)));
         previewEl = a;
         a.addEventListener('error', () => { if (previewEl === a && !isFallback) begin(MUSIC.map[fallbackIdx % MUSIC.map.length], true); });
         a.addEventListener('ended', () => { if (previewEl === a) { previewEl = null; onEnd?.(); } });
-        a._t = setTimeout(() => { if (previewEl === a) { stopPreview(); onEnd?.(); } }, ms);
+        a.preload = 'auto';
+        // 25 Dec: the stop-timer starts only when the sound actually starts, so a slow-loading file is never cut short (and the club song never creeps back mid-preview)
+        a.addEventListener('playing', () => { if (previewEl === a && !a._t) a._t = setTimeout(() => { if (previewEl === a) { stopPreview(); onEnd?.(); } }, ms); }, { once: true });
         a.play().catch(() => {});
     };
     begin(file, false);
