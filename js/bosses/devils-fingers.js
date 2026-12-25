@@ -3,7 +3,7 @@
 // and the grab + burrow rebuilt. She runs on Level 1's fight screen: level1.js hands her `api`
 // (positions, damage, rings, sounds) and she does the rest.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=11940';   // V11.85: the shared countdown beat
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=11950';   // V11.85: the shared countdown beat
 
 const DIR = 'assets/characters/devilsfingers';
 const TK_REF = 76.5;   // V11.54: the size her pale trunk should have on screen in every frame of every clip (sqrt of its pixel area; measured in tools/build_df_anchors.py)
@@ -12,19 +12,19 @@ const REF_CX = -16;   // V11.22: where her base sits in the standing pose (frame
 const CLIPS = ['df_disappear', 'df_grab', 'df_hurt', 'df_death', 'df_intro', 'df_creepycrawl', 'df_dfcrawl', 'df_flick', 'df_acidtrip'];
 const atlases = {};
 const ACID_ART = {};   // V11.01: bomb + splat pictures cut out of the acid clip (assets/characters/devilsfingers/acid/)
-for (const n of ['bomb1', 'bomb2', 'splat1', 'splat2', 'splat3']) { const im = new Image(); im.src = `${DIR}/acid/${n}.webp?v=11940`; ACID_ART[n] = im; }
+for (const n of ['bomb1', 'bomb2', 'splat1', 'splat2', 'splat3']) { const im = new Image(); im.src = `${DIR}/acid/${n}.webp?v=11950`; ACID_ART[n] = im; }
 let requested = false;
 export function preloadDevilsFingers() {
     if (requested) return;
     requested = true;
     // V11.22: anchors.json says where her mossy base sits in every frame (tools/build_df_anchors.py), so each clip can be
     // slid back onto her real position. Without it she still draws (just with the old drift), so a failed load isn't fatal.
-    Promise.all([fetch(`${DIR}/atlas_data.json?v=11940`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11940`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
+    Promise.all([fetch(`${DIR}/atlas_data.json?v=11950`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=11950`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
         for (const name of CLIPS) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${DIR}/atlas/${name}.webp?v=11940`;   // V11.51: new one-piece grab + hurt clips
+            img.src = `${DIR}/atlas/${name}.webp?v=11950`;   // V11.51: new one-piece grab + hurt clips
             atlases[name] = { img, frames: d.frames, scale: d.scale, anchor: anchors[name]?.cx, tk: anchors[name]?.tk };
         }
     }).catch(() => {});

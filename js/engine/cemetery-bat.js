@@ -11,9 +11,9 @@
    - sparkles = small stars that drift down and fade.
    level1.js owns the saved flag; this file only moves and draws the bat and tells level1.js when to record it. */
 
-const FLY_SRC = 'assets/characters/bat/bat-fly.webp?v=11940';
-const PERCH_SRC = 'assets/characters/bat/bat-perched.webp?v=11940';        // V11.54: Scarlett's sleepy picture: wings folded, eyes closed and smiling
-const PERCH_OPEN_SRC = 'assets/characters/bat/bat-perched-open.webp?v=11940';   // V11.54: the same pose with wide heart eyes (he looks up when Olly comes near)
+const FLY_SRC = 'assets/characters/bat/bat-fly.webp?v=11950';
+const PERCH_SRC = 'assets/characters/bat/bat-perched.webp?v=11950';        // V11.54: Scarlett's sleepy picture: wings folded, eyes closed and smiling
+const PERCH_OPEN_SRC = 'assets/characters/bat/bat-perched-open.webp?v=11950';   // V11.54: the same pose with wide heart eyes (he looks up when Olly comes near)
 const PERCH_H = 45;                // V11.77: sitting height in map pixels (was 100, Scarlett: bigger than Olly; at least 50% smaller)
 const DRAW_H = 72;                 // map pixels tall, flying
 const NOTICE_R = 190;              // Olly must be this close to a perched bat to inspect him

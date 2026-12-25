@@ -6,7 +6,7 @@
    (the falling petals and leaves live in fx.js with the other particles).
    Every picture is loaded once, and anything not loaded yet is simply skipped (no errors, no blank screen). */
 const DIR = 'assets/environment/level1-deco/';
-const V = '?v=11940';
+const V = '?v=11950';
 const load = n => { const im = new Image(); im.src = DIR + n + '.webp' + V; return im; };
 const ok = im => im.complete && im.naturalWidth > 0;
 const WORLD_W = 1536, WORLD_H = 1024;

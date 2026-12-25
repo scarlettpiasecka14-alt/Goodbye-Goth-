@@ -11,7 +11,7 @@
         then Tom's item card hands over THE SOUL TURNER, which takes Olly back to levels he has visited.
    Everything is saved in vaultState (level1.js saves it): { visited, done, clues:{}, unlocked, talked, solved:{}, released }.
    This file only draws and decides; level1.js hands it the few things it needs (the `host` below). */
-import { crestPuzzle, cipherPuzzle, conduitPuzzle, makeKeypad, keyToValue, makeFrame, el } from './vault-puzzles.js?v=11940';
+import { crestPuzzle, cipherPuzzle, conduitPuzzle, makeKeypad, keyToValue, makeFrame, el } from './vault-puzzles.js?v=11950';
 
 const CSS = `
 .vv-wrap{position:fixed;inset:0;z-index:44;background:#05020a;display:flex;align-items:center;justify-content:center}
@@ -81,7 +81,7 @@ export function createVault({ cfg, host }) {
 
     // ---------------------------------------------------------------- 1. the clues
     const imgs = {};
-    function clueImg(c) { if (!imgs[c.id]) { const i = new Image(); i.src = c.img + '?v=11940'; imgs[c.id] = i; } return imgs[c.id]; }
+    function clueImg(c) { if (!imgs[c.id]) { const i = new Image(); i.src = c.img + '?v=11950'; imgs[c.id] = i; } return imgs[c.id]; }
     function clueDoors(room) {
         return (cfg?.vaultClues || []).filter(c => c.room === room && !V().clues[c.id]).map(c => ({ id: 'clue:' + c.id, kind: 'clue', x: c.x, y: c.y, clue: c, hint: c.name }));
     }

@@ -20,7 +20,7 @@
    but this file does NOT share any state with level1.js - it's a fully separate module,
    on purpose, so nothing here can affect the real Level 1 playthrough. */
 
-import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=11940';
+import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=11950';
 
 const WORLD_W = 1536, WORLD_H = 1024;
 const MAP_ZOOM = 1.9;   // bumped up from 1.5 per Scarlett - a closer, tighter framing
@@ -85,7 +85,7 @@ const MUSHROOM_TYPES = [
 ];
 MUSHROOM_TYPES.forEach(m => { m.img = new Image(); m.img.src = m.src; });
 const fpPrincessImg = new Image(); fpPrincessImg.src = FP_DIR + 'princess-scarlett.webp';
-const fpFoundImg = new Image(); fpFoundImg.src = FP_DIR + 'princess-found-peek.webp?v=11940';   // V10.32: Scarlett's real "Challenge Complete!" art
+const fpFoundImg = new Image(); fpFoundImg.src = FP_DIR + 'princess-found-peek.webp?v=11950';   // V10.32: Scarlett's real "Challenge Complete!" art
 // V10.20, Scarlett's redesign: it felt like a pure gamble because you never actually
 // SAW which mushroom she'd swapped into (see the switch-reveal animation in
 // updateMushroom/drawMushroomGame below) - that's the real fix. This structure change is
@@ -111,30 +111,39 @@ const fpFoundImg = new Image(); fpFoundImg.src = FP_DIR + 'princess-found-peek.w
 //   swapTime   seconds each trade takes (smaller = faster)
 //   switches   how many times the PRINCESS herself jumps to a different mushroom (0 = never)
 //   layout     'line' = one row, 'scatter' = two staggered rows, mushrooms dart across the screen on curved paths
-//   cycle      (scatter only) 0-1 chance that a trade is a 3-way merry-go-round instead of a 2-way swap
-// Rounds 1-9 have switches: 0 - she stays put while the mushrooms shuffle. Only the three mixed rounds
-// (10-12, two of each mushroom = 6) make her jump, and the hop never comes right at the end (see buildSwapQueue).
+//   cycle      0-1 chance that a trade is a 3-way merry-go-round instead of a 2-way swap
+// V11.95 (Scarlett, 25 Dec: "way too easy"). Three things made it easy: only one pair ever moved at a time, her mushroom often sat
+// out the trades (in the six-mushroom rounds it stood still for two trades in three), and some of her jumps were silently skipped.
+// New dials (leave one out and it is off):
+//   pairs      0-1 chance that TWO pairs trade places at the same moment
+//   feints     how many trades are bluffs: they set off towards each other, then scuttle back to where they started
+//   decoy      true = whenever the princess jumps, a second princess jumps too, out of a mushroom she was never under
+//   hopTime    seconds the princess's jump takes (default HOP_SECONDS)
+//   chase      0-1 chance that a trade involves HER mushroom (default CHASE)
 const SHELL_ROUNDS = [
-    { count: 3, types: ['small', 'small', 'small'], swaps: 9, swapTime: .38, switches: 0 },
-    { count: 3, types: ['small', 'small', 'small'], swaps: 10, swapTime: .36, switches: 0 },
-    { count: 3, types: ['small', 'small', 'small'], swaps: 11, swapTime: .34, switches: 0 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 11, swapTime: .32, switches: 0 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 12, swapTime: .30, switches: 0 },
-    { count: 3, types: ['tall', 'tall', 'tall'], swaps: 13, swapTime: .28, switches: 0 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 13, swapTime: .26, switches: 0 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 14, swapTime: .25, switches: 0 },
-    { count: 3, types: ['huge', 'huge', 'huge'], swaps: 15, swapTime: .23, switches: 0 },
-    { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 12, swapTime: .34, switches: 2, layout: 'line' },
-    { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 14, swapTime: .40, switches: 2, layout: 'scatter', cycle: .25 },
-    { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 16, swapTime: .36, switches: 3, layout: 'scatter', cycle: .4 }
+    { count: 3, types: ['small', 'small', 'small'], swaps: 12, swapTime: .27, switches: 0 },
+    { count: 4, types: ['small', 'small', 'small', 'small'], swaps: 13, swapTime: .29, switches: 0, pairs: .4 },
+    { count: 4, types: ['small', 'small', 'small', 'small'], swaps: 15, swapTime: .28, switches: 0, pairs: .5, feints: 2 },
+    { count: 4, types: ['tall', 'tall', 'tall', 'tall'], swaps: 16, swapTime: .27, switches: 0, pairs: .7, feints: 2 },
+    { count: 4, types: ['tall', 'tall', 'tall', 'tall'], swaps: 17, swapTime: .27, switches: 0, pairs: .7, cycle: .3 },
+    { count: 5, types: ['tall', 'tall', 'tall', 'tall', 'tall'], swaps: 18, swapTime: .27, switches: 0, pairs: .8, feints: 3 },
+    { count: 5, types: ['huge', 'huge', 'huge', 'huge', 'huge'], swaps: 18, swapTime: .27, switches: 0, pairs: .8, cycle: .35 },
+    { count: 5, types: ['huge', 'huge', 'huge', 'huge', 'huge'], swaps: 20, swapTime: .26, switches: 0, pairs: .9, cycle: .3, feints: 3 },
+    { count: 5, types: ['huge', 'huge', 'huge', 'huge', 'huge'], swaps: 22, swapTime: .24, switches: 0, pairs: 1, feints: 4 },
+    { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 22, swapTime: .30, switches: 2, layout: 'line', pairs: .8, feints: 2, hopTime: 1.1 },
+    { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 24, swapTime: .34, switches: 3, layout: 'scatter', cycle: .3, pairs: .8, decoy: true, hopTime: 1.1 },
+    { count: 6, types: ['small', 'small', 'tall', 'tall', 'huge', 'huge'], swaps: 28, swapTime: .30, switches: 3, layout: 'scatter', cycle: .4, pairs: 1, feints: 3, decoy: true, hopTime: 1 }
 ];
+const CHASE = .8;        // how often a trade involves her mushroom
+const TWIN_CHANCE = .6;  // when it does, how often it trades with one that looks the same (matters in the mixed rounds)
+const FEINT_REACH = .45; // how far a bluffing pair gets before turning back (1 = all the way across)
 // V11.44 (Scarlett, 20 Dec): nobody should get stuck. After FP_HELP_AFTER full attempts that ended in a fail, the next go shows a
 // "bit of trouble" message and then ONE easy round (this one). Find her and the challenge counts as passed; miss and the easy round repeats.
 const FP_HELP_AFTER = 3;
-const EASY_ROUND = { count: 3, types: ['small', 'small', 'small'], swaps: 4, swapTime: .7, switches: 0 };
+const EASY_ROUND = { count: 3, types: ['small', 'small', 'small'], swaps: 4, swapTime: .7, switches: 0, chase: .67 };   // V11.95: untouched by the harder rounds
 const HOP_SECONDS = 1.25;   // V11.43: the princess's jump. (V11.85: the swaps no longer freeze while she does it)
 const HOP_MIN_SWAPS_BEFORE = 2;   // a hop never comes before this many swaps...
-const HOP_MIN_SWAPS_AFTER = 4;    // ...and always has at least this many swaps after it, so it can't be a last-second reveal
+const HOP_MIN_SWAPS_AFTER = 4;    // ...and always has at least this many swaps after she LANDS, so it can't be a last-second reveal
 const FP_PASS_SCORE = 6;   // V11.44 Scarlett 20 Dec: pass is 6 right; aim is an average player getting about 7
 const FP_PASS_FRACTION = FP_PASS_SCORE / SHELL_ROUNDS.length;
 const REVEAL_SECONDS = 1.8;   // she's shown, then ducks under her mushroom, then the shuffle starts
@@ -146,13 +155,13 @@ const FP_INTRO_STEP_S = FP_INTRO_HOLD_S + FP_INTRO_MOVE_S;
 const FP_END_ANIM_S = 1.6;    // end screen: other mushrooms fade, she pops out of hers
 
 const mapBackground = new Image();
-mapBackground.src = 'assets/environment/level2-map-bg-5x.webp?v=11940';   // V10.48: same Upscayl 5x pass as level2-config.js's mapBg, kept in sync
+mapBackground.src = 'assets/environment/level2-map-bg-5x.webp?v=11950';   // V10.48: same Upscayl 5x pass as level2-config.js's mapBg, kept in sync
 
 // Find the Princess minigame background - V10.31: Scarlett's real art (a glowing fairy
 // ring surrounded by standing stones), replacing the old placeholder crop from the Level 2
 // map background.
 const shellGameBackground = new Image();
-shellGameBackground.src = 'assets/environment/find-scarlett-bg.webp?v=11940';
+shellGameBackground.src = 'assets/environment/find-scarlett-bg.webp?v=11950';
 
 const ollySprite = {
     front: new Image(), back: new Image(), left: new Image(), right: new Image()
@@ -160,10 +169,10 @@ const ollySprite = {
 // V1 reuses Level 1's map-walk art directly (same character, same poses) rather than
 // duplicating the asset. If Scarlett wants Olly's Level 2 look to differ later, point
 // these at new files.
-ollySprite.front.src = 'assets/characters/map/olly-walk-front.webp?v=11940';
-ollySprite.back.src = 'assets/characters/map/olly-walk-back.webp?v=11940';
-ollySprite.left.src = 'assets/characters/map/olly-walk-right.webp?v=11940';
-ollySprite.right.src = 'assets/characters/map/olly-walk-left.webp?v=11940';
+ollySprite.front.src = 'assets/characters/map/olly-walk-front.webp?v=11950';
+ollySprite.back.src = 'assets/characters/map/olly-walk-back.webp?v=11950';
+ollySprite.left.src = 'assets/characters/map/olly-walk-right.webp?v=11950';
+ollySprite.right.src = 'assets/characters/map/olly-walk-left.webp?v=11950';
 
 const tomSprite = new Image();
 tomSprite.src = 'assets/characters/tom/tom-front.webp';
@@ -173,9 +182,9 @@ tomSprite.src = 'assets/characters/tom/tom-front.webp';
 const journalIcon = new Image();
 journalIcon.src = 'assets/icons/tom-journal.webp';
 const miniGameIcon = new Image();
-miniGameIcon.src = 'assets/icons/relationship-challenge.webp?v=11940';
+miniGameIcon.src = 'assets/icons/relationship-challenge.webp?v=11950';
 const princessQIcon = new Image();
-princessQIcon.src = 'assets/icons/princess-question.webp?v=11940';
+princessQIcon.src = 'assets/icons/princess-question.webp?v=11950';
 
 const SH = a => `rgba(0,0,0,${a})`;
 
@@ -358,9 +367,10 @@ export function createLevel2(ui, hostOpts = null) {
     let fsFails = 0;           // V11.44: full attempts that ended in a fail
     let fsHelp = false;        // V11.44: true while the single easy 'bit of trouble' round is on
     let fsScarlettId = null;   // which mushroom id she's actually under
-    let fsSwapQueue = [];      // [[slotA, slotB], ..., 'hop', ...] for the current round's shuffle
+    let fsSwapQueue = [];      // 'swap' | 'feint' | 'hop' in order; a swap/feint turns into { trades, feint } the moment it starts (see pickTrades)
     let fsSwapIdx = 0;
     let fsSoundedIdx = -1;   // 21 Dec: which swap step has already had its shuffle sound, so each swap rustles once
+    let fsDecoy = null;   // V11.95: { fromId, toId } of the fake princess jumping alongside the real one (decoy rounds)
     let fsHop = null;   // V10.70/V11.00: { fromId, toId, t } while she's mid-hop, else null. V11.00: runs alongside the swaps instead of pausing them
     let fsGuessedId = null;
     let fsResolveOk = false;
@@ -927,6 +937,14 @@ export function createLevel2(ui, hostOpts = null) {
         return { fromId: fsScarlettId, toId: others[Math.floor(Math.random() * others.length)].id };
     }
 
+    // V11.95: the fake princess jumps between two mushrooms that have nothing to do with the real jump
+    function planDecoy(hop) {
+        const others = fsMushrooms.filter(m => m.id !== hop.fromId && m.id !== hop.toId);
+        if (others.length < 2) return null;
+        const from = pickOne(others);
+        return { fromId: from.id, toId: pickOne(others.filter(m => m !== from)).id };
+    }
+
     // V10.20: each round now names its own exact mushroom line-up (see SHELL_ROUNDS) rather
     // than deriving it from the count alone - shuffled into slots so the same-type stages
     // (1-3) aren't suspiciously predictable about which slot she started under, and so the
@@ -939,28 +957,40 @@ export function createLevel2(ui, hostOpts = null) {
         }
         return types;
     }
-    function buildSwapQueue(count, swaps, switches = 0, cycle = 0) {
-        const q = [];
-        for (let i = 0; i < swaps; i++) {
-            // V11.43: a trade is a list of slots; each mushroom moves to the next slot in the list (2 slots = a swap, 3 = a merry-go-round)
-            const n = (cycle && count >= 3 && Math.random() < cycle) ? 3 : 2;
-            const slots = [];
-            while (slots.length < n) { const a = Math.floor(Math.random() * count); if (!slots.includes(a)) slots.push(a); }
-            q.push(slots);
-        }
-        // V10.70: drop the hops in between swaps - never first, never last, never two in a row.
+    const hopSeconds = r => r.hopTime || HOP_SECONDS;
+    // The running order for a round. WHICH mushrooms trade is decided as each trade starts (pickTrades), because it depends on where she is by then.
+    function buildSwapQueue(r) {
+        const q = Array(r.swaps).fill('swap');
+        // bluffs: anywhere but the very first and very last trade
         const spots = [];
-        for (let i = 1; i < swaps; i++) spots.push(i);
-        const picked = [];
-        // V11.43: keep hops away from the start and (importantly) the end of the shuffle
-        const okSpots = spots.filter(k => k >= HOP_MIN_SWAPS_BEFORE && swaps - k >= HOP_MIN_SWAPS_AFTER);
-        spots.length = 0; okSpots.forEach(k => spots.push(k));
-        while (picked.length < switches && spots.length) {
-            const k = spots.splice(Math.floor(Math.random() * spots.length), 1)[0];
-            if (!picked.some(p => Math.abs(p - k) < 2)) picked.push(k);
-        }
-        picked.sort((x, y) => y - x).forEach(k => q.splice(k, 0, 'hop'));
+        for (let i = 1; i < r.swaps - 1; i++) spots.push(i);
+        for (let n = 0; n < (r.feints || 0) && spots.length; n++) q[spots.splice(Math.floor(Math.random() * spots.length), 1)[0]] = 'feint';
+        // jumps: she must land before the next jump starts, and there must be real shuffling left after the last landing
+        const hopLen = Math.ceil(hopSeconds(r) / r.swapTime), gap = hopLen + 1;
+        const first = HOP_MIN_SWAPS_BEFORE, last = r.swaps - hopLen - HOP_MIN_SWAPS_AFTER;
+        const hops = last < first ? 0 : Math.min(r.switches || 0, Math.floor((last - first) / gap) + 1);
+        const slack = last - first - gap * (hops - 1);
+        const nudges = Array.from({ length: hops }, () => Math.floor(Math.random() * (slack + 1))).sort((a, b) => a - b);
+        nudges.map((n, i) => first + i * gap + n).reverse().forEach(k => q.splice(k, 0, 'hop'));
         return q;
+    }
+    const pickOne = list => list[Math.floor(Math.random() * list.length)];
+    // Chooses who trades places in this step. A trade is a list of slots; each mushroom moves to the next slot in the list
+    // (2 slots = a swap, 3 = a merry-go-round). Her mushroom is involved most of the time, usually with a look-alike.
+    function pickTrades(r, feint) {
+        const herId = fsHop ? fsHop.toId : fsScarlettId;
+        const hers = fsMushrooms.find(m => m.id === herId);
+        const free = fsMushrooms.filter(m => m !== hers);
+        const take = list => { const m = pickOne(list); free.splice(free.indexOf(m), 1); return m; };
+        const chased = Math.random() < (r.chase ?? CHASE);
+        const a = chased ? hers : take(free);
+        const twins = free.filter(m => m.type === a.type);
+        const b = take(twins.length && Math.random() < TWIN_CHANCE ? twins : free);
+        const trade = [a.slot, b.slot];
+        if (!feint && r.cycle && free.length && Math.random() < r.cycle) trade.push(take(free).slot);
+        const trades = [trade];
+        if (r.pairs && free.length >= 2 && Math.random() < r.pairs) trades.push([take(free).slot, take(free).slot]);
+        return { trades, feint };
     }
 
     function enterMushroomGame() {
@@ -988,7 +1018,7 @@ export function createLevel2(ui, hostOpts = null) {
             hostFp.overlay.style.display = 'none';
             const cb = hostFp.onDone; hostFp.onDone = null;
             stopHostLoop();
-            if (cb) cb({ finished, passed: finished && fsScore >= FP_PASS_SCORE, score: fsScore, total: SHELL_ROUNDS.length });
+            if (cb) cb({ finished, passed: finished && fsScore >= FP_PASS_SCORE, score: fsScore, total: SHELL_ROUNDS.length, need: FP_PASS_SCORE });
             return;
         }
         ui.dialogue.textContent = `${MINI_GAME_SPOT.name} is quiet again. Last go: ${fsScore}/${SHELL_ROUNDS.length} found.`;
@@ -998,10 +1028,10 @@ export function createLevel2(ui, hostOpts = null) {
         const types = buildTypesForRound(r);
         fsMushrooms = types.map((type, i) => ({ id: i, type, slot: i }));
         fsScarlettId = Math.floor(Math.random() * r.count);
-        fsSwapQueue = buildSwapQueue(r.count, r.swaps, r.switches || 0, r.cycle || 0);
+        fsSwapQueue = buildSwapQueue(r);
         fsSwapIdx = 0;
         fsSoundedIdx = -1;
-        fsHop = null;
+        fsHop = null; fsDecoy = null;
         fsGuessedId = null;
         fsPhase = 'reveal';
         fsPhaseT = 0;
@@ -1056,7 +1086,7 @@ export function createLevel2(ui, hostOpts = null) {
         }
         const r = currentRound();
         if (fsPhase === 'reveal' && fsPhaseT >= REVEAL_SECONDS) {
-            fsPhase = 'shuffle'; fsPhaseT = 0; fsHop = null;
+            fsPhase = 'shuffle'; fsPhaseT = 0; fsHop = null; fsDecoy = null;
         } else if (fsPhase === 'shuffle') {
             // V11.43: the hop is a moment of its own again: the mushrooms hold still while she jumps (so you can SEE where she goes),
             // and the shuffle carries on afterwards (see HOP_MIN_SWAPS_AFTER) so seeing it doesn't tell you where she ends up.
@@ -1065,21 +1095,24 @@ export function createLevel2(ui, hostOpts = null) {
             // timer (fsPhaseT) is left alone so the swaps carry on without a hiccup.
             if (fsHop) {
                 fsHop.t += dt;
-                if (!fsHop.landed && fsHop.t >= HOP_SECONDS * .62) { fsHop.landed = true; playMushroomHop('land'); }   // thump as she drops under the new mushroom (matches the landing bump in the drawing code)
-                if (fsHop.t >= HOP_SECONDS) { fsScarlettId = fsHop.toId; fsHop = null; }
+                if (!fsHop.landed && fsHop.t >= hopSeconds(r) * .62) { fsHop.landed = true; playMushroomHop('land'); }   // thump as she drops under the new mushroom (matches the landing bump in the drawing code)
+                if (fsHop.t >= hopSeconds(r)) { fsScarlettId = fsHop.toId; fsHop = null; fsDecoy = null; }
             }
-            const step = fsSwapQueue[fsSwapIdx];
-            if (Array.isArray(step) && fsSoundedIdx !== fsSwapIdx) { fsSoundedIdx = fsSwapIdx; playMushroomShuffle(r.swapTime); }   // a swap just started: soft rustle
+            let step = fsSwapQueue[fsSwapIdx];
+            if (step === 'swap' || step === 'feint') step = fsSwapQueue[fsSwapIdx] = pickTrades(r, step === 'feint');
+            if (step?.trades && fsSoundedIdx !== fsSwapIdx) { fsSoundedIdx = fsSwapIdx; playMushroomShuffle(r.swapTime); }   // a swap just started: soft rustle
             if (fsSwapIdx >= fsSwapQueue.length) { if (!fsHop) { fsPhase = 'guess'; fsPhaseT = 0; } }   // wait for a hop in progress to land first
             else if (step === 'hop') {
-                const plan = fsHop ? null : planHop(); if (plan) { fsHop = { ...plan, t: 0 }; playMushroomHop('up'); }
+                const plan = fsHop ? null : planHop(); if (plan) { fsHop = { ...plan, t: 0 }; fsDecoy = r.decoy ? planDecoy(plan) : null; playMushroomHop('up'); }
                 fsSwapIdx++;
                 fsPhaseT = 0;
             }
             else if (fsPhaseT >= r.swapTime) {
-                // each mushroom moves to the next slot in the list (the last one wraps to the first)
-                const movers = step.map(sl => mushroomAtSlot(sl));
-                movers.forEach((mm, i) => { if (mm) mm.slot = step[(i + 1) % step.length]; });
+                // each mushroom moves to the next slot in its list (the last one wraps to the first); bluffs end where they began
+                if (!step.feint) {
+                    const moves = step.trades.flatMap(tr => tr.map((sl, i) => [mushroomAtSlot(sl), tr[(i + 1) % tr.length]]));
+                    moves.forEach(([mm, to]) => { if (mm) mm.slot = to; });
+                }
                 fsSwapIdx++;
                 fsPhaseT = 0;
             }
@@ -1222,17 +1255,20 @@ export function createLevel2(ui, hostOpts = null) {
 
         fpText(fsHelp ? 'One easy round' : `Round ${fsRoundIdx + 1} of ${SHELL_ROUNDS.length}   ·   Found her ${fsScore} time${fsScore === 1 ? '' : 's'}`, vw / 2, 80, '600 16px "Cormorant Garamond", Georgia, serif', '#e9d6e2');
         const prompt = fsPhase === 'reveal' ? "Watch the princess... she's hiding under one of these."
-            : fsPhase === 'shuffle' ? (fsHop ? "She's jumping to a different mushroom!" : 'Keep your eyes on her mushroom...')
+            : fsPhase === 'shuffle' ? (fsHop ? (fsDecoy ? "She's jumping to a different mushroom! Probably." : "She's jumping to a different mushroom!") : 'Keep your eyes on her mushroom...')
                 : fsPhase === 'guess' ? 'Which mushroom is she under? Click it.'
                     : fsResolveOk ? 'You found her!' : "That wasn't her...";
         fpText(prompt, vw / 2, 112, '700 20px "Cormorant Garamond", Georgia, serif');
 
         const curStep = (fsPhase === 'shuffle' && fsSwapIdx < fsSwapQueue.length) ? fsSwapQueue[fsSwapIdx] : null;
-        const activeSwap = Array.isArray(curStep) ? curStep : null;
+        const activeSwap = curStep?.trades ? curStep : null;
         const hopping = !!fsHop;
-        const hopT = hopping ? Math.min(1, fsHop.t / HOP_SECONDS) : 0;
+        const hopT = hopping ? Math.min(1, fsHop.t / hopSeconds(r)) : 0;
+        const hops = hopping ? [fsHop, fsDecoy].filter(Boolean) : [];   // V11.95: the real jump, plus the decoy's if there is one
         const swapT = activeSwap ? Math.min(1, fsPhaseT / r.swapTime) : 0;
-        const ease = swapT < .5 ? 2 * swapT * swapT : 1 - Math.pow(-2 * swapT + 2, 2) / 2;
+        // how far along its path a trading mushroom is (0-1). A bluff goes part of the way, then comes back.
+        const pathT = activeSwap?.feint ? Math.sin(Math.PI * swapT) * FEINT_REACH : swapT;
+        const ease = pathT < .5 ? 2 * pathT * pathT : 1 - Math.pow(-2 * pathT + 2, 2) / 2;
         const base = fpBaseSize(r, vw, vh);
 
         // Work out where each mushroom is this frame. The two swapping mushrooms travel on
@@ -1242,18 +1278,19 @@ export function createLevel2(ui, hostOpts = null) {
         const hopLift = (id) => {
             if (!hopping) return 0;
             const bump = (t0, t1) => (hopT <= t0 || hopT >= t1) ? 0 : Math.sin(Math.PI * (hopT - t0) / (t1 - t0));
-            if (id === fsHop.fromId) return -base * .42 * bump(0, .4);
-            if (id === fsHop.toId) return -base * .42 * bump(.62, 1);
+            if (hops.some(h => h.fromId === id)) return -base * .42 * bump(0, .4);
+            if (hops.some(h => h.toId === id)) return -base * .42 * bump(.62, 1);
             return 0;
         };
         const placed = fsMushrooms.map(m => {
             const sp0 = slotPos(m.slot, r, vw, vh);
             let cx = sp0.x, cy = sp0.y, sc = sp0.s, dy = hopLift(m.id), front = 0;
             if (activeSwap) {
-                const idx = activeSwap.indexOf(m.slot);
-                if (idx >= 0) {
+                const trade = activeSwap.trades.find(tr => tr.includes(m.slot));
+                if (trade) {
+                    const idx = trade.indexOf(m.slot);
                     // this mushroom is on the move: from its slot to the next slot in the trade
-                    const to = slotPos(activeSwap[(idx + 1) % activeSwap.length], r, vw, vh);
+                    const to = slotPos(trade[(idx + 1) % trade.length], r, vw, vh);
                     cx = sp0.x + (to.x - sp0.x) * ease;
                     cy = sp0.y + (to.y - sp0.y) * ease;
                     sc = sp0.s + (to.s - sp0.s) * ease;
@@ -1261,14 +1298,14 @@ export function createLevel2(ui, hostOpts = null) {
                         // DARTING: curve sideways off the straight line (alternate sides so pairs pass each other),
                         // and little leaps so they bounce across the screen instead of sliding
                         const ddx = to.x - sp0.x, ddy = to.y - sp0.y, len = Math.hypot(ddx, ddy) || 1;
-                        const side = activeSwap.length === 2 ? (idx === 0 ? 1 : -1) : 1;
-                        const bow = Math.sin(Math.PI * swapT) * Math.min(150, len * .35) * side;
+                        const side = trade.length === 2 ? (idx === 0 ? 1 : -1) : 1;
+                        const bow = Math.sin(Math.PI * pathT) * Math.min(150, len * .35) * side;
                         cx += (-ddy / len) * bow; cy += (ddx / len) * bow;
-                        dy = -Math.abs(Math.sin(Math.PI * swapT * 2)) * base * .22;
+                        dy = -Math.abs(Math.sin(Math.PI * pathT * 2)) * base * .22;
                         front = 1;
                     } else {
                         const up = idx === 0;   // line: one hops up and over, the other dips under
-                        dy = Math.sin(Math.PI * swapT) * base * (up ? -.28 : .1);
+                        dy = Math.sin(Math.PI * pathT) * base * (up ? -.28 : .1);
                         front = up ? 1 : 2;
                     }
                 }
@@ -1291,32 +1328,22 @@ export function createLevel2(ui, hostOpts = null) {
         // mushroom she's leaving. 25-75%: she jumps across in a big arc with a sparkle trail.
         // 75-100%: she shrinks down under the new mushroom while it's tipped up - that last bit
         // is drawn BEHIND the mushrooms so she really looks like she goes under it.
-        let hopDraw = null;
-        if (hopping) {
-            const fromP = placed.find(p => p.m.id === fsHop.fromId);
-            const toP = placed.find(p => p.m.id === fsHop.toId);
-            if (fromP && toP) {
-                const arc = Math.max(0, Math.min(1, (hopT - .25) / .5));
-                const arcE = arc < .5 ? 2 * arc * arc : 1 - Math.pow(-2 * arc + 2, 2) / 2;
-                const hx = fromP.cx + (toP.cx - fromP.cx) * arcE;
-                const hy = fromP.cy + (toP.cy - fromP.cy) * arcE;
-                const rise = Math.min(1, hopT / .25);
-                const sink = Math.max(0, (hopT - .75) / .25);
-                const air = Math.sin(Math.PI * arc) * base * .9;
-                const scale = .55 + .45 * rise - .5 * sink;
-                hopDraw = { hx, y: hy - air, fromY: fromP.cy, toY: toP.cy, depth: toP.size.h / (base * typeFor(toP.m.type).k), scale, alpha: Math.min(rise, 1 - sink * .9), arc, fromX: fromP.cx, toX: toP.cx };
-            }
-        }
-        if (hopDraw && hopT >= .75)
-            drawPrincess(hopDraw.hx, hopDraw.y, princessH * .8 * hopDraw.depth, hopDraw.alpha, hopDraw.scale);
-        // V11.43: during her jump, glow the mushroom she's leaving (pink) and the one she's landing under (gold) so the move is easy to read
-        if (hopping) placed.forEach(p => {
-            const col = p.m.id === fsHop.fromId ? '255,150,200' : p.m.id === fsHop.toId ? '255,224,130' : null;
-            if (!col) return;
-            const pulse = .55 + .3 * Math.sin(t * 9);
-            ctx.save(); ctx.strokeStyle = `rgba(${col},${pulse})`; ctx.lineWidth = 5; ctx.shadowColor = `rgba(${col},.9)`; ctx.shadowBlur = 18;
-            ctx.beginPath(); ctx.ellipse(p.cx, p.cy, p.size.w * .5, p.size.h * .09, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-        });
+        const hopDraws = hops.map(hop => {
+            const fromP = placed.find(p => p.m.id === hop.fromId);
+            const toP = placed.find(p => p.m.id === hop.toId);
+            if (!fromP || !toP) return null;
+            const arc = Math.max(0, Math.min(1, (hopT - .25) / .5));
+            const arcE = arc < .5 ? 2 * arc * arc : 1 - Math.pow(-2 * arc + 2, 2) / 2;
+            const hx = fromP.cx + (toP.cx - fromP.cx) * arcE;
+            const hy = fromP.cy + (toP.cy - fromP.cy) * arcE;
+            const rise = Math.min(1, hopT / .25);
+            const sink = Math.max(0, (hopT - .75) / .25);
+            const air = Math.sin(Math.PI * arc) * base * .9;
+            const scale = .55 + .45 * rise - .5 * sink;
+            return { hx, y: hy - air, fromY: fromP.cy, toY: toP.cy, depth: toP.size.h / (base * typeFor(toP.m.type).k), scale, alpha: Math.min(rise, 1 - sink * .9), arc, fromX: fromP.cx, toX: toP.cx };
+        }).filter(Boolean);
+        if (hopT >= .75) hopDraws.forEach(d => drawPrincess(d.hx, d.y, princessH * .8 * d.depth, d.alpha, d.scale));
+        // V11.95: the pink and gold rings that used to mark where she left and where she would land are gone - watching her is the point
         placed.forEach(p => {
             let lift = 0, alpha = 1;
             if (fsPhase === 'resolve' && (p.m.id === fsGuessedId || p.m.id === fsScarlettId)) {
@@ -1343,7 +1370,7 @@ export function createLevel2(ui, hostOpts = null) {
                 ctx.restore();
             }
         });
-        if (hopDraw && hopT < .75) {
+        if (hopT < .75) hopDraws.forEach(hopDraw => {
             // rising and mid-jump she's in front of everything, with a little glitter trail behind her
             for (let i = 1; i <= 6 && hopDraw.arc > 0; i++) {
                 const ta = Math.max(0, hopDraw.arc - i * .06);
@@ -1354,7 +1381,7 @@ export function createLevel2(ui, hostOpts = null) {
                 ctx.beginPath(); ctx.arc(tx, ty, 5 - i * .5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
             }
             drawPrincess(hopDraw.hx, hopDraw.y, princessH * .8 * hopDraw.depth, hopDraw.alpha, hopDraw.scale);
-        }
+        });
         // Resolve: the lifted mushroom shows where she really was.
         if (fsPhase === 'resolve' && scarlett) {
             const k = Math.min(1, fsPhaseT / .35);
