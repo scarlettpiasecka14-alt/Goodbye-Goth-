@@ -5869,6 +5869,7 @@ export function createLevel1(ui, opts = {}) {
             document.querySelector('#gg-ring-tutorial-overlay button')?.click();   // V11.78: an open ring pop-up is closed first (its own GOT IT), so the fight can end
             const nowMs = gnow();
             if (pendingTutorial) { pendingTutorial = null; window.__ggTutorialOpen = false; releaseTutorialHold(); }   // V11.78: a queued ring pop-up must not freeze the fight we are ending
+            zombieIntroActive = false;   // "win" typed during the 3-2-1 used to leave the enemy at 0 HP, still attacking
             combatHp = 0;
             ui.enemyHp.style.width = '0%';
             ui.enemyHpText.textContent = `0 / ${combatMax}`;
