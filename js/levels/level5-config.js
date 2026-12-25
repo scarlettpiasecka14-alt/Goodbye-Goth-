@@ -41,7 +41,7 @@ export const LEVEL5 = {
             ]
         },
         library: {
-            name: 'The Library', img: IMG + 'library.webp?v=12010', walk: LEVEL5_WALK_LIBRARY, zoom: 1.2, ollyScale: 2.1,
+            name: 'The Library', img: IMG + 'library.webp?v=12010', walk: LEVEL5_WALK_LIBRARY, zoom: 1.05, ollyScale: 2.5,
             entries: { fromLiving: { x: 185, y: 660 }, fromGarden: { x: 1350, y: 660 } },
             doors: [
                 { id: 'toLiving', kind: 'passage', x: 66, y: 608, to: 'living', entry: 'fromLibrary', hint: 'Back to the Living Room' },
@@ -56,7 +56,7 @@ export const LEVEL5 = {
             ]
         },
         filming: {
-            name: 'The Filming Room', img: IMG + 'filming-room.webp?v=12010', walk: LEVEL5_WALK_FILMING, zoom: 1.2, ollyScale: 2.1,
+            name: 'The Filming Room', img: IMG + 'filming-room.webp?v=12010', walk: LEVEL5_WALK_FILMING, zoom: 1.05, ollyScale: 2.5,
             entries: { fromLiving: { x: 768, y: 735 }, fromLift: { x: 1370, y: 690 } },
             doors: [
                 { id: 'toLiving', kind: 'passage', x: 768, y: 845, to: 'living', entry: 'fromFilming', hint: 'Back down the stairs', down: true },   // the picture has no stairs, so the way down is the bottom edge (like Level 3's Corridor)
@@ -64,7 +64,7 @@ export const LEVEL5 = {
             ]
         },
         lift: {
-            name: 'The Lift Room', img: IMG + 'lift-room.webp?v=12010', walk: LEVEL5_WALK_LIFT, zoom: 1.2, ollyScale: 2.1,
+            name: 'The Lift Room', img: IMG + 'lift-room.webp?v=12010', walk: LEVEL5_WALK_LIFT, zoom: 1.05, ollyScale: 2.5,
             entries: { fromFilming: { x: 185, y: 710 } },
             doors: [
                 { id: 'toFilming', kind: 'passage', x: 70, y: 655, to: 'filming', entry: 'fromLift', hint: 'Back to the Filming Room' },

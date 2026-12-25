@@ -2072,7 +2072,7 @@ export function createLevel1(ui, opts = {}) {
         }
         ctx.save();
         ctx.scale(sx, sy);
-        const zoom = MAP_ZOOM;
+        const zoom = ROOMS ? Math.max(MAP_ZOOM, vw / WORLD_W, vh / WORLD_H) : MAP_ZOOM;   // a zoomed-out room never shrinks smaller than the screen (no blank edges on a big monitor)
         const playerX = x,
             playerY = y,
             viewW = vw / zoom,
@@ -2268,7 +2268,7 @@ export function createLevel1(ui, opts = {}) {
         const rect = ui.canvas.getBoundingClientRect(),
             vw = ui.canvas.clientWidth || 1000,
             vh = ui.canvas.clientHeight || 600;
-        const zoom = MAP_ZOOM;
+        const zoom = ROOMS ? Math.max(MAP_ZOOM, vw / WORLD_W, vh / WORLD_H) : MAP_ZOOM;   // a zoomed-out room never shrinks smaller than the screen (no blank edges on a big monitor)
         const sx = (e.clientX - rect.left) * (vw / rect.width),
             sy = (e.clientY - rect.top) * (vh / rect.height),
             viewW = vw / zoom,
