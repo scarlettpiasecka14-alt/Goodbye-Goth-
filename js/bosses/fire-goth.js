@@ -3,6 +3,7 @@
 // Art (Scarlett, 17 Dec): her walk and Ring of Fire are green-screen videos turned into transparent frame sheets by tools/build_firegoth_assets.py
 // (assets/characters/firegoth/); the standing "claw" pose is her still picture (firegoth-pose.webp). Numbers marked PROVISIONAL are for Scarlett to tune.
 
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=11940';   // V11.95: the shared countdown beat
 const DIR = 'assets/characters/firegoth';
 const atlases = {};
 let requested = false;
@@ -125,7 +126,7 @@ export function createFireGoth(api) {
         start(now) { toIdle(now, 1000); api.setX(api.W - 320); face = 'left'; },
         ready(now) { toIdle(now, 600); },
         // the 3-2-1 before the fight: the fight screen tells her where the count is; she lights a flame (clip), FIGHT lands as the flame is big
-        countdownBeats: [0, 800, 1600, 2400], countdownMs: COUNT_MS,
+        // V11.95: no countdown timing of her own - she uses the shared 3-2-1-FIGHT. Her flame clip plays at its normal speed and finishes as FIGHT! lands (she holds her first pose until then).
         countdownTick(now, elapsedMs) { cdSeen = now; cdElapsed = elapsedMs; },
         die(now) { set('death', now); deathStart = now; api.status('Fire Goth goes out in a hiss of smoke.'); return atlases.death ? DEATH_FRAMES * DEATH_FRAME_MS + 400 : 2200; },
         update(dt, now) {
@@ -224,7 +225,7 @@ export function createFireGoth(api) {
             } else if (state === 'death') {
                 alpha = 1 - Math.max(0, (now - deathStart - 500) / 1500);
                 ok = drawAtlas(c, 'ring', 0, x, floorY, face, RS, alpha, 'brightness(1.4) sepia(1) saturate(4) hue-rotate(-20deg)');
-            } else if (countClip) ok = drawAtlas(c, 'count', Math.min(COUNT_FRAMES - 1, Math.max(0, cdElapsed) / COUNT_MS * COUNT_FRAMES), x, floorY, face === 'right' ? 'right' : 'left', RS);
+            } else if (countClip) ok = drawAtlas(c, 'count', Math.min(COUNT_FRAMES - 1, Math.max(0, cdElapsed - (4 * ZOMBIE_COUNTDOWN_PHASE_MS - COUNT_MS)) / COUNT_MS * COUNT_FRAMES), x, floorY, face === 'right' ? 'right' : 'left', RS);
             else if (hurtClip) ok = drawAtlas(c, 'hurt', Math.min(HURT_FRAMES - 1, (now - hurtAt) / HURT_MS * HURT_FRAMES), x, floorY, face === 'right' ? 'right' : 'left', RS);
             else if (walking) ok = drawAtlas(c, 'walk', now / WALK_MS % WALK_FRAMES, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);
             else ok = drawAtlas(c, 'ring', 0, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);   // standing: the first frame of her Ring of Fire clip

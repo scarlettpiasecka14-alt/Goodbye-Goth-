@@ -10,6 +10,7 @@
 // No white or coloured flashes on a hit (project rule): a hit is shown by her hurt clip, a small push back and a squash only.
 // Numbers marked PROVISIONAL are for Scarlett to tune after playing.
 
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=11940';   // V11.95: the shared countdown beat
 const DIR = 'assets/level3/arabella';
 const atlases = {};
 const arena = new Image();
@@ -261,7 +262,7 @@ export function createArabella(api) {
         bodyGap: 140,
         background: arena,           // her dungeon arena (assets/level3/arabella-arena.png)
         hurtRate: 1,
-        countdownMs: INTRO_MS + 400,
+        // V11.95: no countdown timing of her own - she uses the shared 3-2-1-FIGHT; her intro clip plays at normal speed and ends as FIGHT! lands.
         hurtSfx() {   // her own hurt sounds (one of four, never the same twice in a row)
             let n; do { n = 1 + Math.floor(Math.random() * 4); } while (n === lastHurt);
             lastHurt = n; api.sfx('arabella-hurt-' + n, .85, 1);
@@ -412,7 +413,7 @@ export function createArabella(api) {
             let ok = true;
             const flipNativeRight = face === 'left';      // walk, hurt and omen are drawn facing RIGHT
             const bob = state === 'idle' && !walking && !hurtOn ? Math.sin(now / 420) * 3 : 0;
-            if (state === 'intro') ok = drawClip(c, 'intro', Math.min(1, elapsed / INTRO_MS) * 30.99, x, floorY, flipNativeRight);
+            if (state === 'intro') ok = drawClip(c, 'intro', Math.min(1, Math.max(0, elapsed - (4 * ZOMBIE_COUNTDOWN_PHASE_MS - INTRO_MS)) / INTRO_MS) * 30.99, x, floorY, flipNativeRight);
             else if (state === 'crack') ok = drawClip(c, 'whip', Math.min(CRACK_END, elapsed / 1000 * CRACK_FPS), x + jolt, floorY, face === 'right');   // the whip arcs to the LEFT in the clip
             else if (state === 'spin') ok = drawClip(c, 'whip', Math.min(72, elapsed / 1000 * SPIN_FPS), x, floorY, face === 'right');
             else if (state === 'goat') ok = drawClip(c, 'hurt', 0, x, floorY, flipNativeRight);   // standing and whistling (an existing pose until she makes a clip)
