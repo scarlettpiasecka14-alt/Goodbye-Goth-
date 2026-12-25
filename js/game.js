@@ -1,6 +1,7 @@
 import { StoryController } from './story.js?v=11940';
 import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11940';
 import { LEVEL2 } from './levels/level2-config.js?v=11940';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL4 } from './levels/level4-config.js?v=11940';   // Level 4 (Candyland), same engine again
 import { LEVEL3 } from './levels/level3-config.js?v=11940';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
 import { createLevel3 } from './levels/level3.js?v=11940';
 import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11940';
@@ -28,7 +29,7 @@ function loadSavedGame(slot){
   }
   setActiveSlot(slot);
   setLoopSfx('ambience', false);
-  mountLevel1(true, readSlot(slot)?.level === 3 ? 3 : readSlot(slot)?.level === 2 ? 2 : 1);   // V9.94: a slot remembers which level it's on
+  mountLevel1(true, [2, 3, 4].includes(readSlot(slot)?.level) ? readSlot(slot).level : 1);   // V9.94: a slot remembers which level it's on
 }
 
 // V11.75: the Soul Turner. level1.js builds the full save of the level Olly is going back to; it becomes the slot's latest save and loads like Load Game.
@@ -368,13 +369,24 @@ function showLevel3Intro(carryOver){
   );
 }
 
+// Level 4's title card. There is no picture yet, so the plain text card shows; save the art as assets/story/level4-entrance.webp and it is used.
+function showLevel4Intro(carryOver){
+  playMusic('');
+  showImageTransitionScreen(
+    'assets/story/level4-entrance.webp',
+    'Level 4: Candyland. Enter if you dare.',
+    () => { playMusic('map'); mountLevel1(false, 4, carryOver); },
+    'Level 4 entrance'
+  );
+}
+
 // V9.94: listeners from the previous level are removed when the next one mounts.
 let levelListeners = null;
 function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   levelListeners?.abort();
   levelListeners = new AbortController();
   const listen = { signal: levelListeners.signal };
-  const L2 = levelNum === 3 ? LEVEL3 : levelNum === 2 ? LEVEL2 : null;   // V11.40: (named L2 for history: it is whichever of Levels 2/3 this is)
+  const L2 = { 2: LEVEL2, 3: LEVEL3, 4: LEVEL4 }[levelNum] || null;   // V11.40: (named L2 for history: it is whichever of Levels 2/3/4 this is)
   root.innerHTML = `
     <section class="panel game-screen" style="position:relative">
       <div class="game-head">
@@ -399,7 +411,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       <div class="game-layout">
         <div class="play-column">
           <div class="world-wrap">
-            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? (L2.number === 3 ? 'Level 3 the Lost Souls Club' : 'Level 2 enchanted forest') : 'Level 1 haunted cemetery'}"></canvas>
+            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? (L2.number === 4 ? 'Level 4 Candyland' : L2.number === 3 ? 'Level 3 the Lost Souls Club' : 'Level 2 enchanted forest') : 'Level 1 haunted cemetery'}"></canvas>
           </div>
           <div id="dialogue" class="dialogue" aria-live="polite">${L2 ? L2.dialogue.start : 'You wake up somewhere very dark...'}</div>
         </div>
@@ -554,6 +566,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   // Level 2's Ready: Level 3 isn't built yet.
   document.getElementById('win-ready')?.addEventListener('click',()=>{
     if(L2 && L2.number === 2){ const carryOver = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 3, carryOver); return; }   // Level 2's Ready goes on to Level 3 (same hand-over as the 'club' cheat)
+    if(L2 && L2.number === 3){ const carryOver = level.carryState?.(); level.stop(); showLevel4Intro(carryOver); return; }   // Level 3's Ready goes on to Level 4, through its title card
     if(L2){ const a = document.querySelector('#win .lc-ask'); if(a) a.textContent = `Level ${L2.number + 1} is still being built. Save and Quit for now - your progress is kept.`; return; }
     const carryOver = level.carryState?.();
     level.stop();
@@ -696,6 +709,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   if(levelNum !== 2) level.cheat.goToLevel2 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 2, c); return true; };
   // V11.40: the "club" cheat code drops you into Level 3 (The Lost Souls Club), carrying Olly's stats over
   if(levelNum !== 3) level.cheat.goToLevel3 = () => { const c = level.carryState?.(); level.stop(); showLevel3Intro(c); return true; };   // V11.74: through the Level 3 title card, like Level 2
+  if(levelNum !== 4) level.cheat.goToLevel4 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 4, c); return true; };
   registerCheats(level.cheat);
   level.start();
   if(loadSaved){
@@ -773,6 +787,7 @@ if (audioNeedsClick()) {
   if (debugLevel === '1') { playMusic('map'); mountLevel1(false, 1); }   // V11.40: straight into Level 1 (for testing)
   else if (debugLevel === '2') { playMusic('map'); mountLevel1(false, 2); }   // V9.94: straight into the real Level 2 (for testing)
   else if (debugLevel === '3') { playMusic('map'); mountLevel1(false, 3); }   // V11.40: the real Level 3 (The Lost Souls Club)
+  else if (debugLevel === '4') { playMusic('map'); mountLevel1(false, 4); }   // Level 4 (Candyland)
   else if (debugLevel === 'burrito') { playMusic('menu'); mountLevel3(); }   // the old stand-alone Princess Burrito preview
   else showBoot();   // V9.80: loading bat -> disclaimer (own music) -> title
 }

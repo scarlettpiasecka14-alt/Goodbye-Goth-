@@ -7,6 +7,9 @@ import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '.
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=11940';
 import { createLevel2 } from './level2.js?v=11940';
+import { LEVEL4 } from './level4-config.js?v=11940';   // Level 4, Candyland (one double-width map)
+import { createKisses } from './kisses.js?v=11940';
+import { showBossPreview } from '../bosses/level4-boss-preview.js?v=11940';
 import { LEVEL3, GUEST_LIST_SPOT, L3_PROPS, L3_PROP_DIR } from './level3-config.js?v=11940';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=11940';   // its relationship challenge, Princess Burrito
 import { fogFor } from '../engine/fog-config.js?v=11940';   // V11.67: one fog settings block per level
@@ -52,7 +55,7 @@ let MAP_ZOOM = 1.5;   // V9.94: Level 2 sets its own (createLevel1)
 // V9.27: the map camera sits this many map-pixels above Olly, so you see more of what is ahead/north (the church corner at the start).
 const CAM_LEAD_Y = 90;
 const MIST_SEE_NEAR = 560, MIST_SEE_FAR = 760;   // enemies are fully visible inside 560 map-px of Olly, invisible beyond 760
-const WORLD_W = 1536;
+let WORLD_W = 1536;   // Level 4's map is two pictures wide (3072); createLevel1 sets this for the level it starts
 let WORLD_H = 1024;   // V11.40: Level 3's rooms are 16:9 (1536 x 864); createLevel1 sets this for the level it starts
 function safeParseSave() {
     try {
@@ -408,7 +411,8 @@ function loadCombatAssets() {
    384x256 grid (one cell = 4x4 map pixels). 1 = path (walkable), 0 = gardens, trees, graves, buildings, fences and the gate.
    Each row is run-length encoded: the numbers alternate "blocked run, walkable run, blocked run, ..." starting with blocked.
    To SEE it in the game, open the game with ?walk=1 on the end of the web address (a green tint shows where Olly can walk). */
-const WALK_CELL = 4, WALK_COLS = 384, WALK_ROWS = 256;
+const WALK_CELL = 4, WALK_ROWS = 256;
+let WALK_COLS = 384;   // Level 4: 768 (set in createLevel1 together with WORLD_W)
 const WALK_RLE = '384|384|384|384|384|384|384|384|384|384|301,15,68|299,18,67|298,19,67|298,20,66|298,20,66|298,21,65|298,21,65|298,21,65|299,21,64|149,5,145,21,64|148,7,64,8,72,21,64|147,8,64,9,71,22,63|146,9,64,10,70,22,63|146,9,64,10,70,22,63|145,10,64,11,69,22,63|145,11,64,10,69,22,63|144,12,64,10,70,21,63|144,12,64,10,70,22,62|140,16,64,10,71,21,62|131,25,64,10,71,21,62|131,25,65,9,71,21,62|131,25,65,10,70,21,62|131,25,65,12,68,20,63|131,26,65,12,67,19,64|131,26,65,14,65,19,64|131,27,64,16,63,18,65|132,26,64,19,60,18,65|132,26,65,20,58,17,66|133,25,65,20,57,18,66|134,24,65,20,57,18,66|134,24,66,19,56,18,67|135,23,66,19,55,19,67|135,23,66,19,55,18,68|135,23,66,19,55,18,68|136,22,67,18,55,18,68|136,22,67,18,55,17,69|136,21,68,18,55,17,69|136,21,69,17,55,17,69|136,21,69,17,55,17,69|136,21,70,15,56,17,69|136,21,70,15,55,18,69|136,21,71,12,57,18,69|136,21,71,10,59,18,69|137,21,70,9,59,18,70|137,21,70,9,58,19,70|138,20,70,8,58,20,70|138,20,71,6,59,20,70|139,20,70,6,58,20,71|139,21,69,6,58,20,71|140,21,68,6,58,20,71|140,23,66,6,58,19,72|140,24,64,7,58,19,72|141,23,64,7,58,19,72|141,25,62,7,58,19,72|141,27,59,8,58,19,72|141,28,57,9,58,19,72|141,30,54,10,58,19,72|140,32,47,16,37,40,72|140,33,41,21,36,41,72|140,34,37,24,36,42,71|140,35,33,27,35,45,69|140,36,31,28,35,47,67|139,38,29,29,34,49,66|139,38,28,30,34,50,65|139,39,26,31,33,52,64|138,41,24,32,33,53,63|124,6,7,43,21,34,32,60,16,9,32|46,22,56,58,18,35,31,63,6,23,26|43,27,54,60,15,36,30,94,25|41,30,52,113,28,95,25|39,32,51,114,27,96,25|38,33,51,115,25,97,25|38,33,51,116,23,98,25|38,33,51,118,7,111,26|38,32,52,235,27|38,32,52,234,28|39,31,52,233,29|40,29,54,232,29|41,28,54,232,29|42,26,56,45,5,109,11,60,30|42,26,58,43,6,104,17,58,30|43,25,59,42,6,102,20,56,31|43,25,60,40,8,29,5,66,22,23,5,26,32|43,25,60,40,29,7,7,63,25,22,5,25,33|43,25,61,39,44,60,28,21,6,23,34|43,25,61,39,46,57,30,19,9,21,34|43,25,61,38,48,55,31,19,11,18,35|44,24,61,38,49,54,31,18,13,17,35|44,19,66,29,60,52,32,17,13,17,35|44,19,67,28,62,50,32,16,22,9,35|44,19,67,27,65,48,32,15,23,9,35|44,19,67,27,67,46,33,12,25,9,35|44,19,67,26,70,44,33,5,32,9,35|44,19,68,24,72,43,70,10,34|44,20,67,23,75,41,70,10,34|44,20,67,22,77,40,70,12,32|44,20,67,20,79,40,70,12,32|44,20,67,19,81,39,70,13,31|44,20,67,18,82,39,72,11,31|44,21,66,17,84,39,29,6,36,11,31|44,21,65,17,85,40,25,9,36,12,30|44,21,65,16,87,42,15,16,36,12,30|44,21,64,16,88,73,36,12,30|44,22,62,16,90,72,36,12,30|18,11,14,24,21,16,23,16,91,72,36,12,30|16,15,12,33,6,26,16,19,91,72,36,12,30|15,17,11,99,93,71,36,12,30|14,19,9,100,93,71,36,12,30|13,20,8,100,94,71,36,12,30|13,20,7,101,94,72,34,13,30|13,128,94,72,34,13,30|12,129,95,73,32,13,30|12,129,95,81,24,14,29|12,129,96,83,21,14,29|12,130,95,85,18,15,29|12,130,95,87,15,16,29|12,130,95,118,29|12,130,95,118,29|12,130,95,118,29|12,131,94,29,5,84,29|12,131,94,26,10,81,30|13,131,93,24,13,78,32|13,133,30,7,54,24,15,75,33|13,135,23,15,50,24,31,57,36|13,141,14,20,47,25,33,54,37|14,175,46,25,35,51,38|14,176,43,27,45,40,39|15,54,22,7,5,7,6,75,41,28,45,40,39|21,41,55,75,39,29,46,38,40|24,37,57,75,36,31,46,37,41|40,20,60,74,7,10,16,33,46,36,42|50,9,65,136,46,36,42|52,5,70,133,47,34,43|128,132,47,33,44|129,131,48,32,44|130,129,49,31,45|130,129,50,30,45|131,128,50,30,45|131,128,51,29,45|78,5,48,128,51,29,45|75,15,43,126,51,29,45|73,20,40,127,50,29,45|72,22,39,127,50,29,45|71,23,39,127,50,29,45|70,25,38,49,5,74,49,30,44|70,25,38,48,7,73,49,30,44|70,25,38,47,9,74,47,30,44|69,27,37,46,12,73,46,30,44|69,27,37,43,17,73,44,31,43|68,28,37,40,24,79,34,32,42|68,28,37,22,75,50,30,34,40|68,29,36,22,78,48,29,37,37|67,30,36,22,79,48,28,39,35|67,30,36,21,80,49,27,43,31|66,31,36,21,81,49,26,44,30|66,32,35,20,83,48,26,44,30|66,34,33,15,89,48,24,46,29|66,36,31,15,89,49,23,46,29|66,38,28,15,90,51,21,46,29|66,39,27,15,91,51,19,48,28|66,41,25,14,92,54,15,49,28|66,41,25,14,92,58,8,52,28|66,41,25,14,92,118,28|66,41,25,14,92,79,11,28,28|66,41,25,13,93,78,12,28,28|66,42,24,13,93,77,13,28,28|66,43,23,12,94,76,15,27,28|66,44,21,13,94,75,16,27,28|67,43,21,13,94,74,17,27,28|68,43,19,13,95,73,18,27,28|69,42,18,14,95,72,20,26,28|74,6,17,25,6,15,95,72,74|98,45,96,70,75|98,44,97,69,76|99,43,97,69,76|99,42,99,68,76|100,41,100,67,76|100,40,102,66,76|102,38,103,65,76|104,36,104,64,76|112,28,105,62,77|112,28,105,62,77|112,27,107,60,78|112,27,107,59,79|112,26,109,57,80|112,25,111,55,81|112,25,111,54,82|112,24,114,51,83|112,24,116,48,84|112,23,119,45,85|112,23,121,42,86|112,23,123,39,87|111,23,135,28,87|111,23,137,25,88|111,23,139,23,88|111,22,142,20,89|111,22,143,19,89|111,21,145,18,89|110,22,146,17,89|110,22,146,17,89|110,21,148,16,89|110,20,149,16,89|110,20,149,16,89|110,20,150,15,89|110,20,150,15,89|110,20,150,15,89|110,20,150,15,89|110,20,150,15,89|110,20,150,15,89|110,20,150,16,88|110,20,150,16,88|110,19,151,17,87|110,19,150,18,87|110,19,150,19,86|110,19,36,35,79,20,85|110,19,36,35,79,22,8,3,72|109,20,36,35,79,33,72|109,20,36,35,78,79,27|109,20,36,35,57,6,14,80,27|108,21,36,102,9,81,27|108,21,36,103,7,82,27|107,22,36,103,7,82,27|107,22,36,104,5,82,28|107,22,36,104,5,81,29|107,22,36,104,5,11,8,61,30|107,23,126,13,5,10,11,50,39|107,23,126,13,5,8,14,48,40|106,24,127,24,16,46,41|105,25,127,22,19,45,41|105,25,128,12,29,43,42|103,27,130,10,30,12,6,21,45|103,28,130,9,31,9,12,14,48|103,29,131,6,115|103,30,251|103,31,250|116,19,249|384|384|384|384|384|384|384|384|384|384';
 const WALK = (() => {
     const g = new Uint8Array(WALK_COLS * WALK_ROWS);
@@ -419,7 +423,7 @@ const WALK = (() => {
     return g;
 })();
 // V9.94: the active walk grid (Level 1's by default; Level 2 swaps in its own when it starts).
-const lvOf = s => (s && s.level === 3 ? 3 : s && s.level === 2 ? 2 : 1);   // V11.40: which level a save belongs to
+const lvOf = s => (s && [2, 3, 4].includes(s.level) ? s.level : 1);   // V11.40: which level a save belongs to
 let ACTIVE_WALK = WALK;
 let ACTIVE_ROWS = WALK_ROWS;   // V11.40: how many rows the active walk grid has (Level 3's rooms are shorter)
 function decodeWalkRle(rle, rows = WALK_ROWS) {
@@ -564,8 +568,9 @@ function drawOlly(ctx, x, y, s=.78, t=0, front=true, dir='right', moving=false, 
 
 export function createLevel1(ui, opts = {}) {
     // V9.94: which level this is. LV = null means Level 1 (nothing changes); LV = LEVEL2 for Level 2.
-    const LV = opts.level === 3 ? LEVEL3 : opts.level === 2 ? LEVEL2 : null;
+    const LV = { 2: LEVEL2, 3: LEVEL3, 4: LEVEL4 }[opts.level] || null;
     const L3 = !!(LV && LV.rooms3);   // V11.40: Level 3 = a level made of rooms (see the 'ROOMS' block below)
+    const isL2 = LV === LEVEL2, L4 = LV === LEVEL4;   // for the few things that belong to one level only
     // V10.36: Level 2's combat background is a wide-open grass field with no close-up ground
     // texture or perspective lines near the bottom of frame (unlike Level 1's tiled stone
     // floor), so the exact same floor height that looks grounded in Level 1 reads as floating
@@ -574,8 +579,10 @@ export function createLevel1(ui, opts = {}) {
     // offset (first pass, tuned against Scarlett's annotated screenshot) for the rest of this
     // function, so Level 1's Patricia/Zombie Goth/Chain Goth fights are completely untouched.
     const CHAIN_FLOOR_Y = LV ? 535 + 100 : 535;
-    const decor2 = (LV && !L3) ? createLevel2Decor() : null;   // V11.86
-    const fx = createFx(LV ? 2 : 1);   // V11.30: one effects painter for this level (map + fights)
+    const decor2 = isL2 ? createLevel2Decor() : null;   // V11.86
+    WORLD_W = LV?.worldW || 1536;
+    WALK_COLS = WORLD_W / WALK_CELL;
+    const fx = createFx(LV ? 2 : 1, WORLD_W);   // V11.30: one effects painter for this level (map + fights)
     MAP_ZOOM = LV ? (LV.rooms?.[LV.startRoom]?.zoom || LV.mapZoom) : 1.5;   // V11.85: Level 3's first room has its own zoom
     WORLD_H = L3 ? LV.worldH : 1024;
     ACTIVE_ROWS = L3 ? WORLD_H / WALK_CELL : WALK_ROWS;
@@ -591,29 +598,30 @@ export function createLevel1(ui, opts = {}) {
     const OLLY_MAP_DRAW_SCALE = 1.0;   // V11.78: ONE Olly size on every level (Scarlett 21 Dec). It was .92 / .80 / 1.0. Tom is sized from this too (see drawTomFollower).
     // Level 2 borrows Find the Princess / Devil's Fingers / Sophia from level2.js (its own overlay + canvas).
     let extras = null;
-    if (LV && !L3) {
+    if (isL2) {
         const extrasCanvas = document.createElement('canvas');
         extrasCanvas.width = 1536; extrasCanvas.height = 1024;
         extras = createLevel2({ canvas: extrasCanvas, dialogue: ui.dialogue }, { hosted: true, isGod: () => cheatGod });
     }
-    if (LV && !L3) setTimeout(preloadLevel2Foes, 3000);
+    if (isL2) setTimeout(preloadLevel2Foes, 3000);
     // V11.40: Level 3's Princess Burrito runs full screen from level3.js, the same way Level 2 borrows Find the Princess
     const burrito = L3 ? createLevel3({ canvas: document.createElement('canvas') }, { hosted: true }) : null;
+    const kisses = L4 ? createKisses() : null;   // Level 4's relationship challenge, 100 Kisses
     const tomSprite = LV ? Object.assign(new Image(), { src: 'assets/characters/tom/tom-front.webp' }) : null;
     const tomJournalIcon = LV ? Object.assign(new Image(), { src: 'assets/icons/tom-journal.webp' }) : null;
-    let metTom = L3, tomX = 0, tomY = 0;   // V11.40: Tom already travels with Olly by Level 3
+    let metTom = L3 || L4, tomX = 0, tomY = 0;   // V11.40: Tom already travels with Olly by Level 3
     let tomTalking = false;   // V10.82: the Stardew-style chat with Tom is on screen (see playTomCutscene)
     setTimeout(loadCombatAssets, 2500);   // start fetching fight art in the background once the level opens
     // V9.80: Patricia's art (about 490 MB once decoded, x2 as bitmaps) is no longer loaded when the level opens: it loads when you reach her (boss screen / fight). On an 8 GB Mac it was starving the game of memory.
     // V9.95: but the two essential sheets (intro + jab, ~5 MB total) are preloaded as soon as the level
     // opens — just the network download, no decode/bitmap, so negligible memory — giving the browser's
     // HTTP cache a full head start. By the time the player reaches Patricia, they're already cached.
-    if (!L3) setTimeout(preloadPatriciaEssentials, 4000);
+    if (!L3 && !L4) setTimeout(preloadPatriciaEssentials, 4000);
     const ctx = ui.canvas.getContext('2d'),
         cctx = ui.combatCanvas.getContext('2d'),
         rctx = ui.relationshipCanvas.getContext('2d');
     const GRID = 32,
-        COLS = 48,
+        COLS = WORLD_W / 32,
         ROWS = 32;
     const revealed = Array.from({
         length: ROWS
@@ -633,7 +641,7 @@ export function createLevel1(ui, opts = {}) {
 
     // V11.61: Level 1 fog is thicker, clears slower and opens a smaller hole around Olly, so things feel properly hidden (Level 2 keeps the old numbers).
     // V11.67: every fog number now lives in js/engine/fog-config.js, one block per level (1 cemetery, 2 forest, 3 club).
-    const FC = fogFor(L3 ? 3 : LV ? 2 : 1);
+    const FC = fogFor(LV ? LV.number : 1);
     const FOG_COVER = FC.cover !== false;           // true = real fog of war; false = just drifting haze (Level 3)
     const FOG_REVEAL_RADIUS = FC.revealRadius || 100;   // how far around Olly the fog is wiped as he walks
     const FOG_START_RADIUS = FC.startRadius || 120;     // the hole around him at the very start
@@ -734,7 +742,7 @@ export function createLevel1(ui, opts = {}) {
         { x: 1180, y: 980, rx: 125, ry: 78, a: .20, seed: 36.0, edge: true }
     ];
     // V9.94: Level 2 has its own patches over its objectives; the general fog banks are shared.
-    const FOG_PATCHES = L3 ? [] : LV ? LV.fogPatches.concat(FOG_PATCHES_L1.slice(10)) : FOG_PATCHES_L1.concat([{ x: 565, y: 402, rx: 125, ry: 90, a: 1, seed: 77.7 }, { x: 540, y: 380, rx: 110, ry: 80, a: 1, seed: 78.3 },
+    const FOG_PATCHES = L3 ? [] : L4 ? LV.fogPatches : LV ? LV.fogPatches.concat(FOG_PATCHES_L1.slice(10)) : FOG_PATCHES_L1.concat([{ x: 565, y: 402, rx: 125, ry: 90, a: 1, seed: 77.7 }, { x: 540, y: 380, rx: 110, ry: 80, a: 1, seed: 78.3 },
         // V11.61: thick banks ringing the start (Olly begins at 240,372) so the opening feels hemmed in by fog
         { x: 410, y: 340, rx: 95, ry: 80, a: 1, seed: 90.1 }, { x: 255, y: 215, rx: 105, ry: 70, a: 1, seed: 90.8 }, { x: 105, y: 500, rx: 100, ry: 75, a: 1, seed: 91.5 }, { x: 340, y: 520, rx: 105, ry: 70, a: 1, seed: 92.2 }, { x: 95, y: 330, rx: 75, ry: 70, a: .9, seed: 92.9 }]);   // V11.15: two extra dense banks right on Zombie Goth's spot (Level 1 only), so the fog really hides her now she no longer fades
 
@@ -1505,7 +1513,7 @@ export function createLevel1(ui, opts = {}) {
         const stepX = moveX / steps, stepY = moveY / steps;
         const canStand = (nx, ny) => {
             if (blockedWorld(nx, ny, 0)) return false;
-            if (!L3 && Math.hypot(nx - boss.x, ny - boss.y) < 24 && !unlockedBoss()) return false;   // (Level 3's 'gate' is a star on the floor, so it never blocks)
+            if (!L3 && !L4 && Math.hypot(nx - boss.x, ny - boss.y) < 24 && !unlockedBoss()) return false;   // (Level 3's 'gate' is a star on the floor, so it never blocks)
             return true;
         };
         let moved = false;
@@ -1534,7 +1542,7 @@ export function createLevel1(ui, opts = {}) {
     });
     function reveal() { revealAround(x, y, true); }
     function objectivesComplete() {
-        if (L3) return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length;   // V11.71: Level 3: the pin drops once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
+        if (L3 || L4) return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length;   // V11.71: Level 3: the pin drops once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
         return kills >= 2 && relationshipDone && puzzleSolved && (!LV || metTom)   // V9.94: Level 2 also needs Tom found
     }
     function unlockedBoss() {
@@ -1712,7 +1720,7 @@ export function createLevel1(ui, opts = {}) {
             b.addEventListener('click', fn);
             actions.appendChild(b);
         };
-        if (item === 'key') addBtn(LV && !L3 ? 'WEAR' : 'USE', useKeyFromBag);
+        if (item === 'key') addBtn(isL2 ? 'WEAR' : 'USE', useKeyFromBag);
         if (item === 'journal') addBtn('OPEN', () => ui.journalOpenButton?.click());   // V11.15: the journal is a bag item now
         if (item === 'fairyDust') addBtn('THROW', useFairyDust);   // V10.95
         if (item === 'horn') addBtn('THROW', useHorn);   // V11.85
@@ -1753,6 +1761,7 @@ export function createLevel1(ui, opts = {}) {
         hideItemPanel();
         hideInvTip();
         if (L3) { playL3GateCutscene(); return; }   // V11.73: the pin's USE plays the gate cutscene
+        if (L4) { playL4GateCutscene(); return; }
         if (LV) { playLevel2GateCutscene(); return; }
         playCutscene2();
     }
@@ -1935,7 +1944,7 @@ export function createLevel1(ui, opts = {}) {
             ui.hpFill.style.width = (hp / maxHp * 100) + '%';
         if (ui.vialFill) ui.vialFill.style.width = (inventory.vialOn ? Math.min(inventory.vialLost || 0, maxHp - hp) / maxHp * 100 : 0) + '%';   // V11.85: the vial's red part of the bar
         if (inventory.vialOn && !vialTimer) startVialDrain();   // also restarts the drain after a load or a level change
-        ui.gothEl.textContent = `${kills}/${L3 ? enemies.filter(e => !e.optional).length : 2}`;
+        ui.gothEl.textContent = `${kills}/${L3 || L4 ? enemies.filter(e => !e.optional).length : 2}`;
         ui.relEl.textContent = relationshipDone ? 'Solved' : 'Locked';
         ui.puzzleEl.textContent = puzzleSolved ? 'Answered' : 'Locked';
         if (ui.journalOpenButton) ui.journalOpenButton.classList.toggle('hidden', !(LV && metTom));   // V10.18: Tom's Journal button lives inside the backpack now - only shows once Tom's actually with you
@@ -2026,7 +2035,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.fillStyle = '#120d16'; ctx.fillRect(0, 0, vw, vh);
             ctx.fillStyle = `rgba(246,230,238,${.55 + .35 * Math.sin(t / 380)})`;
             ctx.font = 'italic 22px Georgia, serif'; ctx.textAlign = 'center';
-            ctx.fillText(L3 ? 'The club is still warming up...' : 'The forest is still arranging itself...', vw / 2, vh / 2);
+            ctx.fillText(L4 ? LV.loadingText : L3 ? 'The club is still warming up...' : 'The forest is still arranging itself...', vw / 2, vh / 2);
             ctx.restore();
             return;
         }
@@ -2054,6 +2063,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.fillStyle = '#1b1420';
             ctx.fillRect(0, 0, WORLD_W, WORLD_H)
         }
+        if (L4) drawL4Seam(t / 1000);
         if (decor && mode === 'map' && fxOn()) decor.drawGround(ctx, t / 1000);   // V11.85: cobwebs, ivy, wax, mist wisps, broken stones
         if (L3) drawRoomDressing(t / 1000);   // V11.40: code-drawn glows over the room picture (souls, DJ, the star)
         if (L3 && mode === 'map' && fxOn()) clubDecor.drawGround(ctx, t / 1000, currentRoom);   // V11.88: smoke, flames, disco ball, dust, glitter (map only, off with Low graphics)
@@ -2081,14 +2091,15 @@ export function createLevel1(ui, opts = {}) {
             ctx.translate(key.x, key.y + Math.sin(t / 280) * 4);
             ctx.shadowColor = '#ffe49b';
             ctx.shadowBlur = 22;
-            if (LV) ctx.shadowColor = L3 ? '#ff2a4d' : '#7fe6ff';
+            if (LV) ctx.shadowColor = L4 ? '#ffb347' : L3 ? '#ff2a4d' : '#7fe6ff';
             if (keySprite.complete && keySprite.naturalWidth) {
-                const ks = (L3 ? 96 : LV ? 34 : 88) / Math.max(keySprite.naturalWidth, keySprite.naturalHeight);
+                const ks = (L3 ? 96 : isL2 ? 34 : 88) / Math.max(keySprite.naturalWidth, keySprite.naturalHeight);
                 ctx.drawImage(keySprite, -keySprite.naturalWidth * ks / 2, -keySprite.naturalHeight * ks / 2, keySprite.naturalWidth * ks, keySprite.naturalHeight * ks);
             }
             ctx.restore();
         }
-        if (LV && !L3 && !gateOpened) drawOrbPulse(ctx, boss.x, boss.y, t / 1000);
+        if (L4 && !gateOpened) drawMarker(ctx, boatIcon, boss.x, boss.y - 58, 84, 84, '', t / 1000);   // Level 4's gate icon, over the dock
+        if (isL2 && !gateOpened) drawOrbPulse(ctx, boss.x, boss.y, t / 1000);
         if (L3) drawL3Markers(t / 1000);   // V11.40: doors, the star (= the gate)   // V10.4: removed leftover -58 offset so the icon centers on the arch art
         if (!LV && !gateOpened && gateLockSprite.complete && gateLockSprite.naturalWidth) {
             ctx.save();
@@ -2146,7 +2157,7 @@ export function createLevel1(ui, opts = {}) {
     // V9.97: Devil's Fingers' real marker art, with the old glow kept underneath for atmosphere.
     // V11.42: Fire Goth's map marker: her picture standing in a pulse of orange glow
     const fireGothIcon = new Image();
-    if (L3) { fireGothIcon.src = 'assets/characters/firegoth/firegoth-pose.webp?v=11940'; preloadFireGoth(); }
+    if (L3 || L4) { fireGothIcon.src = 'assets/characters/firegoth/firegoth-pose.webp?v=11940'; preloadFireGoth(); }
     function drawFireGothMapMarker(c, px, py, t) {
         c.save(); c.translate(px, py);
         const pulse = .8 + .2 * Math.sin(t * 3), glow = c.createRadialGradient(0, -30, 4, 0, -30, 70 * pulse);
@@ -2437,10 +2448,10 @@ export function createLevel1(ui, opts = {}) {
             [princessWrongShuffle[i], princessWrongShuffle[j]] = [princessWrongShuffle[j], princessWrongShuffle[i]];
         }
         if (LV) {   // V9.94: Level 2's question and answers
-            const q = LV.princessQuestionData, qEl = document.querySelector('#puzzle .quiz-question');
+            const q = LV.princessQuestionData, answers = q.shuffle ? q.answers.map(a => [Math.random(), a]).sort((a, b) => a[0] - b[0]).map(p => p[1]) : q.answers, qEl = document.querySelector('#puzzle .quiz-question');
             if (qEl) qEl.textContent = q.question;
             document.querySelectorAll('#puzzle [data-answer]').forEach((b, i) => {
-                const a = q.answers[i];
+                const a = answers[i];
                 if (!a) { b.style.display = 'none'; return; }
                 b.style.display = '';
                 b.dataset.answer = a.correct ? 'correct' : 'wrong';
@@ -2662,7 +2673,7 @@ export function createLevel1(ui, opts = {}) {
             playSfx('pickup');   // assets/audio/sfx/pickup.mp3
             inventory.key = 1;
             refreshInventoryUI();
-            if (!L3) discover('item:pendant');   // V10.65: Tom's Journal - Items & Equipment
+            if (!L3 && !L4) discover('item:pendant');   // V10.65: Tom's Journal - Items & Equipment
             if (LV) ui.dialogue.textContent = LV.dialogue.keyPickup.replace('{inv}', actionHint('inventory'));
             else ui.dialogue.textContent = '🔑 A little brass key drops onto the cobblestones. Finally, a sensible piece of game design. Take it to the gate: open your backpack (' + actionHint('inventory') + '), select the key and press USE.';
             stats();
@@ -2947,6 +2958,49 @@ export function createLevel1(ui, opts = {}) {
         const playClips = n => { if (n >= clips.length) finish(); else playTakenCutscene(() => playClips(n + 1), [clips[n]]); };
         if (!clips.length) overlay.addEventListener('click', () => next());   // text beats only: click to skip ahead
         setTimeout(() => { overlay.style.opacity = '1'; setTimeout(() => { if (clips.length) playClips(0); else next(); }, 1700); }, 2200);   // let the star blaze, fade to black, then the fall clip (24 Dec; the old text beats if there is no clip)
+    }
+    // ---- Level 4 ----
+    const boatIcon = new Image(); if (L4) { boatIcon.src = LV.gateIcon; LV.enemies().forEach(e => { new Image().src = e.arena; }); }
+    // a soft drifting mist where the bright picture meets the corrupted one (drawn over the pictures, which are untouched)
+    function drawL4Seam(t) {
+        const X = LV.seamX, band = ctx.createLinearGradient(X - 130, 0, X + 130, 0);
+        band.addColorStop(0, 'rgba(200,150,205,0)'); band.addColorStop(.42, 'rgba(200,150,205,.8)'); band.addColorStop(.58, 'rgba(200,150,205,.8)'); band.addColorStop(1, 'rgba(200,150,205,0)');
+        ctx.fillStyle = band; ctx.fillRect(X - 130, 0, 260, WORLD_H);
+        for (let i = 0; i < 9; i++) softGlow(X + Math.sin(t * .28 + i * 2.1) * 50, 40 + i * 118 + Math.sin(t * .35 + i) * 16, 120 + (i % 3) * 18, '214,170,218', .4);
+    }
+    // USE on the syrup, on the dock: the boat cutscene (a still with a line of text until the clip exists), then the boss's card.
+    function playL4GateCutscene() {
+        if (mode !== 'map' || !keyCollected || gateOpened) return;
+        mode = 'cutscene2';
+        gateOpened = true;
+        inventory.key = 0;   // used up (it stays "collected", so a reload does not drop a second one)
+        refreshInventoryUI();
+        const finish = () => { mode = 'map'; ui.dialogue.textContent = LV.dialogue.gateOpened; stats(); saveGame(true); showBossIntro(); };
+        if (LV.gateCutsceneVideo) { playTakenCutscene(finish, [LV.gateCutsceneVideo]); return; }
+        const overlay = document.createElement('div');
+        overlay.id = 'level4-gate-cutscene-overlay';
+        overlay.style.cssText = `position:fixed;inset:0;z-index:10000;background:#000 url("${LV.gateCutsceneStill}") center/contain no-repeat;opacity:0;transition:opacity 1s;`;
+        const line = document.createElement('div');
+        line.style.cssText = 'position:absolute;left:0;right:0;bottom:12vh;text-align:center;color:#f5dce7;font:italic 26px Georgia,serif;text-shadow:0 2px 8px #000,0 0 18px #000;';
+        const skip = document.createElement('button');
+        skip.type = 'button'; skip.textContent = 'SKIP ▸'; skip.className = 'l4-skip';   // ("skip" in the name lets the controller's Start button press it)
+        skip.style.cssText = 'position:absolute;right:22px;bottom:22px;padding:8px 16px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font:700 13px Georgia,serif;cursor:pointer;';
+        overlay.append(line, skip); document.body.appendChild(overlay);
+        requestAnimationFrame(() => { overlay.style.opacity = '1'; });
+        let i = 0, timer = null, done = false;
+        const end = () => { if (done) return; done = true; clearTimeout(timer); overlay.remove(); finish(); };
+        const next = () => { if (i >= LV.gateCutsceneBeats.length) { end(); return; } line.textContent = LV.gateCutsceneBeats[i++]; timer = setTimeout(next, 3200); };
+        skip.addEventListener('click', end);
+        next();
+    }
+    function startKisses() {
+        mode = 'relationship';
+        kisses.run(r => {
+            mode = 'map';
+            if (r.passed) { relationshipDone = true; stats(); const c = LV.relationshipCompleted; showCompletionScreen(c.image, '100 Kisses complete', c.title, c.copy, 'KEEP EXPLORING'); }
+            else if (r.finished) { const f = LV.relationshipFailed; showCompletionScreen(f.image, '100 Kisses failed', f.title, f.copy, 'TRY AGAIN', 'fp-retry'); }
+            else { ui.dialogue.textContent = LV.dialogue.kissesLeft; stats(); }
+        });
     }
     function startBurrito() {
         mode = 'relationship';
@@ -3799,7 +3853,7 @@ export function createLevel1(ui, opts = {}) {
         refreshInventoryUI();
         stats();
     }
-    if (LV && !L3) preloadLevel2Foes();   // V10.85: start loading Sophia/Devil's Fingers art with the Level 2 map, so she isn't a see-through blob during the 3-2-1
+    if (isL2) preloadLevel2Foes();   // V10.85: start loading Sophia/Devil's Fingers art with the Level 2 map, so she isn't a see-through blob during the 3-2-1
     function triggerFoeDeath(nowMs) {
         if (!foe || zombieDeathStarted) return;
         zombieDeathStarted = true;
@@ -3922,7 +3976,7 @@ export function createLevel1(ui, opts = {}) {
                 horn() { inventory.horn = HORN_USES; syncBag(); refreshInventoryUI(); },
                 vial() { inventory.vial = 1; syncBag(); refreshInventoryUI(); }
             },
-            onDone: () => { saveGame(true); showCompletionScreen('assets/level3/arabella-encounter.webp', 'Arabella defeated', 'ARABELLA DEFEATED!', LV.complete.sub, 'SAVE AND QUIT', 'quit-after-boss'); }
+            onDone: () => { saveGame(true); mode = 'map'; ui.win.classList.remove('hidden'); }   // the level-end screen, the same one Levels 1 and 2 finish on: I'M READY goes on to Level 4
         });
     }
     function useFairyDust() {
@@ -4385,6 +4439,7 @@ export function createLevel1(ui, opts = {}) {
         preloadSfx(['punch-1', 'punch-2', 'punch-3', 'goth-pain', ...GOTH_HURT_SFX, 'olly-hurt', 'olly-hurt-heavy', 'olly-ko', 'olly-thud', 'olly-attack', 'olly-heavy-attack', 'olly-jump', 'olly-land', 'olly-dodge-grunt', 'chain-clatter', 'chain-drop', 'chain-rattle', 'chain-spin', 'chain-impact', 'chain-impact-spin', 'breath-recovery', 'countdown-tick', 'fight-shout', 'zombie-death', 'pickup', 'interact', 'tutorial', 'olly-ko']);
         if (!retryingFight) veilBeforeFight = veilCharges;   // V11.22: remember the veil count at the FIRST start of a fight (a Try Again start must not overwrite it)
         isBoss = bossFight;
+        if (target?.arena) combatBackgroundImage.src = target.arena;   // Level 4: each enemy has her own arena (bright side / corrupted side)
         mode = 'combat';
         combatMax = bossFight ? PAT_HP : (target?.maxHp || 50);
         combatHp = combatMax;
@@ -5179,7 +5234,7 @@ export function createLevel1(ui, opts = {}) {
     function showBossIntro() {
         bossIntroPending = true;
         mode = 'bossintro';
-        if (!L3) discover('sophia');   // V10.15: Tom's Journal unlocks Sophia's entry once she's encountered
+        if (!L3 && !L4) discover('sophia');   // V10.15: Tom's Journal unlocks Sophia's entry once she's encountered
         playMusic('map');
         if (!LV) loadPatriciaAssets();   // V9.44: safety net in case the early (level-open) preload hasn't fired yet - gives her one more head start before the player hits "fight"
         ui.bossIntro.classList.remove('hidden');
@@ -5197,6 +5252,11 @@ export function createLevel1(ui, opts = {}) {
         location.reload();   // back to the title screen; Load Game returns to this screen
     }
     function startBoss() {
+        if (L4) {   // PLACEHOLDER: her fight is not built. I'M READY shows her finished animations, then comes back to her card.
+            ui.bossIntro.classList.add('hidden');
+            showBossPreview(LV.bossPreview, showBossIntro);
+            return;
+        }
         if (L3) {
             djState.locked = true;
             startLevel2Boss();   // her entrance cutscene has already played, straight after the fall (see playL3GateCutscene)
@@ -5399,6 +5459,7 @@ export function createLevel1(ui, opts = {}) {
     // Find the Princess (Level 2's relationship challenge) - runs full screen from level2.js.
     function startFindPrincess() {
         mode = 'relationship';
+        if (L4) { startKisses(); return; }
         if (L3) { startBurrito(); return; }   // V11.40: Level 3's relationship challenge is Princess Burrito
         extras.runFindPrincess(r => {
             mode = 'map';
@@ -5587,7 +5648,7 @@ export function createLevel1(ui, opts = {}) {
             heavyUnlocked = state.version >= 5 ? !!state.heavyUnlocked : false;
             if (enemies.every(e => e.dead))
                 heavyUnlocked = true;
-            if (LV) { heavyUnlocked = true; metTom = L3 || !!state.metTom; tomX = x; tomY = y; }   // V9.94
+            if (LV) { heavyUnlocked = true; metTom = L3 || L4 || !!state.metTom; tomX = x; tomY = y; }   // V9.94
             patriciaDefeated = state.version >= 7 && !!state.patriciaDefeated;   // V9.90: old saves predate this - nothing to restore, false is correct for them
             // V10.70: a loaded game shows every control that save has already been taught.
             if (enemies.some(e => e.dead) || LV) unlockControl('attack', 'dodge');
@@ -5777,6 +5838,12 @@ export function createLevel1(ui, opts = {}) {
         playFindPrincess: () => { if (!LV || mode !== 'map') return false; startFindPrincess(); return true; },
         playTom: () => { if (!LV || mode !== 'map') return false; playTomCutscene(); return true; },
         openPrincessQuestion: () => { if (mode !== 'map') return false; openPrincessQuestion(); return true; },
+        level4Dock: boss => {   // Level 4: everything done, syrup in the bag, standing on the dock (boss = straight to her card)
+            if (!L4 || !cheat.givePendant()) return false;
+            x = LV.gateNear.x; y = LV.gateNear.y; cameraX = x; cameraY = y - CAM_LEAD_Y; revealAround(x, y, true);
+            if (boss) { gateOpened = true; inventory.key = 0; refreshInventoryUI(); showBossIntro(); }
+            return true;
+        },
         givePendant: () => {
             if (mode !== 'map') return false;
             enemies.forEach(e => { e.dead = true; e.hp = 0; }); kills = enemies.filter(e => !e.optional).length;
