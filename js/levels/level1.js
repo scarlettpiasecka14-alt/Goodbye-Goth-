@@ -2247,7 +2247,8 @@ export function createLevel1(ui, opts = {}) {
     // Tom hops along behind Olly once he's been met (front-on art only for now).
     function drawTomFollower(c, t, dt, walking) {
         const TOM_IDLE_GAP = 60;   // V11.67: THE one number - how far Tom sits to the side when Olly is standing still (was 66, too far; ~45 is where Olly's shoes stop covering him)
-        const side = walking ? 40 : TOM_IDLE_GAP;
+        const gapK = L5 ? OLLY_MAP_DRAW_SCALE : 1;   // Level 5 draws both of them much bigger, so the gap and Tom's shadow grow too (other levels unchanged)
+        const side = (walking ? 40 : TOM_IDLE_GAP) * gapK;
         const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' ? -side : side), targetY = tomTalking ? LV.tomJournal.y + 22 : y + (walking ? 18 : 8);   // V10.82: waits by the hollow while you're chatting
         const k = 1 - Math.exp(-12 * Math.min(dt || .016, .05));   // V11.00: was 5 - at Olly's speed that left Tom ~100px behind; 12 keeps him close
         tomX += (targetX - tomX) * k;
@@ -2256,7 +2257,7 @@ export function createLevel1(ui, opts = {}) {
         c.save();
         c.translate(tomX, tomY - hop);
         c.fillStyle = SH(.3);
-        c.beginPath(); c.ellipse(0, 20 + hop, 16, 5, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(0, 20 * gapK + hop, 16 * gapK, 5 * gapK, 0, 0, Math.PI * 2); c.fill();
         if (tomSprite.complete && tomSprite.naturalWidth) {
             const h = 31 * (OLLY_MAP_DRAW_SCALE / .8), w = h * (tomSprite.naturalWidth / tomSprite.naturalHeight);   // V10.27: Scarlett - too big next to Olly, 50% smaller
             c.drawImage(tomSprite, -w / 2, -h * .82, w, h);
