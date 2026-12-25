@@ -7,7 +7,7 @@
 
 const DIR = 'assets/characters/combat';
 const SDIR = 'assets/characters/soulzombie';
-const V = '?v=11910';
+const V = '?v=11940';
 function loadSet(n, path) { return Array.from({ length: n }, (_, i) => { const im = new Image(); im.src = path(i + 1) + V; return im; }); }
 let walkF, clawF, biteF, deathF, vaultBg, started = false;
 const scratch = { img: null, frames: null, scale: .6, t: [] };

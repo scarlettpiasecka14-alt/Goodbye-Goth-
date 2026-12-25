@@ -7,10 +7,10 @@
    Two pictures from Scarlett: bound-dagger.webp (whole) and bound-dagger-broken.webp (snapped). Everything else
    (glow, drifting particles, shake, flash, the halves separating) is drawn by code. */
 
-import { drawInspectPill } from './cemetery-bat.js?v=11910';
+import { drawInspectPill } from './cemetery-bat.js?v=11940';
 
-const WHOLE_SRC = 'assets/items/bound-dagger.webp?v=11910';
-const BROKEN_SRC = 'assets/items/bound-dagger-broken.webp?v=11910';
+const WHOLE_SRC = 'assets/items/bound-dagger.webp?v=11940';
+const BROKEN_SRC = 'assets/items/bound-dagger-broken.webp?v=11940';
 const DAGGER_SCALE = 0.65;    // V11.66: THE one number to change for the dagger's size (1 = the old size; Scarlett 20 Dec: "a bit big", so 65%)
 const DRAW_W = Math.round(108 * DAGGER_SCALE);   // map pixels wide (108 at full size; the glow, sparks and flash all scale from this)
 const TILT = -.2;             // radians: lies a little askew in the roots

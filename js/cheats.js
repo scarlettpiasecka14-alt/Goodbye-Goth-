@@ -1,6 +1,6 @@
 /* Goodbye Goth - test cheats. Tap the Option key (Alt on Windows), or press Cmd+S (Ctrl+S), to open the panel, then type a code and press Enter. Meant for testing, not for the story.
    The level hands us its hooks through level.cheat. */
-import { resetTutorials } from './saves.js?v=11910';   // tutorials are remembered per save slot
+import { resetTutorials } from './saves.js?v=11940';   // tutorials are remembered per save slot
 let panel, hooks = null, badge, godOn = false;
 const CSS = `
 .gg-cheat{position:fixed;right:14px;bottom:14px;z-index:20000;width:300px;background:#17101c;border:1px solid #e787ad;border-radius:14px;padding:12px 14px;

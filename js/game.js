@@ -1,15 +1,15 @@
-import { StoryController } from './story.js?v=11910';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11910';
-import { LEVEL2 } from './levels/level2-config.js?v=11910';   // V9.94: Level 2 runs on the Level 1 engine
-import { LEVEL3 } from './levels/level3-config.js?v=11910';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=11910';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11910';
-import { initSettings, openSettings } from './settings.js?v=11910';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11910';
-import { initCheats, registerCheats } from './cheats.js?v=11910';
-import { initGamepad } from './gamepad.js?v=11910';
-import { createJournal } from './journal.js?v=11910';
-import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11910';
+import { StoryController } from './story.js?v=11940';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11940';
+import { LEVEL2 } from './levels/level2-config.js?v=11940';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL3 } from './levels/level3-config.js?v=11940';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=11940';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11940';
+import { initSettings, openSettings } from './settings.js?v=11940';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11940';
+import { initCheats, registerCheats } from './cheats.js?v=11940';
+import { initGamepad } from './gamepad.js?v=11940';
+import { createJournal } from './journal.js?v=11940';
+import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=11940';
 
 const root = document.getElementById('game-root');
 
@@ -337,7 +337,7 @@ function showControls(){
 
 function showLevel1Intro(){
   showImageTransitionScreen(
-    'assets/story/level1-entrance.webp?v=11910',
+    'assets/story/level1-entrance.webp?v=11940',
     'Level 1: The Cemetery. Enter if you dare.',
     mountLevel1,
     'Level 1 entrance'
@@ -451,7 +451,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
 
       <div id="death" class="overlay hidden"><div class="overlay-box center death-card">
         <div class="death-title">YOU DIED</div>
-        <img id="death-image" class="completion-art death-art" src="assets/characters/combat/olly-after-knockout.webp?v=11910" alt="Olly recovering after being knocked out">
+        <img id="death-image" class="completion-art death-art" src="assets/characters/combat/olly-after-knockout.webp?v=11940" alt="Olly recovering after being knocked out">
         <p id="death-text">The Goths have won this round.</p>
         <div class="story-actions"><button id="retry-combat" class="primary">TRY AGAIN</button><button id="back-map">BACK TO MAP</button></div>
       </div></div>
@@ -498,7 +498,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       </div>
 
       <div id="win" class="overlay hidden" style="z-index:60;background:#07040a;align-items:center;justify-content:center;overflow:auto"><div class="level-complete">
-        <img class="level-complete-art" src="assets/story/level1-complete.webp?v=11910" alt="Level 1 complete: Olly stands victorious while Patricia sits defeated on the cobbles.">
+        <img class="level-complete-art" src="assets/story/level1-complete.webp?v=11940" alt="Level 1 complete: Olly stands victorious while Patricia sits defeated on the cobbles.">
         <div class="level-complete-text" id="win-text"><h2 class="lc-big">Congratulations</h2><p class="lc-sub">You've defeated 1 (one) absolutely terrifying, fishnet-clad, eyeliner-obsessed menace of a woman. At least she didn't make you listen to The Cure. You're one step closer to finding your princess... maybe.</p><p class="lc-ask">Ready for Level 2?</p></div>
         <div class="level-complete-btns"><button id="win-ready" class="primary" type="button">I'M READY</button><button id="win-save-quit" type="button">SAVE AND QUIT</button></div>
       </div></div>

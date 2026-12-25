@@ -4,10 +4,10 @@
 // until Olly has dealt with it twice, then her bite (red ring) joins in.
 // A banner at the top of the screen shows each lesson with the player's own key or button.
 // Remembered with the ring pop-ups, so a new game teaches it again.
-import { gnow, setSlowMo } from './shared.js?v=11910';
-import { readTutorial, markTutorial } from '../saves.js?v=11910';
-import { hintHTML, isUsingPad } from '../controls.js?v=11910';
-import { playSfx } from '../audio.js?v=11910';
+import { gnow, setSlowMo } from './shared.js?v=11940';
+import { readTutorial, markTutorial } from '../saves.js?v=11940';
+import { hintHTML, isUsingPad } from '../controls.js?v=11940';
+import { playSfx } from '../audio.js?v=11940';
 
 function seen(k) { return !!readTutorial()[k]; }   // V11.85: per save slot
 function markSeen(k) { markTutorial(k); }
@@ -128,7 +128,7 @@ export function createCombatTutorial(S) {
         bigWord?.remove();
         const el = document.createElement('div');
         el.style.cssText = 'position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.85);z-index:6000;pointer-events:none;opacity:0;transition:opacity .2s,transform .35s;filter:drop-shadow(0 0 22px rgba(239,135,170,.65));';
-        const img = new Image(); img.src = 'assets/characters/combat/zombie-countdown-fight.webp?v=11910';
+        const img = new Image(); img.src = 'assets/characters/combat/zombie-countdown-fight.webp?v=11940';
         img.style.cssText = 'display:block;max-width:min(560px,60vw);max-height:220px;';
         el.appendChild(img); S.ui.combat.appendChild(el); bigWord = el;
         requestAnimationFrame(() => { el.style.opacity = '1'; el.style.transform = 'translate(-50%,-50%) scale(1)'; });

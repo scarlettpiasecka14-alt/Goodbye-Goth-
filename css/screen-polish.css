@@ -771,7 +771,7 @@ body.gg-calm *, body.gg-calm *::before, body.gg-calm *::after { animation-durati
 :root { --gg-font: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; }
 
 /* Relationship challenge encounter: big picture (the picture already says the name, so no big title); lead line a bit bigger. */
-#encounter.enc-rel .encounter-art { max-height: 63dvh !important; }
+#encounter.enc-rel .encounter-art { max-height: 60dvh !important; }
 #encounter .encounter-copy .enc-lead { font-size: 1.12em; }
 
 /* Would You: the changing phrase sits right under the explanation, and the button is a normal size (no pink flash) */

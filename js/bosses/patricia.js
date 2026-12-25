@@ -2,11 +2,11 @@
 // drawing, death cutscene and reward chest.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=11910';
-import { actionHint, unlockControl } from '../controls.js?v=11910';
-import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=11910';
-import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=11910';
-import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=11910';
+import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=11940';
+import { actionHint, unlockControl } from '../controls.js?v=11940';
+import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=11940';
+import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=11940';
+import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=11940';
 
 /* V9.1: Chain Goth combat animation packs.
    Each pack is ONE small image holding the chosen frames of an animation (built from the
@@ -447,7 +447,7 @@ const PAT_DEFEAT_HOLD_MS = 450;   // no death animation any more: she freezes fo
 // V9.80: the reward chest (Patricia's chest) opening clip, 97 frames at 24 fps (tools/build_chest.py)
 const chestPack = { img: new Image(), frames: CHEST_ATLAS_DATA.frames.map(f => [f[0], f[1], f[2], f[3], f[4] / 0.28, f[5] / 0.28]), scale: 0.28 };   // V9.80: the table's offsets are in atlas pixels; the draw multiplies by the scale, so they are pre-divided (the chest used to sit too low and off to one side)
 const CHEST_FRAME_MS = 1000 / 24, CHEST_REWARDS_AT_MS = 4200;   // V9.99c: let the 97-frame chest animation fully finish (~4042ms) before rewards pop up
-const chestVinesImg = new Image(); chestVinesImg.src = 'assets/environment/chest-vines.webp?v=11910';   // V9.80: wisteria vine art to drape over the chest's cut-off base
+const chestVinesImg = new Image(); chestVinesImg.src = 'assets/environment/chest-vines.webp?v=11940';   // V9.80: wisteria vine art to drape over the chest's cut-off base
 
 export function createPatriciaFight(S) {
     const { CHAIN_FLOOR_Y, COMBAT_W, applyZombieDamage, drawSpeechBubble, endCombat, held, isChainFight, isPatriciaFight, queueRingTutorial, ui, updateChainStunMeter } = S;
@@ -1195,7 +1195,7 @@ export function createPatriciaFight(S) {
         // V11.89: 'me' is THIS copy of the video. Every listener below checks it, so a copy left over from an earlier attempt (Try Again makes a new one each time) can never act on the current one.
         const me = patVid = { ov, v, skip, ready: false, failed: false, started: false, done: false };
         let i = 0;
-        const next = () => { if (patVid !== me) return; if (i >= PAT_CUTSCENE_FILES.length) { me.failed = true; return; } v.src = PAT_CUTSCENE_FILES[i++] + '?v=11910'; v.load(); };
+        const next = () => { if (patVid !== me) return; if (i >= PAT_CUTSCENE_FILES.length) { me.failed = true; return; } v.src = PAT_CUTSCENE_FILES[i++] + '?v=11940'; v.load(); };
         v.addEventListener('error', next);
         v.addEventListener('canplaythrough', () => { me.ready = true; });
         v.addEventListener('loadeddata', () => { me.ready = true; });
@@ -1264,7 +1264,7 @@ export function createPatriciaFight(S) {
         PAT_REWARDS.forEach(r => {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'inventory-slot inventory-filled gg-reward';
-            b.innerHTML = `<img src="${r.img}?v=11910" alt="${r.name}" draggable="false" style="width:112px;height:112px;object-fit:contain;display:block;margin:0 auto"><span style="font-size:.95rem!important;max-width:100%">${r.name}</span>`;
+            b.innerHTML = `<img src="${r.img}?v=11940" alt="${r.name}" draggable="false" style="width:112px;height:112px;object-fit:contain;display:block;margin:0 auto"><span style="font-size:.95rem!important;max-width:100%">${r.name}</span>`;
             b.style.aspectRatio = 'auto'; b.style.padding = '14px 8px'; b.style.cursor = 'default';
             b.addEventListener('mouseenter', () => { note.textContent = r.desc; });
             b.addEventListener('click', () => {   // V11.79: only TAKE ALL takes things; clicking an item just reads it

@@ -7,7 +7,7 @@
      3. Vial of Blood     - heals to full HP, then Olly loses 2 HP a minute until he dies. One use. (The drain shows as a red bar, see level1.js)
    THE ART IS ALL STAND-INS: assets/items/arabella-horn.png, arabella-vial.png and arabella-fury.png are code-drawn placeholders; Scarlett's real
    icons (1024x1024 transparent PNG) replace them by overwriting those three files. */
-import { showRewardPopup } from './reward-chest.js?v=11910';
+import { showRewardPopup } from './reward-chest.js?v=11940';
 
 export const HORN_USES = 5, HORN_DAMAGE = 10, VIAL_DRAIN_PER_MIN = 2, FURY_MULT = 1.25;
 const ICON_FILES = { horn: 'assets/items/arabella-horn.png', vial: 'assets/items/arabella-vial.png', fury: 'assets/items/arabella-fury.png' };
