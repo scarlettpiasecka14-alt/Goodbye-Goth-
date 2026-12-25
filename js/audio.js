@@ -70,7 +70,7 @@ function loadBuffer(name, tries = 0) {
     if (STREAM[name] || buffers[name] || loading[name]) return;
     const c = getCtx(); if (!c) return;
     // V9.46: a sound that failed to download/decode used to be marked "loading" for ever, so it stayed silent for the whole session. Now it retries.
-    loading[name] = fetch(`assets/audio/sfx/${name}.mp3?v=11940`)
+    loading[name] = fetch(`assets/audio/sfx/${name}.mp3?v=11980`)
         .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
         .then(ab => { raw[name] = ab.slice(0); return new Promise((res, rej) => c.decodeAudioData(ab, res, rej)); })
         .then(buf => { buffers[name] = buf; })
@@ -91,7 +91,7 @@ const fallbackCache = {};
 // so a caller that needs to know whether it actually started (playVoiceLine) can wait for it.
 function fallbackPlay(name, v) {
     try {
-        if (!fallbackCache[name]) { fallbackCache[name] = new Audio(`assets/audio/sfx/${name}.mp3?v=11940`); fallbackCache[name].preload = 'auto'; }
+        if (!fallbackCache[name]) { fallbackCache[name] = new Audio(`assets/audio/sfx/${name}.mp3?v=11980`); fallbackCache[name].preload = 'auto'; }
         const a = fallbackCache[name].cloneNode(); a.volume = Math.min(1, v * trimOf(name));
         const p = a.play();
         (p && p.catch ? p : Promise.resolve()).catch(() => {});

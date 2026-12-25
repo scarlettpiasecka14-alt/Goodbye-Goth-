@@ -7,7 +7,7 @@
      3. Vial of Blood     - heals to full HP, then Olly loses 2 HP a minute until he dies. One use. (The drain shows as a red bar, see level1.js)
    THE ART IS ALL STAND-INS: assets/items/arabella-horn.png, arabella-vial.png and arabella-fury.png are code-drawn placeholders; Scarlett's real
    icons (1024x1024 transparent PNG) replace them by overwriting those three files. */
-import { showRewardPopup } from './reward-chest.js?v=11940';
+import { showRewardPopup } from './reward-chest.js?v=11980';
 
 export const HORN_USES = 5, HORN_DAMAGE = 10, VIAL_DRAIN_PER_MIN = 2, FURY_MULT = 1.25;
 const ICON_FILES = { horn: 'assets/items/arabella-horn.png', vial: 'assets/items/arabella-vial.png', fury: 'assets/items/arabella-fury.png' };
@@ -24,7 +24,7 @@ export const FURY_DESC = `Arabella's temper, which you have decided to keep. Eve
 
 // ---- the cauldron scene: a dark overlay with the cauldron bubbling in the middle ----
 // grant = { fury(), horn(), vial() } are supplied by level1.js (they change the game state). onDone runs after CONTINUE.
-export function showCauldronScene({ grant, sfx, backdrop, onDone }) {
+export function showCauldronScene({ grant, sfx, backdrop, onDone, autoOpen }) {
     const ov = document.createElement('div');
     ov.id = 'arabella-cauldron-scene';
     ov.style.cssText = 'position:fixed;inset:0;z-index:10030;background:#0d070c;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#f5dce7;font:italic 22px Georgia,serif;text-align:center;';
@@ -72,6 +72,7 @@ export function showCauldronScene({ grant, sfx, backdrop, onDone }) {
             onDone: () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', onKey); ov.remove(); onDone?.(); }
         });
     }
+    if (autoOpen) setTimeout(openIt, 400);   // V11.98: the cauldron was already clicked on the map
     function onKey(e) { if (e.key === 'Enter' || e.key.toLowerCase() === 'e') openIt(); }
     window.addEventListener('keydown', onKey);
     stage.addEventListener('click', openIt);

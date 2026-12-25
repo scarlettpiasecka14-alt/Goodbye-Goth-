@@ -10,8 +10,8 @@
    It plugs into level1.js's fight screen as a "foe" that can't be hit (passive), so Olly keeps all
    his normal walking and jumping. cfg = LEVEL2.boss.aftermath (level2-config.js). */
 
-import { showRewardPopup } from './reward-chest.js?v=11940';
-import { isUsingPad } from '../controls.js?v=11940';
+import { showRewardPopup } from './reward-chest.js?v=11980';
+import { isUsingPad } from '../controls.js?v=11980';
 
 const PICKUPS = {
     bow: { name: "Sophia's Bow", quip: "It hums, flickers, and quietly decides it belongs to you now. Fairies are like that." },
@@ -46,11 +46,11 @@ const SHOOT_INTRO_MS = 0;   // V11.80: the clip now starts straight at the drawn
 export function createBossAftermath(cfg, api) {
     arena.src || (arena.src = 'assets/arenas/cfg-arena.webp');
     if (cfg.tom?.sprite && !tomImg.src) tomImg.src = cfg.tom.sprite;
-    if (cfg.shootClip && !shootClip.req) { shootClip.req = true; shootClip.img.src = cfg.shootClip + '.webp?v=11940'; fetch(cfg.shootClip + '.json?v=11940').then(r => r.json()).then(d => { shootClip.data = d; }).catch(() => {}); }
-    if (cfg.introClip && !introClip.req) { introClip.req = true; introClip.img.src = cfg.introClip + '.webp?v=11940'; fetch(cfg.introClip + '.json?v=11940').then(r => r.json()).then(d => { introClip.data = d; }).catch(() => {}); }
-    if (cfg.awayClip && !awayClip.req) { awayClip.req = true; awayClip.img.src = cfg.awayClip + '.webp?v=11940'; fetch(cfg.awayClip + '.json?v=11940').then(r => r.json()).then(d => { awayClip.data = d; }).catch(() => {}); }
-    if (cfg.holdClip && !holdClip.req) { holdClip.req = true; holdClip.img.src = cfg.holdClip + '.webp?v=11940'; fetch(cfg.holdClip + '.json?v=11940').then(r => r.json()).then(d => { holdClip.data = d; }).catch(() => {}); }
-    if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp?v=11940'; fetch(cfg.bowClip + '.json?v=11940').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
+    if (cfg.shootClip && !shootClip.req) { shootClip.req = true; shootClip.img.src = cfg.shootClip + '.webp?v=11980'; fetch(cfg.shootClip + '.json?v=11980').then(r => r.json()).then(d => { shootClip.data = d; }).catch(() => {}); }
+    if (cfg.introClip && !introClip.req) { introClip.req = true; introClip.img.src = cfg.introClip + '.webp?v=11980'; fetch(cfg.introClip + '.json?v=11980').then(r => r.json()).then(d => { introClip.data = d; }).catch(() => {}); }
+    if (cfg.awayClip && !awayClip.req) { awayClip.req = true; awayClip.img.src = cfg.awayClip + '.webp?v=11980'; fetch(cfg.awayClip + '.json?v=11980').then(r => r.json()).then(d => { awayClip.data = d; }).catch(() => {}); }
+    if (cfg.holdClip && !holdClip.req) { holdClip.req = true; holdClip.img.src = cfg.holdClip + '.webp?v=11980'; fetch(cfg.holdClip + '.json?v=11980').then(r => r.json()).then(d => { holdClip.data = d; }).catch(() => {}); }
+    if (cfg.bowClip && !bowClip.req) { bowClip.req = true; bowClip.img.src = cfg.bowClip + '.webp?v=11980'; fetch(cfg.bowClip + '.json?v=11980').then(r => r.json()).then(d => { bowClip.data = d; }).catch(() => {}); }
     const W = api.W, floorY = api.floorY;
     let holdX = 0, phase = 'pickups', phaseAt = 0, phaseReal = performance.now(), lastActReal = performance.now(), hintedAt = 0, tomArrivedReal = 0, banner = null, sparks = [], bowFx = null, basketFx = null, ended = false;
     const items = (cfg.pickups || []).map((kind, i, all) => ({ kind, x: W * (.5 + .16 * i - .08 * (all.length - 3)), got: false }));
