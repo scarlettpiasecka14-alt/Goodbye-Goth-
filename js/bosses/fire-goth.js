@@ -10,11 +10,11 @@ const pose = new Image();
 export function preloadFireGoth() {
     if (requested) return;
     requested = true;
-    pose.src = `${DIR}/firegoth-pose.webp?v=11940`;
-    fetch(`${DIR}/atlas_data.json?v=11940`).then(r => r.json()).then(data => {
+    pose.src = `${DIR}/firegoth-pose.webp?v=11941`;
+    fetch(`${DIR}/atlas_data.json?v=11941`).then(r => r.json()).then(data => {
         for (const name of ['walk', 'ring', 'bomb', 'hurt', 'claw', 'death', 'count']) {
             const d = data[name]; if (!d) continue;
-            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11940`;
+            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11941`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -76,20 +76,24 @@ export function createFireGoth(api) {
     const BOMB_DROP = 80;   // how far (px) she sinks into a crouch while she fires, so the jet comes out at Olly's body height and not over his head
     const BOMB_BACK = 200, BOMB_FRONT = 440;   // how far the flames reach behind / ahead of her (px)
     // Her new clips (Scarlett, 23 Dec). Claw: 37 frames, the swipe lands on frame 20 - frames before it are stretched over CLAW_HIT, frames after over the rest, so the timing above is unchanged.
-    // Hurt: 37 frames played over HURT_MS whenever she is hit while standing about (hit reactions never change her attack timing). Death: 61 frames, then she stays on the floor.
+    // Hurt: 37 frames played over HURT_MS (1.8 s, slow enough to read) whenever she is hit while standing about; she staggers in place and cannot attack until it ends. Death: 61 frames, then she stays on the floor.
     // Count: the 3-2-1 clip (she lights a flame), 49 frames over the countdown.
-    const CLAW_FRAMES = 37, CLAW_HIT_IDX = 20, HURT_MS = 900, HURT_FRAMES = 37, DEATH_FRAME_MS = 65, DEATH_FRAMES = 61, COUNT_MS = 3300, COUNT_FRAMES = 49;
+    const CLAW_FRAMES = 37, CLAW_HIT_IDX = 20, HURT_MS = 1800, HURT_FRAMES = 37, DEATH_FRAME_MS = 65, DEATH_FRAMES = 61, COUNT_MS = 3300, COUNT_FRAMES = 49;
     let cdElapsed = -1, cdSeen = -1e9;
     const POOL = ['claw', 'ring', 'bomb'];
     let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
-    let hurtAt = 0, deathStart = 0, burnAt = 0, askedPink = false, askedYellow = false, embers = [];
+    let hurtAt = 0, hitAt = 0, holdUntil = 0, hits = [], deathStart = 0, burnAt = 0, askedPink = false, askedYellow = false, embers = [];
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     function set(s, now) { state = s; start = now; hitDone = false; burnAt = 0; }
     function toIdle(now, wait = 800) { set('idle', now); nextAt = now + wait; }
-    function pick(near) {
-        // close up she prefers the claw; at range the Ring of Fire (its flames reach ~400 px), never the same twice in a row
-        const pool = POOL.filter(id => id !== last);
-        const id = pool[Math.floor(Math.random() * pool.length)];
+    function pick(d, now) {
+        // she reads the fight: close up she claws, at range she throws the bomb, and if Olly mashes her (3 hits in 4 s) she blasts him off with the Ring of Fire. Never the same attack twice in a row.
+        const dist = Math.abs(d), w = { claw: 1, ring: 1, bomb: 1 };
+        if (dist < 260) { w.claw = 3; w.bomb = .3; } else if (dist > 330) { w.claw = .3; w.bomb = 2.5; }
+        if (hits.filter(t => now - t < 4000).length >= 3) { w.ring = 6; w.claw = .5; }
+        if (last) w[last] = 0;
+        let r = Math.random() * (w.claw + w.ring + w.bomb);
+        const id = (r -= w.claw) < 0 ? 'claw' : (r -= w.ring) < 0 ? 'ring' : 'bomb';
         last = id; return id;
     }
     function begin(id, now) {
@@ -115,12 +119,15 @@ export function createFireGoth(api) {
         background: null,   // Level 3's own fight background (Scarlett's Fire Goth arena)
         hurtRate: 1,
         hidesOlly: () => false,
-        untargetable: () => state === 'death' || state === 'bomb',   // yellow = ranged: she takes no damage while she throws it
+        untargetable: () => state === 'death' || state === 'bomb' || state === 'ring',   // yellow = ranged: she takes no damage while she throws it (the Ring of Fire is yellow too)
         onDodge() {},
         onHit(now) {
-            hurtAt = now;   // no flash (Scarlett's rule): the rock-back and squash are the whole hurt reaction
-            if (state === 'claw' && !hitDone && now - start < CLAW_HIT) { api.status('Interrupted!'); toIdle(now, 1100); return; }   // pink attacks can be interrupted; the Ring of Fire (yellow) cannot
-            if (state === 'idle') { nextAt = Math.max(nextAt, now + 450); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
+            hitAt = now; hits.push(now); hits = hits.filter(t => now - t < 4000);   // no flash (Scarlett's rule): the rock-back, squash and hurt clip are the whole reaction
+            if (state === 'claw' && !hitDone && now - start < CLAW_HIT) { api.status('Interrupted!'); hurtAt = now; toIdle(now, HURT_MS + 200); return; }   // pink attacks can be interrupted
+            if (state === 'idle') {
+                // the first hit staggers her for the whole hurt clip; hits during it just carry on; she then has half a second of poise so a combo cannot stun-lock her
+                if (now - hurtAt > HURT_MS + 500) { hurtAt = now; nextAt = Math.max(nextAt, now + HURT_MS + 200); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
+            }
         },
         start(now) { toIdle(now, 1000); api.setX(api.W - 320); face = 'left'; },
         ready(now) { toIdle(now, 600); },
@@ -135,11 +142,12 @@ export function createFireGoth(api) {
             for (const e of embers) { e.x += e.vx * dt; e.y += e.vy * dt; }
             if (state === 'death') { if (!atlases.death && Math.random() < dt * 60) embers.push({ x: x + (Math.random() - .5) * 120, y: api.floorY - Math.random() * 300, vx: (Math.random() - .5) * 40, vy: -60 - Math.random() * 120, born: now, life: 700 + Math.random() * 600, r: 2 + Math.random() * 3 }); return; }
             if (state === 'idle') {
+                if (now < holdUntil || now - hurtAt < HURT_MS) { walking = false; return; }   // staggered, or catching her breath after a big attack: she stands still so you can see the opening
                 // she walks up to striking distance (220-300 px) - you cannot hide at the far wall
                 const d = px - x, want = Math.abs(d) > 300 ? Math.sign(d) : Math.abs(d) < 220 ? -Math.sign(d) : 0;
                 walking = want !== 0;
                 api.setX(clampX(x + want * (Math.abs(d) > 500 ? 240 : 170) * dt));
-                if (now >= nextAt && (Math.abs(d) <= 330 || now >= nextAt + 1500)) begin(pick(Math.abs(d) < 250), now);
+                if (now >= nextAt && (Math.abs(d) <= 330 || now >= nextAt + 1500)) begin(pick(d, now), now);
                 return;
             }
             walking = false;
@@ -160,7 +168,7 @@ export function createFireGoth(api) {
                     if (!hitDone) { hitDone = true; api.shake?.(.35); if (inZone && !safe) api.hurtDirect(BOMB_DMG, 'FIRE BOMB'); }
                     if (Math.random() < dt * 40) embers.push({ x: z.lo + Math.random() * (z.hi - z.lo), y: api.floorY - 40 - Math.random() * 160, vx: (Math.random() - .5) * 30, vy: -60 - Math.random() * 100, born: now, life: 500 + Math.random() * 400, r: 2 + Math.random() * 3 });
                 }
-                if (idx >= BOMB_FRAMES - 1) toIdle(now, 1100);
+                if (idx >= BOMB_FRAMES - 1) { toIdle(now, 1500); holdUntil = now + 1100; }
                 return;
             }
             if (state === 'ring') {
@@ -172,7 +180,7 @@ export function createFireGoth(api) {
                     else if (now - burnAt >= BURN_TICK) { burnAt = now; if (inZone && !safe) api.hurtDirect(BURN_DMG, 'BURNING'); }
                     if (Math.random() < dt * 40) embers.push({ x: z.lo + Math.random() * (z.hi - z.lo), y: api.floorY - 10, vx: (Math.random() - .5) * 30, vy: -80 - Math.random() * 120, born: now, life: 600 + Math.random() * 400, r: 2 + Math.random() * 3 });
                 }
-                if (idx >= RING_FRAMES - 1) toIdle(now, 1100);
+                if (idx >= RING_FRAMES - 1) { toIdle(now, 1500); holdUntil = now + 1100; }
             }
         },
         draw(c, now) {
@@ -190,7 +198,7 @@ export function createFireGoth(api) {
                 const p = Math.min(1, elapsed / CLAW_HIT), dir = face === 'right' ? 1 : -1;
                 api.ring(c, x + dir * 130, 190, 'pink', p, false, now, CLAW_HIT);
             }
-            const hp_ = Math.max(0, Math.min(1, (now - hurtAt) / 340)), hurtOn = hurtAt && hp_ < 1 && state !== 'death';
+            const hp_ = Math.max(0, Math.min(1, (now - hitAt) / 340)), hurtOn = hitAt && hp_ < 1 && state !== 'death';
             const away = x >= api.playerX() ? 1 : -1;
             const jolt = hurtOn ? away * 16 * Math.pow(1 - hp_, 2) : 0;
             const sqx = hurtOn ? 1 + .09 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1, sqy = hurtOn ? 1 - .1 * Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 1;
