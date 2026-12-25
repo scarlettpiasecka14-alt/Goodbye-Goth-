@@ -491,7 +491,7 @@ export function createPatriciaFight(S) {
         S.patLastStunAt = 0; S.chainStunHits = 0; S.patStunning = false; S.chainStunLastHit = 0;   // V10.99: a retry starts with a fresh stun meter and no stun cooldown
         clearChainLastGood();   // V9.39: never show the Chain Goth's last frame (the dead chain on the floor) before Patricia's art has loaded
         patStage = resume ? 2 : 1;
-        patStep = 0; patHitsDone = 0; patDoneOnce = false;
+        patStep = 0; patHitsDone = 0; patDoneOnce = false; patAgain = false; patReappearMs = PAT_SMOKE_REAPPEAR_AT_MS;
         S.zombieCombatX = COMBAT_W - 320;
         // V9.83: this used to hardcode patFace = 'left' here, no matter where Olly actually stood.
         // 'intro' is a locked facing state (V9.82) so she no longer flips mid-clip, but that also means
@@ -516,7 +516,7 @@ export function createPatriciaFight(S) {
         }
     }
     function patGone() {   // while she is a cloud of smoke Olly cannot hit her
-        return isPatriciaFight() && S.zombieCombatState === 'smoke' && (gnow() - S.zombieCombatStateStart) >= PAT_SMOKE_GONE_AT_MS && (gnow() - S.zombieCombatStateStart) < PAT_SMOKE_REAPPEAR_AT_MS;
+        return isPatriciaFight() && S.zombieCombatState === 'smoke' && (gnow() - S.zombieCombatStateStart) >= PAT_SMOKE_GONE_AT_MS && (gnow() - S.zombieCombatStateStart) < patReappearMs;
     }
     function patInvuln() { return (isPatriciaFight() && (S.zombieCombatState === 'smoke' || S.zombieCombatState === 'lightning')) || (isChainFight() && S.zombieCombatState === 'slam'); }   // V9.80: yellow (lightning, slam) and purple (smoke) = she takes no damage at all
     function patSide() { return S.player.x >= S.zombieCombatX ? 1 : -1; }
@@ -547,12 +547,20 @@ export function createPatriciaFight(S) {
             ui.combatStatus.textContent = 'Lightning! The whole floor is dangerous. JUMP!';
         } else {   // vanish
             S.zombieCombatState = 'smoke'; queueRingTutorial('purple');
+            patReappearMs = PAT_SMOKE_REAPPEAR_AT_MS + (S.olly.dodges(9000) >= 2 && Math.random() < .5 ? 300 + Math.random() * 350 : 0);
             patVanishX = patBehindX();   // V9.36: this is only where she is heading NOW; it follows Olly until she appears
             // (no chain noises for Patricia)
             ui.combatStatus.textContent = 'Patricia vanishes in smoke. Watch where she appears!';
         }
     }
     // V9.36: she reads Olly. Recent behaviour changes what she does (see the weights below).
+    // V11.99: three more habits she reads (S.olly):
+    //  - he rolls as soon as she vanishes: she sometimes stays gone a little longer (both purple rings stretch with it), so he has to watch the ring, not guess;
+    //  - he ducks every spray: she stops relying on it and goes round him;
+    //  - he slips the sword in the second half of the fight: she can vanish again at once, one time only.
+    // While he is out of breath she also gives him less of a rest.
+    let patReappearMs = PAT_SMOKE_REAPPEAR_AT_MS, patAgain = false;
+    const patRest = ms => ms * (S.olly.tired() ? .6 : patStage === 2 ? .8 : 1);
     let patPunchLog = [], patJumpLog = [], patLastKind = '', patWasAir = false, patCounter = false;
     function patNote(arr, nowMs) { arr.push(nowMs); while (arr.length > 8) arr.shift(); }
     function patRecent(arr, ms, nowMs) { return arr.filter(t => nowMs - t < ms).length; }
@@ -589,6 +597,8 @@ export function createPatriciaFight(S) {
         else if (gap < 200) { w.jab += 3; }
         if (punches >= 3) w.jab += 6;                                 // he is spamming punches: punish it
         if (jumps >= 2) { if (w.lightning) w.lightning += 7; }   // he keeps jumping: lightning only hits jumpers' landing
+        if (S.olly.ducks(12000) >= 2) { w.jab *= .6; w.vanish += 2; }   // V11.99: he has the spray worked out
+        if (w.lightning && S.olly.nearFor() > 2500) w.lightning += 2;   // V11.99: he is camping next to her, where the lightning is worst
         if (evades >= 2) w.vanish += 4;                                // he keeps dodging: go around him
         if (w[patLastKind]) w[patLastKind] *= .2;                       // never the same move twice in a row
         let next = forced;
@@ -890,12 +900,12 @@ export function createPatriciaFight(S) {
                 const streamDurationMs = (PAT_JAB_STRIKE_FRAMES * PAT_JAB_FRAME_MS + PAT_JAB_HOLD_MS) - (PAT_JAB_HIT_IDX * PAT_JAB_FRAME_MS);
                 patSpark = makePatSpray(S.zombieCombatX, dir, nowMs, streamDurationMs);
             }
-            if (t >= PAT_JAB_STRIKE_FRAMES * PAT_JAB_FRAME_MS + PAT_JAB_HOLD_MS) patToRecover(nowMs, 650);
+            if (t >= PAT_JAB_STRIKE_FRAMES * PAT_JAB_FRAME_MS + PAT_JAB_HOLD_MS) patToRecover(nowMs, patRest(650));
             return;
         }
         if (st === 'smoke') {
-            if (elapsed < PAT_SMOKE_REAPPEAR_AT_MS) patVanishX = patBehindX();   // V9.36: she follows Olly's LIVE position while she is gone
-            if (elapsed >= PAT_SMOKE_REAPPEAR_AT_MS && !S.zombieCombatAttackHit) {
+            if (elapsed < patReappearMs) patVanishX = patBehindX();   // V9.36: she follows Olly's LIVE position while she is gone
+            if (elapsed >= patReappearMs && !S.zombieCombatAttackHit) {
                 // she steps out of the smoke on the other side of Olly and turns on him
                 S.zombieCombatAttackHit = true;
                 S.zombieCombatX = patBehindX();
@@ -928,7 +938,10 @@ export function createPatriciaFight(S) {
                 S.enemyAttackPhase = 'active';
                 patDamage(PAT_VSTRIKE_DAMAGE, PAT_LUNGE_RANGE, PAT_LUNGE_PUSH + 6, 'VANISH STRIKE', nowMs, true, false, patFace);   // V10.76: per Scarlett - jumping on the spot or into her no longer dodges it; you have to be outside the red ring
             }
-            if (elapsed >= strikeAt + PAT_LUNGE_STRIKE_FRAMES * PAT_LUNGE_FRAME_MS + 120) patToRecover(nowMs, 700);
+            if (elapsed >= strikeAt + PAT_LUNGE_STRIKE_FRAMES * PAT_LUNGE_FRAME_MS + 120) {
+                if (patStage === 2 && !patAgain && S.lastDodgeStart > S.zombieCombatStateStart - 700 && Math.random() < .5) { patAgain = true; patLastKind = 'vanish'; patBeginAttack('vanish', nowMs); return; }   // V11.99: he rolled clear, so she goes again (once)
+                patAgain = false; patToRecover(nowMs, patRest(700));
+            }
             return;
         }
         if (st === 'lightning') {
@@ -963,7 +976,7 @@ export function createPatriciaFight(S) {
             } else {
                 patLightStandMs = 0; patLightDmgAccum = 0;   // zone's gone: start clean next time
             }
-            if (elapsed >= strikeAt + PAT_LIGHT_LOOP_MS + PAT_LIGHT_SETTLE_MS) patToRecover(nowMs, 700);
+            if (elapsed >= strikeAt + PAT_LIGHT_LOOP_MS + PAT_LIGHT_SETTLE_MS) patToRecover(nowMs, patRest(700));
             return;
         }
         // anything unexpected: carry on
@@ -1407,9 +1420,9 @@ export function createPatriciaFight(S) {
         }
         else if (st === 'lightning') drawAttackRing(c, enemyX, ringY, PAT_LIGHT_RANGE, 'yellow', tt / PAT_LIGHT_WINDUP_MS, tt >= PAT_LIGHT_WINDUP_MS, nowMs, PAT_LIGHT_WINDUP_MS);
         else if (st === 'smoke') {
-            const pr = tt / PAT_SMOKE_REAPPEAR_AT_MS;
-            if (tt < PAT_SMOKE_GONE_AT_MS) drawAttackRing(c, enemyX, ringY, 150, 'purple', pr, false, nowMs, PAT_SMOKE_REAPPEAR_AT_MS);   // her own ring: she is using a special ability
-            drawAttackRing(c, patVanishX, ringY, 230, 'purple', pr, false, nowMs, PAT_SMOKE_REAPPEAR_AT_MS);                                // where she will strike
+            const pr = tt / patReappearMs;
+            if (tt < PAT_SMOKE_GONE_AT_MS) drawAttackRing(c, enemyX, ringY, 150, 'purple', pr, false, nowMs, patReappearMs);   // her own ring: she is using a special ability
+            drawAttackRing(c, patVanishX, ringY, 230, 'purple', pr, false, nowMs, patReappearMs);                                // where she will strike
         }
         else if (st === 'vstrike') {
             // V10.58: per Scarlett - "the red ring still needs to flash underneath her when she's doing
@@ -1425,7 +1438,7 @@ export function createPatriciaFight(S) {
         if (st === 'smoke') {
             const cl = v => Math.max(0, Math.min(1, v));
             patPuffs(c, enemyX, CHAIN_FLOOR_Y, cl(tt / 350) * (1 - cl((tt - PAT_SMOKE_GONE_AT_MS) / 500)), nowMs, 16);
-            patPuffs(c, patVanishX, CHAIN_FLOOR_Y, cl((tt - (PAT_SMOKE_REAPPEAR_AT_MS - 700)) / 400) * (1 - cl((tt - PAT_SMOKE_REAPPEAR_AT_MS) / 400)), nowMs, 16);
+            patPuffs(c, patVanishX, CHAIN_FLOOR_Y, cl((tt - (patReappearMs - 700)) / 400) * (1 - cl((tt - patReappearMs) / 400)), nowMs, 16);
         } else if (st === 'vstrike') patPuffs(c, enemyX, CHAIN_FLOOR_Y, 1 - Math.min(1, tt / 500), nowMs, 14);
         const packName = Object.keys(patAtlas).find(k => patAtlas[k] === frame.pack);
         const rs = PAT_SCALE * PAT_SIZE_K * (PAT_PACK_K[packName] || 1) * 1;

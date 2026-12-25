@@ -75,8 +75,7 @@ export const LEVEL2 = {
         damage: 1.3,       // swipe 10 -> 13, slam 15 -> 20
         recover: .7,       // 30% less breathing room after each attack
         windup: .9,        // swipe wind-up 10% quicker (still readable)
-        followUp: .4,      // 40% chance she whips the chain straight back for a second swipe
-        pattern: ['swipe', 'swipe', 'slam', 'swipe', 'slam']
+        followUp: .4      // 40% chance she whips the chain straight back for a second swipe
     },
 
     dialogue: {

@@ -14,6 +14,7 @@ import { createClubDecor } from '../engine/club-decor.js?v=11940';   // V11.88: 
 import { createMapDecor } from '../engine/map-decor.js?v=11940';   // V11.85: Level 1 map atmosphere (cobwebs, ivy, wax, mist, moths, bat fly-bys, crow)
 import { createLevel2Decor } from '../engine/level2-decor.js?v=11940';   // V11.86: Level 2 leaves, fireflies, spores, ivy, mushrooms, webs
 import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11940';   // V11.30: glow, particles, vignette, reflections, optional darkness
+import { createOllyReader } from '../engine/olly-reader.js?v=11940';   // V11.99: what every enemy knows about how Olly fights
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11940';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11940';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11940';
@@ -3161,6 +3162,7 @@ export function createLevel1(ui, opts = {}) {
         combatAnimationStart = 0;
         combatAnimationUntil = 0;
         combatDodgeDirection = -1;
+        ollyReader.reset(gnow());   // V11.99
         const enemyX = COMBAT_W - 320;
         player = {
             x: 270,
@@ -3733,12 +3735,14 @@ export function createLevel1(ui, opts = {}) {
     let chainPatternStep = 0;
     // V9.96: Level 2's other enemies (Devil's Fingers, Sophia) plug into this fight screen through level2-foes.js.
     let foe = null, evilCv = null;
+    const ollyReader = createOllyReader();   // V11.99: one reader for whichever enemy is on screen (reset at the start of every fight)
     const foeApi = {
         W: COMBAT_W, H: COMBAT_H, floorY: CHAIN_FLOOR_Y,
         getX: () => zombieCombatX,
         setX: v => { zombieCombatX = v; },
         playerX: () => player.x,
         isDodging: nowMs => player.invuln > nowMs,
+        olly: ollyReader,   // V11.99: his recent habits (see js/engine/olly-reader.js)
         isCrouching: () => crouching,   // V10.85: Sophia's high arrows sail over a crouching Olly
         isAirborne: () => jumping || jumpOffset < -20,   // V10.85: jumping clear of Devil's Fingers' grab
         // returns true if Olly was actually hurt
@@ -4214,7 +4218,7 @@ export function createLevel1(ui, opts = {}) {
             const heavyRing = zombieCombatAttackType === 'heavyKick';
             const ringKind = heavyRing ? 'red' : 'pink', ringR = heavyRing ? 235 : 165, ringY = COMBAT_GROUND_Y + RING_FLOOR_OFFSET;
             if (zombieCombatState === 'windup')
-                drawAttackRing(cctx, enemyX, ringY, ringR, ringKind, (nowMs - zombieCombatStateStart) / (heavyRing ? BITE_WINDUP_MS : (S.combatTutorial?.clawWindupMs?.() || 560)), false, nowMs, heavyRing ? BITE_WINDUP_MS : (S.combatTutorial?.clawWindupMs?.() || 560));   // V10.96: tutorial's pink ring stays up longer
+                drawAttackRing(cctx, enemyX, ringY, ringR, ringKind, (nowMs - zombieCombatStateStart) / (heavyRing ? BITE_WINDUP_MS : S.clawWindup()), false, nowMs, heavyRing ? BITE_WINDUP_MS : S.clawWindup());   // V10.96: tutorial's pink ring stays up longer
             else if (zombieCombatState === 'claw' || zombieCombatState === 'heavyKick')
                 drawAttackRing(cctx, enemyX, ringY, ringR, ringKind, 1, true, nowMs);
         }
@@ -4469,6 +4473,8 @@ export function createLevel1(ui, opts = {}) {
             setLoopSfx('chain-drag', isChainFight() && zombieCombatState === 'chase' && !zombieIntroActive && !zombieDeathStarted && !playerDeathTriggered, .5);
             setLoopSfx('footsteps', (held.left !== held.right) && !jumping && !zombieIntroActive && !playerDeathTriggered && t >= dodgeUntil, .8);
             S.combatTutorial.update(dt, t);   // V10.68
+            if (zombieIntroActive) ollyReader.reset(t, player.x);   // nothing he does before FIGHT! counts
+            else ollyReader.update(t, dt, { x: player.x, enemyX: zombieCombatX, punchAt: lastAttackAt, dodgeAt: lastDodgeStart, jumpAt: lastJumpStart, crouching, tired: t < attackCooldownUntil });   // V11.99
             updateZombieAI(dt, t);
             updateChainAI(dt, t);
             updatePatriciaAI(dt, t);
@@ -5839,6 +5845,7 @@ export function createLevel1(ui, opts = {}) {
         get hp() { return hp; },
         get heavyUnlocked() { return heavyUnlocked; },   // V10.76: read by the combat tutorial
         get inLevel2() { return !!LV; },
+        olly: ollyReader,   // V11.99
         get heavyCdMul() { return heavyCdMul; }, set heavyCdMul(v) { heavyCdMul = v; },
         get veilCharges() { return veilCharges; }, set veilCharges(v) { veilCharges = v; },
         get target() { return target; }, set target(v) { target = v; },

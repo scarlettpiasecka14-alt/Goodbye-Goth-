@@ -141,12 +141,14 @@ export function createDevilsFingers(api) {
     let mash = 0, qteUntil = 0, acidUntil = 0, deathStart = 0, face = 'left';
     const askedRing = {};
     let purpleAsked = false, hurtAt = 0, trail = [];
+    let sinceGrab = 1;   // V11.99: attacks since the last grab: she never opens with it and always leaves at least two others in between
+    const angry = () => api.hpFrac() <= .5;
     let grabDir = -1, grabAnchor = 0;         // grabDir: -1 = Olly is on her left
     let burrowFrom = 0, burrowTo = 0, burrowSide = 0, dirt = [], faceAt = 0;
     let ghost = null, drawn = null, ollyFadeAt = 0;   // V11.22: cross-fade bookkeeping (see draw)
 
     function set(s, now) { state = s; start = now; hitDone = false; warnDone = false; }
-    function toIdle(now, wait = 750) { set('idle', now); nextAt = now + wait; }
+    function toIdle(now, wait = 750 * (api.olly.tired() ? .65 : api.hpFrac() <= .5 ? .8 : 1)) { set('idle', now); nextAt = now + wait; }   // V11.99: after an ordinary attack she rests less while he is out of breath, or once she is under half health. The longer rests he earns (interrupting her, dodging the grab) are unchanged
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     // Can she get to the grab spot (400px from Olly, on her side of him) without leaving the arena?
     function grabFits() {
@@ -155,9 +157,22 @@ export function createDevilsFingers(api) {
         return want >= 200 && want <= api.W - 200;
     }
     function pick() {
-        const pool = POOL.filter(id => id !== last && (id !== 'grab' || grabFits()));
-        const id = pool[Math.floor(Math.random() * pool.length)];
-        last = id;
+        // V11.99: HER BRAIN. This was a blind draw. Every attack can still come up, but what Olly is doing changes the odds:
+        //  - he stands still, or hangs about in her face punching: the grab (purple: roll, jump or run);
+        //  - he keeps his distance: she burrows to him, or lobs acid;
+        //  - he keeps jumping: the tentacle swipe and the burrow, which a jump does not clear;
+        //  - he keeps rolling: acid bombs, because he has to keep moving instead of rolling once.
+        const o = api.olly, gap = Math.abs(api.playerX() - api.getX());
+        const w = {
+            disappear: 1.5 + (gap > 420 ? 3 : 0) + (o.jumps(6000) >= 2 ? 1.5 : 0),
+            creepycrawl: 1.5 + (gap > 320 ? 1 : 0),
+            flick: (gap > 380 ? .3 : 2) + (o.jumps(6000) >= 2 ? 2 : 0),
+            acidtrip: 1.5 + (gap > 420 ? 1.5 : 0) + (o.dodges(6000) >= 2 ? 2 : 0),
+            grab: sinceGrab < 2 || !grabFits() ? 0 : 1 + (o.stillFor() > 1300 ? 2.5 : 0) + (o.punches(3000) >= 2 ? 2 : 0)
+        };
+        delete w[last];
+        const id = o.choose(w);
+        last = id; sinceGrab = id === 'grab' ? 0 : sinceGrab + 1;
         return id;
     }
     function begin(id, now) {   // (V11.22: burrowSide below)
@@ -202,7 +217,8 @@ export function createDevilsFingers(api) {
         api.sfx('olly-heavy-attack', .35, 1.6);
         for (let i = 0; i < BOMBS_PER_VOLLEY; i++) {
             let tx;
-            if (i < 2) tx = px + (Math.random() - .5) * 150;                      // aimed at where he is now (he can still run)
+            if (i === 0) tx = px + (Math.random() - .5) * 90;                     // aimed at where he is now (he can still run)
+            else if (i === 1 || (i === 2 && angry())) tx = px + Math.max(-420, Math.min(420, api.olly.speed() * .8)) + (Math.random() - .5) * 120 * i;   // V11.99: ...and where he is running TO, so he has to change direction
             else tx = x + (Math.random() < .75 ? toward : -toward) * (260 + Math.random() * (BOMB_REACH - 260));   // the rest land much further out
             tx = Math.max(110, Math.min(api.W - 110, tx));
             bombs.push({ sx: x + (face === 'left' ? -20 : 20), sy: api.floorY - 250, tx, born: now + i * 90, dur: BOMB_FLIGHT_MS * (.85 + Math.random() * .3), art: Math.random() < .5 ? 'bomb1' : 'bomb2', spin: Math.random() * 6, done: false });
@@ -262,7 +278,8 @@ export function createDevilsFingers(api) {
             // V11.02: pink attacks (tentacle swipe, crawl charge) can be interrupted by a hit before they land; red ones can't
             const at = ATTACKS[state];
             if (at && at.ring === 'pink' && !hitDone && now - start < at.hitMs) { api.status('Interrupted!'); toIdle(now, 1100); return; }
-            if (state === 'idle') { nextAt = Math.max(nextAt, now + 450); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
+            if (state === 'idle') { nextAt = api.olly.punches(2200) >= 1 ? Math.min(nextAt, now + 220) : Math.max(nextAt, now + 450);   // V11.99: every hit used to push her next attack back, so punching kept her asleep; now the second one in a row makes her answer
+                api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
         },
         start(now) { toIdle(now, 1000); api.setX(api.W - 320); introAt = now; introSfxDone = false; },   // V11.85: the clip's sound now starts after INTRO_LEAD (see update)
         ready(now) { introAt = 0; introSfxDone = true; toIdle(now, 600); },   // called when the 3-2-1 ends
@@ -336,7 +353,7 @@ export function createDevilsFingers(api) {
                 if (elapsed >= GONE_AT && elapsed < LOCK_AT) {
                     // V11.22: the side she'll pop up on is chosen ONCE (it used to be re-chosen every frame, so when Olly crossed the middle of the
                     // arena her target flipped ~500px and the dirt mound jumped across the screen)
-                    if (!burrowSide) burrowSide = px < api.W / 2 ? 1 : -1;
+                    if (!burrowSide) { const v = api.olly.speed(), ahead = Math.sign(v); burrowSide = Math.abs(v) > 220 && px + ahead * 250 > 200 && px + ahead * 250 < api.W - 200 ? ahead : px < api.W / 2 ? 1 : -1; }   // V11.99: if he is running, she comes up in front of him instead of behind
                     burrowTo = clampX(px + burrowSide * 250);   // pops up right next to him, still in reach
                     const t = (elapsed - GONE_AT) / (LOCK_AT - GONE_AT);
                     const k = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;

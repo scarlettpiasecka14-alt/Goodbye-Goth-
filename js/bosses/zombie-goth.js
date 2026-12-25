@@ -276,7 +276,7 @@ export function createZombieGothFight(S) {
         }
 
         if (S.zombieCombatState === 'windup' && !S.enemyLeaving) {   // she coils and trembles harder as the attack nears, instead of freezing
-            const wp = Math.max(0, Math.min(1, (nowMs - S.zombieCombatStateStart) / (S.zombieCombatAttackType === 'heavyKick' ? BITE_WINDUP_MS : (S.combatTutorial?.clawWindupMs?.() || 620))));
+            const wp = Math.max(0, Math.min(1, (nowMs - S.zombieCombatStateStart) / (S.zombieCombatAttackType === 'heavyKick' ? BITE_WINDUP_MS : clawWindup())));
             offsetX += Math.sin(nowMs / 26) * (1.5 + 4.5 * wp);
         }
         if (S.zombieCombatState === 'dozy') {   // V10.68: tutorial warm-up - a slow, sleepy sway
@@ -362,12 +362,33 @@ export function createZombieGothFight(S) {
         ui.combatStatus.textContent = '💀 ZOMBIE GOTH DEFEATED.';
     }
 
-    function chooseZombieAttack(nowMs) {
+    // V11.99: HER BRAIN. She always did claw, claw, bite in that order at one fixed speed. Outside the tutorial she now reads Olly (S.olly):
+    //  - he is out of breath: she is quicker to the next attack;
+    //  - he keeps his distance: she drops and crawls after him instead of plodding over (never two bites in a row);
+    //  - he rolls the moment he sees the ring: she sometimes holds the claw up a beat longer (the ring stretches with it);
+    //  - under half health, a claw that missed can be followed straight away by a second one (its own pink ring, so it can be dodged or interrupted).
+    // The tutorial fight is untouched.
+    let clawHold = 0, clawsSinceBite = 0, lastWasBite = false, secondClaw = false;
+    const smart = () => !S.combatTutorial?.teaching?.();
+    const hurtHalf = () => S.combatHp <= (S.target?.maxHp || 100) / 2;
+    const CLAW_WINDUP_MS = 470, FAR_BITE = 420;
+    function clawWindup() { return S.combatTutorial?.clawWindupMs?.() || (CLAW_WINDUP_MS + clawHold); }   // the wind-up, the ring and the trembling all read this one number
+    function wantsBite() {
+        if (lastWasBite) return false;
+        if (clawsSinceBite >= 3) return true;
+        const o = S.olly;
+        return o.choose({ claw: 3 + (o.punches(2500) >= 2 ? 2 : 0), bite: (clawsSinceBite >= 1 ? 1.5 : .4) + (o.stillFor() > 1500 ? 1.5 : 0) + (o.dodges(6000) >= 2 ? 1 : 0) }) === 'bite';
+    }
+    function chooseZombieAttack(nowMs, forced) {
         // v8.11: deterministic pattern = at least two normal attacks,
         // then the approved heavy attack, followed by a longer attack break.
         // V10.68: during the combat tutorial the bite is held back until Olly has handled the claw.
         const biteAllowed = S.combatTutorial ? S.combatTutorial.allowBite() : true;
-        const isHeavy = S.zombieAttackCycle >= 2 && biteAllowed;
+        const isHeavy = smart() ? (forced ? forced === 'bite' : wantsBite()) : S.zombieAttackCycle >= 2 && biteAllowed;
+        secondClaw = forced === 'claw';
+        lastWasBite = isHeavy; clawsSinceBite = isHeavy ? 0 : clawsSinceBite + 1;
+        clawHold = !isHeavy && smart() ? S.olly.hold(320) : 0;
+        S.olly.expectHit(isHeavy ? BITE_WINDUP_MS + 200 : clawWindup() + 300);
         S.zombieCombatAttackType = isHeavy ? 'heavyKick' : 'claw';
         if (isHeavy) {
             S.zombieBiteEvaded = false;
@@ -393,6 +414,7 @@ export function createZombieGothFight(S) {
         if (S.zombieIntroActive) {
             if (nowMs >= S.zombieIntroEndAt) {
                 S.zombieIntroActive = false;
+                clawHold = clawsSinceBite = 0; lastWasBite = secondClaw = false;   // V11.99: a fresh fight
                 // V10.96: in the tutorial warm-up she goes straight from the 3-2-1 into her sleepy stance. Before, she was
                 // 'chase' for one frame first, which flashed a walking pose for a split second.
                 S.zombieCombatState = S.combatTutorial?.holdAttacks() ? 'dozy' : 'chase';
@@ -476,6 +498,10 @@ export function createZombieGothFight(S) {
         }
 
         if (S.zombieCombatState === 'chase') {
+            if (smart() && clawsSinceBite >= 1 && distance > FAR_BITE && S.olly.farFor() > 1100 && nowMs >= S.zombieCombatNextDecision) {   // V11.99: he is keeping well away, so she goes down on all fours and comes after him
+                chooseZombieAttack(nowMs, 'bite');
+                return;
+            }
             if (distance > 135) {
                 const desiredX = S.player.x - direction * 100;
                 const targetX = Math.max(170, Math.min(COMBAT_W - 170, desiredX));   // V10.96: was 280 - standing against the left wall put Olly out of her reach for ever, so she never attacked
@@ -497,10 +523,10 @@ export function createZombieGothFight(S) {
         }
 
         if (S.zombieCombatState === 'windup') {
-            const windup = S.zombieCombatAttackType === 'heavyKick' ? BITE_WINDUP_MS : (S.combatTutorial?.clawWindupMs?.() || 470);   // V9.80: a bit snappier. V10.96: the tutorial gives the pink ring longer so the lesson is doable
+            const windup = S.zombieCombatAttackType === 'heavyKick' ? BITE_WINDUP_MS : clawWindup();   // V9.80: a bit snappier. V10.96: the tutorial gives the pink ring longer so the lesson is doable
             // V9.28: she keeps stalking Olly while she winds up (she used to stand still, so stepping away was free)
             if (distance > 105) {
-                S.zombieCombatX += direction * Math.min(distance - 105, 120 * dt);
+                S.zombieCombatX += direction * Math.min(distance - 105, (clawHold ? 270 : smart() ? 200 : 120) * dt);   // V11.99: 120 in the tutorial, 200 after it, 270 while she holds the claw up: rolling back out of reach is no longer enough on its own, he has to roll at the right moment
                 S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX));
                 S.zombieCombatWalkIndex += dt * 1000;
             }
@@ -571,6 +597,9 @@ export function createZombieGothFight(S) {
             // applied damage - no hit, no miss message, nothing - and the next windup looked
             // identical, so it read as "she never actually attacks." A stall that pushes elapsed
             // past 300ms should still land the hit it was already past due to play, not skip it.
+            if (!heavy && smart() && elapsed >= 130 && elapsed < 300 && distance > 110) {   // V11.99: she steps into the swipe while her lunge picture is up (60 px at most)
+                S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX + direction * Math.min(distance - 110, 350 * dt)));
+            }
             if (!heavy && !S.zombieCombatAttackHit && elapsed >= 300) {
                 S.zombieCombatAttackHit = true;
                 applyZombieDamage(7, 165, 38, nowMs, 'CLAW SWIPE');
@@ -582,9 +611,14 @@ export function createZombieGothFight(S) {
                 ? (S.zombieBiteCaughtAt > 0 ? (S.zombieBiteHoldUntil - S.zombieCombatStateStart + 400) : 2200)
                 : 720;
             if (elapsed >= attackCompleteAt) {
+                const missed = nowMs - Math.max(S.lastDodgeStart, S.lastJumpStart) < 1100;
+                if (!heavy && smart() && !secondClaw && hurtHalf() && missed && distance < 330 && Math.random() < .6) {   // V11.99: he slipped the first claw: straight into a second
+                    chooseZombieAttack(nowMs, 'claw');
+                    return;
+                }
                 S.zombieCombatState = 'recover';
                 S.zombieCombatStateStart = nowMs;
-                S.zombieRecoveryDuration = heavy ? 1050 : 430;   // V9.80: shorter breather
+                S.zombieRecoveryDuration = (heavy ? 1050 : 430) * (smart() && S.olly.tired() ? .65 : smart() && hurtHalf() ? .8 : 1);   // V9.80: shorter breather. V11.99: shorter still while he is out of breath
                 S.enemyAttackPhase = 'recover';
             }
             return;
@@ -594,7 +628,7 @@ export function createZombieGothFight(S) {
             // Use recovery to step back into a readable melee distance. This is
             // also the requested walk phase between claw/kick attacks.
             const desiredX = S.player.x - direction * 100;
-            const step = Math.min(Math.abs(desiredX - S.zombieCombatX), 95 * dt);
+            const step = Math.min(Math.abs(desiredX - S.zombieCombatX), (smart() && S.olly.tired() ? 170 : 95) * dt);
             if (step > 0.5) {
                 S.zombieCombatX += (desiredX >= S.zombieCombatX ? 1 : -1) * step;
                 S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX));
@@ -609,7 +643,7 @@ export function createZombieGothFight(S) {
             return;
         }
     }
-    return { drawZombieCombat, triggerZombieDeath, updateZombieAI };
+    return { drawZombieCombat, triggerZombieDeath, updateZombieAI, clawWindup };
 }
 
 export { ZOMBIE_COUNTDOWN_PHASE_MS, ZOMBIE_HURT_TOTAL_MS, ZOMBIE_INTRO_TOTAL_MS, ZOMBIE_LONG_HURT_TOTAL_MS, setZombieIntroMode, setZombieIntroNew, zombieCombatFrames, zombieCountdownFrames, zombieIntroMode };

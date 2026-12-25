@@ -135,7 +135,7 @@ export const LEVEL3 = {
     star: { cx: 770, cy: 608, circle: { rx: 455, ry: 160 },
         pts: [[770, 482], [1042, 524], [1034, 690], [502, 688], [503, 524]] },   // top, upper-right, lower-right, lower-left, upper-left
 
-    chainHard: { speed: 1.15, damage: 1.15, recover: .8, windup: .95, followUp: .3, pattern: ['swipe', 'slam', 'swipe', 'swipe', 'slam'] },
+    chainHard: { speed: 1.15, damage: 1.15, recover: .8, windup: .95, followUp: .3 },
 
     dialogue: {
         walking: 'The bass is doing something unpleasant to your ribcage. Nobody here seems to mind.',

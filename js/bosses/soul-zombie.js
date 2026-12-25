@@ -49,16 +49,24 @@ export function createSoulZombie(api) {
     let stuckUntil = 0, freeUntil = 0, burnAt = 0, embers = [];
     const dirOf = () => (face === 'right' ? 1 : -1);
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
+    let clawWind = CLAW_WIND, claw2Wind = CLAW2_WIND;   // V11.99: this swipe's own wind-ups (see begin)
     const phase2 = () => api.hpFrac() <= .5;
     function set(s, now) { state = s; start = now; hitDone = [false, false]; }
-    function toIdle(now, wait) { set('idle', now); nextAt = now + (wait ?? (phase2() ? 450 : 750)); }
+    function toIdle(now, wait) { set('idle', now); nextAt = now + (wait ?? (phase2() ? 450 : 750) * (api.olly.tired() ? .65 : 1)); }   // V11.99: she gives him less peace while he is out of breath
     // a shuffled "bag" of attacks so she never repeats one straight away; the second phase (under half HP) adds the purple Soul Rain
+    // V11.99: she still works through a shuffled bag (so every attack turns up), but reads Olly to decide WHICH of what is left comes next:
+    // far away or on the move = scratches and Soul Rain, in her face or punching = claws, standing still or rolling a lot = the bite.
     function pick() {
+        const o = api.olly, gap = Math.abs(api.playerX() - api.getX());
         if (!bag.length) {
             bag = ['claw', 'claw', 'scratch', 'scratch', 'bite', 'bite'].concat(phase2() ? ['rain', 'rain'] : []);
             for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
         }
-        let k = bag.findIndex(a => a !== last); if (k < 0) k = 0;
+        const w = {};
+        for (const a of bag) if (a !== last) w[a] = a === 'claw' ? (gap > 300 ? .3 : 2 + (o.punches(2500) >= 2 ? 2 : 0))
+            : a === 'bite' ? (gap > 420 ? .2 : 1.5 + (o.stillFor() > 1400 ? 2 : 0) + (o.dodges(6000) >= 2 ? 1 : 0))
+                : 1.5 + (gap > 300 ? 2.5 : 0) + (Math.abs(o.speed()) > 200 ? 1 : 0);
+        let k = Object.keys(w).length ? bag.indexOf(o.choose(w)) : 0;
         const id = bag.splice(k, 1)[0];
         // if Olly is stuck in lava, she pounces: claw or bite, never another scratch while he cannot move
         if (stuckUntil > 0 && (id === 'scratch' || id === 'rain')) { bag.push(id); return Math.random() < .5 ? 'claw' : 'bite'; }
@@ -66,6 +74,8 @@ export function createSoulZombie(api) {
     }
     function begin(id, now) {
         last = id;
+        clawWind = CLAW_WIND + (id === 'claw' ? api.olly.hold(300) : 0); claw2Wind = CLAW2_WIND + (id === 'claw' && Math.random() < .4 ? 220 : 0);   // V11.99: the two swipes no longer come at one fixed beat
+        if (id !== 'scratch' && id !== 'rain') api.olly.expectHit(id === 'claw' ? clawWind + CLAW_SWING * CLAW_HIT_AT : BITE_WIND + BITE_LUNGE);
         if (id === 'claw') { if (!askedPink) { askedPink = true; api.queueRingTutorial('pink'); } api.status('Claws up... DODGE or hit her first! (There may be two swipes.)'); }
         else if (id === 'bite') { if (!askedRed) { askedRed = true; api.queueRingTutorial('red'); } api.status('She drops low... a RED ring. Get away or JUMP! You cannot interrupt this.'); }
         else {
@@ -109,9 +119,10 @@ export function createSoulZombie(api) {
         playerSpeedMul: () => (stuckUntil > 0 ? 0 : 1),   // stuck in lava: Olly cannot walk
         onHit(now) {
             hurtAt = now;   // no flash: she just rocks back a little (see draw)
-            const el = now - start, wind1 = el < CLAW_WIND, wind2 = el > CLAW_WIND + CLAW_SWING && el < CLAW_WIND + CLAW_SWING + CLAW2_WIND;
+            const el = now - start, wind1 = el < clawWind, wind2 = el > clawWind + CLAW_SWING && el < clawWind + CLAW_SWING + claw2Wind;
             if (state === 'claw' && (wind1 || wind2)) { api.status('Interrupted!'); toIdle(now, 1000); return; }   // only the pink claw can be interrupted, and only during a wind-up (not mid-swipe)
-            if (state === 'idle') { nextAt = Math.max(nextAt, now + 380); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 20)); }
+            if (state === 'idle') { nextAt = api.olly.punches(2200) >= 1 ? Math.min(nextAt, now + 160) : Math.max(nextAt, now + 380);   // V11.99: one hit rocks her, but keep punching and she answers
+                api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 20)); }
         },
         start(now) { toIdle(now, 1000); api.setX(api.W - 320); face = 'left'; },
         ready(now) { toIdle(now, 700); },
@@ -139,8 +150,8 @@ export function createSoulZombie(api) {
             walking = false;
             if (state === 'claw') {
                 const dir = dirOf();
-                if (!hitDone[0] && el >= CLAW_WIND + CLAW_SWING * CLAW_HIT_AT) { hitDone[0] = true; api.hurt(CLAW_DMG, 190, 'CLAW SWIPE', { push: 30 }); api.shake?.(.15); }
-                const t2 = CLAW_WIND + CLAW_SWING + CLAW2_WIND;   // the second swipe starts only after a short second wind-up (also pink)
+                if (!hitDone[0] && el >= clawWind + CLAW_SWING * CLAW_HIT_AT) { hitDone[0] = true; api.hurt(CLAW_DMG, 190, 'CLAW SWIPE', { push: 30 }); api.shake?.(.15); }
+                const t2 = clawWind + CLAW_SWING + claw2Wind;   // the second swipe starts only after a short second wind-up (also pink)
                 if (el >= t2 + CLAW_SWING * CLAW_HIT_AT && !hitDone[1]) { hitDone[1] = true; api.setX(clampX(x + dir * 50)); api.hurt(CLAW2_DMG, 190, 'SECOND SWIPE', { push: 30 }); api.shake?.(.15); }
                 if (el >= t2 + CLAW_SWING) toIdle(now);
                 return;
@@ -158,7 +169,7 @@ export function createSoulZombie(api) {
                     if (!s.fired && el >= s.fireAt) { s.fired = true; api.sfx('olly-heavy-attack', .25, 1.9); s.fromX = x + dirOf() * 70; }
                     if (s.fired && !s.landed && el >= s.fireAt + SC_FLY) { s.landed = true; lava.push({ cx: s.x, born: now }); api.shake?.(.25); api.sfx('chain-impact', .5, .7); if (Math.abs(px - s.x) < R && !safe(now)) api.hurtDirect(LAVA_HIT, 'LAVA SCRATCH'); }
                 }
-                if (el < SC_LOCK) sc.shots.forEach(s => { s.x = clampX(px + s.off); });
+                if (el < SC_LOCK) sc.shots.forEach(s => { s.x = clampX(px + s.off + (sc.rain ? 0 : Math.max(-110, Math.min(110, api.olly.speed() * .3)))); });   // V11.99: a single scratch is aimed a little ahead of him if he is running (the ring shows exactly where)
                 if (el >= (scratch.t.length ? (scratch.t[scratch.t.length - 1] - SC_FROM + 1) * SC_MS : 2200)) toIdle(now, phase2() ? 600 : 900);
             }
         },
@@ -167,23 +178,23 @@ export function createSoulZombie(api) {
             drawLava(c, now, floorY);
             // warnings
             if (state === 'claw') {
-                if (el < CLAW_WIND) api.ring(c, x, 175, 'pink', el / CLAW_WIND, false, now, CLAW_WIND);   // first swipe's warning
-                else if (el > CLAW_WIND + CLAW_SWING && el < CLAW_WIND + CLAW_SWING + CLAW2_WIND) api.ring(c, x, 175, 'pink', (el - CLAW_WIND - CLAW_SWING) / CLAW2_WIND, false, now, CLAW2_WIND);   // second swipe's warning
+                if (el < clawWind) api.ring(c, x, 175, 'pink', el / clawWind, false, now, clawWind);   // first swipe's warning
+                else if (el > clawWind + CLAW_SWING && el < clawWind + CLAW_SWING + claw2Wind) api.ring(c, x, 175, 'pink', (el - clawWind - CLAW_SWING) / claw2Wind, false, now, claw2Wind);   // second swipe's warning
             }
             if (state === 'bite' && el < BITE_WIND) api.ring(c, x, 235, 'red', el / BITE_WIND, false, now, BITE_WIND);
             if (state === 'scratch') for (const s of sc.shots) if (!s.landed) api.ring(c, s.x, R, sc.rain ? 'purple' : 'yellow', Math.min(1, el / (s.fireAt + SC_FLY)), false, now, s.fireAt + SC_FLY);
             // body
             const hp_ = Math.max(0, Math.min(1, (now - hurtAt) / 300)), hurtOn = hurtAt && hp_ < 1 && state !== 'death';
             const jolt = hurtOn ? (x >= api.playerX() ? 1 : -1) * 14 * Math.pow(1 - hp_, 2) : 0;
-            const shake = (state === 'claw' && el < CLAW_WIND) || (state === 'bite' && el < BITE_WIND) ? Math.sin(now / 26) * (1.5 + 4.5 * Math.min(1, el / (state === 'bite' ? BITE_WIND : CLAW_WIND))) : 0;
+            const shake = (state === 'claw' && el < clawWind) || (state === 'bite' && el < BITE_WIND) ? Math.sin(now / 26) * (1.5 + 4.5 * Math.min(1, el / (state === 'bite' ? BITE_WIND : clawWind))) : 0;
             const X = x + jolt + shake;
             let ok = true;
             if (state === 'death') ok = drawDeath(c, x, floorY, now - deathStart);
             else if (state === 'claw') {
-                const w2 = el > CLAW_WIND + CLAW_SWING, base = w2 ? CLAW_WIND + CLAW_SWING + CLAW2_WIND : CLAW_WIND;
-                const inSwing = (el >= CLAW_WIND && el < CLAW_WIND + CLAW_SWING) || el >= base;
+                const w2 = el > clawWind + CLAW_SWING, base = w2 ? clawWind + CLAW_SWING + claw2Wind : clawWind;
+                const inSwing = (el >= clawWind && el < clawWind + CLAW_SWING) || el >= base;
                 if (!inSwing) ok = drawScratchFrame(c, 0, X, floorY);   // winding up: she crouches in her stand-by pose
-                else { const t = (el - (el >= base ? base : CLAW_WIND)) / CLAW_SWING; const i = Math.min(4, Math.floor(t * 5)); ok = drawSet(c, clawF, i, CLAW_S, CLAW_BX[i], X, floorY); }
+                else { const t = (el - (el >= base ? base : clawWind)) / CLAW_SWING; const i = Math.min(4, Math.floor(t * 5)); ok = drawSet(c, clawF, i, CLAW_S, CLAW_BX[i], X, floorY); }
             } else if (state === 'bite') {
                 if (el < BITE_WIND) ok = drawSet(c, biteF, 0, BITE_S, BITE_BX, X, floorY);
                 else if (el < BITE_WIND + BITE_LUNGE) ok = drawSet(c, biteF, 1 + Math.min(4, Math.floor((el - BITE_WIND) / BITE_LUNGE * 5)), BITE_S, BITE_BX, X, floorY);

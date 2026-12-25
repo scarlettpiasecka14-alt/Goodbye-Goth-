@@ -52,7 +52,6 @@ const CHAIN_STUN_FRAME_MS = 41,   // V9.31: stun lasts ~25% longer (2.5 s, was 2
      CHAIN_STUN_FRAME_COUNT = 61, CHAIN_STUN_MS = CHAIN_STUN_FRAME_MS * CHAIN_STUN_FRAME_COUNT;
 // Hurt reaction: she doubles over and straightens up. A normal punch plays the first 46 frames, a Heavy Attack plays all 61 frames more slowly.
 const CHAIN_HURT_NORMAL_FRAMES = 46, CHAIN_HURT_NORMAL_MS = 1150, CHAIN_HURT_HEAVY_FRAMES = 61, CHAIN_HURT_HEAVY_MS = 1900;
-const CHAIN_PATTERN = ['swipe', 'swipe', 'slam'];
 let CHAIN_HARD = null;   // V9.94: Level 2's harder Chain Goth (see level2-config.js chainHard); null = Level 1 as tuned
 function setChainHard(v) { CHAIN_HARD = v; }
 // Frames where the mace touches the floor: [x, y] of the contact point, in animator pixels relative to her feet (negative x = toward Olly; measured from where the chain lies on the floor in your frames).
@@ -146,13 +145,33 @@ function drawChainAtlasFrame(c, pack, index, x, floorY, face, renderScale = CHAI
 export function createChainGothFight(S) {
     const { CHAIN_FLOOR_Y, COMBAT_W, applyZombieDamage, discover, endCombat, isChainFight, queueRingTutorial, ui, updateChainStunMeter } = S;
     let chainDeathFace = 'left';
+    // V11.99: HER BRAIN. She used to go through a fixed list (swipe, swipe, slam). Now she reads Olly:
+    //  - he keeps his distance or stands still: the slam, whose shockwaves reach right across the floor;
+    //  - he stays close or keeps punching: the swipe. Never two slams in a row, never more than three swipes;
+    //  - he rolls the moment he sees the ring: she sometimes holds the chain back a beat longer (the ring stretches with it);
+    //  - she steps after him while she swings the chain back, so strolling out of range no longer works;
+    //  - she rests less while he is out of breath or she is under half health.
+    let swipeHold = 0, swipesSinceSlam = 0;
+    const SWIPE_STEP = 130, SLAM_FROM = 560;
+    const restMul = () => (S.olly.tired() ? .65 : S.combatHp <= (S.target?.maxHp || 100) / 2 ? .8 : 1);
+    function pickChainAttack() {
+        if (!S.chainPatternStep) return 'swipe';   // she always opens with a swipe, so the slam is never the first thing he sees
+        if (!swipesSinceSlam) return 'swipe';
+        if (swipesSinceSlam >= 3) return 'slam';
+        const o = S.olly, gap = Math.abs(S.player.x - S.zombieCombatX);
+        const slamLove = CHAIN_HARD ? 1.6 : 1;     // Levels 2 and 3 slammed more often than Level 1; they still do
+        return o.choose({
+            swipe: 3 + (gap < 220 ? 1 : 0) + (o.punches(2500) >= 2 ? 1.5 : 0) + (o.jumps(5000) >= 2 ? 1 : 0),
+            slam: ((swipesSinceSlam >= 2 ? 2.5 : 1) + (o.stillFor() > 1400 ? 2 : 0) + (gap > 360 ? 3 : 0) + (o.dodges(6000) >= 2 ? 1.5 : 0)) * slamLove
+        });
+    }
     let chainFollowUp = false;   // V9.94: Level 2's follow-up swipe already used this attack
     // V10.71: one wind-up length used by the animation, the red ring AND the hit timing (they used to
     // disagree on Level 2, so the ring never finished flashing). The Level 2 follow-up swipe gets a
     // longer, fair wind-up: Olly's dodge takes 0.6s to recover, and the old follow-up arrived ~0.86s
     // after his first dodge, leaving a near-impossible gap to dodge again.
     const CHAIN_FOLLOWUP_WINDUP_MS = 950;
-    const swipeWindupMs = () => chainFollowUp ? CHAIN_FOLLOWUP_WINDUP_MS : CHAIN_SWIPE_WINDUP_MS * (CHAIN_HARD?.windup || 1);
+    const swipeWindupMs = () => chainFollowUp ? CHAIN_FOLLOWUP_WINDUP_MS : CHAIN_SWIPE_WINDUP_MS * (CHAIN_HARD?.windup || 1) + swipeHold;   // V11.99: + how long she holds the chain back this time
     let chainSlamFace = 'left', chainSlamWarned = false, chainSlamWaveHit = 0;
     function getChainCombatFrame(nowMs) {
         const elapsed = Math.max(0, nowMs - S.zombieCombatStateStart);
@@ -512,11 +531,13 @@ export function createChainGothFight(S) {
         queueRingTutorial('stun');
     }
 
-    function chooseChainAttack(nowMs) {
+    function chooseChainAttack(nowMs, forced) {
         chainFollowUp = false;   // V10.71: a fresh attack is never a follow-up (in case the last one was cut short by a stun)
-        const pattern = CHAIN_HARD?.pattern || CHAIN_PATTERN;   // V9.94
-        const next = pattern[S.chainPatternStep % pattern.length];
+        const next = forced || pickChainAttack();   // V11.99: was the next one in a fixed list
         S.chainPatternStep++;
+        swipesSinceSlam = next === 'slam' ? 0 : swipesSinceSlam + 1;
+        swipeHold = next === 'swipe' ? S.olly.hold(CHAIN_HARD ? 380 : 300) : 0;
+        S.olly.expectHit(next === 'slam' ? CHAIN_SLAM_WARN_AT_MS : swipeWindupMs() + CHAIN_SWIPE_HIT_AT_MS);
         if (next === 'slam') {
             S.zombieCombatAttackType = 'slam';
             S.zombieCombatAttackHit = false;
@@ -549,6 +570,7 @@ export function createChainGothFight(S) {
         if (S.zombieIntroActive) {
             if (nowMs >= S.zombieIntroEndAt) {
                 S.zombieIntroActive = false;
+                swipeHold = swipesSinceSlam = 0;   // V11.99: a fresh fight
                 S.zombieCombatState = 'chase';
                 S.zombieCombatStateStart = nowMs;
                 S.zombieCombatNextDecision = nowMs;
@@ -592,6 +614,10 @@ export function createChainGothFight(S) {
         }
 
         if (S.zombieCombatState === 'chase') {
+            if (distance > SLAM_FROM && swipesSinceSlam > 0 && S.olly.farFor() > 1300 && nowMs >= S.zombieCombatNextDecision) {   // V11.99: he is hiding at the far end: she slams from where she is
+                chooseChainAttack(nowMs, 'slam');
+                return;
+            }
             if (distance > CHAIN_STAND_OFF) {
                 const desiredX = S.player.x - direction * (CHAIN_STAND_OFF - 20);
                 const targetX = Math.max(280, Math.min(COMBAT_W - 280, desiredX));
@@ -608,6 +634,7 @@ export function createChainGothFight(S) {
         }
 
         if (S.zombieCombatState === 'windup') {
+            if (distance > CHAIN_STAND_OFF) S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX + direction * Math.min(distance - CHAIN_STAND_OFF, SWIPE_STEP * dt)));   // V11.99: she follows him while she winds up
             if (nowMs - S.zombieCombatStateStart >= swipeWindupMs()) {
                 S.zombieCombatState = 'swipe';
                 S.zombieCombatStateStart = nowMs;
@@ -628,7 +655,7 @@ export function createChainGothFight(S) {
             }
             if (elapsed >= CHAIN_SWIPE_TOTAL_MS + 60) {
                 // V9.94 (Level 2): sometimes she whips the chain straight back for a second swipe.
-                if (CHAIN_HARD && !chainFollowUp && Math.random() < CHAIN_HARD.followUp) {
+                if (CHAIN_HARD && !chainFollowUp && Math.random() < CHAIN_HARD.followUp + (nowMs - S.lastDodgeStart < 900 ? .2 : -.15)) {   // V11.99: likelier when he has just rolled past the first one, rarer when he has not
                     chainFollowUp = true;
                     discover('atk:chainGoth:encore');   // V10.65: Tom's Journal
                     S.zombieCombatAttackType = 'swipe';
@@ -644,7 +671,7 @@ export function createChainGothFight(S) {
                 chainFollowUp = false;
                 S.zombieCombatState = 'recover';
                 S.zombieCombatStateStart = nowMs;
-                S.zombieRecoveryDuration = CHAIN_RECOVER_MS * (CHAIN_HARD?.recover || 1);
+                S.zombieRecoveryDuration = CHAIN_RECOVER_MS * (CHAIN_HARD?.recover || 1) * restMul();
                 S.enemyAttackPhase = 'recover';
             }
             return;
@@ -676,7 +703,7 @@ export function createChainGothFight(S) {
             if (elapsed >= CHAIN_SLAM_TOTAL_MS) {
                 S.zombieCombatState = 'recover';
                 S.zombieCombatStateStart = nowMs;
-                S.zombieRecoveryDuration = (CHAIN_RECOVER_MS + 250) * (CHAIN_HARD?.recover || 1);
+                S.zombieRecoveryDuration = (CHAIN_RECOVER_MS + 250) * (CHAIN_HARD?.recover || 1) * restMul();
                 S.enemyAttackPhase = 'recover';
             }
             return;

@@ -181,6 +181,7 @@ export function createCombatTutorial(S) {
     // V10.96: the pink ring now stays up long enough to act on (it used to flash for under a second, which made
     // "punch her to stop the attack" impossible). Dodge step: ~1.1s. Punch-to-interrupt step: ~1.8s.
     const clawWindupMs = () => (active && phase === 'claw') ? (clawStep === 'interrupt' ? 1800 : 1100) : 0;
+    const teaching = () => active;   // V11.99: Zombie Goth only uses her new brain once the lesson is over
     const allowBite = () => !active || phase === 'bite' || phase === 'outro' || phase === 'off';
 
     // Runs every frame of the fight.
@@ -316,5 +317,5 @@ export function createCombatTutorial(S) {
         }
     }
 
-    return { start, stop, update, holdAttacks, allowBite, skipAll, countdownWord, invincible, noteHit, isReturning, returnedHome, clawWindupMs };
+    return { start, stop, update, holdAttacks, allowBite, skipAll, countdownWord, invincible, noteHit, isReturning, returnedHome, clawWindupMs, teaching };
 }
