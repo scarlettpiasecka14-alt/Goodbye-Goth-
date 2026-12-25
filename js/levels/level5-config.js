@@ -1,0 +1,94 @@
+/* Goodbye Goth - Level 5 settings: the content house. MAP ONLY so far.
+
+   Five rooms on the SAME engine and the same room system as Level 3 (js/levels/level1.js, createLevel1(ui, { level: 5 }), block "ROOMS"):
+   each room is one of Scarlett's pictures with its own walk grid, camera zoom and Olly size, and walking into a doorway fades to the next room.
+
+        upstairs:     FILMING ROOM --- LIFT ROOM
+                           |               |
+                        (stairs)       (VIP lift)
+                           |               |
+        GARDEN --- LIVING ROOM ------- LIBRARY
+
+   All coordinates are world pixels on a 1536 x 864 room (the art is 1672 x 941, scaled by 0.9187).
+   Walk grids come from tools/build_level5_walk.py (see them with ?level=5&walk=1).
+
+   There are no fights, challenges, items or boss yet: those need Scarlett's decisions. Until then the things every level is expected to have
+   sit in a room called NOWHERE, so they are never drawn and never clickable. To add one, give it real x, y and room (as in level3-config.js). */
+import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT } from './level5-walk.js?v=12010';
+
+const IMG = 'assets/environment/level5/';
+const NOWHERE = { x: -9999, y: -9999, room: 'nowhere' };
+
+export const LEVEL5 = {
+    number: 5,
+    name: 'THE CONTENT HOUSE',   // PLACEHOLDER name
+    loadingText: 'Loading...',
+    worldH: 864,
+    mapZoom: 1.4,
+    startRoom: 'living',
+    mapBg: IMG + 'living-room.webp?v=12010',   // only the first room loads with the level; the others load when Olly is next door to them
+    walkRle: LEVEL5_WALK_LIVING,
+    start: { x: 768, y: 700 },
+
+    // entries = where Olly appears when he arrives. doors = where walking takes him through (r = how close he has to get, 70 if not given).
+    rooms: {
+        living: {
+            name: 'The Living Room', img: IMG + 'living-room.webp?v=12010', walk: LEVEL5_WALK_LIVING, zoom: 1.4, ollyScale: 1.1,
+            entries: { start: { x: 768, y: 700 }, fromFilming: { x: 768, y: 440 }, fromLibrary: { x: 1335, y: 536 }, fromGarden: { x: 170, y: 800 } },
+            doors: [
+                { id: 'toFilming', kind: 'passage', x: 768, y: 312, to: 'filming', entry: 'fromLiving', hint: 'Up the stairs' },
+                { id: 'toLibrary', kind: 'passage', x: 1478, y: 545, r: 50, to: 'library', entry: 'fromLiving', hint: 'To the Library' },
+                { id: 'toGarden', kind: 'passage', x: 36, y: 800, r: 60, to: 'garden', entry: 'fromLiving', hint: 'To the Garden' }   // the picture has no doorway on this side, so it is the open floor at the left edge
+            ]
+        },
+        library: {
+            name: 'The Library', img: IMG + 'library.webp?v=12010', walk: LEVEL5_WALK_LIBRARY, zoom: 1.4, ollyScale: 1.5,
+            entries: { fromLiving: { x: 185, y: 660 }, fromLift: { x: 1350, y: 660 } },
+            doors: [
+                { id: 'toLiving', kind: 'passage', x: 66, y: 608, to: 'living', entry: 'fromLibrary', hint: 'Back to the Living Room' },
+                { id: 'toLift', kind: 'passage', x: 1470, y: 608, to: 'lift', entry: 'fromLibrary', hint: 'The VIP lift' }
+            ]
+        },
+        garden: {
+            name: 'The Garden', img: IMG + 'garden.webp?v=12010', walk: LEVEL5_WALK_GARDEN, zoom: 1.4, ollyScale: 1.3,
+            entries: { fromLiving: { x: 785, y: 735 } },
+            doors: [
+                { id: 'toLiving', kind: 'passage', x: 785, y: 845, to: 'living', entry: 'fromGarden', hint: 'Back to the Living Room', down: true }
+            ]
+        },
+        filming: {
+            name: 'The Filming Room', img: IMG + 'filming-room.webp?v=12010', walk: LEVEL5_WALK_FILMING, zoom: 1.4, ollyScale: 1.5,
+            entries: { fromLiving: { x: 768, y: 735 }, fromLift: { x: 1370, y: 690 } },
+            doors: [
+                { id: 'toLiving', kind: 'passage', x: 768, y: 845, to: 'living', entry: 'fromFilming', hint: 'Back down the stairs', down: true },   // the picture has no stairs, so the way down is the bottom edge (like Level 3's Corridor)
+                { id: 'toLift', kind: 'passage', x: 1480, y: 606, to: 'lift', entry: 'fromFilming', hint: 'To the Lift Room' }
+            ]
+        },
+        lift: {
+            name: 'The Lift Room', img: IMG + 'lift-room.webp?v=12010', walk: LEVEL5_WALK_LIFT, zoom: 1.4, ollyScale: 1.5,
+            entries: { fromFilming: { x: 185, y: 710 }, fromLibrary: { x: 768, y: 700 } },
+            doors: [
+                { id: 'toFilming', kind: 'passage', x: 70, y: 655, to: 'filming', entry: 'fromLift', hint: 'Back to the Filming Room' },
+                { id: 'toLibrary', kind: 'passage', x: 768, y: 598, r: 45, to: 'library', entry: 'fromLift', hint: 'The VIP lift' }
+            ]
+        }
+    },
+
+    // Nothing to do here yet (see the note at the top).
+    enemies: () => [],
+    relationshipChallenge: NOWHERE,
+    princessQuestion: NOWHERE,
+    key: NOWHERE,
+    gate: NOWHERE,
+    gateNear: { ...NOWHERE, r: 0 },
+    chainHard: null,
+    combatBackground: null,
+    keyItem: null,
+    encounters: {},
+    defeat: {},
+    journalPlaces: [],
+    boss: null,
+
+    // PLACEHOLDER wording, kept plain on purpose.
+    dialogue: { walking: '', start: 'Level 5.', loaded: 'Game loaded.', retreat: '' }
+};

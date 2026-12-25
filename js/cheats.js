@@ -30,7 +30,7 @@ export function registerCheats(h) { hooks = h; }
 export const CHEAT_MENU = [
     { title: 'Fight tuning', items: [ { label: 'Speed, damage and warning sliders', code: 'tune' } ] },
     { title: 'Jump to a level', items: [
-        { label: 'Level 1', code: 'go level 1' }, { label: 'Level 2', code: 'go level 2' }, { label: 'Level 3', code: 'go level 3' }, { label: 'Level 4', code: 'go level 4' },
+        { label: 'Level 1', code: 'go level 1' }, { label: 'Level 2', code: 'go level 2' }, { label: 'Level 3', code: 'go level 3' }, { label: 'Level 4', code: 'go level 4' }, { label: 'Level 5 (map only)', code: 'go level 5' },
         { label: 'End-of-Level-1 screen', code: 'level2' } ] },
     { title: 'Start a fight (jumps to the right level first)', items: [
         { label: 'Zombie Goth', code: 'zombie goth' }, { label: 'Chain Goth', code: 'chain goth' }, { label: 'Patricia', code: 'patricia' }, { label: 'Patricia (skip her speech)', code: 'patricia skip' },
@@ -137,7 +137,7 @@ function runCode(raw) {
     const c = String(raw || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!c) return '';
     // V11.72: "go level 1/2/3" (the digit matters here, so read it from the raw text before the sanitiser strips it)
-    { const gl = String(raw || '').toLowerCase().match(/^\s*go\s*(?:to\s*)?level\s*([1234])\s*$/); if (gl) return goLevel(+gl[1]); }
+    { const gl = String(raw || '').toLowerCase().match(/^\s*go\s*(?:to\s*)?level\s*([12345])\s*$/); if (gl) return goLevel(+gl[1]); }
     if (c === 'help' || c === '?') return HELP;
     if (c === 'tune' || c === 'tuning') return toggleTuning() ? 'Fight tuning panel opened (top of the screen).' : 'Fight tuning panel closed.';
     // V9.84-preview: types as "level2", but the digit gets stripped by the sanitiser
@@ -152,7 +152,7 @@ function runCode(raw) {
     }
     if (c === 'vault release') return hooks.vaultRelease?.() ? 'The souls are leaving...' : 'Stand in the Soul Room first (code: vault prison).';   // V11.85
     if (c === 'vault clues') return hooks.vaultClues?.() ? 'All three vault clues collected.' : 'Only in Level 3.';   // V11.75
-    { const rm = c.match(/^room (club|corridor|ritual|vault|prison)$/); if (rm) return hooks.goRoom?.(rm[1]) ? 'In room: ' + rm[1] + '.' : 'Only in Level 3, on the map (or that room does not exist yet).'; }   // V11.85
+    { const rm = c.match(/^room (club|corridor|ritual|vault|prison|living|library|garden|filming|lift)$/); if (rm) return hooks.goRoom?.(rm[1]) ? 'In room: ' + rm[1] + '.' : 'Only on the Level 3 or Level 5 map (each has its own rooms).'; }   // V11.85
     if (c === 'corridor') return hooks.corridor?.() ? 'In the Corridor.' : 'Only in Level 3, on the map.';
     if (c === 'vault door') return hooks.vaultDoor?.() ? 'At the vault door, Zombie Goth beaten.' : 'Only in Level 3, on the map.';
     if (c === 'vault prison') return hooks.vaultPrison?.() ? 'Prison opened.' : 'Only in Level 3, on the map.';

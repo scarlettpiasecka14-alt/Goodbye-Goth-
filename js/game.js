@@ -1,6 +1,7 @@
 import { StoryController } from './story.js?v=12010';
 import { createLevel1, resetRingTutorials } from './levels/level1.js?v=12010';
 import { LEVEL2 } from './levels/level2-config.js?v=12010';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL5 } from './levels/level5-config.js?v=12010';   // Level 5 (the content house): only its map so far
 import { LEVEL4 } from './levels/level4-config.js?v=12010';   // Level 4 (Candyland), same engine again
 import { LEVEL3 } from './levels/level3-config.js?v=12010';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
 import { createLevel3 } from './levels/level3.js?v=12010';
@@ -29,7 +30,7 @@ function loadSavedGame(slot){
   }
   setActiveSlot(slot);
   setLoopSfx('ambience', false);
-  mountLevel1(true, [2, 3, 4].includes(readSlot(slot)?.level) ? readSlot(slot).level : 1);   // V9.94: a slot remembers which level it's on
+  mountLevel1(true, [2, 3, 4, 5].includes(readSlot(slot)?.level) ? readSlot(slot).level : 1);   // V9.94: a slot remembers which level it's on
 }
 
 // V11.75: the Soul Turner. level1.js builds the full save of the level Olly is going back to; it becomes the slot's latest save and loads like Load Game.
@@ -386,7 +387,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   levelListeners?.abort();
   levelListeners = new AbortController();
   const listen = { signal: levelListeners.signal };
-  const L2 = { 2: LEVEL2, 3: LEVEL3, 4: LEVEL4 }[levelNum] || null;   // V11.40: (named L2 for history: it is whichever of Levels 2/3/4 this is)
+  const L2 = { 2: LEVEL2, 3: LEVEL3, 4: LEVEL4, 5: LEVEL5 }[levelNum] || null;   // V11.40: (named L2 for history: it is whichever of Levels 2/3/4 this is)
   root.innerHTML = `
     <section class="panel game-screen" style="position:relative">
       <div class="game-head">
@@ -411,7 +412,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       <div class="game-layout">
         <div class="play-column">
           <div class="world-wrap">
-            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? (L2.number === 4 ? 'Level 4 Candyland' : L2.number === 3 ? 'Level 3 the Lost Souls Club' : 'Level 2 enchanted forest') : 'Level 1 haunted cemetery'}"></canvas>
+            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? (L2.number === 5 ? 'Level 5 the content house' : L2.number === 4 ? 'Level 4 Candyland' : L2.number === 3 ? 'Level 3 the Lost Souls Club' : 'Level 2 enchanted forest') : 'Level 1 haunted cemetery'}"></canvas>
           </div>
           <div id="dialogue" class="dialogue" aria-live="polite">${L2 ? L2.dialogue.start : 'You wake up somewhere very dark...'}</div>
         </div>
@@ -516,7 +517,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       </div></div>
     </section>`;
 
-  if(L2){   // V9.94: Level 2's boss screen (Sophia) and its end-of-level screen
+  if(L2 && L2.boss){   // (Level 5 has no boss yet)   V9.94: Level 2's boss screen (Sophia) and its end-of-level screen
     const bi = document.getElementById('boss-intro');
     const art = bi?.querySelector('.patricia-art');
     if(art){ art.onerror = L2.boss.fallbackImage ? () => { art.onerror = null; art.src = L2.boss.fallbackImage; } : null; art.src = L2.boss.image; art.alt = L2.boss.name; if(L2.number === 2) art.style.filter = 'saturate(.8)'; }   // V11.77: a boss card may name a stand-in picture; the saturation tweak is Sophia's only   // V11.02: Scarlett found Sophia's picture slightly over-saturated
@@ -710,6 +711,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   // V11.40: the "club" cheat code drops you into Level 3 (The Lost Souls Club), carrying Olly's stats over
   if(levelNum !== 3) level.cheat.goToLevel3 = () => { const c = level.carryState?.(); level.stop(); showLevel3Intro(c); return true; };   // V11.74: through the Level 3 title card, like Level 2
   if(levelNum !== 4) level.cheat.goToLevel4 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 4, c); return true; };
+  if(levelNum !== 5) level.cheat.goToLevel5 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 5, c); return true; };
   registerCheats(level.cheat);
   level.start();
   if(loadSaved){
@@ -788,6 +790,7 @@ if (audioNeedsClick()) {
   else if (debugLevel === '2') { playMusic('map'); mountLevel1(false, 2); }   // V9.94: straight into the real Level 2 (for testing)
   else if (debugLevel === '3') { playMusic('map'); mountLevel1(false, 3); }   // V11.40: the real Level 3 (The Lost Souls Club)
   else if (debugLevel === '4') { playMusic('map'); mountLevel1(false, 4); }   // Level 4 (Candyland)
+  else if (debugLevel === '5') { playMusic('map'); mountLevel1(false, 5); }   // Level 5 (the content house, map only)
   else if (debugLevel === 'burrito') { playMusic('menu'); mountLevel3(); }   // the old stand-alone Princess Burrito preview
   else showBoot();   // V9.80: loading bat -> disclaimer (own music) -> title
 }

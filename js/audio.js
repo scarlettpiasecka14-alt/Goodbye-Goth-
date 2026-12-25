@@ -527,7 +527,7 @@ ALL_SFX.forEach((n, i) => setTimeout(() => loadBuffer(n), i * 15));
 const MAP_DEFAULT = ['BackgroundMusicTrack1.mp3', 'BackgroundTrack2.mp3', 'BackgroundTrack3.mp3', 'BackgroundTrack4.mp3'];
 /* 23 Dec: OPTIONAL PER-LEVEL MAP MUSIC. To give a level its own map song(s), drop the MP3 into assets/audio/music/ and list it here, e.g. 2: ['Level2Map.mp3'].
    Several files take turns. A level with an empty list, or whose file is missing, uses the normal map songs above (the Level 1 set), so nothing ever goes silent. */
-const LEVEL_MAP_MUSIC = { 1: [], 2: [], 3: [], 4: [] };
+const LEVEL_MAP_MUSIC = { 1: [], 2: [], 3: [], 4: [], 5: [] };
 const MUSIC = {
     menu: ['Menu.mp3'],
     map: ['BackgroundMusicTrack1.mp3', 'BackgroundTrack2.mp3', 'BackgroundTrack3.mp3', 'BackgroundTrack4.mp3'],
