@@ -34,10 +34,6 @@ PATRICIA_ATLAS_DATA.dialogue = {"size":[3832,4081],"scale":0.85,"frames":[[0,0,4
 // from her new pre-fight dialogue footage (Intro-backpack.mp4) - used only while she's talking
 // before the fight (patSpeech, zombieIntroActive false); 'intro' takes back over once the 3-2-1
 // countdown itself starts. See drawPatriciaCombat's 'intro' state branch.
-// V11.89: Scarlett's three recovery clips (built by tools/build_patricia_recover.py): after lightning, after the sword strike, and rising from the half-health kneel.
-PATRICIA_ATLAS_DATA.lrecover = {"size":[2910,1784],"scale":0.7788,"frames":[[0,0,483,444,-346,-570],[485,0,483,444,-346,-570],[970,0,483,444,-346,-570],[1455,0,483,444,-346,-570],[1940,0,483,444,-346,-570],[2425,0,483,444,-346,-570],[0,446,483,444,-346,-570],[485,446,483,444,-346,-570],[970,446,483,444,-346,-570],[1455,446,483,444,-346,-570],[1940,446,483,444,-346,-570],[2425,446,483,444,-346,-570],[0,892,483,444,-346,-570],[485,892,483,444,-346,-570],[970,892,483,444,-346,-570],[1455,892,483,444,-346,-570],[1940,892,483,444,-346,-570],[2425,892,483,444,-346,-570],[0,1338,483,444,-346,-570],[485,1338,483,444,-346,-570],[970,1338,483,444,-346,-570],[1455,1338,483,444,-346,-570],[1940,1338,483,444,-346,-570],[2425,1338,483,444,-346,-570]]};
-PATRICIA_ATLAS_DATA.srecover = {"size":[3606,1772],"scale":0.7788,"frames":[[0,0,599,441,-476,-576],[601,0,599,441,-476,-576],[1202,0,599,441,-476,-576],[1803,0,599,441,-476,-576],[2404,0,599,441,-476,-576],[3005,0,599,441,-476,-576],[0,443,599,441,-476,-576],[601,443,599,441,-476,-576],[1202,443,599,441,-476,-576],[1803,443,599,441,-476,-576],[2404,443,599,441,-476,-576],[3005,443,599,441,-476,-576],[0,886,599,441,-476,-576],[601,886,599,441,-476,-576],[1202,886,599,441,-476,-576],[1803,886,599,441,-476,-576],[2404,886,599,441,-476,-576],[3005,886,599,441,-476,-576],[0,1329,599,441,-476,-576],[601,1329,599,441,-476,-576],[1202,1329,599,441,-476,-576],[1803,1329,599,441,-476,-576],[2404,1329,599,441,-476,-576],[3005,1329,599,441,-476,-576]]};
-PATRICIA_ATLAS_DATA.srise = {"size":[2544,1772],"scale":0.7788,"frames":[[0,0,422,441,-222,-567],[424,0,422,441,-222,-567],[848,0,422,441,-222,-567],[1272,0,422,441,-222,-567],[1696,0,422,441,-222,-567],[2120,0,422,441,-222,-567],[0,443,422,441,-222,-567],[424,443,422,441,-222,-567],[848,443,422,441,-222,-567],[1272,443,422,441,-222,-567],[1696,443,422,441,-222,-567],[2120,443,422,441,-222,-567],[0,886,422,441,-222,-567],[424,886,422,441,-222,-567],[848,886,422,441,-222,-567],[1272,886,422,441,-222,-567],[1696,886,422,441,-222,-567],[2120,886,422,441,-222,-567],[0,1329,422,441,-222,-567],[424,1329,422,441,-222,-567],[848,1329,422,441,-222,-567],[1272,1329,422,441,-222,-567],[1696,1329,422,441,-222,-567],[2120,1329,422,441,-222,-567]]};
 for (const [name, data] of Object.entries(PATRICIA_ATLAS_DATA))
     patAtlas[name] = { img: new Image(), frames: data.frames, scale: data.scale };
 // V9.93: per Scarlett, her hair tips show a green fringe across ALL packs (green-screen spill left
@@ -49,7 +45,7 @@ for (const [name, data] of Object.entries(PATRICIA_ATLAS_DATA))
 // linear-unmix chroma key (see tools/build_patricia_newclips.py), not just a despill pass over an
 // already-bad key, so there's no green spill left for this runtime pass to find or fix.
 const PAT_ATLAS_VER = { lightning: 10770 };   // V10.77: lightning atlas rebuilt with every frame from the slam on - new number so browsers fetch the new file
-const PAT_DESPILL = { jab: true, walk: true, lunge: true, hurtm: true, hurtm2: true, lightning: true, smoke: true, stage2: true, intro: true, dialogue: true, lrecover: true, srecover: true, srise: true };   // V10.61: added hurtm2 (was missing → visible outline), intro & dialogue (re-keyed but still benefit from despill)
+const PAT_DESPILL = { jab: true, walk: true, lunge: true, hurtm: true, hurtm2: true, lightning: true, smoke: true, stage2: true, intro: true, dialogue: true };   // V10.61: added hurtm2 (was missing → visible outline), intro & dialogue (re-keyed but still benefit from despill)
 // V10.37: per Scarlett, a visible green/translucent outline still showed on some of her frames even
 // though despill runs on every pack. Root cause: drawChainAtlasFrame falls back to the RAW,
 // un-despilled img whenever the despilled bitmap (pack.bmp) isn't ready yet (`pack.bmp || pack.img`),
@@ -312,14 +308,11 @@ const PAT_STAGE2_SPEAK_AT = (() => {   // V11.77: the moment picture 37 (her mou
     for (let i = 0; i < PAT_STAGE2_SEG.length - 1 && PAT_STAGE2_SEG[i].from < 37; i++) t += PAT_STAGE2_SEG[i].ms * (Math.min(37, PAT_STAGE2_SEG[i + 1].from) - PAT_STAGE2_SEG[i].from);
     return t - 40;
 })();
-const PAT_STAGE2_RISE_FROM = 47;   // V11.89: the picture of the half-health clip where she starts getting up: Scarlett's rise clip takes over here
-const PAT_STAGE2_RISE_AT = (() => {
+const PAT_STAGE2_MS = (() => {
     let t = 0;
-    for (let i = 0; i < PAT_STAGE2_SEG.length - 1 && PAT_STAGE2_SEG[i].from < PAT_STAGE2_RISE_FROM; i++) t += PAT_STAGE2_SEG[i].ms * (PAT_STAGE2_SEG[i + 1].from - PAT_STAGE2_SEG[i].from);
-    return t;
+    for (let i = 0; i < PAT_STAGE2_SEG.length - 1; i++) t += PAT_STAGE2_SEG[i].ms * (PAT_STAGE2_SEG[i + 1].from - PAT_STAGE2_SEG[i].from);
+    return t + 150;   // + a short beat held after she finishes - was 300, trimmed along with the rest of the sequence
 })();
-const PAT_RECOVER_CLIP_MS = 1000;   // V11.89: each recovery clip (24 pictures) plays in one second
-const PAT_STAGE2_MS = PAT_STAGE2_RISE_AT + PAT_RECOVER_CLIP_MS + 50;
 const PAT_HP = 300, PAT_STAGE2_HP = 150;
 const PAT_FLOOR_SHIFT = 105;   // V9.31: Patricia's arena floor is lower than the Level 1 arena, so both fighters were floating; everything is drawn this far lower there
 const PAT_OLLY_SCALE = 1.0;   // V9.84: back down - he now reads too big next to her (was 1.12, V9.82; 0.95, V9.30)
@@ -783,9 +776,7 @@ export function createPatriciaFight(S) {
         if (st === 'chase' || st === 'recover' || st === 'ready') {
             // V9.34: she only ever walks TOWARD Olly (no walking backwards), and only plays the walk while she is really moving (no gliding in the idle pose).
             const gap = Math.abs(S.player.x - S.zombieCombatX);
-            if (patPlayingRecover()) {
-                // V11.89: no walking while a recovery clip plays, or she would slide across the floor
-            } else if (gap > PAT_STAND_OFF) {
+            if (gap > PAT_STAND_OFF) {
                 const step = Math.min(gap - PAT_STAND_OFF, PAT_CHASE_SPEED * (patStage === 2 ? 1.15 : 1) * dt);
                 if (step > .3) {
                     S.zombieCombatX += toward * step;
@@ -850,7 +841,7 @@ export function createPatriciaFight(S) {
                     S.zombieCombatX = Math.max(170, Math.min(COMBAT_W - 170, nx));
                 }
             }
-            if (elapsed >= strikeAt + PAT_LUNGE_STRIKE_FRAMES * PAT_LUNGE_FRAME_MS + 120) patRecoverWith(nowMs, 'srecover');   // V11.89: was 650ms
+            if (elapsed >= strikeAt + PAT_LUNGE_STRIKE_FRAMES * PAT_LUNGE_FRAME_MS + 120) patToRecover(nowMs, 650);
             return;
         }
         if (st === 'jab') {
@@ -937,7 +928,7 @@ export function createPatriciaFight(S) {
                 S.enemyAttackPhase = 'active';
                 patDamage(PAT_VSTRIKE_DAMAGE, PAT_LUNGE_RANGE, PAT_LUNGE_PUSH + 6, 'VANISH STRIKE', nowMs, true, false, patFace);   // V10.76: per Scarlett - jumping on the spot or into her no longer dodges it; you have to be outside the red ring
             }
-            if (elapsed >= strikeAt + PAT_LUNGE_STRIKE_FRAMES * PAT_LUNGE_FRAME_MS + 120) patRecoverWith(nowMs, 'srecover');   // V11.89: was 700ms
+            if (elapsed >= strikeAt + PAT_LUNGE_STRIKE_FRAMES * PAT_LUNGE_FRAME_MS + 120) patToRecover(nowMs, 700);
             return;
         }
         if (st === 'lightning') {
@@ -972,7 +963,7 @@ export function createPatriciaFight(S) {
             } else {
                 patLightStandMs = 0; patLightDmgAccum = 0;   // zone's gone: start clean next time
             }
-            if (elapsed >= strikeAt + PAT_LIGHT_LOOP_MS + PAT_LIGHT_SETTLE_MS) patRecoverWith(nowMs, 'lrecover');   // V11.89: was 700ms
+            if (elapsed >= strikeAt + PAT_LIGHT_LOOP_MS + PAT_LIGHT_SETTLE_MS) patToRecover(nowMs, 700);
             return;
         }
         // anything unexpected: carry on
@@ -982,9 +973,6 @@ export function createPatriciaFight(S) {
     // V9.93: old glitchy idle atlas deleted per Scarlett — she always uses the clean jab frame 0 as her standing pose now
     function patStand() { return { pack: patAtlas.jab, index: 0, flipArt: false }; }
     let patSpark = null;
-    let patRecoverClip = null;   // V11.89: { at, pack } - which recovery clip goes with the 'recover' state that started at 'at'
-    const patPlayingRecover = () => S.zombieCombatState === 'recover' && patRecoverClip?.at === S.zombieCombatStateStart;
-    function patRecoverWith(nowMs, pack) { patToRecover(nowMs, PAT_RECOVER_CLIP_MS); patRecoverClip = { at: nowMs, pack }; }
     let patJabChargeSoundAt = -1e9;   // V9.81: one-shot charge-up zap so you can HEAR the orb attack coming, not just see it
     let patLastDraw = null, patXfade = null, patHurtMs = 500, patHurtLvl = 'medium', patHurtSeg = 0, patHurtLast = -1, patVid = null;   // V9.99c: patLastStunAt tracks cooldown
     let patHurtPack = null, patHurtSeqActive = PAT_HURT_SEQ;   // V10.60: which of her two hurt-reaction clips (and matching frame sequence) the current hurt pose is playing - picked in patBeginHurt
@@ -1050,10 +1038,6 @@ export function createPatriciaFight(S) {
         // actually stepping (see updatePatriciaAI), so standing still simply holds the last walk frame instead of cutting to idle.
         // V9.80: when she is not stepping she now stands in her clean side-on pose (the first frame of the umbrella jab clip), not a frozen mid-stride walk frame. The jab starts from that exact picture, so nothing snaps.
         const standReady = patAtlas.jab?.img?.complete && patAtlas.jab.img.naturalWidth > 0;
-        if (patPlayingRecover() && patAtlas[patRecoverClip.pack]?.bmp) {   // V11.89: her way back to standing
-            const pack = patAtlas[patRecoverClip.pack], n = pack.frames.length;
-            return mk(pack, elapsed / PAT_RECOVER_CLIP_MS * n, n, false);
-        }
         if (st === 'chase' || st === 'recover' || st === 'ready') {
             // V10.62: per Scarlett - "she seems to switch to an 'idle' pose where she sort of just
             // stands still, and it seems like she's waiting for something... if she's not walking
@@ -1149,10 +1133,6 @@ export function createPatriciaFight(S) {
                 return { pack: patAtlas.lightning, index: PAT_LIGHT_WINDUP_FRAMES - 1 - si, next: Math.max(0, PAT_LIGHT_WINDUP_FRAMES - 2 - si), frac: si >= PAT_LIGHT_WINDUP_FRAMES - 1 ? 0 : sp - si, flipArt: false };
             }
             return patStand();   // V10.77: settle - the clip-change dissolve (PAT_XFADE_LIGHT_MS) blends her from the lightning pose into standing
-        }
-        if (st === 'stage2' && elapsed >= PAT_STAGE2_RISE_AT && patAtlas.srise?.bmp) {   // V11.89: getting up from the half-health kneel
-            const n = patAtlas.srise.frames.length;
-            return mk(patAtlas.srise, (elapsed - PAT_STAGE2_RISE_AT) / PAT_RECOVER_CLIP_MS * n, n, false);
         }
         if (st === 'stage2' && patAtlas.stage2?.img?.complete && patAtlas.stage2.img.naturalWidth) {
             // V9.82: each real segment of the clip (impact, silent kneel, talking, standing) gets its own pace - see PAT_STAGE2_SEG.
@@ -1400,7 +1380,7 @@ export function createPatriciaFight(S) {
         const st = S.zombieCombatState;
         const frame = getPatriciaFrame(nowMs);
         if (!frame.pack?.img?.complete || !frame.pack.img.naturalWidth) return;   // V9.80: her art is still loading: draw nothing (never another character's last frame)
-        const locked = (st === 'lunge' || st === 'jab' || st === 'lightning' || st === 'vstrike' || st === 'smoke' || st === 'phurt' || st === 'stage2' || st === 'death' || st === 'intro' || patPlayingRecover());   // V9.82: 'intro' added - the 3-2-1 clip was recomputing her facing from Olly's live x every frame while he's still walking into place, so she flipped left/right mid-cutscene
+        const locked = (st === 'lunge' || st === 'jab' || st === 'lightning' || st === 'vstrike' || st === 'smoke' || st === 'phurt' || st === 'stage2' || st === 'death' || st === 'intro');   // V9.82: 'intro' added - the 3-2-1 clip was recomputing her facing from Olly's live x every frame while he's still walking into place, so she flipped left/right mid-cutscene
         let face;
         if (S.enemyLeaving) face = S.enemyLeaving.dir < 0 ? 'left' : 'right';
         else if (locked) face = patFace;
@@ -1499,8 +1479,7 @@ export function createPatriciaFight(S) {
         // V9.81: EXCEPT into/out of her 3-2-1 intro clip - that pose is so different from everything else that blending the two together just looked like two Patricias on screen at once. Cut cleanly there instead.
         // V10.60: same exclusion for her new 'dialogue' pack (separate clip now, see beginBossPrefight) - also a hard cut, never blended.
         if (!frame.hide && patLastDraw && patLastDraw.pack !== frame.pack && patLastDraw.face === drawFace && nowMs - patLastDraw.t < 150 && frame.pack !== patAtlas.intro && patLastDraw.pack !== patAtlas.intro && frame.pack !== patAtlas.dialogue && patLastDraw.pack !== patAtlas.dialogue) patXfade = { ...patLastDraw, start: nowMs };
-        const patIsClip = p => p === patAtlas.lrecover || p === patAtlas.srecover || p === patAtlas.srise;
-        const xk = patXfade ? (nowMs - patXfade.start) / (patIsClip(patXfade.pack) ? 350 : patXfade.pack === patAtlas.lightning && !patIsClip(frame.pack) ? PAT_XFADE_LIGHT_MS : 200) : 1;   // V10.77: a slower dissolve out of the lightning pose
+        const xk = patXfade ? (nowMs - patXfade.start) / (patXfade.pack === patAtlas.lightning ? PAT_XFADE_LIGHT_MS : 200) : 1;   // V10.77: a slower dissolve out of the lightning pose
         // V10.63: per Scarlett - "can we add a very thin black outline to Pat, because even with this
         // new change I still feel she has an outline, and it's bothering me." A subtle shadow blur
         // around every draw call masks any remaining chroma-key edge artefacts.
@@ -1516,7 +1495,7 @@ export function createPatriciaFight(S) {
         lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, L.width, L.height);
         lc.setTransform(c.getTransform());
         lc.imageSmoothingEnabled = c.imageSmoothingEnabled; lc.imageSmoothingQuality = c.imageSmoothingQuality;
-        const blendNext = !frame.hide && frame.next != null && frame.next !== frame.index && frame.frac > .02 && (packName === 'jab' || packName === 'hurtm' || packName === 'hurtm2' || packName === 'lunge' || packName === 'lightning' || packName === 'lrecover' || packName === 'srecover' || packName === 'srise' || packName === 'intro' || packName === 'stage2');
+        const blendNext = !frame.hide && frame.next != null && frame.next !== frame.index && frame.frac > .02 && (packName === 'jab' || packName === 'hurtm' || packName === 'hurtm2' || packName === 'lunge' || packName === 'lightning' || packName === 'intro' || packName === 'stage2');
         const mainA = alpha * (patXfade && xk < 1 ? Math.min(1, xk * 1.6) : 1);
         if (!frame.hide) {
             // (V9.80/V9.83 blend into the next picture, so frames don't look "bitty")
