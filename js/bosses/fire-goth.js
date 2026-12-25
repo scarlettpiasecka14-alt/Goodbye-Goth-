@@ -251,7 +251,7 @@ export function createFireGoth(api) {
             else ok = drawAtlas(c, 'ring', 0, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);   // standing: the first frame of her Ring of Fire clip
             if (!ok && state !== 'death') { c.fillStyle = 'rgba(255,110,40,.4)'; c.beginPath(); c.ellipse(x, floorY - 150, 90, 150, 0, 0, Math.PI * 2); c.fill(); }
             c.save(); c.globalCompositeOperation = 'lighter';
-            for (const e of embers) { const t = (now - e.born) / e.life; c.fillStyle = `rgba(255,${150 + 80 * (1 - t) | 0},60,${.9 * (1 - t)})`; c.beginPath(); c.arc(e.x, e.y, e.r * (1 - t * .5), 0, Math.PI * 2); c.fill(); }
+            for (const e of embers) { const t = Math.max(0, Math.min(1, (now - e.born) / e.life)); c.fillStyle = `rgba(255,${150 + 80 * (1 - t) | 0},60,${.9 * (1 - t)})`; c.beginPath(); c.arc(e.x, e.y, e.r * (1 - t * .5), 0, Math.PI * 2); c.fill(); }
             c.restore();
         },
         playerSpeedMul: () => 1,
