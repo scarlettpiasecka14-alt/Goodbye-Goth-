@@ -15,7 +15,7 @@
 import { playSophiaMagic } from '../audio.js?v=11940';
 import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=11940';
 import { createSoulZombie } from '../bosses/soul-zombie.js?v=11940';   // V11.69: Level 3's Soul Vault Zombie Goth
-import { createFireGoth } from '../bosses/fire-goth.js?v=11940';
+import { createFireGoth } from '../bosses/fire-goth.js?v=11941';
 import { createArabella } from '../bosses/arabella.js?v=11940';   // V11.84: Level 3's boss   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).

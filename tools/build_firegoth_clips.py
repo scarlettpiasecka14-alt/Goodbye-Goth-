@@ -35,19 +35,37 @@ def best_shift(D, H, band=(0, 70)):
         if best is None or score > best[0]: best = (score, dy, k[1] - (H.shape[1] - 1))
     return best
 PAD = 90
-def fix_death(D, hurts):
-    D = D.astype(np.float32)
-    if not (D[0, :, 3] > 30).any(): return D, 0   # head not cut: nothing to repair (the strip stays empty so every frame has the same size)
+def death_params(D, hurts):
+    """Best hurt frame + shift for one cut-off death frame (None when the head is not cut)."""
+    top = D[0:3, :, :]; r, g, b, al = top[..., 0], top[..., 1], top[..., 2], top[..., 3]
+    lum = (r + g + b) / 3.; hair = (al > 30) & ((lum < 110) | (r > g * 1.4))   # smoke is pale grey: contact with the top edge by smoke alone needs no hair patch
+    if hair.any(axis=0).sum() < 40: return None
     best = None
-    for H in hurts:
+    for k, H in enumerate(hurts):
         r = best_shift(D, H)
-        if best is None or r[0] > best[0][0]: best = (r, H)
-    (s, dy, dx), H = best
+        if best is None or r[0] > best[0]: best = (r[0], k, r[1], r[2])
+    return best
+def smooth_params(params, win=2):
+    """Median-smooth hurt index, dy and dx over neighbouring frames so the patch never jumps from one frame to the next."""
+    out = list(params)
+    for i, p in enumerate(params):
+        if p is None: continue
+        nb = [q for q in params[max(0, i - win):i + win + 1] if q is not None]
+        med = lambda j: int(np.median([q[j] for q in nb]))
+        out[i] = (p[0], med(1), med(2), med(3))
+    return out
+def fix_death(D, hurts, par):
+    D = D.astype(np.float32)
     out = np.zeros((720 + PAD, 1280, 4), np.float32); out[PAD:] = D
+    if par is None:
+        if (D[0, :, 3] > 30).any(): out[..., 3] *= np.clip((np.arange(720 + PAD)[:, None] - PAD) / 40., 0, 1)   # cut hair fades out instead of a hard line
+        return out   # head not cut: the strip stays empty so every frame has the same size
+    _, k, dy, dx = par; H = hurts[k]
+    out[..., 3] *= np.clip((np.arange(720 + PAD)[:, None] - PAD) / 30., 0, 1) ** 0.8 * (np.arange(720 + PAD)[:, None] < PAD + 40) + (np.arange(720 + PAD)[:, None] >= PAD + 40)   # blend her cut edge into the patch instead of a hard line
     layer = np.zeros_like(out); ys = np.arange(720) + PAD + dy; ok = (ys >= 0) & (ys < 720 + PAD)
     layer[ys[ok]] = np.roll(H, dx, axis=1)[ok]
-    layer[..., 3] *= np.clip((PAD + 22 - np.arange(720 + PAD)[:, None]) / 22., 0, 1)   # hurt hair only above (and just under) the cut line
-    return over(out, layer), PAD
+    layer[..., 3] *= np.clip((PAD + 40 - np.arange(720 + PAD)[:, None]) / 14., 0, 1)   # hurt hair only above and just under the cut line
+    return over(out, layer) if False else over(layer, out)   # her real frame stays on top; the hurt hair only fills what is missing above her
 def legs_on(C, Bm):
     h, w = 720, 1280; Cf = C.astype(np.float32); PB = 200
     sb = np.array(Image.fromarray(Bm).resize((int(w * LEG_ZOOM), int(h * LEG_ZOOM)), Image.LANCZOS)).astype(np.float32)
@@ -94,13 +112,16 @@ def main(base, out, ed=None):
     hurt = [load(base, ed, 'hurt', i) for i in odd(CLIPS['hurt'])]
     data['hurt'] = pack(hurt, 'hurt', out, zoom=ZOOMS['hurt'])
     data['claw'] = pack([load(base, ed, 'claw', i) for i in odd(CLIPS['claw'])], 'claw', out, zoom=ZOOMS['claw'])
-    hs = [h.astype(np.float32) for h in hurt[::4]]
-    dfr = []
-    for i in odd(CLIPS['death']):
-        f, pad = fix_death(load(base, ed, 'death', i), hs)
-        if pad == 0:   # keep every frame the same size: give uncut frames the empty strip too
-            g = np.zeros((720 + PAD, 1280, 4), np.float32); g[PAD:] = f; f = g
-        dfr.append(f)
+    hs = [h.astype(np.float32) for h in hurt[::2]]
+    raw = [load(base, ed, 'death', i) for i in odd(CLIPS['death'])]
+    own = [d.astype(np.float32) for d in raw[:8] if not (d[0, :, 3] > 30).any()]   # her own uncut opening frames are the best head donors for the first cut frames
+    par = smooth_params([death_params(d.astype(np.float32), hs + own) for d in raw])
+    par = [None if (i <= 3 and p is not None) else p for i, p in enumerate(par)]   # first frames: she rears back too fast for any donor head to line up, so her own hair just fades softly at the edge
+    hs = hs + own
+    dfr = [fix_death(d, hs, p) for d, p in zip(raw, par)]
+    if only == 'death':
+        data['death'] = pack(dfr, 'death', out, zoom=ZOOMS['death'], lying_from=40)
+        json.dump(data, open(f'{out}/atlas_data.json', 'w')); return
     # anchor: the strip shifts everything down by PAD, so the standing feet are found on the first frame as usual
     data['death'] = pack(dfr, 'death', out, zoom=ZOOMS['death'], lying_from=40)
     bomb1 = load(base, ed, 'bomb', 1)
