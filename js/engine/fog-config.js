@@ -105,6 +105,15 @@ export const FOG = {
         hazeFrom: 0.45,         // (haze) clouds sit in the lower part of the room: 0 = from the top, 0.45 = from just below the middle
         hazeStrength: 2,        // (haze) 0.5 = faint, 1.5 = heavy
     },
+    // ---- LEVEL 4: Candyland (hides the map like Levels 1 and 2; same feel as Level 2, in candyfloss pink) ----
+    4: {
+        cover: true, density: 0.9, revealRadius: 128, startRadius: 225, pathWidth: 104, clearSeconds: 1.5,
+        motion: 1.2, pulse: 0.10, pulseSeconds: 5, parting: 85,
+        colour: '244,190,222', colour2: '222,160,206', colour3: '190,130,190',
+        mist1: '255,224,242', mist2: '240,190,226', wisp: '255,232,246', wispAlpha: 1.4, smallWisps: true,
+        ground: { count: 30, alpha: .6, size: 1.1, drift: 1.1, push: 100, reachX: 560, reachDown: 300 },
+        ghost: 0.35, veil: 1.6, mistAlpha: .6,
+    },
 };
 
 // Levels with no block of their own borrow Level 1's.

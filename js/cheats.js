@@ -30,7 +30,7 @@ export function registerCheats(h) { hooks = h; }
 export const CHEAT_MENU = [
     { title: 'Fight tuning', items: [ { label: 'Speed, damage and warning sliders', code: 'tune' } ] },
     { title: 'Jump to a level', items: [
-        { label: 'Level 1', code: 'go level 1' }, { label: 'Level 2', code: 'go level 2' }, { label: 'Level 3', code: 'go level 3' },
+        { label: 'Level 1', code: 'go level 1' }, { label: 'Level 2', code: 'go level 2' }, { label: 'Level 3', code: 'go level 3' }, { label: 'Level 4', code: 'go level 4' },
         { label: 'End-of-Level-1 screen', code: 'level2' } ] },
     { title: 'Start a fight (jumps to the right level first)', items: [
         { label: 'Zombie Goth', code: 'zombie goth' }, { label: 'Chain Goth', code: 'chain goth' }, { label: 'Patricia', code: 'patricia' }, { label: 'Patricia (skip her speech)', code: 'patricia skip' },
@@ -45,11 +45,14 @@ export const CHEAT_MENU = [
         { label: 'Collect all 3 vault clues', code: 'vault clues' }, { label: 'Go to the vault door (guard beaten)', code: 'vault door' }, { label: 'Go to the Corridor', code: 'corridor' },
         { label: 'Open the prison of souls', code: 'vault prison' }, { label: 'Free the souls (in the Soul Room)', code: 'vault release' }, { label: 'Give me the Soul Turner', code: 'soul turner' } ] },
     { title: 'Level 3 cutscene', items: [ { label: 'Watch the Arabella cutscene (then her fight)', code: 'arabella cutscene' } ] },
+    { title: 'Level 4 (jumps there first)', items: [
+        { label: 'Play 100 Kisses', code: 'kisses' }, { label: 'Princess Question', code: 'candyland question' },
+        { label: 'Everything done + syrup, on the dock', code: 'syrup' }, { label: 'Boss card (fight not built yet)', code: 'pink princess' } ] },
     { title: 'Tutorials and intros', items: [
         { label: 'Show combat tutorial again', code: 'tutorial' }, { label: 'ZG 3-2-1: new', code: 'intro new' }, { label: 'ZG 3-2-1: old', code: 'intro old' }, { label: 'ZG 3-2-1: random', code: 'intro random' } ] },
 ];
 // Which level's map each fight lives on (first number = where we jump if you are somewhere else).
-const FIGHT_LEVELS = { zombie: [1], chain: [1, 2], patricia: [1], df: [2], sophia: [2], firegoth: [3], soulzombie: [3], arabella: [3] };
+const FIGHT_LEVELS = { zombie: [1], chain: [1, 2, 4], patricia: [1], df: [2], sophia: [2], firegoth: [3, 4], soulzombie: [3], arabella: [3] };
 export function runCheat(code) { return runCode(code); }
 export function cheatGodState() { return !!hooks?.isGod?.(); }
 export function setCheatGod(v) { hooks?.setGod?.(!!v); sync?.(); return cheatGodState(); }
@@ -134,13 +137,19 @@ function runCode(raw) {
     const c = String(raw || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!c) return '';
     // V11.72: "go level 1/2/3" (the digit matters here, so read it from the raw text before the sanitiser strips it)
-    { const gl = String(raw || '').toLowerCase().match(/^\s*go\s*(?:to\s*)?level\s*([123])\s*$/); if (gl) return goLevel(+gl[1]); }
+    { const gl = String(raw || '').toLowerCase().match(/^\s*go\s*(?:to\s*)?level\s*([1234])\s*$/); if (gl) return goLevel(+gl[1]); }
     if (c === 'help' || c === '?') return HELP;
     if (c === 'tune' || c === 'tuning') return toggleTuning() ? 'Fight tuning panel opened (top of the screen).' : 'Fight tuning panel closed.';
     // V9.84-preview: types as "level2", but the digit gets stripped by the sanitiser
     // above (same as every other code here), so it lands here as "level".
     if (c === 'level' || c === 'level2') { return hooks.showWinScreen?.() ? 'Jumped to the end-of-Level-1 screen.' : 'Could not do that right now.'; }
     if (c === 'club' || c === 'lost souls club') return hooks.goToLevel3?.() ? 'Jumped to Level 3: The Lost Souls Club.' : 'Already in Level 3 (or not on a level map).';   // V11.40
+    if (['kisses', 'candyland question', 'syrup', 'pink princess'].includes(c)) {   // Level 4: hop there if we are somewhere else, then run the shortcut
+        if (hooks.mode?.() !== 'map') return 'Go back to the map first.';
+        if (hooks.level?.() !== 4) hooks.goToLevel4?.();
+        const ok = c === 'kisses' ? hooks.playFindPrincess?.() : c === 'candyland question' ? hooks.openPrincessQuestion?.() : hooks.level4Dock?.(c === 'pink princess');
+        return ok ? 'Level 4: ' + c + '.' : 'Could not do that right now.';
+    }
     if (c === 'vault release') return hooks.vaultRelease?.() ? 'The souls are leaving...' : 'Stand in the Soul Room first (code: vault prison).';   // V11.85
     if (c === 'vault clues') return hooks.vaultClues?.() ? 'All three vault clues collected.' : 'Only in Level 3.';   // V11.75
     { const rm = c.match(/^room (club|corridor|ritual|vault|prison)$/); if (rm) return hooks.goRoom?.(rm[1]) ? 'In room: ' + rm[1] + '.' : 'Only in Level 3, on the map (or that room does not exist yet).'; }   // V11.85

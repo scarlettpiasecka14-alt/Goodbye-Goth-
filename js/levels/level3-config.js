@@ -289,9 +289,9 @@ export const LEVEL3 = {
         combatName: 'ARABELLA', maxHp: 360
     },
     complete: {
-        image: 'assets/story/level2-complete.webp',
+        image: 'assets/story/level3-complete.webp',   // Scarlett's Level 3 Complete picture (the version with Arabella behind bars)
         big: 'Congratulations',
-        sub: 'Arabella is down. (Placeholder: her defeat cutscene is still to come, and Level 4 is still being built.)',
-        ask: 'Level 4 is still being built.'
+        sub: 'Arabella is down. (Placeholder: her defeat cutscene is still to come.)',
+        ask: 'Ready for Level 4?'
     }
 };

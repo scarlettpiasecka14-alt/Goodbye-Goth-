@@ -176,9 +176,9 @@ function getDrawnPetals() {
     return petalSprites;
 }
 
-export function createFx(theme = 1) {
+export function createFx(theme = 1, worldW = 1536) {   // worldW: Level 4's map is 3072 wide
     const S = getSprites();
-    const map = makeField(theme, 1536, 1024, 1);
+    const map = makeField(theme, worldW, 1024, worldW / 1536);
     const arena = makeField(theme, 1440, 810, 1.1);
     let lastT = 0, ambLast = 0;   // ambLast: the real-clock time of the last ambient-particle step in a fight
     let hurtSeen = 0;
