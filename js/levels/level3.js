@@ -9,8 +9,8 @@
    History: V9.85-preview: this is the "Princess Burrito" minigame, relocated here from level2.js. It is a fully separate module (no shared
    state with level1.js); level1.js borrows it through runBurrito() and gets the result back through a callback. */
 
-import { playSfx } from '../audio.js?v=11940';
-import { getBindings, getPadBindings, keyLabel, padLabel } from '../controls.js?v=11940';
+import { playSfx } from '../audio.js?v=11960';
+import { getBindings, getPadBindings, keyLabel, padLabel } from '../controls.js?v=11960';
 
 const INGREDIENTS = [
     { id: 'cheese', label: 'CHEESE', color: '#f4c54d' },
@@ -70,7 +70,7 @@ for (const k in ART_FILES) {
 const VOICE_OK = new Set(); let voiceProbed = false;
 function probeVoices() {
     if (voiceProbed) return; voiceProbed = true;
-    for (const v of VOICE_KEYS) fetch(`assets/audio/sfx/burrito-voice-${v}.mp3?v=11940`, { method: 'HEAD' }).then(r => { if (r.ok) VOICE_OK.add(v); }).catch(() => {});
+    for (const v of VOICE_KEYS) fetch(`assets/audio/sfx/burrito-voice-${v}.mp3?v=11960`, { method: 'HEAD' }).then(r => { if (r.ok) VOICE_OK.add(v); }).catch(() => {});
 }
 let burritoFails = 0;   // failed shifts in a row (reset on a pass); at 3 the easy round is offered (rule 6)
 

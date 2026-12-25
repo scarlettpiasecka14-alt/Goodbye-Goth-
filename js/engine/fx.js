@@ -117,7 +117,7 @@ function drawField(c, f, t, k, noPetals = false) {   // k = how big a particle i
 // V11.85: Scarlett's own petals and leaves (assets/environment/level1-deco/). Each picture is centred in a square canvas (long side 64) so the tumble code can draw it
 // without stretching; the "back" of a petal or leaf is the same picture flipped and a touch darker. Until they have loaded, the old drawn petals are used and there are no leaves.
 function deco(names) {
-    const out = names.map(n => { const im = new Image(); im.src = `assets/environment/level1-deco/${n}.webp?v=11940`; return im; });
+    const out = names.map(n => { const im = new Image(); im.src = `assets/environment/level1-deco/${n}.webp?v=11960`; return im; });
     return { out, ok: () => out.every(im => im.complete && im.naturalWidth > 0) };
 }
 function squareSprites(ims) {

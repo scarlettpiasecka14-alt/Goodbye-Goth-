@@ -20,7 +20,7 @@
    but this file does NOT share any state with level1.js - it's a fully separate module,
    on purpose, so nothing here can affect the real Level 1 playthrough. */
 
-import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=11940';
+import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=11960';
 
 const WORLD_W = 1536, WORLD_H = 1024;
 const MAP_ZOOM = 1.9;   // bumped up from 1.5 per Scarlett - a closer, tighter framing
@@ -85,7 +85,7 @@ const MUSHROOM_TYPES = [
 ];
 MUSHROOM_TYPES.forEach(m => { m.img = new Image(); m.img.src = m.src; });
 const fpPrincessImg = new Image(); fpPrincessImg.src = FP_DIR + 'princess-scarlett.webp';
-const fpFoundImg = new Image(); fpFoundImg.src = FP_DIR + 'princess-found-peek.webp?v=11940';   // V10.32: Scarlett's real "Challenge Complete!" art
+const fpFoundImg = new Image(); fpFoundImg.src = FP_DIR + 'princess-found-peek.webp?v=11960';   // V10.32: Scarlett's real "Challenge Complete!" art
 // V10.20, Scarlett's redesign: it felt like a pure gamble because you never actually
 // SAW which mushroom she'd swapped into (see the switch-reveal animation in
 // updateMushroom/drawMushroomGame below) - that's the real fix. This structure change is
@@ -146,13 +146,13 @@ const FP_INTRO_STEP_S = FP_INTRO_HOLD_S + FP_INTRO_MOVE_S;
 const FP_END_ANIM_S = 1.6;    // end screen: other mushrooms fade, she pops out of hers
 
 const mapBackground = new Image();
-mapBackground.src = 'assets/environment/level2-map-bg-5x.webp?v=11940';   // V10.48: same Upscayl 5x pass as level2-config.js's mapBg, kept in sync
+mapBackground.src = 'assets/environment/level2-map-bg-5x.webp?v=11960';   // V10.48: same Upscayl 5x pass as level2-config.js's mapBg, kept in sync
 
 // Find the Princess minigame background - V10.31: Scarlett's real art (a glowing fairy
 // ring surrounded by standing stones), replacing the old placeholder crop from the Level 2
 // map background.
 const shellGameBackground = new Image();
-shellGameBackground.src = 'assets/environment/find-scarlett-bg.webp?v=11940';
+shellGameBackground.src = 'assets/environment/find-scarlett-bg.webp?v=11960';
 
 const ollySprite = {
     front: new Image(), back: new Image(), left: new Image(), right: new Image()
@@ -160,10 +160,10 @@ const ollySprite = {
 // V1 reuses Level 1's map-walk art directly (same character, same poses) rather than
 // duplicating the asset. If Scarlett wants Olly's Level 2 look to differ later, point
 // these at new files.
-ollySprite.front.src = 'assets/characters/map/olly-walk-front.webp?v=11940';
-ollySprite.back.src = 'assets/characters/map/olly-walk-back.webp?v=11940';
-ollySprite.left.src = 'assets/characters/map/olly-walk-right.webp?v=11940';
-ollySprite.right.src = 'assets/characters/map/olly-walk-left.webp?v=11940';
+ollySprite.front.src = 'assets/characters/map/olly-walk-front.webp?v=11960';
+ollySprite.back.src = 'assets/characters/map/olly-walk-back.webp?v=11960';
+ollySprite.left.src = 'assets/characters/map/olly-walk-right.webp?v=11960';
+ollySprite.right.src = 'assets/characters/map/olly-walk-left.webp?v=11960';
 
 const tomSprite = new Image();
 tomSprite.src = 'assets/characters/tom/tom-front.webp';
@@ -173,9 +173,9 @@ tomSprite.src = 'assets/characters/tom/tom-front.webp';
 const journalIcon = new Image();
 journalIcon.src = 'assets/icons/tom-journal.webp';
 const miniGameIcon = new Image();
-miniGameIcon.src = 'assets/icons/relationship-challenge.webp?v=11940';
+miniGameIcon.src = 'assets/icons/relationship-challenge.webp?v=11960';
 const princessQIcon = new Image();
-princessQIcon.src = 'assets/icons/princess-question.webp?v=11940';
+princessQIcon.src = 'assets/icons/princess-question.webp?v=11960';
 
 const SH = a => `rgba(0,0,0,${a})`;
 

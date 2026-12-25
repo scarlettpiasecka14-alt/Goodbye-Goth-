@@ -3,7 +3,7 @@
 // Art (Scarlett, 17 Dec): her walk and Ring of Fire are green-screen videos turned into transparent frame sheets by tools/build_firegoth_assets.py
 // (assets/characters/firegoth/); the standing "claw" pose is her still picture (firegoth-pose.webp). Numbers marked PROVISIONAL are for Scarlett to tune.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=11940';   // V11.95: the shared countdown beat
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=11960';   // V11.95: the shared countdown beat
 const DIR = 'assets/characters/firegoth';
 const atlases = {};
 let requested = false;
@@ -11,11 +11,11 @@ const pose = new Image();
 export function preloadFireGoth() {
     if (requested) return;
     requested = true;
-    pose.src = `${DIR}/firegoth-pose.webp?v=11940`;
-    fetch(`${DIR}/atlas_data.json?v=11940`).then(r => r.json()).then(data => {
+    pose.src = `${DIR}/firegoth-pose.webp?v=11960`;
+    fetch(`${DIR}/atlas_data.json?v=11960`).then(r => r.json()).then(data => {
         for (const name of ['walk', 'ring', 'bomb', 'hurt', 'claw', 'death', 'count']) {
             const d = data[name]; if (!d) continue;
-            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11940`;
+            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=11960`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
