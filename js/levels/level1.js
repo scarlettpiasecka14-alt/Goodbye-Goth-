@@ -1357,6 +1357,7 @@ export function createLevel1(ui, opts = {}) {
         comboCount = 0,
         attackCooldownUntil = 0,
         heavyAttackCooldownUntil = 0,
+        heavyTooEarlyUntil = 0,   // V11.86: pressing Heavy while it recharges shows "Heavy attack 23.4s" above Olly until this time
         lastAttackAt = 0,
         attackAnimUntil = 0,
         heavyAttackAnimUntil = 0,
@@ -3016,6 +3017,7 @@ export function createLevel1(ui, opts = {}) {
         comboCount = 0;
         attackCooldownUntil = 0;
         heavyAttackCooldownUntil = 0;
+        heavyTooEarlyUntil = 0;
         lastAttackAt = 0;
         attackAnimUntil = 0;
         heavyAttackAnimUntil = 0;
@@ -3941,6 +3943,7 @@ export function createLevel1(ui, opts = {}) {
         const timers = [];
         if (veilOn) timers.push({ text: `Veil ${(Math.max(0, veilUntil - nowMs) / 1000).toFixed(1)}s`, color: '#e4d4ff' });
         if (nowMs < attackCooldownUntil && !playerDeathTriggered) timers.push({ text: `Out of breath ${((attackCooldownUntil - nowMs) / 1000).toFixed(1)}s`, color: '#ffd9e6' });   // V9.19: make the punch rest impossible to miss
+        { const gn = gnow(); if (gn < heavyTooEarlyUntil && gn < heavyAttackCooldownUntil && !playerDeathTriggered) timers.push({ text: `Heavy attack ${((heavyAttackCooldownUntil - gn) / 1000).toFixed(1)}s`, color: '#ffcf9e' }); }   // V11.86: only shown after pressing Heavy too early
         timers.forEach((tm, i) => {
             cctx.save(); cctx.textAlign = 'center'; cctx.font = '700 24px system-ui, sans-serif';
             cctx.lineWidth = 5; cctx.strokeStyle = 'rgba(10,6,14,.85)'; cctx.fillStyle = tm.color;
@@ -4277,6 +4280,7 @@ export function createLevel1(ui, opts = {}) {
         if (nowMs < heavyAttackCooldownUntil) {
             const seconds = Math.ceil((heavyAttackCooldownUntil - nowMs) / 1000);
             ui.combatStatus.textContent = `💥 Heavy attack recovering. ${seconds}s.`;
+            heavyTooEarlyUntil = nowMs + 1200;   // V11.86: keep the timer above his head for 1.2 s after each early press
             return;
         }
         if (jumping || nowMs < attackAnimUntil || nowMs < dodgeUntil)
