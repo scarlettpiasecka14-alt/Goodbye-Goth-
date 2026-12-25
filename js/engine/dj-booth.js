@@ -2,8 +2,8 @@
    A full-screen overlay: the DJ's picture, his line ("Any requests?") and a list of playlist buttons. It is plain HTML buttons, so
    the mouse, the keyboard (Up/Down/Enter/Escape) and the controller (stick or D-pad + A, B to leave) all work.
    This file only draws the pop-up and reports what was chosen. What the playlists are lives in level3-djbooth-config.js. */
-import { DJ_IMAGE, DJ_PLAYLISTS, DJ_TEXT } from '../levels/level3-djbooth-config.js?v=11940';
-import { previewTrack, stopPreview, duckMusic } from '../audio.js?v=11940';
+import { DJ_IMAGE, DJ_PLAYLISTS, DJ_TEXT } from '../levels/level3-djbooth-config.js?v=11950';
+import { previewTrack, stopPreview, duckMusic } from '../audio.js?v=11950';
 
 let styled = false;
 function addStyle() {
@@ -95,7 +95,7 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
         endPreview(); setMode('react'); showPic(p.image);
         list.textContent = '';
         say.textContent = '';
-        sub.textContent = same ? DJ_TEXT.sameAgain : (p.narration || DJ_TEXT.picked.replace('{name}', p.name));
+        sub.textContent = p.narration || DJ_TEXT.picked.replace('{name}', p.name);   // always the playlist's own reaction, even if it is picked twice
         list.appendChild(mk(DJ_TEXT.newPlaylist, 'dj-opt', () => showList()));
         list.appendChild(mk(DJ_TEXT.keepExploring, 'dj-opt dj-close', close));
         focusAt(0);
@@ -116,7 +116,7 @@ export function createDjBooth({ getPick, isLocked, onPick, onClose }) {
             const pv = mk(DJ_TEXT.preview, 'dj-opt dj-prev', () => {
                 if (previewing === p.id) { endPreview(); return; }
                 endPreview(); previewing = p.id; duckMusic(true); pv.textContent = DJ_TEXT.previewStop;
-                previewTrack(p.file, i, () => { if (previewing === p.id) endPreview(); });
+                previewTrack(p.preview || p.file, i, () => { if (previewing === p.id) endPreview(); });
             });
             pv.dataset.prev = '1';
             row.append(b, pv); list.appendChild(row);

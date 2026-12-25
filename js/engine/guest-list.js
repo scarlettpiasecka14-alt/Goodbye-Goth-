@@ -13,7 +13,7 @@
    level1.js owns the saving ('curio:guestList') and the journal entry. */
 
 import { drawInspectPill } from './cemetery-bat.js?v=11940';
-import { getVolumes } from '../audio.js?v=11940';
+import { getVolumes } from '../audio.js?v=11950';
 
 const DIR = 'assets/items/guest-list/';
 const SRC = { before: DIR + 'guest-list-before.webp?v=11940', during: DIR + 'guest-list-during.webp?v=11940', after: DIR + 'guest-list-after.webp?v=11940' };

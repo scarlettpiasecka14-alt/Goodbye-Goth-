@@ -13,16 +13,16 @@
 export const DJ_IMAGE = 'assets/characters/dj/dj-encounter.webp';   // the DJ encounter still (16:9, 1672 x 941). Reaction stills use playlist.image below.
 
 export const DJ_PLAYLISTS = [
-    { id: 'p1', narration: "The DJ is extremely concerned. His eyebrows go up, one hand goes to his chest, and he says, \"Bro... it gets better.\"", name: 'Metal Meltdown', blurb: 'Heavy metal. Loud, sincere and slightly sweaty.', file: 'club/playlist-1.mp3', image: 'assets/characters/dj/reaction-1.webp',
+    { id: 'p1', narration: "The DJ is extremely concerned. His eyebrows go up, one hand goes to his chest, and he says, \"Bro... it gets better.\"", name: 'Metal Meltdown', blurb: 'Heavy metal. Loud, sincere and slightly sweaty.', file: 'club/playlist-1.mp3', preview: 'club/preview-1.mp3', image: 'assets/characters/dj/reaction-1.webp',
       reaction: "Bro... it gets better.",
       still: "Extremely concerned: eyebrows raised, eyes wide, one hand pressed dramatically to his chest, as if about to stage an intervention." },
-    { id: 'p2', narration: "The DJ approves. He gives a smug little grin and a nod of respect, and says, \"Oh, good choice, bro. Come back anytime.\"", name: 'After Hours', blurb: 'Moody late-night R&B. A nod to a certain T-shirt.', file: 'club/playlist-2.mp3', image: 'assets/characters/dj/reaction-2.webp',
+    { id: 'p2', narration: "The DJ approves. He gives a smug little grin and a nod of respect, and says, \"Oh, good choice, bro.\"", name: 'After Hours', blurb: 'Moody late-night R&B. A nod to a certain T-shirt.', file: 'club/playlist-2.mp3', preview: 'club/preview-2.mp3', image: 'assets/characters/dj/reaction-2.webp',
       reaction: "Oh, good choice, bro.",
       still: "Very approving: smug grin, one eyebrow raised, a little nod of respect." },
-    { id: 'p3', narration: "The DJ is overcome. Hand over heart, eyes full of stars, he gives you a small respectful bow and says, \"Wow. A British icon. Respect.\"", name: 'The British Invasion', blurb: 'The Beatles and friends. Tea optional.', file: 'club/playlist-3.mp3', image: 'assets/characters/dj/reaction-3.webp',
+    { id: 'p3', narration: "The DJ is overcome. Hand over heart, eyes full of stars, he gives you a small respectful bow and says, \"Wow. A British icon. Respect.\"", name: 'The British Invasion', blurb: 'The Beatles and friends. Tea optional.', file: 'club/playlist-3.mp3', preview: 'club/preview-3.mp3', image: 'assets/characters/dj/reaction-3.webp',
       reaction: "Wow. A British icon. Respect.",
       still: "Over-the-top admiration: hand over heart, starry eyes, perhaps a little respectful bow." },
-    { id: 'p4', narration: "The DJ loves this song. He looks at you enthusiastically and says, \"This is my jam. Come back anytime.\"", name: 'Digital Heartbreak', blurb: 'Hyperpop. Glitter, glitches and feelings.', file: 'club/playlist-4.mp3', image: 'assets/characters/dj/reaction-4.webp',
+    { id: 'p4', narration: "The DJ loves this song. He looks at you enthusiastically and says, \"This is my jam. Come back anytime.\"", name: 'Digital Heartbreak', blurb: 'Hyperpop. Glitter, glitches and feelings.', file: 'club/playlist-4.mp3', preview: 'club/preview-4.mp3', image: 'assets/characters/dj/reaction-4.webp',
       reaction: "THIS IS MY JAM!",
       still: "Absolutely ecstatic: huge grin, sparkling eyes, headphones lifted, one arm thrown into the air. The greatest moment of his afterlife." }
 ];
@@ -51,7 +51,6 @@ export const DJ_TEXT = {
     picked:      'Good choice. Ish. {name} it is.',
     stay:        'Keep what is playing',
     leave:       'Right. Carry on.',
-    sameAgain:   'You picked the same one. Brave. Consistent. Slightly dull.',
     lockedLine:  'No more requests. Boss time, mate. The set is locked.',
     lockedSub:   'The DJ has put the headphones on and will not be taking questions.',
     heard:       'The DJ lifts one earcup, looks at you, and lowers it again. Request noted.',

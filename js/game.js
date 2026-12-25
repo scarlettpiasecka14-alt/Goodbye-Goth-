@@ -1,9 +1,9 @@
 import { StoryController } from './story.js?v=11940';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11940';
+import { createLevel1, resetRingTutorials } from './levels/level1.js?v=11950';
 import { LEVEL2 } from './levels/level2-config.js?v=11940';   // V9.94: Level 2 runs on the Level 1 engine
 import { LEVEL3 } from './levels/level3-config.js?v=11940';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
 import { createLevel3 } from './levels/level3.js?v=11940';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11940';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=11950';
 import { initSettings, openSettings } from './settings.js?v=11940';
 import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=11940';
 import { initCheats, registerCheats } from './cheats.js?v=11940';

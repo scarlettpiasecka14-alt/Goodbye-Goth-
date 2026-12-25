@@ -2,7 +2,7 @@
 // the game clock (pauses for tutorials and Settings), attack rings and their tutorial
 // pop-ups, screen shake, the shadows setting and a few drawing helpers.
 // V10.67: moved here unchanged from js/levels/level1.js.
-import { setAudioHeld } from '../audio.js?v=11940';
+import { setAudioHeld } from '../audio.js?v=11950';
 import { actionHint, unlockControl } from '../controls.js?v=11940';
 import { markTutorial } from '../saves.js?v=11940';
 
