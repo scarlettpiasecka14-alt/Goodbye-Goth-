@@ -5,6 +5,7 @@
 import { setAudioHeld } from '../audio.js?v=11940';
 import { actionHint, unlockControl } from '../controls.js?v=11940';
 import { markTutorial } from '../saves.js?v=11940';
+import { tuning } from '../fight-tuning.js?v=11940';
 
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;
@@ -147,6 +148,7 @@ function ringFlashAlpha(progress, windupMs) {
 }
 function drawAttackRing(c, x, floorY, radius, kind, progress, active, nowMs, windupMs) {
     // The ring is only a WARNING: it flashes twice during the wind-up in the attack's colour, then disappears so the animation is clear.
+    tuning.ring(progress, active);   // fight tuning panel: a ring on screen = the warning is running
     const rgb = ATTACK_RING_RGB[kind] || ATTACK_RING_RGB.pink;
     if (active && !tutorialHold) return;
     const a = ringFlashAlpha(progress, windupMs);

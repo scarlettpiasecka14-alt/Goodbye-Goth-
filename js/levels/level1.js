@@ -17,6 +17,7 @@ import { createFx, fxOn, groundShadow } from '../engine/fx.js?v=11940';   // V11
 import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=11940';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=11940';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=11940';
+import { tuning } from '../fight-tuning.js?v=11940';
 import { preloadArabella } from '../bosses/arabella.js?v=11940';
 import { showCauldronScene, ARABELLA_ITEMS, arabellaIcon, HORN_USES, HORN_DAMAGE, VIAL_DRAIN_PER_MIN, FURY_MULT } from '../engine/arabella-rewards.js?v=11940';   // V11.85: Arabella's prize
 import { createBossAftermath } from '../engine/boss-aftermath.js?v=11940';   // V10.95: pick-ups, bow practice and Tom after Sophia   // V9.96: Devil's Fingers + Sophia on this fight screen
@@ -3595,6 +3596,8 @@ export function createLevel1(ui, opts = {}) {
             return;
         }
 
+        damage = tuning.damage(damage);   // fight tuning panel (100% = unchanged)
+        if (damage <= 0) return;
         hp = Math.max(0, hp - damage);
         stats();
         playSfx(/HEAVY|SPIN/.test(attackName) || damage >= 15 ? 'olly-hurt-heavy' : 'olly-hurt', .9);
@@ -3738,7 +3741,7 @@ export function createLevel1(ui, opts = {}) {
         getX: () => zombieCombatX,
         setX: v => { zombieCombatX = v; },
         playerX: () => player.x,
-        isDodging: nowMs => player.invuln > nowMs,
+        isDodging: () => player.invuln > gnow(),   // Olly's roll is timed on the game clock, not the enemy's own (which fairy dust and the tuning panel can shift)
         isCrouching: () => crouching,   // V10.85: Sophia's high arrows sail over a crouching Olly
         isAirborne: () => jumping || jumpOffset < -20,   // V10.85: jumping clear of Devil's Fingers' grab
         // returns true if Olly was actually hurt
@@ -3776,7 +3779,7 @@ export function createLevel1(ui, opts = {}) {
         },
         canvas: () => ui.combatCanvas,   // 23 Dec: Arabella's Protection Runes listen for the bow (left-click) on the fight canvas
         loopSfx: (n, on, g) => setLoopSfx(n, on, g),
-        stunPlayer: ms => { playerStunUntil = ms > 0 ? gnow() + ms : 0; },   // V11.86: Arabella's chains hold Olly in place (no falling); 0 lets him go
+        stunPlayer: ms => { playerStunUntil = ms > 0 ? gnow() + tuning.realMs(ms) : 0; },   // V11.86: Arabella's chains hold Olly in place (no falling); 0 lets him go
         witness: (who, attack) => discover(`atk:${who}:${attack}`)   // V10.65: Tom's Journal - first sighting of an attack adds it to that profile
     };
     // V10.95: the after-fight scene (pick-ups, bow practice, Tom) gets the fight screen's hooks plus a few of its own
@@ -3808,13 +3811,13 @@ export function createLevel1(ui, opts = {}) {
         // V10.95: a boss with a death cutscene (Sophia) - God of War style, the cutscene starts on the
         // final hit, then the after-fight scene (pick-ups, bow practice, Tom) if she has one.
         if (target?.deathCutscene) {
-            foe.die(nowMs);
+            foe.die(fnow(nowMs));
             zombieDeathEndAt = Infinity;
             stopVoiceLine();
             playTakenCutscene(() => { if (LV?.boss?.aftermath) startBossAftermath(); else endCombat(true); }, [target.deathCutscene]);
             return;
         }
-        zombieDeathEndAt = nowMs + foe.die(nowMs);
+        zombieDeathEndAt = nowMs + foe.die(fnow(nowMs));
     }
     // ---- V10.95: fairy dust (Sophia's essence) freezes a Level 2+ enemy solid for a few seconds ----
     // The enemy runs on its own clock (fnow); while frozen that clock stops, so her animation, attacks
@@ -3823,7 +3826,7 @@ export function createLevel1(ui, opts = {}) {
     let foeFreezeStart = 0, foeFreezeUntil = 0, foeFreezeTotal = 0;
     function fnow(n) {
         if (foeFreezeUntil && n >= foeFreezeUntil) { foeFreezeTotal += foeFreezeUntil - foeFreezeStart; foeFreezeUntil = 0; }
-        return foeFreezeUntil ? foeFreezeStart - foeFreezeTotal : n - foeFreezeTotal;
+        return (foeFreezeUntil ? foeFreezeStart : n) - foeFreezeTotal + tuning.offset(n);
     }
     function clearFoeFreeze() { foeFreezeStart = 0; foeFreezeUntil = 0; foeFreezeTotal = 0; }
     function foeFrozen(n) { return !!foeFreezeUntil && n < foeFreezeUntil; }
@@ -3952,6 +3955,7 @@ export function createLevel1(ui, opts = {}) {
         target = { ...target, deathCutscene: null };
         setEnemyHudVisible(false);
         playMusic('map');
+        tuning.enter(null, '', gnow());
         foe.start(gnow());
     }
     function setEnemyHudVisible(on) {
@@ -4390,6 +4394,7 @@ export function createLevel1(ui, opts = {}) {
         combatHp = combatMax;
         resetCombatVisual();
         foe = (!bossFight && target?.foe) ? createFoe(target.foe, foeApi) : null;   // V9.96
+        tuning.enter(bossFight ? 'patricia' : foe ? target.foe : target?.type === 'chain' && LV ? 'chain2' : target?.type, target?.name, gnow());   // fight tuning panel: which enemy's sliders apply
         if (bossFight) initPatricia(resume);
         if (!bossFight && (target?.type === 'shambler' || target?.type === 'chain' || foe)) {
             const introStart = gnow();
@@ -4469,16 +4474,32 @@ export function createLevel1(ui, opts = {}) {
             setLoopSfx('chain-drag', isChainFight() && zombieCombatState === 'chase' && !zombieIntroActive && !zombieDeathStarted && !playerDeathTriggered, .5);
             setLoopSfx('footsteps', (held.left !== held.right) && !jumping && !zombieIntroActive && !playerDeathTriggered && t >= dodgeUntil, .8);
             S.combatTutorial.update(dt, t);   // V10.68
-            updateZombieAI(dt, t);
-            updateChainAI(dt, t);
-            updatePatriciaAI(dt, t);
-            updateFoe(dt, t);
+            const edt = enemyFrameTime(t, dt);
+            updateZombieAI(edt, t);
+            updateChainAI(edt, t);
+            updatePatriciaAI(edt, t);
+            updateFoe(edt, t);
             resolveCombatBodyCollision(t);
             resolveHeavyStrike(t);
             drawCombat();
             combatRaf = requestAnimationFrame(loop);
         };
         combatRaf = requestAnimationFrame(loop);
+    }
+    // Fight tuning panel (js/fight-tuning.js): the enemy lives on her own clock, which the sliders speed up or slow down.
+    // Level 2 and 3 enemies read that clock through fnow(). Zombie Goth, Chain Goth and Patricia read the game clock, so for them
+    // the start time of whatever they are doing is nudged instead, which comes to the same thing. At 100% this changes nothing.
+    function enemyFrameTime(t, dt) {
+        const hold = zombieIntroActive || zombieDeathStarted || playerDeathTriggered || !!enemyLeaving || foeFrozen(t) || zombieCombatState === 'stage2';
+        const e = tuning.tick(t, dt, hold);
+        if (e.gained && !foe) {
+            const back = v => Math.min(t, v - e.gained);   // never later than now
+            zombieCombatStateStart = back(zombieCombatStateStart);
+            zombieCombatNextDecision -= e.gained;
+            if (zombieCombatState === 'hit') { zombieHitReactionStart = back(zombieHitReactionStart); zombieHitStaggerUntil -= e.gained; }
+            patShiftClock(back);
+        }
+        return isPatriciaFight() && zombieCombatState === 'lightning' ? e.dt : e.moveDt;   // her lightning uses frame time for its damage, which only the Damage slider may change
     }
     let lastGruntAt = 0;
     let pendingTutorial = null, chainSwipeAim = 1;
@@ -5917,7 +5938,7 @@ export function createLevel1(ui, opts = {}) {
     const { startChainStun, triggerChainDeath, updateChainAI } = chainGoth;
     const patricia = createPatriciaFight(S);
     Object.assign(S, patricia);
-    const { initPatricia, onPatriciaHit, patChestInteract, patDeathCleanup, patFrozen, patGone, patInvuln, patNote, patSay, triggerPatriciaDefeat, updatePatriciaAI } = patricia;
+    const { initPatricia, onPatriciaHit, patChestInteract, patDeathCleanup, patFrozen, patGone, patInvuln, patNote, patSay, patShiftClock, triggerPatriciaDefeat, updatePatriciaAI } = patricia;
 
     return {
         cheat,

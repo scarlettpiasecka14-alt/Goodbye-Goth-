@@ -1,6 +1,7 @@
 /* Goodbye Goth - test cheats. Tap the Option key (Alt on Windows), or press Cmd+S (Ctrl+S), to open the panel, then type a code and press Enter. Meant for testing, not for the story.
    The level hands us its hooks through level.cheat. */
 import { resetTutorials } from './saves.js?v=11940';   // tutorials are remembered per save slot
+import { toggleTuning } from './fight-tuning.js?v=11940';
 let panel, hooks = null, badge, godOn = false;
 const CSS = `
 .gg-cheat{position:fixed;right:14px;bottom:14px;z-index:20000;width:300px;background:#17101c;border:1px solid #e787ad;border-radius:14px;padding:12px 14px;
@@ -27,6 +28,7 @@ export function registerCheats(h) { hooks = h; }
 // To make a brand-new code, add it to runCode() and give it a line here. Fights also need a line in
 // FIGHT_LEVELS (which level's map the fight lives on) so the menu can jump there first.
 export const CHEAT_MENU = [
+    { title: 'Fight tuning', items: [ { label: 'Speed, damage and warning sliders', code: 'tune' } ] },
     { title: 'Jump to a level', items: [
         { label: 'Level 1', code: 'go level 1' }, { label: 'Level 2', code: 'go level 2' }, { label: 'Level 3', code: 'go level 3' },
         { label: 'End-of-Level-1 screen', code: 'level2' } ] },
@@ -121,7 +123,7 @@ function toggle(force) {
     panel.classList.toggle('open', open); if (open) { sync(); panel.querySelector('#gg-cheat-cmd').focus(); }
 }
 
-const HELP = 'Codes: club (Level 3) | patricia | patricia skip | patricia win | patricia loss | chain goth | soul zombie (Level 3: the harder Soul Vault Zombie Goth) | chain win | chain loss | zombie goth | zombie win | zombie loss | win | loss | god | god off | heal | heavy | map | tutorial (show the combat tutorial and ring pop-ups again) | intro new | intro old | intro random (Zombie Goth 3-2-1 version) | level2 (jump to the end-of-Level-1 screen) | Level 2: devils fingers / df (+ win, loss) | sophia / sophia skip (works from Level 1 too: jumps to Level 2 first) (+ win, loss) | find princess (mark the mushroom game done) | mushrooms (play it) | tom | question | pendant (finish everything, get the key/pendant)';
+const HELP = 'Codes: tune (fight sliders: speed, damage, warning time) | club (Level 3) | patricia | patricia skip | patricia win | patricia loss | chain goth | soul zombie (Level 3: the harder Soul Vault Zombie Goth) | chain win | chain loss | zombie goth | zombie win | zombie loss | win | loss | god | god off | heal | heavy | map | tutorial (show the combat tutorial and ring pop-ups again) | intro new | intro old | intro random (Zombie Goth 3-2-1 version) | level2 (jump to the end-of-Level-1 screen) | Level 2: devils fingers / df (+ win, loss) | sophia / sophia skip (works from Level 1 too: jumps to Level 2 first) (+ win, loss) | find princess (mark the mushroom game done) | mushrooms (play it) | tom | question | pendant (finish everything, get the key/pendant)';
 function goLevel(n) {
     if (hooks.level?.() === n) return 'Already in Level ' + n + '.';
     const fn = hooks['goToLevel' + n];
@@ -134,6 +136,7 @@ function runCode(raw) {
     // V11.72: "go level 1/2/3" (the digit matters here, so read it from the raw text before the sanitiser strips it)
     { const gl = String(raw || '').toLowerCase().match(/^\s*go\s*(?:to\s*)?level\s*([123])\s*$/); if (gl) return goLevel(+gl[1]); }
     if (c === 'help' || c === '?') return HELP;
+    if (c === 'tune' || c === 'tuning') return toggleTuning() ? 'Fight tuning panel opened (top of the screen).' : 'Fight tuning panel closed.';
     // V9.84-preview: types as "level2", but the digit gets stripped by the sanitiser
     // above (same as every other code here), so it lands here as "level".
     if (c === 'level' || c === 'level2') { return hooks.showWinScreen?.() ? 'Jumped to the end-of-Level-1 screen.' : 'Could not do that right now.'; }

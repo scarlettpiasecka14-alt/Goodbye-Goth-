@@ -1955,7 +1955,13 @@ export function createPatriciaFight(S) {
     // entirely. The windup is now purely visual (her raising-the-umbrella animation) + audio (the
     // charge-up zap sound, which still plays). No visible energy gathering at her body.
     function drawJabCharge(c, enemyX, nowMs) { /* removed — no charge-up orb */ }
-    return { drawPatriciaCombat, initPatricia, onPatriciaHit, patChestInteract, patDeathCleanup, patFrozen, patGone, patInvuln, patNote, patSay, triggerPatriciaDefeat, updatePatriciaAI };
+    // Fight tuning panel: when her clock is nudged, the times she keeps for herself move with it (back = the same nudge, applied to a time)
+    function patShiftClock(back) {
+        if (patRecoverClip) patRecoverClip.at = back(patRecoverClip.at);
+        patJabChargeSoundAt = back(patJabChargeSoundAt);
+        if (patSpark) { patSpark.born = back(patSpark.born); if (patSpark.hasHit) patSpark.lastHitAt = back(patSpark.lastHitAt); }
+    }
+    return { patShiftClock, drawPatriciaCombat, initPatricia, onPatriciaHit, patChestInteract, patDeathCleanup, patFrozen, patGone, patInvuln, patNote, patSay, triggerPatriciaDefeat, updatePatriciaAI };
 }
 
 export { PAT_FLOOR_SHIFT, PAT_HP, PAT_OLLY_SCALE, PAT_STUN_COOLDOWN_MS, PAT_STUN_HITS, PAT_STUN_MS, PAT_STUN_WINDOW_MS, VEIL_IMMUNITY_MS, chestPack, loadPatriciaAssets, patAtlas, preloadPatriciaEssentials };
