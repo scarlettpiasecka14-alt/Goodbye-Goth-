@@ -588,7 +588,7 @@ export function createLevel1(ui, opts = {}) {
     if (!LV) setTimeout(preloadLevel2Map, 15000);
     const keySprite = LV ? Object.assign(new Image(), { src: LV.keyItem.mapImg || LV.keyItem.img }) : goldenKeySprite;   // V11.71: Level 3's pin has a wide map sprite and a square backpack icon
     if (LV) ITEM_INFO.key = { ...ITEM_INFO.key, ...LV.keyItem };
-    const OLLY_MAP_DRAW_SCALE = 1.0;   // V11.78: ONE Olly size on every level (Scarlett 21 Dec). It was .92 / .80 / 1.0. Tom is sized from this too (see drawTomFollower).
+    let OLLY_MAP_DRAW_SCALE = 1.0;   // V11.78: ONE Olly size on every level (Scarlett 21 Dec). It was .92 / .80 / 1.0. Tom is sized from this too (see drawTomFollower).
     // Level 2 borrows Find the Princess / Devil's Fingers / Sophia from level2.js (its own overlay + canvas).
     let extras = null;
     if (LV && !L3) {
@@ -1354,6 +1354,8 @@ export function createLevel1(ui, opts = {}) {
         veilBeforeFight = null,   // V11.22: the veil count Olly walked into the current fight with; a knock-out puts it back (a win keeps the spent uses)
         veilUntil = -1e9,   // purely cosmetic: draws the shimmer while a veil use is active (the actual invincibility is player.invuln, same as dodge)
         keySpawnAnnounced = false,
+        vaultSeen = false,        // V11.96 (Scarlett, 22 Dec): Level 3's pin only drops once the player has FOUND the Vault side quest (clicked its door and seen the card). Finishing it stays optional.
+        pinHintShown = false,
         keyChimePending = false,   // V11.84: the key has dropped but its chime has not played yet (it waits for a clear map)
         inventory = {},
         frozenLevels = {},   // V11.23: finished levels' progress, by level number ({1: a full save of Level 1 as Olly left it})
@@ -1533,8 +1535,9 @@ export function createLevel1(ui, opts = {}) {
         y: gy
     });
     function reveal() { revealAround(x, y, true); }
+    function l3TasksDone() { return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length; }   // the three required Level 3 tasks (the Vault and the DJ are optional)
     function objectivesComplete() {
-        if (L3) return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length;   // V11.71: Level 3: the pin drops once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
+        if (L3) return l3TasksDone() && (vaultSeen || keyCollected);   // V11.71: Level 3: the pin drops once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
         return kills >= 2 && relationshipDone && puzzleSolved && (!LV || metTom)   // V9.94: Level 2 also needs Tom found
     }
     function unlockedBoss() {
@@ -1940,6 +1943,10 @@ export function createLevel1(ui, opts = {}) {
         ui.puzzleEl.textContent = puzzleSolved ? 'Answered' : 'Locked';
         if (ui.journalOpenButton) ui.journalOpenButton.classList.toggle('hidden', !(LV && metTom));   // V10.18: Tom's Journal button lives inside the backpack now - only shows once Tom's actually with you
         refreshInventoryUI();
+        if (L3 && l3TasksDone() && !vaultSeen && !keyCollected && !pinHintShown) {   // the pin is waiting for the player to find the Vault: say so, once
+            pinHintShown = true;
+            ui.dialogue.textContent = LV.dialogue.pinWaiting;
+        }
         if (objectivesComplete() && !keyCollected && !keySpawnAnnounced) {
             keySpawnAnnounced = true;
             keyChimePending = true;   // V11.84: the chime itself plays from the map loop, once the map is clear (see mapIsClear)
@@ -2821,7 +2828,8 @@ export function createLevel1(ui, opts = {}) {
     function applyRoom(id, entryKey) {
         const R = LV.rooms[id]; if (!R) return;
         currentRoom = id;
-        MAP_ZOOM = R.zoom || LV.mapZoom;   // V11.85: each Level 3 room has its own camera zoom (Olly's sprite size never changes, only the zoom)
+        MAP_ZOOM = R.zoom || LV.mapZoom;
+        OLLY_MAP_DRAW_SCALE = R.ollyScale || 1.0;   // V11.96: Olly (and Tom, who is sized from this) is drawn bigger in rooms with huge doors, so he is in proportion   // V11.85: each Level 3 room has its own camera zoom (Olly's sprite size never changes, only the zoom)
         mapBg = roomImage(id);
         ACTIVE_WALK = decodeWalkRle(R.walk, ACTIVE_ROWS);
         walkDebugCanvas = null;
@@ -2829,7 +2837,7 @@ export function createLevel1(ui, opts = {}) {
         if (e) { x = e.x; y = e.y; }
         cameraX = x; cameraY = y - CAM_LEAD_Y;
         tomX = x; tomY = y;
-        if (id === 'vault') vaultState.visited = true;
+        if (id === 'vault') { vaultState.visited = true; vaultSeen = true; }
         l3DoorArmed = false;   // re-arms once Olly steps clear of the doorway he arrived at
         setTimeout(() => { if (currentRoom === id) R.doors.forEach(d => d.to && roomImage(d.to)); }, 1500);   // quietly fetch the rooms next door (small files) so the next fade is instant
     }
@@ -2858,7 +2866,7 @@ export function createLevel1(ui, opts = {}) {
     function l3WalkThroughDoors() {
         if (!L3 || !LV || mode !== 'map' || l3Busy) return;
         const R = LV.rooms[currentRoom]; if (!R) return;
-        const hit = R.doors.find(d => d.kind === 'passage' && Math.hypot(x - d.x, y - d.y) < 55);
+        const hit = R.doors.find(d => (d.kind === 'passage' || d.kind === 'vaultDoor' || d.kind === 'whipping') && Math.hypot(x - d.x, y - d.y) < 70);   // V11.96: the corridor's Vault and Whipping doors work by walking too (only passages did before), and the trigger is a little wider (55 -> 70)
         if (!hit) { l3DoorArmed = true; return; }
         if (!l3DoorArmed) return;
         l3DoorArmed = false;
@@ -2896,6 +2904,7 @@ export function createLevel1(ui, opts = {}) {
         playTomTalk({ lines, portrait: 'assets/characters/tom/tom-front.webp', onDone: () => { l3Busy = false; done?.(); holdJournalNotes(false, 500); } });
     }
     function l3Activate(d) {
+        if (d.kind === 'vaultDoor' && !vaultSeen) { vaultSeen = true; vaultState.discovered = true; stats(); saveGame(true); }   // V11.96: the player has found the side quest (even if they walk away from the card): the pin may now drop
         if (d.kind === 'vaultDoor' && !vaultState.visited && LV.encounters?.vaultQuest) { openInteractionEncounter('vaultQuest', { to: d.to, entry: d.entry }); return; }   // V11.78: first time, the side-quest card (BEGIN QUEST / KEEP EXPLORING)
         if (d.kind === 'passage' || d.kind === 'vaultDoor') { playSfx('click'); changeRoom(d.to, d.entry); return; }
         if (d.kind === 'whipping') { playSfx('click'); l3Talk(LV.whippingTalk); return; }
@@ -2913,7 +2922,7 @@ export function createLevel1(ui, opts = {}) {
     function clickL3Gate() {
         if (mode !== 'map' || l3Busy) return;
         if (gateOpened) { showBossIntro(); return; }   // the cutscene already happened (e.g. came back from SAVE AND QUIT)
-        if (!keyCollected) { openInteractionEncounter('lockedGate'); return; }
+        if (!keyCollected) { if (l3TasksDone() && !vaultSeen) { ui.dialogue.textContent = LV.dialogue.pinWaiting; } openInteractionEncounter('lockedGate'); return; }
         ui.dialogue.textContent = LV.dialogue.gateLocked.replace('{inv}', actionHint('inventory'));
     }
     // USE on the pin, standing by the star: Olly pricks his finger, the floor opens, he falls into the dungeon, Arabella's intro, then her encounter card (I'M READY / SAVE AND QUIT).
@@ -5544,7 +5553,8 @@ export function createLevel1(ui, opts = {}) {
         if (lvOf(state) !== (LV ? LV.number : 1)) return false;   // V9.94: a save belongs to one level
         try {
             if (L3 && state.room && LV.rooms[state.room]) applyRoom(state.room);   // V11.40: back into the right room BEFORE the position is checked against its walls
-            if (L3 && state.vault && typeof state.vault === 'object') vaultState = { ...vaultState, ...state.vault };
+            if (L3) vaultSeen = false;
+            if (L3 && state.vault && typeof state.vault === 'object') { vaultState = { ...vaultState, ...state.vault }; if (vaultState.discovered || vaultState.visited) vaultSeen = true; }   // V11.96: old saves that already visited the vault count as having found it
             if (L3 && state.dj && typeof state.dj === 'object') { djState = { pick: DJ_PLAYLISTS.some(p => p.id === state.dj.pick) ? state.dj.pick : null, locked: !!state.dj.locked }; applyDjMusic(); }
             x = Number.isFinite(state.x) ? Math.min(WORLD_W - 40, Math.max(40, state.x)) : x;
             y = Number.isFinite(state.y) ? Math.min(WORLD_H - 40, Math.max(40, state.y)) : y;
