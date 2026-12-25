@@ -1,10 +1,10 @@
 // Goodbye Goth - V11.22: Heavy Attack practice, now player-controlled. Black screen, a gravestone image (assets/props/gravestone.png,
 // Scarlett's own flat image replaces the stand-in) and Olly. YOU walk him up to it (move keys / left stick / D-pad), then press Heavy:
 // he swings and the stone shatters into grey shards (cut up in code) that fall, bounce and fade. Nothing to do with the real 60 s cooldown.
-import { actionForKey, hintHTML } from '../controls.js?v=12000';
-import { playSfx } from '../audio.js?v=12000';
+import { actionForKey, hintHTML } from '../controls.js?v=12010';
+import { playSfx } from '../audio.js?v=12010';
 
-const STONE_SRC = 'assets/props/gravestone.png?v=12000';
+const STONE_SRC = 'assets/props/gravestone.png?v=12010';
 
 export function mountHeavyPractice(box, onDone) {
     box.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;height:100%;';
@@ -18,9 +18,9 @@ export function mountHeavyPractice(box, onDone) {
     box.append(prompt, cv);
 
     const mk = (src) => { const im = new Image(); im.src = src; return im; };
-    const walk = Array.from({ length: 13 }, (_, i) => mk('assets/characters/olly-combat-walk/walk-' + String(i + 1).padStart(2, '0') + '.webp?v=12000'));
-    const idle = mk('assets/characters/combat/olly-idle.webp?v=12000');
-    const heavy = [0, 3, 4].map(i => mk('assets/characters/combat/olly-heavy-' + (i + 1) + '.webp?v=12000'));
+    const walk = Array.from({ length: 13 }, (_, i) => mk('assets/characters/olly-combat-walk/walk-' + String(i + 1).padStart(2, '0') + '.webp?v=12010'));
+    const idle = mk('assets/characters/combat/olly-idle.webp?v=12010');
+    const heavy = [0, 3, 4].map(i => mk('assets/characters/combat/olly-heavy-' + (i + 1) + '.webp?v=12010'));
     const stoneImg = mk(STONE_SRC);
     let stoneFailed = false; stoneImg.addEventListener('error', () => { stoneFailed = true; });   // V11.92: only draw the code-made stand-in if the real picture truly failed to load
     const HEAVY_MS = [130, 260, 230];

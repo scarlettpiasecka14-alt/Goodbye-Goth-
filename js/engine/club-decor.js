@@ -34,7 +34,7 @@ const ROOMS = {
 
 export function createClubDecor() {
     const img = {};
-    ['smoke-wisp', 'candle-flame', 'gold-dust-rays', 'disco-ball', 'bat-large', 'bat-medium', 'bat-small', 'red-glitter'].forEach(n => { const im = new Image(); im.src = DIR + n + '.png?v=12000'; img[n] = im; });
+    ['smoke-wisp', 'candle-flame', 'gold-dust-rays', 'disco-ball', 'bat-large', 'bat-medium', 'bat-small', 'red-glitter'].forEach(n => { const im = new Image(); im.src = DIR + n + '.png?v=12010'; img[n] = im; });
     const rnd = (a, b) => a + Math.random() * (b - a);
     const put = (c, im, x, y, w, a) => { c.globalAlpha = a; c.drawImage(im, x, y, w, w * im.naturalHeight / im.naturalWidth); };
     const bat = { on: false, next: rnd(20, 40), x: 0, y: 0, y0: 0, dir: 1, t: 0, img: 'bat-small' };

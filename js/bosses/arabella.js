@@ -10,24 +10,24 @@
 // No white or coloured flashes on a hit (project rule): a hit is shown by her hurt clip, a small push back and a squash only.
 // Numbers marked PROVISIONAL are for Scarlett to tune after playing.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12000';   // V11.95: the shared countdown beat
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12010';   // V11.95: the shared countdown beat
 const DIR = 'assets/level3/arabella';
 const atlases = {};
 const arena = new Image();
 const tomImg = new Image();   // Tom rides the goat (Scarlett, 24 Dec)
 const goatImg = new Image();   // her goat, side-on and facing RIGHT (Scarlett to supply assets/level3/arabella/goat.png); a code-drawn goat stands in until then
 let requested = false;
-import { createRunes } from './arabella-runes.js?v=12000';
+import { createRunes } from './arabella-runes.js?v=12010';
 export function preloadArabella() {
     if (requested) return;
     requested = true;
     arena.src = 'assets/level3/arabella-arena.png';
-    goatImg.src = `${DIR}/goat.png?v=12000`;
+    goatImg.src = `${DIR}/goat.png?v=12010`;
     tomImg.src = 'assets/characters/tom/tom-front.webp';
-    fetch(`${DIR}/atlas_data.json?v=12000`).then(r => r.json()).then(data => {
+    fetch(`${DIR}/atlas_data.json?v=12010`).then(r => r.json()).then(data => {
         for (const name of ['intro', 'hurt', 'walk', 'whip', 'omen', 'evil']) {
             const d = data[name]; if (!d) continue;
-            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=12000`; return img; });
+            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=12010`; return img; });
             atlases[name] = { sheets, frames: d.frames, ground: d.groundY || null };
         }
     }).catch(() => {});

@@ -9,7 +9,7 @@
      - spore swirls: pale green magic wisps drifting near the fairy ring, the glowing doorway and the waterfall pool
    Every picture is loaded once; a picture that has not loaded (or is missing) is simply skipped. */
 const DIR = 'assets/environment/level2-deco/';
-const V = '?v=12000';
+const V = '?v=12010';
 const load = n => { const im = new Image(); im.src = DIR + n + '.webp' + V; return im; };
 const ok = im => im && im.complete && im.naturalWidth > 0;
 const W = 1536, H = 1024;

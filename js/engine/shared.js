@@ -2,9 +2,9 @@
 // the game clock (pauses for tutorials and Settings), attack rings and their tutorial
 // pop-ups, screen shake, the shadows setting and a few drawing helpers.
 // V10.67: moved here unchanged from js/levels/level1.js.
-import { setAudioHeld } from '../audio.js?v=12000';
-import { actionHint, unlockControl } from '../controls.js?v=12000';
-import { markTutorial } from '../saves.js?v=12000';
+import { setAudioHeld } from '../audio.js?v=12010';
+import { actionHint, unlockControl } from '../controls.js?v=12010';
+import { markTutorial } from '../saves.js?v=12010';
 
 // Game clock: normal time, but it stands still while a tutorial pop-up is open (so nothing happens behind it).
 let pausedTotal = 0, pausedAt = 0;
@@ -104,7 +104,7 @@ function showRingTutorial(kind, onClose) {
     // V9.83: bigger again - still felt small at the old sizes (max-width 1320px, 62% image, 28px title, 19px body)
     card.style.cssText = 'max-width:min(1480px,98vw);max-height:96vh;overflow:auto;display:flex;flex-direction:'+(wide?'row':'column')+';align-items:center;gap:'+(wide?'34px':'18px')+';padding:'+(wide?'28px 38px':'22px 24px')+';border:1px solid rgba(239,135,170,.55);border-radius:16px;background:#1a0f1c;box-shadow:0 0 40px rgba(239,90,130,.25);text-align:center;font-family:Georgia,serif;color:#fbeef4;';
     const img = document.createElement('img');
-    img.src = `assets/tutorial/ring-${kind}.webp?v=12000`; img.alt = '';   // V9.83: same URL as the preload above, so this is served from cache
+    img.src = `assets/tutorial/ring-${kind}.webp?v=12010`; img.alt = '';   // V9.83: same URL as the preload above, so this is served from cache
     img.style.cssText = (wide?'flex:1.3 1 0;min-width:0;max-width:66%;max-height:86vh;':'max-width:100%;max-height:56vh;')+`aspect-ratio:${RING_TUTORIAL_ASPECT[kind] || '1672/941'};border-radius:10px;border:1px solid rgba(255,255,255,.12);object-fit:contain;`;
     img.onerror = () => img.remove();
     const lab = document.createElement('div'); lab.textContent = info.label; lab.style.cssText = 'font:700 14px Georgia,serif;letter-spacing:.14em;color:#ef87aa;opacity:.9;';
