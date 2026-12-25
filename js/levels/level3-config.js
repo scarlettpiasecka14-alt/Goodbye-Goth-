@@ -214,7 +214,7 @@ export const LEVEL3 = {
         title: 'NOT THIS TIME',
         copy: "You served {score} of {total} orders correctly. The queue is restless and one customer is crying quietly into a tortilla. You need {need} to pass."
     },
-    burritoPass: 6,
+    burritoPass: 9,   // V11.95: of 12 customers (was 6 of 9)
 
     starMissingTalk: [
         { speaker: 'Olly', text: 'Right. A big glowing star on the floor. That cannot be good.' },
