@@ -177,10 +177,10 @@ export const LEVEL2 = {
         completedCopy: "Correct. Black roses and a vial of your own blood: the only acceptable offering. The crisps are for aftercare, and the Frankenstein is a date, not a gift. Do keep up."
     },
 
-    findPrincessFailed: {   // V10.85: the fail version of the result screen ({score}/{total} filled in)
+    findPrincessFailed: {   // V10.85: the fail version of the result screen ({score}/{total}/{need} filled in)
         image: 'assets/journal/places/fairy-ring.webp',
         title: 'NOT THIS TIME',
-        copy: "You found her {score} out of {total} times. She's still under a mushroom somewhere, looking very pleased with herself. You need 8 to pass."
+        copy: "You found her {score} out of {total} times. She's still under a mushroom somewhere, looking very pleased with herself. You need {need} to pass."
     },
     findPrincessCompleted: {
         image: 'assets/minigames/find-the-princess/princess-found-peek.webp?v=12010',   // V10.32: Scarlett's real "Challenge Complete!" art

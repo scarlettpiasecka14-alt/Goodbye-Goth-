@@ -5480,7 +5480,7 @@ export function createLevel1(ui, opts = {}) {
             } else if (r.finished) {
                 // V10.85: a fail gets the same result screen as everything else, with Try Again
                 const f = LV.findPrincessFailed;
-                showCompletionScreen(f.image, 'Find the Princess failed', f.title, f.copy.replace('{score}', r.score).replace('{total}', r.total), 'TRY AGAIN', 'fp-retry');
+                showCompletionScreen(f.image, 'Find the Princess failed', f.title, f.copy.replace('{score}', r.score).replace('{total}', r.total).replace('{need}', r.need), 'TRY AGAIN', 'fp-retry');
             } else {
                 ui.dialogue.textContent = 'You leave the mushrooms to it. For now.';
                 stats();
