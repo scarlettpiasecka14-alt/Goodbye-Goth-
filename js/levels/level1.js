@@ -124,37 +124,24 @@ const BAG_CAPACITY = 6;
 const QUICK_COUNT = 2;
 const QUICK_ACTIONS = ['veil', 'potion'];   // the two existing control actions, now meaning "quick slot 1" (K / D-pad up) and "quick slot 2" (P / D-pad down)
 const QUICK_USABLE = ['veil', 'potion', 'fairyDust', 'horn', 'vial'];   // the only items that DO something when a quick key is pressed in a fight
-// V9.22: Olly's drinking animation (50 frames) used before the Patricia fight.
-// V9.84: this was tuned (V9.36b) against PAT_OLLY_SCALE=0.95 and never retuned when that later changed
-// (0.95 -> 1.12 in V9.82, now 1.0 in V9.84) - so the drink animation drifted out of sync with his actual
-// size in the rest of the fight ("much smaller than the others"). Scaled by the same ratio so it tracks.
-// V10.46: that tracking math was chasing the wrong thing - drawOllyDrink never actually goes through the
-// boss-mode PAT_OLLY_SCALE camera wrapper (it's drawn in its own branch, before that wrapper even applies),
-// so the k was still ~6% short of the 300px every other combat pose uses (OLLY_IDLE_HEIGHT) no matter what
-// PAT_OLLY_SCALE was set to. Measured the art directly instead: it's drawn at the same full-bleed proportions
-// as the idle pose, so there's no padding correction needed, just matching the same 300px target height.
 // V10.76: per Scarlett - the potion sound ends in a gasp that lands after the fight has started.
 // The gasp starts at about 12.2s (checked on a spectrogram); stop at 11.8s so it never plays.
 const POTION_SFX_MAX_MS = 11800;
-// V11.84: the drinking animation is only about 2.8 seconds long, so the tea and pre-fight potion now cut the long sound off when the animation ends (soft fade on the last quarter-second)
-const DRINK_ANIM_SFX_MS = 2900;
-const DRINK_FRAMES = 50, DRINK_FRAME_MS = 50, DRINK_HEAL_FRAME = 28;
-const QUICK_DRINK_FRAME_MS = 20;   // V11.43: the mid-fight quick potion plays the same 50 frames 2.5x faster (about 1 second)
-const DRINK_ART = { w: 369, h: 527, feetY: 524, centerX: 191 };
-const DRINK_DRAW_K = 300 / DRINK_ART.h;   // V10.46: 300 = OLLY_IDLE_HEIGHT's value (hardcoded - that const isn't declared yet at this point in the file)
-const drinkImgs = [];
-// V11.03: the reward tea: Olly's same drink animation, with Scarlett's teacup drawn over the potion vial (vial-boxes.json = where the vial is in each frame)
-const teaCupImg = new Image();
-let vialBoxes = null;
+// V11.93: Scarlett's "Mix A" drink - Olly reaches into his backpack, drinks, and lobs the empty bottle behind him (in Level 2 it is the teacup).
+// Every picture is already drawn (assets/combat/OllyDrink2): drink.json lists how long each one shows and where it sits in the sheet.
+const DRINK_ANIM_SFX_MS = 3600;   // the long potion sound is faded out when the animation ends
+const QUICK_DRINK_MS = 1200;      // the mid-fight quick potion plays the same animation, sped up to this long
+const DRINK_END_PAUSE_MS = 300;
+let drinkData = null;
+const drinkSheets = [new Image(), new Image()];   // [potion frames, teacup frames]
 function loadDrinkFrames() {
-    if (!teaCupImg.src) { teaCupImg.src = 'assets/items/tea-cup-drink.webp'; fetch('assets/combat/OllyDrink/vial-boxes.json').then(r => r.json()).then(d => { vialBoxes = d; }).catch(() => {}); }
-    if (drinkImgs.length) return;
-    for (let i = 0; i < DRINK_FRAMES; i++) {
-        const im = new Image();
-        im.src = `assets/combat/OllyDrink/olly-drink-${String(i).padStart(2, '0')}.webp?v=11910`;
-        drinkImgs.push(im);
+    if (!drinkSheets[0].src) {
+        drinkSheets[0].src = 'assets/combat/OllyDrink2/drink.webp?v=11930';
+        drinkSheets[1].src = 'assets/combat/OllyDrink2/drink-tea.webp?v=11930';
+        fetch('assets/combat/OllyDrink2/drink.json?v=11930').then(r => r.json()).then(d => { d.total = d.ms.reduce((a, b) => a + b, 0); drinkData = d; }).catch(() => {});
     }
 }
+const drinkReady = tea => !!drinkData && drinkSheets[0].complete && drinkSheets[0].naturalWidth > 0 && (!tea || (drinkSheets[1].complete && drinkSheets[1].naturalWidth > 0));
 let selectedItem = null;
 let invSig = '';
 let invTipEl = null;
@@ -4381,6 +4368,7 @@ export function createLevel1(ui, opts = {}) {
 
     function startCombat(bossFight, resume = false) {
         loadCombatAssets();
+        loadDrinkFrames();   // V11.93: fetched as the fight starts, so the drink (and the after-fight tea) is ready when needed
         playMusic(target?.music || (bossFight || target?.boss ? 'boss' : 'fight'));   // V10.91: a boss with her own song (Sophia) uses it   // V9.30: Patricia gets her own track (PatriciaBoss.mp3); falls back to the fight music until it exists
         preloadSfx(['punch-1', 'punch-2', 'punch-3', 'goth-pain', ...GOTH_HURT_SFX, 'olly-hurt', 'olly-hurt-heavy', 'olly-ko', 'olly-thud', 'olly-attack', 'olly-heavy-attack', 'olly-jump', 'olly-land', 'olly-dodge-grunt', 'chain-clatter', 'chain-drop', 'chain-rattle', 'chain-spin', 'chain-impact', 'chain-impact-spin', 'breath-recovery', 'countdown-tick', 'fight-shout', 'zombie-death', 'pickup', 'interact', 'tutorial', 'olly-ko']);
         if (!retryingFight) veilBeforeFight = veilCharges;   // V11.22: remember the veil count at the FIRST start of a fight (a Try Again start must not overwrite it)
@@ -4734,7 +4722,7 @@ export function createLevel1(ui, opts = {}) {
         inventory.potion = 0;
         refreshInventoryUI();
         loadDrinkFrames();
-        drinkAnim = { start: performance.now(), healed: false, quick: true };
+        drinkAnim = { start: performance.now(), asked: performance.now(), healed: false, quick: true };
         holdForBag();
         playSfx('Drinking_potion', 1, 1, POTION_SFX_MAX_MS);
         ui.combatStatus.textContent = '🧪 Glug glug...';
@@ -5345,20 +5333,23 @@ export function createLevel1(ui, opts = {}) {
     }
     function updatePrefight(t) {
         if (drinkAnim && drinkAnim.quick) {   // V11.43: the mid-fight quick potion (real clock, fight frozen meanwhile)
-            const tr = performance.now(), f = Math.floor((tr - drinkAnim.start) / QUICK_DRINK_FRAME_MS);
-            if (f >= DRINK_HEAL_FRAME && !drinkAnim.healed) { drinkAnim.healed = true; drinkAnim.healT = tr; hp = maxHp; stats(); ui.combatStatus.textContent = '🧪 Potion! Full HP again.'; }
-            if (f >= DRINK_FRAMES) { drinkAnim = null; releaseBagHold(); }
+            const tr = performance.now();
+            if (!drinkReady(false) && tr - drinkAnim.asked < 4000) drinkAnim.start = tr;   // pictures still loading: wait a moment
+            const el = (tr - drinkAnim.start) * ((drinkData?.total || QUICK_DRINK_MS) / QUICK_DRINK_MS);   // position in the full-speed animation
+            if (el >= (drinkData?.healMs || 0) && !drinkAnim.healed) { drinkAnim.healed = true; drinkAnim.healT = tr; hp = maxHp; stats(); ui.combatStatus.textContent = '🧪 Potion! Full HP again.'; }
+            if (el >= (drinkData?.total || 0)) { drinkAnim = null; releaseBagHold(); }
             return;
         }
         if (drinkAnim) {
-            const f = Math.floor((t - drinkAnim.start) / DRINK_FRAME_MS);
+            if (!drinkReady(drinkAnim.tea) && performance.now() - (drinkAnim.asked ??= performance.now()) < 4000) drinkAnim.start = t;
+            const el = t - drinkAnim.start, healMs = drinkData?.healMs || 0, endMs = (drinkData?.total || 0) + DRINK_END_PAUSE_MS;
             if (drinkAnim.tea) {   // the reward tea: permanent max HP 150, and no 3-2-1 afterwards
-                if (f >= DRINK_HEAL_FRAME && !drinkAnim.healed) { drinkAnim.healed = true; drinkAnim.healT = t; giveBossReward('tea'); }
-                if (f >= DRINK_FRAMES + 6) { const d = drinkAnim.done; drinkAnim = null; d?.(); }
+                if (el >= healMs && !drinkAnim.healed) { drinkAnim.healed = true; drinkAnim.healT = t; giveBossReward('tea'); }
+                if (el >= endMs) { const d = drinkAnim.done; drinkAnim = null; d?.(); }
                 return;
             }
-            if (f >= DRINK_HEAL_FRAME && !drinkAnim.healed) { drinkAnim.healed = true; drinkAnim.healT = t; hp = maxHp; stats(); }
-            if (f >= DRINK_FRAMES + 6) { drinkAnim = null; startPrefightCountdown(); }
+            if (el >= healMs && !drinkAnim.healed) { drinkAnim.healed = true; drinkAnim.healT = t; hp = maxHp; stats(); }
+            if (el >= endMs) { drinkAnim = null; startPrefightCountdown(); }
         }
         if (isBoss && zombieIntroActive && !prefightHold && t >= zombieIntroEndAt) {
             zombieIntroActive = false;
@@ -5367,10 +5358,8 @@ export function createLevel1(ui, opts = {}) {
         }
     }
     function drawOllyDrink(c, px, py, t) {
-        if (drinkAnim.quick) t = performance.now();   // V11.43: quick potion runs on the real clock
-        const f = Math.max(0, Math.min(DRINK_FRAMES - 1, Math.floor((t - drinkAnim.start) / (drinkAnim.quick ? QUICK_DRINK_FRAME_MS : DRINK_FRAME_MS))));
-        const img = drinkImgs[f];
-        const k = DRINK_DRAW_K;
+        let el = t - drinkAnim.start;
+        if (drinkAnim.quick) { t = performance.now(); el = (t - drinkAnim.start) * ((drinkData?.total || QUICK_DRINK_MS) / QUICK_DRINK_MS); }   // V11.43: quick potion runs on the real clock
         c.save();
         c.translate(px, py + OLLY_DRAW_FOOT_OFFSET);
         c.fillStyle = SH(.28);
@@ -5383,15 +5372,16 @@ export function createLevel1(ui, opts = {}) {
                 c.fillStyle = g; c.fillRect(-220, -360, 440, 440);
             }
         }
-        if (img && img.complete && img.naturalWidth) {
-            c.scale(-1, 1);   // the drink art faces left; Olly faces right in the arena
-            c.drawImage(img, -DRINK_ART.centerX * k, -DRINK_ART.feetY * k, DRINK_ART.w * k, DRINK_ART.h * k);
-            const vb = drinkAnim.tea && vialBoxes && vialBoxes[f];
-            if (vb && teaCupImg.complete && teaCupImg.naturalWidth) {   // cup over the vial, tilting toward his mouth as the vial does
-                const cw = 150 * k, ch = cw * teaCupImg.naturalHeight / teaCupImg.naturalWidth, tilt = f < 8 ? .15 : f < 18 ? .15 + (f - 8) / 10 * 1.5 : 1.65, down = 14 * k;   // V11.84: cup 125 -> 150 wide and slid 14 art-px down the cup's own axis, so the bottom of the old bottle no longer pokes out   // V11.79: bigger (92 -> 125) and tipped the right way: the art is drawn before the mirror flip, so a positive angle turns the cup's open rim down toward his mouth (it used to tip it away from him, like pouring tea on himself)
-                c.save(); c.translate((vb[0] - DRINK_ART.centerX) * k - Math.sin(tilt) * down, (vb[1] - DRINK_ART.feetY) * k + Math.cos(tilt) * down); c.rotate(tilt);
-                c.drawImage(teaCupImg, -cw / 2, -ch / 2, cw, ch); c.restore();
-            }
+        if (drinkReady(drinkAnim.tea)) {
+            const d = drinkData;
+            let n = 0, left = el;
+            while (n < d.ms.length - 1 && left >= d.ms[n]) left -= d.ms[n++];   // which picture are we on
+            const [sx, sy, w, h, ox, oy, sheet] = d.rects[(drinkAnim.tea ? d.tea : d.potion)[n]];
+            const k = 1 / d.scale;
+            c.drawImage(drinkSheets[sheet], sx, sy, w, h, (ox - d.origin[0]) * k, (oy - d.origin[1]) * k, w * k, h * k);
+        } else if (ollyCombatSprites.idle.naturalWidth) {   // stand-in while the pictures load: he just stands there
+            const im = ollyCombatSprites.idle, w = im.naturalWidth * 300 / im.naturalHeight;
+            c.drawImage(im, -w / 2, -300, w, 300);
         }
         c.restore();
     }
