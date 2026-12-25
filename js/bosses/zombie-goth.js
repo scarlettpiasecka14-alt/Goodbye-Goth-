@@ -461,7 +461,10 @@ export function createZombieGothFight(S) {
         if (S.zombieCombatState === 'ready') {
             // Show the crouched pose only when she is close enough to attack.
             // If Olly has moved away, return straight to the walking chase.
-            if (distance > 135) {
+            // V11.92: this used to flip back to the walk the instant Olly was 1 px past 135, while the walk flips to this crouch at 135 - so with Olly backing off
+            // (or being nudged) right on that line she changed walk -> crouch -> walk every frame, and the crouch picture (glowing eyes, bigger, different pose)
+            // flashed in between her walking frames. That was the "glowing eye flash" in the walk. Now she needs Olly to be clearly further away (165) to start walking again.
+            if (distance > 165) {
                 S.zombieCombatState = 'chase';
                 S.zombieCombatWalkIndex = 0;   // V11.84: start the walk from its first frame
                 S.zombieCombatStateStart = nowMs;

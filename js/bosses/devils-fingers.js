@@ -3,7 +3,7 @@
 // and the grab + burrow rebuilt. She runs on Level 1's fight screen: level1.js hands her `api`
 // (positions, damage, rings, sounds) and she does the rest.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=11910';   // V11.85: the shared countdown beat
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=11921';   // V11.85: the shared countdown beat
 
 const DIR = 'assets/characters/devilsfingers';
 const TK_REF = 76.5;   // V11.54: the size her pale trunk should have on screen in every frame of every clip (sqrt of its pixel area; measured in tools/build_df_anchors.py)
