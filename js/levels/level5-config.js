@@ -30,6 +30,8 @@ export const LEVEL5 = {
     walkRle: LEVEL5_WALK_LIVING,
     start: { x: 768, y: 700 },
 
+    // ollyScale = Olly's size. With ollyScaleFront as well, he is ollyScale at the back wall (y 640) and grows to ollyScaleFront at the front edge (y 828),
+    // so his head stays above the chairs wherever he stands and he still fits the doors.
     // entries = where Olly appears when he arrives. doors = where walking takes him through (r = how close he has to get, 70 if not given).
     rooms: {
         living: {
@@ -41,7 +43,7 @@ export const LEVEL5 = {
             ]
         },
         library: {
-            name: 'The Library', img: IMG + 'library.webp?v=12010', walk: LEVEL5_WALK_LIBRARY, zoom: 1.05, ollyScale: 2.5,
+            name: 'The Library', img: IMG + 'library.webp?v=12010', walk: LEVEL5_WALK_LIBRARY, zoom: 1.05, ollyScale: 2.4, ollyScaleFront: 3.3,
             entries: { fromLiving: { x: 185, y: 660 }, fromGarden: { x: 1350, y: 660 } },
             doors: [
                 { id: 'toLiving', kind: 'passage', x: 66, y: 608, to: 'living', entry: 'fromLibrary', hint: 'Back to the Living Room' },
@@ -56,7 +58,7 @@ export const LEVEL5 = {
             ]
         },
         filming: {
-            name: 'The Filming Room', img: IMG + 'filming-room.webp?v=12010', walk: LEVEL5_WALK_FILMING, zoom: 1.05, ollyScale: 2.5,
+            name: 'The Filming Room', img: IMG + 'filming-room.webp?v=12010', walk: LEVEL5_WALK_FILMING, zoom: 1.05, ollyScale: 2.4, ollyScaleFront: 3.3,
             entries: { fromLiving: { x: 768, y: 735 }, fromLift: { x: 1370, y: 690 } },
             doors: [
                 { id: 'toLiving', kind: 'passage', x: 768, y: 845, to: 'living', entry: 'fromFilming', hint: 'Back down the stairs', down: true },   // the picture has no stairs, so the way down is the bottom edge (like Level 3's Corridor)
@@ -64,7 +66,7 @@ export const LEVEL5 = {
             ]
         },
         lift: {
-            name: 'The Lift Room', img: IMG + 'lift-room.webp?v=12010', walk: LEVEL5_WALK_LIFT, zoom: 1.05, ollyScale: 2.5,
+            name: 'The Lift Room', img: IMG + 'lift-room.webp?v=12010', walk: LEVEL5_WALK_LIFT, zoom: 1.05, ollyScale: 2.4, ollyScaleFront: 3.3,
             entries: { fromFilming: { x: 185, y: 710 } },
             doors: [
                 { id: 'toFilming', kind: 'passage', x: 70, y: 655, to: 'filming', entry: 'fromLift', hint: 'Back to the Filming Room' },
