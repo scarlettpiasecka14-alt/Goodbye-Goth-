@@ -58,11 +58,11 @@ export const LEVEL5 = {
             ]
         },
         filming: {
-            name: 'The Filming Room', img: IMG + 'filming-room.webp?v=12010', walk: LEVEL5_WALK_FILMING, zoom: 1.05, ollyScale: 2.9, ollyScaleFront: 3.8,
-            entries: { fromLiving: { x: 768, y: 735 }, fromLift: { x: 1370, y: 690 } },
+            name: 'The Filming Room', img: IMG + 'filming-room.webp?v=12010', walk: LEVEL5_WALK_FILMING, zoom: 1.05, ollyScale: 2.6, ollyScaleFront: 3.55,
+            entries: { fromLiving: { x: 768, y: 735 }, fromLift: { x: 1384, y: 700 } },
             doors: [
                 { id: 'toLiving', kind: 'passage', x: 768, y: 845, to: 'living', entry: 'fromFilming', hint: 'Back down the stairs', down: true },   // the picture has no stairs, so the way down is the bottom edge (like Level 3's Corridor)
-                { id: 'toLift', kind: 'passage', x: 1480, y: 606, to: 'lift', entry: 'fromFilming', hint: 'To the Lift Room' }
+                { id: 'toLift', kind: 'passage', x: 1384, y: 572, r: 48, to: 'lift', entry: 'fromFilming', hint: 'To the Lift Room' }
             ]
         },
         lift: {
