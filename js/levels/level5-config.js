@@ -35,15 +35,15 @@ export const LEVEL5 = {
     // entries = where Olly appears when he arrives. doors = where walking takes him through (r = how close he has to get, 70 if not given).
     rooms: {
         living: {
-            name: 'The Living Room', img: IMG + 'living-room.webp?v=12010', walk: LEVEL5_WALK_LIVING, zoom: 1.2, ollyScale: 1.8,
-            entries: { start: { x: 768, y: 700 }, fromFilming: { x: 768, y: 440 }, fromLibrary: { x: 1335, y: 536 } },
+            name: 'The Living Room', img: IMG + 'living-room.webp?v=12010', walk: LEVEL5_WALK_LIVING, zoom: 1.05, ollyScale: 2.6, ollyScaleFront: 3.55,
+            entries: { start: { x: 768, y: 700 }, fromFilming: { x: 768, y: 590 }, fromLibrary: { x: 1335, y: 536 } },
             doors: [
-                { id: 'toFilming', kind: 'passage', x: 768, y: 312, to: 'filming', entry: 'fromLiving', hint: 'Up the stairs' },
+                { id: 'toFilming', kind: 'passage', x: 768, y: 440, r: 60, to: 'filming', entry: 'fromLiving', hint: 'Up the stairs' },
                 { id: 'toLibrary', kind: 'passage', x: 1478, y: 545, r: 50, to: 'library', entry: 'fromLiving', hint: 'To the Library' }
             ]
         },
         library: {
-            name: 'The Library', img: IMG + 'library.webp?v=12010', walk: LEVEL5_WALK_LIBRARY, zoom: 1.05, ollyScale: 2.4, ollyScaleFront: 3.3,
+            name: 'The Library', img: IMG + 'library.webp?v=12010', walk: LEVEL5_WALK_LIBRARY, zoom: 1.05, ollyScale: 2.6, ollyScaleFront: 3.55,
             entries: { fromLiving: { x: 185, y: 660 }, fromGarden: { x: 1350, y: 660 } },
             doors: [
                 { id: 'toLiving', kind: 'passage', x: 66, y: 608, to: 'living', entry: 'fromLibrary', hint: 'Back to the Living Room' },
@@ -51,7 +51,7 @@ export const LEVEL5 = {
             ]
         },
         garden: {
-            name: 'The Garden', img: IMG + 'garden.webp?v=12010', walk: LEVEL5_WALK_GARDEN, zoom: 1.2, ollyScale: 1.8,
+            name: 'The Garden', img: IMG + 'garden.webp?v=12010', walk: LEVEL5_WALK_GARDEN, zoom: 1.05, ollyScale: 2.6, ollyScaleFront: 3.55,
             entries: { fromLibrary: { x: 785, y: 735 } },
             doors: [
                 { id: 'toLibrary', kind: 'passage', x: 785, y: 845, to: 'library', entry: 'fromGarden', hint: 'Back to the Library', down: true }
