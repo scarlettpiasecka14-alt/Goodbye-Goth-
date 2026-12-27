@@ -44,9 +44,12 @@ PIECES = {
  'living': [
   ('fireplace', 222, 500, 232, 40), ('mirror', 232, 282, 124, 0),   # opposite the archway
   *pair('bust', 396, 474, 178, 14), *pair('plant', 508, 482, 160, 16), *pair('candle-stand', 606, 516, 215, 12),
-  *pair('sofa', 232, 846, 212, 46),
+  ('sofa-angled', 1672 - 216, 862, 280, 1), ('sofa-angled', 216, 862, 280, 1, True),   # facing each other (drawn facing left, so the LEFT one is the flipped one)
  ],
 }
+# Pieces drawn at an angle stand on a slanted patch of floor, not a strip: its corners as fractions of the picture (across, down).
+# The first two corners are the front edge: Olly is behind the piece when his shoes are above that line.
+FEET = { 'sofa-angled': [(.05, .71), (.71, .99), (.89, .88), (.26, .60)] }
 PIECE_DIR = 'assets/environment/level5/pieces/'
 # Olly's size: (how far back he stops shrinking, his size there); the front is 3.55 everywhere. Must match level5-config.js (ollyFar, ollyScale).
 SIZES = { 'living': (440, 1.7) }
@@ -56,13 +59,17 @@ def pieces(room):
         pw, ph = Image.open(PIECE_DIR + name + '.webp').size
         out.append((name, x * S, base * S, h * S * pw / ph, h * S, depth * S, 1 if flip else 0))
     return out
+
+def feet(name, x, base, w, h, flip):
+    return [(x + (-1 if flip else 1) * (u - .5) * w, base - h + v * h) for u, v in FEET.get(name, [])]
 def build(room):
     m = Image.new('L', (W, H), 0); d = ImageDraw.Draw(m)
     for poly in ROOMS[room][1]['walk']: d.polygon([(x * S, y * S) for x, y in poly], fill=255)
     blocks = [[(x * S, y * S) for x, y in poly] for poly in ROOMS[room][1]['block']]
     for name, x, base, w, h, depth, flip in pieces(room):
         l, r = x - w * .44, x + w * .44
-        if depth: blocks.append([(l, base - depth), (r, base - depth), (r, base), (l, base)])
+        if name in FEET: blocks.append(feet(name, x, base, w, h, flip))
+        elif depth: blocks.append([(l, base - depth), (r, base - depth), (r, base), (l, base)])
     # Olly's spot is one point, but his shoes are wide. A spot only counts as floor if BOTH shoes miss the furniture: they reach 35 x his size
     # to each side and 8 to 27 px below the spot. His size is worked out once per piece, so the edges are straight and he slides along them without sticking.
     far, back = SIZES.get(room, (640, 2.6))
@@ -79,8 +86,8 @@ if __name__ == '__main__':
            '   Written by tools/build_level5_walk.py: change the floor outlines there, not here. See them in the game with ?level=5&walk=1 */']
     for r, (art, _) in ROOMS.items():
         m = build(r); out.append(f"export const LEVEL5_WALK_{r.upper()} = '{rle(m)}';")
-        if r in PIECES:   # [picture, middle x, bottom y, width, height, stands on the floor?, flipped?], furthest back first
-            rows = [f"['{n}', {x:.0f}, {b:.0f}, {w:.0f}, {h:.0f}, {1 if dep else 0}, {fl}]" for n, x, b, w, h, dep, fl in sorted(pieces(r), key=lambda q: (q[5] > 0, q[2]))]
+        if r in PIECES:   # [picture, middle x, bottom y, width, height, stands on the floor?, flipped?, then for angled pieces the corners of the floor patch: x, y, x, y...], furthest back first
+            rows = [f"['{n}', {x:.0f}, {b:.0f}, {w:.0f}, {h:.0f}, {1 if dep else 0}, {fl}{''.join(f', {round(q)}' for c in feet(n, x, b, w, h, fl) for q in c)}]" for n, x, b, w, h, dep, fl in sorted(pieces(r), key=lambda q: (q[5] > 0, q[2]))]
             out.append(f"export const LEVEL5_PIECES_{r.upper()} = [\n    " + ',\n    '.join(rows) + '\n];')
         if len(sys.argv) > 1:
             bg = Image.open(f'assets/environment/level5/{art}.webp').convert('RGB').resize((W, H))
