@@ -46,7 +46,7 @@ export const CHEAT_MENU = [
         { label: 'Open the prison of souls', code: 'vault prison' }, { label: 'Free the souls (in the Soul Room)', code: 'vault release' }, { label: 'Give me the Soul Turner', code: 'soul turner' } ] },
     { title: 'Level 3 cutscene', items: [ { label: 'Watch the Arabella cutscene (then her fight)', code: 'arabella cutscene' } ] },
     { title: 'Level 4 (jumps there first)', items: [
-        { label: 'Play 100 Kisses', code: 'kisses' }, { label: 'Princess Question', code: 'candyland question' },
+        { label: 'Play 100 Kisses', code: 'kisses' }, { label: 'Princess Question', code: 'candyland question' }, { label: 'The Last Waltz (music box)', code: 'last waltz' },
         { label: 'Everything done + syrup, on the dock', code: 'syrup' }, { label: 'Boss card (fight not built yet)', code: 'pink princess' } ] },
     { title: 'Tutorials and intros', items: [
         { label: 'Show combat tutorial again', code: 'tutorial' }, { label: 'ZG 3-2-1: new', code: 'intro new' }, { label: 'ZG 3-2-1: old', code: 'intro old' }, { label: 'ZG 3-2-1: random', code: 'intro random' } ] },
@@ -144,10 +144,10 @@ function runCode(raw) {
     // above (same as every other code here), so it lands here as "level".
     if (c === 'level' || c === 'level2') { return hooks.showWinScreen?.() ? 'Jumped to the end-of-Level-1 screen.' : 'Could not do that right now.'; }
     if (c === 'club' || c === 'lost souls club') return hooks.goToLevel3?.() ? 'Jumped to Level 3: The Lost Souls Club.' : 'Already in Level 3 (or not on a level map).';   // V11.40
-    if (['kisses', 'candyland question', 'syrup', 'pink princess'].includes(c)) {   // Level 4: hop there if we are somewhere else, then run the shortcut
+    if (['kisses', 'candyland question', 'syrup', 'pink princess', 'last waltz'].includes(c)) {   // Level 4: hop there if we are somewhere else, then run the shortcut
         if (hooks.mode?.() !== 'map') return 'Go back to the map first.';
         if (hooks.level?.() !== 4) hooks.goToLevel4?.();
-        const ok = c === 'kisses' ? hooks.playFindPrincess?.() : c === 'candyland question' ? hooks.openPrincessQuestion?.() : hooks.level4Dock?.(c === 'pink princess');
+        const ok = c === 'kisses' ? hooks.playFindPrincess?.() : c === 'candyland question' ? hooks.openPrincessQuestion?.() : c === 'last waltz' ? hooks.lastWaltz?.() : hooks.level4Dock?.(c === 'pink princess');
         return ok ? 'Level 4: ' + c + '.' : 'Could not do that right now.';
     }
     if (c === 'vault release') return hooks.vaultRelease?.() ? 'The souls are leaving...' : 'Stand in the Soul Room first (code: vault prison).';   // V11.85

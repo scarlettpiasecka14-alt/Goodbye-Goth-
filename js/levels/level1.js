@@ -1,5 +1,5 @@
 /* Goodbye Goth V9.4 - Chain Goth fight (AI + all seven animations: intro, walk, swipe, spin, stun, hurt, death) on top of V9.0 map cleanup and the v8.11 Zombie Goth AI. */
-import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, setLevelMapMusic, playKeyChime, playBatChime, playBatFlap, playBatShimmer, playRewardChime, playDaggerSnap, playTentacleWarning } from '../audio.js?v=12010';
+import { playSfx, playMagicZap, playVoiceLine, stopVoiceLine, playRandomSfx, playMusic, preloadSfx, setLoopSfx, kickAudio, setClubAlias, setClubPlaylist, muffleMusic, duckMusic, setLevelMapMusic, playKeyChime, playBatChime, playBatFlap, playBatShimmer, playRewardChime, playDaggerSnap, playTentacleWarning } from '../audio.js?v=12010';
 import { activeKey, readTutorial, writeTutorial, resetTutorials } from '../saves.js?v=12010';
 import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '../controls.js?v=12010';
 // V9.94: Level 2 runs on this same engine (createLevel1(ui, { level: 2 })). Its settings live in
@@ -35,6 +35,7 @@ import { createBoundDagger } from '../engine/bound-dagger.js?v=12010';   // V11.
 import { drawInspectPill } from '../engine/cemetery-bat.js?v=12010';
 import { drawCuriosityGlow, flushCuriosityHum } from '../engine/curiosity-glow.js?v=12010';   // V11.78: purple sparks + hum instead of an always-on INSPECT label
 import { createGuestList } from '../engine/guest-list.js?v=12010';   // the Fading Guest List curiosity (Level 3)
+import { createLastWaltz } from '../engine/last-waltz.js?v=12010';   // The Last Waltz music box curiosity (Level 4)
 import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=12010';   // V11.61: the DJ booth pop-up (Level 3)
 import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=12010';
 import { playTomTalk } from '../engine/tom-talk.js?v=12010';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
@@ -2143,6 +2144,11 @@ export function createLevel1(ui, opts = {}) {
             if (mode === 'map' && dagger.available()) { const dp = dagger.pos(); drawCuriosityGlow(ctx, dp.x, dp.y, 40, t / 1000, Math.hypot(x - dp.x, y - dp.y)); }
             dagger.draw(ctx, dn, dn && mouseOver(dagger.pos().x, dagger.pos().y, 52));
         }
+        if (lastWaltz) {   // Level 4's music box, on the ground, so it is drawn before Olly. Purple sparks until it has been seen; INSPECT only on hover.
+            const near = lastWaltz.near(x, y) && mode === 'map' && !l3Busy;
+            if (mode === 'map' && !l3Busy && !journalSeen[LW_KEY]) drawCuriosityGlow(ctx, lastWaltz.x, lastWaltz.y, 40, t / 1000, Math.hypot(x - lastWaltz.x, y - lastWaltz.y));
+            lastWaltz.draw(ctx, near && mouseOver(lastWaltz.x, lastWaltz.y, 48));
+        }
         const mapMoving = mode === 'map' && (held.up || held.down || held.left || held.right);
         const tomOn = LV && (metTom || tomTalking);
         if (tomOn && mapMoving) drawTomFollower(ctx, t / 1000, dt, true);   // walking: Tom hops close behind, Olly drawn over him
@@ -2652,6 +2658,7 @@ export function createLevel1(ui, opts = {}) {
         return enemies.some(z => !z.dead && here(z.room) && near(z.x, z.y, 70))
             || !!(bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y))   // V11.25
             || !!(dagger && dagger.canInspect(x, y) && dagger.hit(pt.x, pt.y))   // V11.26
+            || !!(lastWaltz && !l3Busy && lastWaltz.near(x, y) && lastWaltz.hit(pt.x, pt.y))
             || (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58))
             || (!relationshipDone && here(relationshipChallenge.room) && near(relationshipChallenge.x, relationshipChallenge.y, 58))
             || (!puzzleSolved && here(princessQuestion.room) && near(princessQuestion.x, princessQuestion.y, 58))
@@ -2680,6 +2687,7 @@ export function createLevel1(ui, opts = {}) {
         const near = (px, py, r, pad = STAND_PAD) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
         if (bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y)) { bat.inspect(x, y); return; }   // V11.25: click the perched bat
         if (dagger && dagger.canInspect(x, y) && dagger.hit(pt.x, pt.y)) { if (dagger.inspect(x, y)) playMagicZap('charge', .7); return; }   // V11.26: click the dagger
+        if (lastWaltz && lastWaltz.near(x, y) && lastWaltz.hit(pt.x, pt.y)) { openLastWaltz(); return; }
         const enemyHit = enemies.find(z => !z.dead && here(z.room) && near(z.x, z.y, 70));
         if (enemyHit) {
             openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : enemyHit.type === 'firegoth' ? 'fireGoth' : enemyHit.type === 'soulzombie' ? 'soulZombie' : 'chainGoth', enemyHit);
@@ -2817,6 +2825,39 @@ export function createLevel1(ui, opts = {}) {
         if (stopped) return;   // 22 Dec: a torn-down Level 3 must not answer key presses
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - glClosedAt < 500) return;
         if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') { if (guestListNear() && mode === 'map' && !l3Busy) { e.preventDefault(); openGuestList(); } }
+    });
+    // THE LAST WALTZ (Level 4 curiosity, by the factory). Same pattern as the guest list: it fills the screen, and once seen it saves
+    // 'curio:lastWaltz', which unlocks Tom's journal entry. The art, turning and timing live in js/engine/last-waltz.js.
+    const LW_KEY = 'curio:lastWaltz';
+    let lwClosedAt = 0, lwNewlySeen = false;
+    const lastWaltz = L4 ? createLastWaltz({
+        ...LV.lastWaltz,
+        onOpen: () => { l3Busy = true; held.up = held.down = held.left = held.right = false; playSfx('click'); },
+        onClose: () => {
+            l3Busy = false; lwClosedAt = performance.now();
+            if (lwNewlySeen) {
+                lwNewlySeen = false;
+                playSfx('pickup');
+                showSpecialDiscovery({ kicker: 'CURIOSITY FOUND · LEVEL 4', name: 'THE LAST WALTZ', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
+            }
+            holdJournalNotes(false, 1800);
+        },
+        onHush: on => duckMusic(on),   // the map music goes silent for the waltz, then comes back
+        onDiscover: () => {
+            if (journalSeen[LW_KEY]) return;
+            holdJournalNotes(true);
+            discover(LW_KEY);
+            lwNewlySeen = true;
+            saveGame(true);
+        }
+    }) : null;
+    function openLastWaltz() {
+        if (!lastWaltz || mode !== 'map' || l3Busy || lastWaltz.isOpen() || !lastWaltz.near(x, y)) return false;
+        lastWaltz.open(); return true;
+    }
+    if (L4) window.addEventListener('keydown', e => {
+        if (stopped || e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - lwClosedAt < 500) return;
+        if ((e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') && openLastWaltz()) e.preventDefault();
     });
     // V11.75: Enter / Space / E / the interact button (a controller's A) also works on a clue or the vault door when Olly stands next to it.
     if (L3) window.addEventListener('keydown', e => {
@@ -5938,6 +5979,11 @@ export function createLevel1(ui, opts = {}) {
         playFindPrincess: () => { if (!LV || mode !== 'map') return false; startFindPrincess(); return true; },
         playTom: () => { if (!LV || mode !== 'map') return false; playTomCutscene(); return true; },
         openPrincessQuestion: () => { if (mode !== 'map') return false; openPrincessQuestion(); return true; },
+        lastWaltz: () => {   // stand Olly beside the music box and open it
+            if (!L4 || mode !== 'map' || l3Busy) return false;
+            x = LV.lastWaltz.x - 95; y = LV.lastWaltz.y + 28; cameraX = x; cameraY = y - CAM_LEAD_Y; tomX = x; tomY = y; revealAround(x, y, true);
+            return openLastWaltz();
+        },
         level4Dock: boss => {   // Level 4: everything done, syrup in the bag, standing on the dock (boss = straight to her card)
             if (!L4 || !cheat.givePendant()) return false;
             x = LV.gateNear.x; y = LV.gateNear.y; cameraX = x; cameraY = y - CAM_LEAD_Y; revealAround(x, y, true);
@@ -5985,7 +6031,7 @@ export function createLevel1(ui, opts = {}) {
         clearInterval(enemyTimer); enemyTimer = null;
         clearInterval(autosaveTimer); autosaveTimer = null;
         clearInterval(vialTimer); vialTimer = 0;   // V11.85
-        try { dj?.destroy?.(); guestList?.destroy?.(); } catch (e) {}   // 22 Dec: close Level 3's DJ pop-up / guest list quietly
+        try { dj?.destroy?.(); guestList?.destroy?.(); lastWaltz?.destroy?.(); } catch (e) {}   // 22 Dec: close Level 3's DJ pop-up / guest list quietly
         try { extras?.dispose?.(); } catch (e) {}   // 22 Dec: also stop the hosted Devil's Fingers / Sophia / Find the Princess loop and its overlay
         setLoopSfx('footsteps', false); setLoopSfx('ambience', false);   // 22 Dec: a stopped level must not leave its walking / ambience loops running
         if (onVisFlush) document.removeEventListener('visibilitychange', onVisFlush);
