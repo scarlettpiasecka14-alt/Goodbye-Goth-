@@ -65,7 +65,7 @@ const ART_FILES = { scarlett_full: 'scarlett-full.webp', intro: 'intro-still.web
     tortilla: 'tortilla.webp', cheese: 'cheese.webp', sourcream: 'sourcream.webp',
     tomato: 'tomato.webp', love: 'love.webp', scarlett: 'scarlett.webp', vegan: 'vegan-scarlett.webp', head_vegan: 'head-vegan.webp',
     head_neutral: 'head-neutral.webp', head_grumpy: 'head-grumpy.webp', head_happy: 'head-happy.webp', head_delighted: 'head-delighted.webp',
-    burrito_rolled: 'burrito-rolled.webp' };
+    burrito_rolled: 'burrito-rolled.webp', burrito_rolled_sc: 'burrito-rolled-sourcream.webp' };
 const ART = {};
 for (const k in ART_FILES) {
     const im = new Image();
@@ -512,7 +512,7 @@ export function createLevel3(ui, hostOpts = null) {
     function drawBurrito(p, mood) {
         const t = performance.now() / 1000;
         if (ART.burrito_rolled) {   // Scarlett's own finished, rolled burrito (burrito-rolled.webp) replaces the code-drawn tube and the head
-            const im = ART.burrito_rolled, w = 300 * (.75 + .25 * Math.min(1, p / .6)), k = w / im.width;
+            const im = (bgPlaced.includes('sourcream') && ART.burrito_rolled_sc) || ART.burrito_rolled, w = 300 * (.75 + .25 * Math.min(1, p / .6)), k = w / im.width;
             ctx.save(); ctx.globalAlpha *= Math.min(1, p / .45); ctx.drawImage(im, -w / 2, -im.height * k / 2, w, im.height * k); ctx.restore();
             return;
         }
