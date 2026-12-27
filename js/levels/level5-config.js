@@ -14,7 +14,7 @@
 
    There are no fights, challenges, items or boss yet: those need Scarlett's decisions. Until then the things every level is expected to have
    sit in a room called NOWHERE, so they are never drawn and never clickable. To add one, give it real x, y and room (as in level3-config.js). */
-import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT, LEVEL5_PIECES_LIVING, LEVEL5_PIECES_GARDEN } from './level5-walk.js?v=12010';
+import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT, LEVEL5_PIECES_LIVING, LEVEL5_PIECES_GARDEN, LEVEL5_PIECES_LIBRARY } from './level5-walk.js?v=12010';
 
 const IMG = 'assets/environment/level5/';
 const NOWHERE = { x: -9999, y: -9999, room: 'nowhere' };
@@ -47,11 +47,12 @@ export const LEVEL5 = {
             ]
         },
         library: {
-            name: 'The Library', img: IMG + 'library.webp?v=12010', walk: LEVEL5_WALK_LIBRARY, zoom: 1.05, ollyScale: 2.6, ollyScaleFront: 3.55,
-            entries: { fromLiving: { x: 150, y: 672 }, fromGarden: { x: 1350, y: 660 } },
+            name: 'The Library', img: IMG + 'library.webp?v=12010', walk: LEVEL5_WALK_LIBRARY, zoom: 1.2, ollyFar: 440, ollyScale: 1.49, ollyScaleFront: 3.1,
+            pieces: LEVEL5_PIECES_LIBRARY,   // the armchair, so he can walk behind it
+            entries: { fromLiving: { x: 180, y: 645 }, fromGarden: { x: 1340, y: 645 } },
             doors: [
-                { id: 'toLiving', kind: 'passage', x: 66, y: 608, to: 'living', entry: 'fromLibrary', hint: 'Back to the Living Room' },
-                { id: 'toGarden', kind: 'passage', x: 1470, y: 608, to: 'garden', entry: 'fromLibrary', hint: 'To the Garden' }
+                { id: 'toLiving', kind: 'passage', x: 100, y: 545, r: 48, to: 'living', entry: 'fromLibrary', hint: 'Back to the Living Room' },
+                { id: 'toGarden', kind: 'passage', x: 1428, y: 545, r: 48, to: 'garden', entry: 'fromLibrary', hint: 'To the Garden' }
             ]
         },
         garden: {
@@ -71,11 +72,11 @@ export const LEVEL5 = {
             ]
         },
         lift: {
-            name: 'The Lift Room', img: IMG + 'lift-room.webp?v=12010', walk: LEVEL5_WALK_LIFT, zoom: 1.05, ollyScale: 2.6, ollyScaleFront: 3.55,
-            entries: { fromFilming: { x: 185, y: 710 } },
+            name: 'The Lift Room', img: IMG + 'lift-room.webp?v=12010', walk: LEVEL5_WALK_LIFT, zoom: 1.2, ollyFar: 440, ollyScale: 1.49, ollyScaleFront: 3.1,
+            entries: { fromFilming: { x: 215, y: 712 } },
             doors: [
-                { id: 'toFilming', kind: 'passage', x: 70, y: 655, to: 'filming', entry: 'fromLift', hint: 'Back to the Filming Room' },
-                { id: 'gate', kind: 'gate', x: 768, y: 440, pad: 190, hint: 'The VIP lift' }   // THE GATE (Scarlett, 25 Dec: the VIP lift is this level's portal). Clicked, never walked through
+                { id: 'toFilming', kind: 'passage', x: 100, y: 612, r: 50, to: 'filming', entry: 'fromLift', hint: 'Back to the Filming Room' },
+                { id: 'gate', kind: 'gate', x: 772, y: 400, pad: 190, hint: 'The VIP lift' }   // THE GATE (Scarlett, 25 Dec: the VIP lift is this level's portal). Clicked, never walked through
             ]
         }
     },
@@ -85,7 +86,7 @@ export const LEVEL5 = {
     relationshipChallenge: NOWHERE,
     princessQuestion: NOWHERE,
     key: NOWHERE,
-    gate: { x: 768, y: 440, room: 'lift' },
+    gate: { x: 772, y: 400, room: 'lift' },
     gateNear: { ...NOWHERE, r: 0 },
     chainHard: null,
     combatBackground: null,

@@ -15,9 +15,8 @@ ROOMS = {
   'block': [],                                                                   # the furniture is separate: see PIECES
  }),
  'library': ('library', {
-  'walk': [[(40,700),(40,668),(106,632),(200,642),(560,642),(670,632),(760,650),(930,650),(1030,636),(1200,636),(1240,642),(1520,636),(1570,632),(1636,668),(1636,700),(1672,712),(1672,871),(0,871),(0,712)]],
-  'block': [[(290,732),(352,732),(352,715),(440,690),(585,690),(585,738),(436,752),(436,790),(340,790),(330,772),(290,768)],   # table foot, books and armchair
-            [(785,600),(900,600),(900,672),(785,672)]],                            # the plaque table
+  'walk': [[(68,560),(180,535),(235,560),(420,545),(600,550),(690,550),(1000,550),(1180,555),(1300,560),(1440,560),(1490,535),(1600,560),(1605,660),(1671,700),(1671,871),(0,871),(0,700),(68,660)]],
+  'block': [[(745,480),(940,480),(910,592),(775,592)]],                          # the plaque table (the armchair, table and books are in PIECES)
  }),
  'garden': ('garden', {
   'walk': [[(250,440),(560,360),(1120,360),(1340,460),(1360,640),(1200,871),(500,871),(250,560)]],
@@ -34,8 +33,9 @@ ROOMS = {
             [(1475,870),(1540,775),(1672,770),(1672,941),(1475,941)]],             # right plant
  }),
  'lift': ('lift-room', {
-  'walk': [[(40,745),(40,712),(112,690),(280,690),(290,680),(545,668),(722,660),(722,648),(956,648),(956,660),(1175,674),(1262,674),(1275,708),(1480,712),(1500,726),(1610,726),(1672,700),(1672,871),(0,871),(0,760)]],
-  'block': [],
+  'walk': [[(65,640),(175,612),(225,650),(340,622),(500,592),(620,580),(690,568),(985,568),(1050,580),(1270,590),(1671,590),(1671,871),(0,871),(0,775),(65,745)]],
+  'block': [[(235,590),(305,590),(305,632),(235,632)], [(300,560),(505,540),(500,594),(335,626)],               # statue, cabinet
+            [(1270,500),(1440,500),(1440,640),(1385,664),(1275,635)], [(1440,500),(1671,500),(1671,735),(1560,695),(1450,690)]],   # armchair; candle table, plant and right wall
  }),
 }
 # Separate furniture (Scarlett's asset sheet, cut into assets/environment/level5/pieces/). One line per piece, in the art's pixels:
@@ -44,6 +44,7 @@ ROOMS = {
 def pair(name, x, *rest):   # the same piece on both sides of the stairs (middle of the room = 836), the right-hand one flipped like a mirror
     return [(name, x, *rest), (name, 1672 - x, *rest, True)]
 PIECES = {
+ 'library': [ ('library-armchair', 460, 746, 274, -1) ],   # armchair, side table and books, cut out of the library picture and drawn in the same place
  'garden': [ ('garden-fountain', 838.5, 617, 263, -1) ],   # cut out of the garden picture itself and drawn in exactly the same place, so Olly can walk behind it (-1: no shadow, its floor shape is in ROOMS)
  'living': [
   ('fireplace', 222, 500, 232, 40), ('mirror', 232, 282, 124, 0),   # opposite the archway
@@ -53,10 +54,11 @@ PIECES = {
 }
 # Pieces drawn at an angle stand on a slanted patch of floor, not a strip: its corners as fractions of the picture (across, down).
 # The first two corners are the front edge: Olly is behind the piece when his shoes are above that line.
-FEET = { 'sofa-angled': [(.05, .71), (.71, .99), (.89, .88), (.26, .60)] }
+FEET = { 'library-armchair': [(.40, 1), (.964, .803), (.971, .613), (.079, .759), (.079, .927)],
+         'sofa-angled': [(.05, .71), (.71, .99), (.89, .88), (.26, .60)] }
 PIECE_DIR = 'assets/environment/level5/pieces/'
 # Olly's size: (how far back he stops shrinking, his size there, his size at the front). Must match level5-config.js (ollyFar, ollyScale, ollyScaleFront).
-SIZES = { 'living': (440, 1.7, 3.55), 'garden': (349, 1.26, 2.48) }
+SIZES = { 'library': (440, 1.49, 3.1), 'lift': (440, 1.49, 3.1), 'living': (440, 1.7, 3.55), 'garden': (349, 1.26, 2.48) }
 def pieces(room):
     out = []
     for name, x, base, h, depth, *flip in PIECES.get(room, []):
