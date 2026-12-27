@@ -44,7 +44,7 @@ PIECES = {
  'living': [
   ('fireplace', 222, 500, 232, 40), ('mirror', 232, 282, 124, 0),   # opposite the archway
   *pair('bust', 396, 474, 178, 14), *pair('plant', 508, 482, 160, 16), *pair('candle-stand', 606, 516, 215, 12),
-  ('sofa-angled', 1672 - 216, 862, 280, 1), ('sofa-angled', 216, 862, 280, 1, True),   # facing each other (drawn facing left, so the LEFT one is the flipped one)
+  ('sofa-angled', 1672 - 268, 902, 385, 1), ('sofa-angled', 268, 902, 385, 1, True),   # facing each other (drawn facing left, so the LEFT one is the flipped one)
  ],
 }
 # Pieces drawn at an angle stand on a slanted patch of floor, not a strip: its corners as fractions of the picture (across, down).
