@@ -14,7 +14,7 @@
 
    There are no fights, challenges, items or boss yet: those need Scarlett's decisions. Until then the things every level is expected to have
    sit in a room called NOWHERE, so they are never drawn and never clickable. To add one, give it real x, y and room (as in level3-config.js). */
-import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT, LEVEL5_PIECES_LIVING, LEVEL5_PIECES_GARDEN, LEVEL5_PIECES_LIBRARY } from './level5-walk.js?v=12010';
+import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT, LEVEL5_PIECES_LIVING, LEVEL5_PIECES_GARDEN, LEVEL5_PIECES_LIBRARY, LEVEL5_PIECES_FILMING } from './level5-walk.js?v=12010';
 
 const IMG = 'assets/environment/level5/';
 const NOWHERE = { x: -9999, y: -9999, room: 'nowhere' };
@@ -65,6 +65,7 @@ export const LEVEL5 = {
         },
         filming: {
             name: 'The Filming Room', img: IMG + 'filming-room.webp?v=12010', walk: LEVEL5_WALK_FILMING, zoom: 1.05, ollyScale: 2.6, ollyScaleFront: 3.55,
+            pieces: LEVEL5_PIECES_FILMING,   // the flight case the Lens of Desire stands on
             entries: { fromLiving: { x: 768, y: 735 }, fromLift: { x: 1384, y: 664 } },
             doors: [
                 { id: 'toLiving', kind: 'passage', x: 768, y: 845, to: 'living', entry: 'fromFilming', hint: 'Back down the stairs', down: true },   // the picture has no stairs, so the way down is the bottom edge (like Level 3's Corridor)
@@ -96,6 +97,18 @@ export const LEVEL5 = {
         lockedGate: { role: 'lockedGate', name: 'THE GATE', image: IMG + 'lift-room.webp?v=12010', text: 'A lift. The doors are shut.' }
     },
     defeat: {},
+    // The Lens of Desire (curiosity): x, y = the floor in front of its flight case, shelf = the top of the case, rests = where the two photos land
+    // (Olly's, then Tom's), noticeR = how near Olly comes before it wakes, reach = how near he must be to pick up a photo,
+    // tomMinX = Tom never sits further left than this in here, so he is not on top of the photos.
+    lensOfDesire: {
+        room: 'filming', x: 312, y: 745, shelf: 604, width: 196, photo: 122, noticeR: 345, reach: 420, tomMinX: 530,
+        rests: [{ x: 262, y: 796, rot: -.08 }, { x: 398, y: 790, rot: .13 }],
+        lines: [   // Scarlett's words, 27 Dec: do not change
+            { speaker: 'Olly', text: "Cheer up, mate. We\u2019ll get your family back." },
+            { speaker: 'Tom', text: "Huh? \u2026 Oh, what, no! I know we\u2019ll get my family back. I was thinking about the fact that Tottenham is never going to win the league." },
+            { speaker: 'Olly', text: 'Of course you were.' }
+        ]
+    },
     journalPlaces: [],
     boss: null,
 

@@ -29,7 +29,8 @@ ROOMS = {
  }),
  'filming': ('filming-room', {
   'walk': [[(340,722),(380,704),(530,700),(605,652),(690,640),(1080,642),(1190,650),(1205,672),(1305,672),(1345,650),(1428,646),(1445,606),(1570,606),(1585,672),(1672,690),(1672,768),(1560,768),(1475,850),(1475,871),(222,871),(172,790),(160,722)]],
-  'block': [[(45,620),(165,620),(215,925),(0,941),(0,770)],                      # the camera on its tripod and the left plant
+  'block': [[(150,712),(500,712),(500,941),(150,941)],                          # the Lens of Desire's corner: its flight case (in PIECES) and the floor its two photos land on
+            [(45,620),(165,620),(215,925),(0,941),(0,770)],                      # the camera on its tripod and the left plant
             [(1475,870),(1540,775),(1672,770),(1672,941),(1475,941)]],             # right plant
  }),
  'lift': ('lift-room', {
@@ -44,6 +45,7 @@ ROOMS = {
 def pair(name, x, *rest):   # the same piece on both sides of the stairs (middle of the room = 836), the right-hand one flipped like a mirror
     return [(name, x, *rest), (name, 1672 - x, *rest, True)]
 PIECES = {
+ 'filming': [ ('cases', 340, 811, 172, 40) ],   # the flight case the Lens of Desire stands on
  'library': [ ('library-armchair', 460, 746, 274, -1) ],   # armchair, side table and books, cut out of the library picture and drawn in the same place
  'garden': [ ('garden-fountain', 838.5, 617, 263, -1) ],   # cut out of the garden picture itself and drawn in exactly the same place, so Olly can walk behind it (-1: no shadow, its floor shape is in ROOMS)
  'living': [

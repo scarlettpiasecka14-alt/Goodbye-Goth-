@@ -36,6 +36,7 @@ import { createBoundDagger } from '../engine/bound-dagger.js?v=12010';   // V11.
 import { drawInspectPill } from '../engine/cemetery-bat.js?v=12010';
 import { drawCuriosityGlow, flushCuriosityHum } from '../engine/curiosity-glow.js?v=12010';   // V11.78: purple sparks + hum instead of an always-on INSPECT label
 import { createGuestList } from '../engine/guest-list.js?v=12010';   // the Fading Guest List curiosity (Level 3)
+import { createLensOfDesire } from '../engine/lens-of-desire.js?v=12010';   // The Lens of Desire curiosity (Level 5)
 import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=12010';   // V11.61: the DJ booth pop-up (Level 3)
 import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=12010';
 import { playTomTalk } from '../engine/tom-talk.js?v=12010';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
@@ -2150,6 +2151,11 @@ export function createLevel1(ui, opts = {}) {
             if (mode === 'map' && dagger.available()) { const dp = dagger.pos(); drawCuriosityGlow(ctx, dp.x, dp.y, 40, t / 1000, Math.hypot(x - dp.x, y - dp.y)); }
             dagger.draw(ctx, dn, dn && mouseOver(dagger.pos().x, dagger.pos().y, 52));
         }
+        if (lens && currentRoom === LV.lensOfDesire.room) {   // Level 5's magic camera and its photos: it runs itself once Olly is near (js/engine/lens-of-desire.js)
+            lens.setDiscovered(!!journalSeen[LENS_KEY]);
+            if (mode === 'map' && !l3Busy) lens.update(dt, x, y);
+            lens.draw(ctx, x, y);
+        }
         const mapMoving = mode === 'map' && (held.up || held.down || held.left || held.right);
         const tomOn = LV && (metTom || tomTalking);
         if (tomOn && mapMoving) drawTomFollower(ctx, t / 1000, dt, true);   // walking: Tom hops close behind, Olly drawn over him
@@ -2158,6 +2164,10 @@ export function createLevel1(ui, opts = {}) {
         drawOlly(ctx, playerX + nud.x, playerY + nud.y - footLift, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
         if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
         if (L5) drawRoomPieces(ctx, true);   // Level 5: furniture he is standing behind goes over him
+        if (lens && currentRoom === LV.lensOfDesire.room) {
+            const pt = mode === 'map' && !l3Busy && mapPointer && lens.canUse(x, y) ? canvasPointToWorld(mapPointer) : null;
+            lens.drawFront(ctx, pt ? lens.photoAt(pt.x, pt.y) : -1);   // INSPECT only on hover, and the flash
+        }
         if (L3 && mode === 'map' && fxOn()) clubDecor.drawAir(ctx, t / 1000, Math.min(dt, .05), currentRoom);   // V11.88: the odd bat flying past
         if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
             if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
@@ -2272,7 +2282,8 @@ export function createLevel1(ui, opts = {}) {
         const TOM_IDLE_GAP = 60;   // V11.67: THE one number - how far Tom sits to the side when Olly is standing still (was 66, too far; ~45 is where Olly's shoes stop covering him)
         const gapK = L5 ? OLLY_MAP_DRAW_SCALE : 1;   // Level 5 draws both of them much bigger, so the gap and Tom's shadow width grow too (other levels unchanged)
         const side = (walking ? 40 : TOM_IDLE_GAP) * gapK;
-        const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' ? -side : side), targetY = tomTalking ? LV.tomJournal.y + 22 : y + (walking ? 18 : 8);   // V10.82: waits by the hollow while you're chatting
+        const onPhotos = lens && here(LV.lensOfDesire.room) && x - side < LV.lensOfDesire.tomMinX;   // Level 5: he would be sitting on the camera's photos, so he goes to Olly's other side
+        const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' || onPhotos ? -side : side), targetY = tomTalking ? LV.tomJournal.y + 22 : y + (walking ? 18 : 8);   // V10.82: waits by the hollow while you're chatting
         const k = 1 - Math.exp(-12 * Math.min(dt || .016, .05));   // V11.00: was 5 - at Olly's speed that left Tom ~100px behind; 12 keeps him close
         tomX += (targetX - tomX) * k;
         tomY += (targetY - tomY) * k;
@@ -2680,6 +2691,7 @@ export function createLevel1(ui, opts = {}) {
         return enemies.some(z => !z.dead && here(z.room) && near(z.x, z.y, 70))
             || !!(bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y))   // V11.25
             || !!(dagger && dagger.canInspect(x, y) && dagger.hit(pt.x, pt.y))   // V11.26
+            || !!(lens && !l3Busy && here(LV.lensOfDesire.room) && lens.canUse(x, y) && lens.photoAt(pt.x, pt.y) >= 0)
             || (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58))
             || (!relationshipDone && here(relationshipChallenge.room) && near(relationshipChallenge.x, relationshipChallenge.y, 58))
             || (!puzzleSolved && here(princessQuestion.room) && near(princessQuestion.x, princessQuestion.y, 58))
@@ -2708,6 +2720,7 @@ export function createLevel1(ui, opts = {}) {
         const near = (px, py, r, pad = STAND_PAD) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
         if (bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y)) { bat.inspect(x, y); return; }   // V11.25: click the perched bat
         if (dagger && dagger.canInspect(x, y) && dagger.hit(pt.x, pt.y)) { if (dagger.inspect(x, y)) playMagicZap('charge', .7); return; }   // V11.26: click the dagger
+        if (lens && here(LV.lensOfDesire.room) && lens.photoAt(pt.x, pt.y) >= 0 && useLens(lens.photoAt(pt.x, pt.y))) return;
         const enemyHit = enemies.find(z => !z.dead && here(z.room) && near(z.x, z.y, 70));
         if (enemyHit) {
             openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : enemyHit.type === 'firegoth' ? 'fireGoth' : enemyHit.type === 'soulzombie' ? 'soulZombie' : 'chainGoth', enemyHit);
@@ -2845,6 +2858,37 @@ export function createLevel1(ui, opts = {}) {
         if (stopped) return;   // 22 Dec: a torn-down Level 3 must not answer key presses
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - glClosedAt < 500) return;
         if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') { if (guestListNear() && mode === 'map' && !l3Busy) { e.preventDefault(); openGuestList(); } }
+    });
+    // THE LENS OF DESIRE (Level 5 curiosity, Filming Room). The camera wakes by itself; picking up a photo develops both, then Olly and Tom talk.
+    // Once they have finished it saves 'curio:lensOfDesire', which unlocks Tom's journal entry. The art, movement and timing live in js/engine/lens-of-desire.js.
+    const LENS_KEY = 'curio:lensOfDesire';
+    let lensClosedAt = 0, lensNewlySeen = false;
+    const lens = L5 ? createLensOfDesire({
+        ...LV.lensOfDesire,
+        talk: done => playTomTalk({ lines: LV.lensOfDesire.lines, portraits: { Tom: 'assets/characters/tom/tom-front.webp', Olly: 'assets/characters/olly-portrait.webp' }, onDone: done }),
+        onOpen: () => { l3Busy = true; held.up = held.down = held.left = held.right = false; playSfx('click'); },
+        onClose: () => {
+            l3Busy = false; lensClosedAt = performance.now();
+            if (lensNewlySeen) {
+                lensNewlySeen = false;
+                playSfx('pickup');
+                showSpecialDiscovery({ kicker: 'CURIOSITY FOUND · LEVEL 5', name: 'THE LENS OF DESIRE', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
+            }
+            holdJournalNotes(false, 1800);
+        },
+        onMuffle: on => muffleMusic(on),
+        onDiscover: () => {
+            if (journalSeen[LENS_KEY]) return;
+            holdJournalNotes(true);
+            discover(LENS_KEY);
+            lensNewlySeen = true;
+            saveGame(true);
+        }
+    }) : null;
+    function useLens(i) { return !!lens && mode === 'map' && !l3Busy && here(LV.lensOfDesire.room) && lens.use(i, x, y); }
+    if (L5) window.addEventListener('keydown', e => {
+        if (stopped || e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - lensClosedAt < 500) return;
+        if ((e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') && useLens(-1)) e.preventDefault();
     });
     // V11.75: Enter / Space / E / the interact button (a controller's A) also works on a clue or the vault door when Olly stands next to it.
     if (L3) window.addEventListener('keydown', e => {
@@ -5881,6 +5925,10 @@ export function createLevel1(ui, opts = {}) {
         vaultClues: () => { if (!L3) return false; vault.dev.allClues(); ui.dialogue.textContent = 'All three vault clues collected.'; return true; },
         corridor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; applyRoom('corridor', 'fromClub'); return true; },
         // V11.85: 'room ritual' / 'room club' / 'room prison' ... stands Olly at the first entrance of any Level 3 room (testing shortcut)
+        lensOfDesire: () => {   // stand Olly in the Filming Room, a few steps from the camera
+            if (!L5 || mode !== 'map' || l3Busy) return false;
+            applyRoom(LV.lensOfDesire.room); x = 760; y = 735; cameraX = x; cameraY = y - CAM_LEAD_Y; tomX = x; tomY = y; return true;
+        },
         goRoom: id => { if (!ROOMS || mode !== 'map' || l3Busy || !LV.rooms[id]) return false; const R = LV.rooms[id]; applyRoom(id, Object.keys(R.entries)[0]); return true; },
         arabellaCutscene: () => { if (!L3 || mode !== 'map' || l3Busy) return false; if (currentRoom !== 'ritual') applyRoom('ritual', Object.keys(LV.rooms.ritual.entries)[0]); keyCollected = true; gateOpened = false; playL3GateCutscene(); return true; },   // 24 Dec: watch the fall + entrance cutscene, then her card
         vaultDoor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; const z = enemies.find(e => e.type === 'soulzombie'); if (z) { z.dead = true; z.hp = 0; } applyRoom('vault', 'fromCorridor'); x = 770; y = 640; saveGame(true); return true; },   // stands just in front of the round door
@@ -6015,7 +6063,7 @@ export function createLevel1(ui, opts = {}) {
         clearInterval(enemyTimer); enemyTimer = null;
         clearInterval(autosaveTimer); autosaveTimer = null;
         clearInterval(vialTimer); vialTimer = 0;   // V11.85
-        try { dj?.destroy?.(); guestList?.destroy?.(); } catch (e) {}   // 22 Dec: close Level 3's DJ pop-up / guest list quietly
+        try { dj?.destroy?.(); guestList?.destroy?.(); lens?.destroy?.(); } catch (e) {}   // 22 Dec: close Level 3's DJ pop-up / guest list quietly
         try { extras?.dispose?.(); } catch (e) {}   // 22 Dec: also stop the hosted Devil's Fingers / Sophia / Find the Princess loop and its overlay
         setLoopSfx('footsteps', false); setLoopSfx('ambience', false);   // 22 Dec: a stopped level must not leave its walking / ambience loops running
         if (onVisFlush) document.removeEventListener('visibilitychange', onVisFlush);
