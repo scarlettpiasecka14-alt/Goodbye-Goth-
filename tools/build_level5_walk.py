@@ -10,12 +10,9 @@ W, H = 1536, 864
 S = W / 1672.0
 ROOMS = {
  'living': ('living-room', {
-  'walk': [[(400,572),(640,564),(1035,564),(1290,568),(1500,574),(1560,585),(1600,572),(1640,612),(1672,625),(1672,871),(0,871),(0,620),(110,600),(180,578)],
-           [(745,330),(930,330),(965,570),(705,570)]],                           # the purple stair carpet, all the way up
-  'block': [[(100,590),(225,584),(292,628),(290,712),(185,775),(150,785),(80,785),(80,690),(95,655)],   # left sofa + side table
-            [(0,712),(108,712),(108,790),(80,866),(0,866)],                        # left plant
-            [(1336,668),(1500,668),(1552,752),(1552,784),(1440,778),(1336,712)],   # right sofa + candelabra: only the part touching the floor, because Olly walks BEHIND them (see `fronts` in level5-config.js)
-            [(1560,712),(1672,712),(1672,866),(1590,866),(1560,790)]],             # right plant
+  'walk': [[(0,640),(180,478),(345,448),(625,440),(625,492),(1048,492),(1048,440),(1290,446),(1350,482),(1412,478),(1412,455),(1578,455),(1580,576),(1640,576),(1672,606),(1672,871),(0,871)],
+           [(740,320),(935,320),(975,500),(700,500)]],                           # the purple stair carpet, all the way up
+  'block': [],                                                                   # the furniture is separate: see PIECES
  }),
  'library': ('library', {
   'walk': [[(40,700),(40,668),(106,632),(200,642),(560,642),(670,632),(760,650),(930,650),(1030,636),(1200,636),(1240,642),(1520,636),(1570,632),(1636,668),(1636,700),(1672,712),(1672,871),(0,871),(0,712)]],
@@ -38,24 +35,52 @@ ROOMS = {
   'block': [],
  }),
 }
+# Separate furniture (Scarlett's asset sheet, cut into assets/environment/level5/pieces/). One line per piece, in the art's pixels:
+#   picture, middle x, bottom y, HEIGHT (the one number to change if something looks too big or small), floor depth.
+# Floor depth = how far back the piece reaches on the floor; Olly's shoes stay out of that strip and he can walk behind the rest. 0 = it hangs on the wall.
+PIECES = {
+ 'living': [
+  ('fireplace', 268, 484, 205, 40), ('mirror', 275, 290, 118, 0), ('floor-lamp', 118, 566, 235, 16), ('flowers', 422, 474, 120, 14),
+  ('plant', 580, 482, 165, 16), ('plant', 1098, 482, 165, 16), ('bust', 1186, 474, 178, 14), ('cabinet', 1280, 486, 118, 18),
+  ('sofa', 215, 730, 190, 46), ('orb-table', 440, 742, 150, 18),
+  ('armchair', 1400, 836, 236, 48), ('candle-stand', 1592, 826, 300, 16),
+ ],
+}
+PIECE_DIR = 'assets/environment/level5/pieces/'
+# Olly's size: (how far back he stops shrinking, his size there); the front is 3.55 everywhere. Must match level5-config.js (ollyFar, ollyScale).
+SIZES = { 'living': (440, 1.7) }
+def pieces(room):
+    out = []
+    for name, x, base, h, depth in PIECES.get(room, []):
+        pw, ph = Image.open(PIECE_DIR + name + '.webp').size
+        out.append((name, x * S, base * S, h * S * pw / ph, h * S, depth * S))
+    return out
 def build(room):
-    def fill(key):
-        m = Image.new('L', (W, H), 0); d = ImageDraw.Draw(m)
-        for poly in ROOMS[room][1][key]: d.polygon([(x * S, y * S) for x, y in poly], fill=255)
-        return m
-    m, block = fill('walk'), fill('block'); d = ImageDraw.Draw(m)
-    # Olly's spot is one point, but his shoes are wide. A spot only counts as floor if BOTH shoes miss the furniture:
-    # they reach 35 x his size to each side (size 2.6 at the back, 3.55 at the front, same sums as level1.js) and 8 to 27 px below the spot.
-    for y in range(0, H, 4):
-        reach = 35 * (2.6 + .95 * max(0, min(1, (y - 640) / 188)))
-        for x in range(0, W, 4):
-            if block.crop((int(x + 2 - reach), y + 8, int(x + 2 + reach), y + 28)).getbbox(): d.rectangle((x, y, x + 3, y + 3), fill=0)
+    m = Image.new('L', (W, H), 0); d = ImageDraw.Draw(m)
+    for poly in ROOMS[room][1]['walk']: d.polygon([(x * S, y * S) for x, y in poly], fill=255)
+    blocks = [[(x * S, y * S) for x, y in poly] for poly in ROOMS[room][1]['block']]
+    for name, x, base, w, h, depth in pieces(room):
+        l, r = x - w * .44, x + w * .44
+        if depth: blocks.append([(l, base - depth), (r, base - depth), (r, base), (l, base)])
+    # Olly's spot is one point, but his shoes are wide. A spot only counts as floor if BOTH shoes miss the furniture: they reach 35 x his size
+    # to each side and 8 to 27 px below the spot. His size is worked out once per piece, so the edges are straight and he slides along them without sticking.
+    far, back = SIZES.get(room, (640, 2.6))
+    for poly in blocks:
+        b = Image.new('L', (W, H), 0); ImageDraw.Draw(b).polygon(poly, fill=255)
+        x0, y0, x1, y1 = b.getbbox()
+        reach = 35 * (back + (3.55 - back) * max(0, min(1, ((y0 + y1) / 2 - 18 - far) / (828 - far))))
+        for y in range(max(0, (y0 - 32) // 4 * 4), min(H, y1), 4):
+            for x in range(max(0, int(x0 - reach) // 4 * 4 - 4), min(W, int(x1 + reach) + 4), 4):
+                if b.crop((int(x + 2 - reach), y + 8, int(x + 2 + reach), y + 28)).getbbox(): d.rectangle((x, y, x + 3, y + 3), fill=0)
     return m
 if __name__ == '__main__':
     out = ['/* Level 5 walk grids, one per room (384 x 216 cells of 4px; the rooms are 1536 x 864). Same format as level3-walk.js.',
            '   Written by tools/build_level5_walk.py: change the floor outlines there, not here. See them in the game with ?level=5&walk=1 */']
     for r, (art, _) in ROOMS.items():
         m = build(r); out.append(f"export const LEVEL5_WALK_{r.upper()} = '{rle(m)}';")
+        if r in PIECES:   # [picture, middle x, bottom y, width, height, stands on the floor?], furthest back first
+            rows = [f"['{n}', {x:.0f}, {b:.0f}, {w:.0f}, {h:.0f}, {1 if dep else 0}]" for n, x, b, w, h, dep in sorted(pieces(r), key=lambda q: (q[5] > 0, q[2]))]
+            out.append(f"export const LEVEL5_PIECES_{r.upper()} = [\n    " + ',\n    '.join(rows) + '\n];')
         if len(sys.argv) > 1:
             bg = Image.open(f'assets/environment/level5/{art}.webp').convert('RGB').resize((W, H))
             bg = Image.composite(Image.blend(bg, Image.new('RGB', (W, H), (0, 255, 90)), .35), bg, m)

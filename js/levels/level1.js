@@ -2049,7 +2049,7 @@ export function createLevel1(ui, opts = {}) {
     }) : null;
     function drawWorld(t, dt = 1 / 60) {
         const room = ROOMS && LV.rooms[currentRoom];
-        if (room?.ollyScaleFront) OLLY_MAP_DRAW_SCALE = room.ollyScale + (room.ollyScaleFront - room.ollyScale) * Math.max(0, Math.min(1, (y - 640) / 188));   // Level 5: closer to the camera = bigger
+        if (room?.ollyScaleFront) OLLY_MAP_DRAW_SCALE = room.ollyScale + (room.ollyScaleFront - room.ollyScale) * Math.max(0, Math.min(1, (y - (room.ollyFar || 640)) / (828 - (room.ollyFar || 640))));   // Level 5: closer to the camera = bigger
         updateMapCursor();
         const vw = ui.canvas.clientWidth || 1000,
             vh = ui.canvas.clientHeight || 600;
@@ -2097,6 +2097,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.fillRect(0, 0, WORLD_W, WORLD_H)
         }
         if (L4) drawL4Seam(t / 1000);
+        if (L5) drawRoomPieces(ctx, false);   // Level 5: separate furniture that is further back than Olly
         if (decor && mode === 'map' && fxOn()) decor.drawGround(ctx, t / 1000);   // V11.85: cobwebs, ivy, wax, mist wisps, broken stones
         if (L3) drawRoomDressing(t / 1000);   // V11.40: code-drawn glows over the room picture (souls, DJ, the star)
         if (L3 && mode === 'map' && fxOn()) clubDecor.drawGround(ctx, t / 1000, currentRoom);   // V11.88: smoke, flames, disco ball, dust, glitter (map only, off with Low graphics)
@@ -2156,7 +2157,7 @@ export function createLevel1(ui, opts = {}) {
         const footLift = L5 ? 27 * (OLLY_MAP_DRAW_SCALE - 1) : 0;   // his picture hangs 27 px below his spot at normal size; without this a bigger Olly's feet sink through the floor
         drawOlly(ctx, playerX + nud.x, playerY + nud.y - footLift, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
         if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
-        if (L5) drawRoomFronts(ctx);   // Level 5: furniture he is standing behind goes over him
+        if (L5) drawRoomPieces(ctx, true);   // Level 5: furniture he is standing behind goes over him
         if (L3 && mode === 'map' && fxOn()) clubDecor.drawAir(ctx, t / 1000, Math.min(dt, .05), currentRoom);   // V11.88: the odd bat flying past
         if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
             if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
@@ -2248,18 +2249,15 @@ export function createLevel1(ui, opts = {}) {
         }
         c.restore();
     }
-    // Level 5: redraw a piece of the room picture (a sofa, a candle stand) over Olly while his feet are further back than it.
-    function drawRoomFronts(c) {
-        if (!mapBg.complete || !mapBg.naturalWidth) return;
-        const k = WORLD_W / 1672;   // outlines are in the picture's own pixels
-        for (const f of LV.rooms[currentRoom]?.fronts || []) {
-            if (y + 27 >= f.base) continue;   // his shoes reach 27 px below his spot
-            c.save();
-            c.beginPath();
-            f.outline.forEach(([px, py], i) => i ? c.lineTo(px * k, py * k) : c.moveTo(px * k, py * k));
-            c.closePath(); c.clip();
-            c.drawImage(mapBg, 0, 0, WORLD_W, WORLD_H);
-            c.restore();
+    // Level 5: furniture that is separate from the room picture. Called twice: once before Olly (pieces further back than his feet)
+    // and once after him (pieces nearer the camera), which is what lets him walk behind a sofa.
+    function drawRoomPieces(c, nearer) {
+        for (const [name, px, base, w, h, floor] of LV.rooms[currentRoom]?.pieces || []) {
+            if ((!!floor && y + 27 < base) !== nearer) continue;   // his shoes reach 27 px below his spot
+            const img = loadMapImage(LV.pieceDir + name + '.webp?v=12010');
+            if (!img.ggReady) continue;
+            if (floor) { c.fillStyle = 'rgba(4,0,14,.38)'; c.beginPath(); c.ellipse(px, base - 3, w * .47, Math.max(5, h * .05), 0, 0, Math.PI * 2); c.fill(); }   // soft shadow so it sits on the floor
+            c.drawImage(img, px - w / 2, base - h, w, h);
         }
     }
     // Tom hops along behind Olly once he's been met (front-on art only for now).

@@ -14,7 +14,7 @@
 
    There are no fights, challenges, items or boss yet: those need Scarlett's decisions. Until then the things every level is expected to have
    sit in a room called NOWHERE, so they are never drawn and never clickable. To add one, give it real x, y and room (as in level3-config.js). */
-import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT } from './level5-walk.js?v=12010';
+import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT, LEVEL5_PIECES_LIVING } from './level5-walk.js?v=12010';
 
 const IMG = 'assets/environment/level5/';
 const NOWHERE = { x: -9999, y: -9999, room: 'nowhere' };
@@ -26,26 +26,23 @@ export const LEVEL5 = {
     worldH: 864,
     mapZoom: 1.4,
     startRoom: 'living',
+    pieceDir: IMG + 'pieces/',
     mapBg: IMG + 'living-room.webp?v=12010',   // only the first room loads with the level; the others load when Olly is next door to them
     walkRle: LEVEL5_WALK_LIVING,
     start: { x: 768, y: 700 },
 
     // ollyScale = Olly's size. With ollyScaleFront as well, he is ollyScale at the back wall (y 640) and grows to ollyScaleFront at the front edge (y 828),
+    // or he starts growing from ollyFar instead of 640 (the living room's floor goes back much further).
     // so his head stays above the chairs wherever he stands and he still fits the doors.
     // entries = where Olly appears when he arrives. doors = where walking takes him through (r = how close he has to get, 70 if not given).
     rooms: {
         living: {
-            name: 'The Living Room', img: IMG + 'living-room.webp?v=12010', walk: LEVEL5_WALK_LIVING, zoom: 1.05, ollyScale: 2.6, ollyScaleFront: 3.55,
-            // fronts = furniture Olly can walk BEHIND: that piece of the room picture is drawn again on top of him while his feet are above `base` (world y).
-            // The outlines are in the picture's own pixels (1672 x 941).
-            fronts: [
-                { base: 712, outline: [[1333,640],[1334,628],[1344,622],[1374,622],[1384,614],[1404,612],[1406,602],[1422,595],[1444,594],[1470,604],[1490,622],[1500,645],[1508,672],[1510,690],[1506,762],[1448,766],[1446,776],[1434,776],[1432,762],[1350,712],[1338,708]] },   // right sofa
-                { base: 716, outline: [[1496,586],[1500,580],[1508,582],[1512,618],[1516,618],[1516,576],[1522,568],[1530,576],[1530,618],[1534,618],[1535,584],[1541,580],[1548,586],[1548,622],[1552,628],[1548,642],[1531,650],[1531,752],[1548,766],[1548,778],[1500,778],[1500,766],[1516,752],[1516,650],[1498,642],[1494,628]] }   // the candle stand
-            ],
-            entries: { start: { x: 768, y: 700 }, fromFilming: { x: 768, y: 590 }, fromLibrary: { x: 1335, y: 536 } },
+            name: 'The Living Room', img: IMG + 'living-room.webp?v=12010', walk: LEVEL5_WALK_LIVING, zoom: 1.05, ollyFar: 440, ollyScale: 1.7, ollyScaleFront: 3.55,
+            pieces: LEVEL5_PIECES_LIVING,   // separate furniture, so Olly can walk behind it. Sizes and places: PIECES in tools/build_level5_walk.py
+            entries: { start: { x: 768, y: 700 }, fromFilming: { x: 768, y: 510 }, fromLibrary: { x: 1373, y: 570 } },
             doors: [
-                { id: 'toFilming', kind: 'passage', x: 768, y: 440, r: 60, to: 'filming', entry: 'fromLiving', hint: 'Up the stairs' },
-                { id: 'toLibrary', kind: 'passage', x: 1478, y: 545, r: 50, to: 'library', entry: 'fromLiving', hint: 'To the Library' }
+                { id: 'toFilming', kind: 'passage', x: 768, y: 330, r: 50, to: 'filming', entry: 'fromLiving', hint: 'Up the stairs' },
+                { id: 'toLibrary', kind: 'passage', x: 1373, y: 455, r: 48, to: 'library', entry: 'fromLiving', hint: 'To the Library' }
             ]
         },
         library: {
