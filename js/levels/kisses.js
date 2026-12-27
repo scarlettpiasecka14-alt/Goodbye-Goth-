@@ -7,13 +7,13 @@
    - Hints only after the same step has been missed twice (words, then a soft glow). After 3 fails: one easy round (the first 20 kisses, with the glow), which counts as passed.
    Mouse / touch, keyboard and controller all work (the controller sends the same keys, see gamepad.js).
 
-   PICTURES: none exist yet, so she is drawn by code. When Scarlett's pictures arrive, save them in assets/minigames/kisses/ as <name>.webp (1672 x 941, her face
-   in the same spot in each; kiss-mark is 256 x 256) and add the name to ART_READY. Names: neutral, pleased, impatient, annoyed, furious, plus kiss-mark, and the optional
-   delighted, flustered. Furious is also the face she storms off with: storming off is a movement, done here in code, not a picture of its own. If her face sits somewhere else in the real art, only SPOTS needs new numbers. */
+   PICTURES (Scarlett's): assets/minigames/kisses/<name>.webp, 1672 x 941, nudged so the eyes, nose, lips and chin line up from face to face; kiss-mark is 256 x 256
+   and puff is the little cloud beside the impatient face. love is saved for the hundredth kiss. ART_READY lists the pictures that exist; anything not listed is drawn
+   by code. Storming off is a movement done here in code, with the furious face. If her face ever sits somewhere else in the art, only SPOTS needs new numbers. */
 import { getBindings, isUsingPad } from '../controls.js?v=12010';
 import { playSfx } from '../audio.js?v=12010';
 
-const ART_READY = [];   // e.g. ['neutral', 'pleased', 'kiss-mark']
+const ART_READY = ['neutral', 'pleased', 'impatient', 'annoyed', 'furious', 'delighted', 'love', 'kiss-mark', 'puff'];
 const ART_DIR = 'assets/minigames/kisses/';
 
 const W = 1672, H = 941, HEARTS = 5, PER_STOP = 10, EASY_KISSES = 20;
@@ -21,13 +21,14 @@ const W = 1672, H = 941, HEARTS = 5, PER_STOP = 10, EASY_KISSES = 20;
 const ORDER = [['cheek', 20], ['forehead', 10], ['eye', 20], ['nose', 10], ['jaw', 20], ['forehead', 10], ['lips', 10]];
 // Where each place is on the picture (x, y, half-width, half-height).
 const SPOTS = [
-    { zone: 'forehead', x: 836, y: 285, rx: 120, ry: 52 },
-    { zone: 'eye', x: 736, y: 415, rx: 72, ry: 50 }, { zone: 'eye', x: 936, y: 415, rx: 72, ry: 50 },
-    { zone: 'nose', x: 836, y: 495, rx: 38, ry: 46 },
-    { zone: 'cheek', x: 690, y: 540, rx: 74, ry: 58 }, { zone: 'cheek', x: 982, y: 540, rx: 74, ry: 58 },
-    { zone: 'lips', x: 836, y: 612, rx: 76, ry: 42 },
-    { zone: 'jaw', x: 722, y: 672, rx: 58, ry: 48 }, { zone: 'jaw', x: 950, y: 672, rx: 58, ry: 48 }
+    { zone: 'forehead', x: 872, y: 350, rx: 80, ry: 48 },
+    { zone: 'eye', x: 775, y: 515, rx: 78, ry: 50 }, { zone: 'eye', x: 990, y: 492, rx: 78, ry: 50 },
+    { zone: 'nose', x: 888, y: 578, rx: 36, ry: 40 },
+    { zone: 'cheek', x: 762, y: 612, rx: 58, ry: 44 }, { zone: 'cheek', x: 1012, y: 592, rx: 58, ry: 44 },
+    { zone: 'lips', x: 893, y: 645, rx: 66, ry: 34 },
+    { zone: 'jaw', x: 806, y: 684, rx: 46, ry: 32 }, { zone: 'jaw', x: 978, y: 676, rx: 46, ry: 32 }
 ];
+const PUFF = { x: 1130, y: 290 };   // the bottom left tip of the puff's tail
 // Her lines. Not yet seen by Scarlett.
 const LINES = {
     wrong: ['Not there.', 'Wrong place, mate.', 'Bold. Wrong, but bold.'],
@@ -45,7 +46,7 @@ export function createKisses() {
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;';
     let host = null, raf = 0, last = 0;
     let fails = 0, saved = null;   // fails in a row, and the last finished ten: both survive TRY AGAIN and KEEP EXPLORING
-    let step, count, hearts, misses, easy, phase, phaseT, marks, banner, bannerT, sinceKiss, lastGap, joy, shock, cursor, keysUsed, shake;
+    let step, count, hearts, misses, easy, phase, phaseT, marks, banner, bannerT, sinceKiss, lastGap, joy, shock, cursor, keysUsed, shake, puffT = 0;
 
     for (const n of ART_READY) if (!art[n]) { art[n] = new Image(); art[n].src = `${ART_DIR}${n}.webp?v=12010`; }
     const pic = n => (art[n]?.complete && art[n].naturalWidth ? art[n] : null);
@@ -85,12 +86,12 @@ export function createKisses() {
     // Her face: hearts and events first, then the pace of the kissing.
     function mood() {
         if (phase === 'storm') return 'furious';
-        if (phase === 'won') return 'delighted';
+        if (phase === 'won') return easy ? 'delighted' : 'love';
         if (shock > 0) return hearts <= 1 ? 'furious' : 'annoyed';
         if (joy > 0) return 'delighted';
         if (sinceKiss > 6) return 'annoyed';
         if (sinceKiss > 3) return 'impatient';
-        if (ORDER[step][0] === 'lips' && count > 0) return 'flustered';
+        if (ORDER[step][0] === 'lips' && count > 0) return 'delighted';
         return count > 0 && lastGap < 1.6 ? 'pleased' : 'neutral';
     }
 
@@ -101,6 +102,12 @@ export function createKisses() {
         c.bezierCurveTo(x + s * .7, y - s * 1.3, x + s * 1.7, y - s * .2, x, y + s * .9);
         if (fill) { c.fillStyle = fill; c.fill(); }
         c.strokeStyle = line; c.lineWidth = 4; c.stroke();
+    }
+    // The impatient puff: grows out of its tail with a small bounce, then drifts gently.
+    function puff() {
+        const im = pic('puff'); if (!im) return;
+        const q = Math.min(1, puffT / .35) - 1, size = Math.max(0, 1 + 2.7 * q ** 3 + 1.7 * q ** 2), w = im.naturalWidth * .78, h = im.naturalHeight * .78;
+        c.save(); c.translate(PUFF.x + Math.sin(puffT * 2) * 3, PUFF.y - Math.sin(puffT * 1.6) * 5); c.scale(size, size); c.drawImage(im, 0, -h, w, h); c.restore();
     }
     function kissMark(m) {
         c.save(); c.translate(m.x, m.y); c.rotate(m.a); c.globalAlpha = Math.max(0, 1 - m.t / .7);   // gone in under a second, so they cannot be counted afterwards
@@ -125,9 +132,9 @@ export function createKisses() {
         c.fillStyle = '#4a2a20'; c.beginPath(); c.moveTo(588, 450); c.bezierCurveTo(600, 210, 760, 210, 850, 196); c.bezierCurveTo(960, 215, 1070, 230, 1084, 450); c.bezierCurveTo(1130, 90, 940, 70, 836, 76); c.bezierCurveTo(700, 70, 540, 120, 588, 450); c.fill();
         c.fillStyle = '#ffd6e4'; c.strokeStyle = '#d85f8b'; c.lineWidth = 5;
         c.beginPath(); c.moveTo(716, 128); c.lineTo(734, 44); c.lineTo(786, 92); c.lineTo(836, 22); c.lineTo(886, 92); c.lineTo(938, 44); c.lineTo(956, 128); c.quadraticCurveTo(836, 96, 716, 128); c.fill(); c.stroke();
-        const blush = m === 'flustered' || m === 'delighted' ? .6 : m === 'pleased' ? .38 : .2;
+        const blush = m === 'love' || m === 'delighted' ? .6 : m === 'pleased' ? .38 : .2;
         c.fillStyle = `rgba(235,80,120,${blush})`; for (const x of [690, 982]) { c.beginPath(); c.ellipse(x, 540, 58, 36, 0, 0, 7); c.fill(); }
-        const shut = m === 'delighted' || m === 'flustered' || (t % 4) > 3.86;
+        const shut = m === 'delighted' || m === 'love' || (t % 4) > 3.86;
         for (const s of [-1, 1]) {
             const x = 836 + s * 100;
             c.strokeStyle = dark; c.lineWidth = 9;
@@ -149,7 +156,7 @@ export function createKisses() {
         c.strokeStyle = '#a5694a'; c.lineWidth = 7; c.beginPath(); c.moveTo(820, 512); c.quadraticCurveTo(836, 526, 854, 512); c.stroke();
         c.strokeStyle = '#a3123c'; c.fillStyle = '#c9285a'; c.lineWidth = 9; c.beginPath();
         if (m === 'delighted') { c.moveTo(784, 598); c.quadraticCurveTo(836, 612, 888, 598); c.quadraticCurveTo(836, 672, 784, 598); c.fill(); }
-        else if (m === 'pleased' || m === 'flustered') { c.moveTo(790, 604); c.quadraticCurveTo(836, 640, 882, 604); }
+        else if (m === 'pleased' || m === 'love') { c.moveTo(790, 604); c.quadraticCurveTo(836, 640, 882, 604); }
         else if (cross) { c.moveTo(790, 626); c.quadraticCurveTo(836, 592, 882, 626); }
         else if (m === 'impatient') { c.moveTo(796, 616); c.lineTo(876, 608); }
         else { c.moveTo(796, 610); c.quadraticCurveTo(836, 622, 876, 610); }
@@ -162,13 +169,14 @@ export function createKisses() {
         c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#2a1428'; c.fillRect(0, 0, cw, ch);
         c.setTransform(dpr * k, 0, 0, dpr * k, dpr * (cw - W * k) / 2, dpr * (ch - H * k) / 2);
         c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
-        const m = mood(), fallback = { delighted: 'pleased', flustered: 'pleased', furious: 'annoyed' }[m];
+        const m = mood(), fallback = { delighted: 'pleased', love: 'delighted', furious: 'annoyed' }[m];
         c.save();
         if (shake > 0) c.translate(Math.sin(t * 70) * 7 * shake / .35, 0);
         const im = pic(m) || (fallback && pic(fallback)) || pic('neutral');
         const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f6b8d0'); g.addColorStop(1, '#b56aa8'); c.fillStyle = g; c.fillRect(-20, 0, W + 40, H);
         c.save(); if (phase === 'storm') c.translate(Math.max(0, phaseT - .7) ** 2 * 900, 0);   // storming off: whichever face is showing slides out of view
         if (im) c.drawImage(im, 0, 0, W, H); else standInFace(m, t);
+        if (m === 'impatient') puff();
         c.restore();
         if (phase === 'play' && (easy || misses >= 4)) {   // the soft glow
             const zone = count >= ORDER[step][1] ? ORDER[step + 1][0] : ORDER[step][0];
@@ -220,11 +228,11 @@ export function createKisses() {
 
     function tick(ts) {
         const t = ts / 1000, dt = last ? Math.min(.05, t - last) : 1 / 60; last = t;
-        phaseT += dt; bannerT -= dt; joy -= dt; shock -= dt; shake -= dt;
+        phaseT += dt; bannerT -= dt; puffT = mood() === 'impatient' ? puffT + dt : 0; joy -= dt; shock -= dt; shake -= dt;
         if (phase === 'play') sinceKiss += dt;
         marks.forEach(m => { m.t += dt; }); marks = marks.filter(m => m.t < .7);
         draw(t);
-        if ((phase === 'storm' && phaseT > 2) || (phase === 'won' && phaseT > 1.8)) { finish(true); return; }
+        if ((phase === 'storm' && phaseT > 2) || (phase === 'won' && phaseT > 2.6)) { finish(true); return; }
         raf = requestAnimationFrame(tick);
     }
     function finish(finished) {
