@@ -26,6 +26,7 @@ export const LEVEL5 = {
     worldH: 864,
     mapZoom: 1.4,
     startRoom: 'living',
+    vignette: .35,   // how dark the edges of the screen are on the map (1 = the same as the other levels)
     pieceDir: IMG + 'pieces/',
     mapBg: IMG + 'living-room.webp?v=12010',   // only the first room loads with the level; the others load when Olly is next door to them
     walkRle: LEVEL5_WALK_LIVING,
@@ -54,7 +55,7 @@ export const LEVEL5 = {
             ]
         },
         garden: {
-            name: 'The Garden', img: IMG + 'garden.webp?v=12010', walk: LEVEL5_WALK_GARDEN, zoom: 1.35, ollyFar: 349, ollyScale: 1.4, ollyScaleFront: 2.76,   // zoomed in more than the other rooms, so his numbers are smaller but he looks the same size on screen
+            name: 'The Garden', img: IMG + 'garden.webp?v=12010', walk: LEVEL5_WALK_GARDEN, zoom: 1.5, ollyFar: 349, ollyScale: 1.26, ollyScaleFront: 2.48,   // zoomed in more than the other rooms, so his numbers are smaller but he looks the same size on screen
             pieces: LEVEL5_PIECES_GARDEN,   // the fountain, so he can walk behind it
             entries: { fromLibrary: { x: 779, y: 700 } },
             doors: [
