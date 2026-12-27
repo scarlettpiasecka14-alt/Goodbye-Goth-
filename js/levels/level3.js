@@ -512,7 +512,7 @@ export function createLevel3(ui, hostOpts = null) {
     function drawBurrito(p, mood) {
         const t = performance.now() / 1000;
         if (ART.burrito_rolled) {   // Scarlett's own finished, rolled burrito (burrito-rolled.webp) replaces the code-drawn tube and the head
-            const im = ART.burrito_rolled, w = 250 * (.75 + .25 * Math.min(1, p / .6)), k = w / im.width;
+            const im = ART.burrito_rolled, w = 300 * (.75 + .25 * Math.min(1, p / .6)), k = w / im.width;
             ctx.save(); ctx.globalAlpha *= Math.min(1, p / .45); ctx.drawImage(im, -w / 2, -im.height * k / 2, w, im.height * k); ctx.restore();
             return;
         }
