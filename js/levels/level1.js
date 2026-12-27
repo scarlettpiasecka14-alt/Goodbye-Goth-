@@ -2252,12 +2252,14 @@ export function createLevel1(ui, opts = {}) {
     // Level 5: furniture that is separate from the room picture. Called twice: once before Olly (pieces further back than his feet)
     // and once after him (pieces nearer the camera), which is what lets him walk behind a sofa.
     function drawRoomPieces(c, nearer) {
-        for (const [name, px, base, w, h, floor] of LV.rooms[currentRoom]?.pieces || []) {
+        for (const [name, px, base, w, h, floor, flip] of LV.rooms[currentRoom]?.pieces || []) {
             if ((!!floor && y + 27 < base) !== nearer) continue;   // his shoes reach 27 px below his spot
             const img = loadMapImage(LV.pieceDir + name + '.webp?v=12010');
             if (!img.ggReady) continue;
             if (floor) { c.fillStyle = 'rgba(4,0,14,.38)'; c.beginPath(); c.ellipse(px, base - 3, w * .47, Math.max(5, h * .05), 0, 0, Math.PI * 2); c.fill(); }   // soft shadow so it sits on the floor
-            c.drawImage(img, px - w / 2, base - h, w, h);
+            c.save(); c.translate(px, base - h); if (flip) c.scale(-1, 1);
+            c.drawImage(img, -w / 2, 0, w, h);
+            c.restore();
         }
     }
     // Tom hops along behind Olly once he's been met (front-on art only for now).

@@ -38,12 +38,13 @@ ROOMS = {
 # Separate furniture (Scarlett's asset sheet, cut into assets/environment/level5/pieces/). One line per piece, in the art's pixels:
 #   picture, middle x, bottom y, HEIGHT (the one number to change if something looks too big or small), floor depth.
 # Floor depth = how far back the piece reaches on the floor; Olly's shoes stay out of that strip and he can walk behind the rest. 0 = it hangs on the wall.
+def pair(name, x, *rest):   # the same piece on both sides of the stairs (middle of the room = 836), the right-hand one flipped like a mirror
+    return [(name, x, *rest), (name, 1672 - x, *rest, True)]
 PIECES = {
  'living': [
-  ('fireplace', 268, 484, 205, 40), ('mirror', 275, 290, 118, 0), ('floor-lamp', 118, 566, 235, 16), ('flowers', 422, 474, 120, 14),
-  ('plant', 580, 482, 165, 16), ('plant', 1098, 482, 165, 16), ('bust', 1186, 474, 178, 14), ('cabinet', 1280, 486, 118, 18),
-  ('sofa', 215, 730, 190, 46), ('orb-table', 440, 742, 150, 18),
-  ('armchair', 1400, 836, 236, 48), ('candle-stand', 1592, 826, 300, 16),
+  ('fireplace', 222, 500, 232, 40), ('mirror', 232, 282, 124, 0),   # opposite the archway
+  *pair('bust', 396, 474, 178, 14), *pair('plant', 508, 482, 160, 16), *pair('candle-stand', 606, 516, 215, 12),
+  *pair('sofa', 232, 846, 212, 46),
  ],
 }
 PIECE_DIR = 'assets/environment/level5/pieces/'
@@ -51,15 +52,15 @@ PIECE_DIR = 'assets/environment/level5/pieces/'
 SIZES = { 'living': (440, 1.7) }
 def pieces(room):
     out = []
-    for name, x, base, h, depth in PIECES.get(room, []):
+    for name, x, base, h, depth, *flip in PIECES.get(room, []):
         pw, ph = Image.open(PIECE_DIR + name + '.webp').size
-        out.append((name, x * S, base * S, h * S * pw / ph, h * S, depth * S))
+        out.append((name, x * S, base * S, h * S * pw / ph, h * S, depth * S, 1 if flip else 0))
     return out
 def build(room):
     m = Image.new('L', (W, H), 0); d = ImageDraw.Draw(m)
     for poly in ROOMS[room][1]['walk']: d.polygon([(x * S, y * S) for x, y in poly], fill=255)
     blocks = [[(x * S, y * S) for x, y in poly] for poly in ROOMS[room][1]['block']]
-    for name, x, base, w, h, depth in pieces(room):
+    for name, x, base, w, h, depth, flip in pieces(room):
         l, r = x - w * .44, x + w * .44
         if depth: blocks.append([(l, base - depth), (r, base - depth), (r, base), (l, base)])
     # Olly's spot is one point, but his shoes are wide. A spot only counts as floor if BOTH shoes miss the furniture: they reach 35 x his size
@@ -78,8 +79,8 @@ if __name__ == '__main__':
            '   Written by tools/build_level5_walk.py: change the floor outlines there, not here. See them in the game with ?level=5&walk=1 */']
     for r, (art, _) in ROOMS.items():
         m = build(r); out.append(f"export const LEVEL5_WALK_{r.upper()} = '{rle(m)}';")
-        if r in PIECES:   # [picture, middle x, bottom y, width, height, stands on the floor?], furthest back first
-            rows = [f"['{n}', {x:.0f}, {b:.0f}, {w:.0f}, {h:.0f}, {1 if dep else 0}]" for n, x, b, w, h, dep in sorted(pieces(r), key=lambda q: (q[5] > 0, q[2]))]
+        if r in PIECES:   # [picture, middle x, bottom y, width, height, stands on the floor?, flipped?], furthest back first
+            rows = [f"['{n}', {x:.0f}, {b:.0f}, {w:.0f}, {h:.0f}, {1 if dep else 0}, {fl}]" for n, x, b, w, h, dep, fl in sorted(pieces(r), key=lambda q: (q[5] > 0, q[2]))]
             out.append(f"export const LEVEL5_PIECES_{r.upper()} = [\n    " + ',\n    '.join(rows) + '\n];')
         if len(sys.argv) > 1:
             bg = Image.open(f'assets/environment/level5/{art}.webp').convert('RGB').resize((W, H))
