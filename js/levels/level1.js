@@ -2156,6 +2156,7 @@ export function createLevel1(ui, opts = {}) {
         const footLift = L5 ? 27 * (OLLY_MAP_DRAW_SCALE - 1) : 0;   // his picture hangs 27 px below his spot at normal size; without this a bigger Olly's feet sink through the floor
         drawOlly(ctx, playerX + nud.x, playerY + nud.y - footLift, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
         if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
+        if (L5) drawRoomFronts(ctx);   // Level 5: furniture he is standing behind goes over him
         if (L3 && mode === 'map' && fxOn()) clubDecor.drawAir(ctx, t / 1000, Math.min(dt, .05), currentRoom);   // V11.88: the odd bat flying past
         if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
             if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
@@ -2246,6 +2247,20 @@ export function createLevel1(ui, opts = {}) {
             c.restore();
         }
         c.restore();
+    }
+    // Level 5: redraw a piece of the room picture (a sofa, a candle stand) over Olly while his feet are further back than it.
+    function drawRoomFronts(c) {
+        if (!mapBg.complete || !mapBg.naturalWidth) return;
+        const k = WORLD_W / 1672;   // outlines are in the picture's own pixels
+        for (const f of LV.rooms[currentRoom]?.fronts || []) {
+            if (y + 27 >= f.base) continue;   // his shoes reach 27 px below his spot
+            c.save();
+            c.beginPath();
+            f.outline.forEach(([px, py], i) => i ? c.lineTo(px * k, py * k) : c.moveTo(px * k, py * k));
+            c.closePath(); c.clip();
+            c.drawImage(mapBg, 0, 0, WORLD_W, WORLD_H);
+            c.restore();
+        }
     }
     // Tom hops along behind Olly once he's been met (front-on art only for now).
     function drawTomFollower(c, t, dt, walking) {
