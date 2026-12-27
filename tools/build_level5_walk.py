@@ -20,10 +20,13 @@ ROOMS = {
             [(785,600),(900,600),(900,672),(785,672)]],                            # the plaque table
  }),
  'garden': ('garden', {
-  'walk': [[(385,500),(480,496),(510,534),(640,534),(740,520),(960,520),(1060,534),(1190,534),(1235,500),(1330,500),(1400,535),(1290,575),(1190,612),(1120,665),(1060,690),(1060,765),(1140,815),(1150,871),(575,871),(575,815),(662,775),(662,690),(600,665),(540,620),(500,560),(380,545)]],
-  'block': [[(690,470),(1030,470),(1080,560),(1088,612),(1010,642),(858,650),(700,642),(632,612),(640,560)],   # the fountain and its roses
-            [(0,470),(400,470),(440,640),(560,690),(655,705),(655,760),(570,850),(560,941),(0,941)],                # bench, lantern and the left wall
-            [(1672,560),(1250,610),(1150,690),(1070,705),(1068,765),(1150,850),(1160,941),(1672,941)]],              # pond, rocks and the right wall
+  'walk': [[(250,440),(560,360),(1120,360),(1340,460),(1360,640),(1200,871),(500,871),(250,560)]],
+  'block': [[(250,250),(540,250),(585,410),(520,476),(440,500),(230,498)],          # greenhouse
+            [(560,250),(760,250),(760,345),(690,392),(560,392)], [(930,345),(930,250),(1130,250),(1130,392),(990,392)],   # back wall, hedges and flower urns
+            [(1125,250),(1672,250),(1672,540),(1440,520),(1325,508),(1185,438),(1120,425)],                             # candle table and its steps
+            [(1195,600),(1330,530),(1672,500),(1672,941),(1200,941),(1115,800),(1088,745),(1085,712),(1165,655)],       # pond and right wall
+            [(0,525),(385,525),(440,555),(520,650),(600,705),(632,712),(630,760),(595,830),(560,941),(0,941)],          # bench, lantern and left wall
+            [(700,560),(760,530),(915,530),(985,560),(985,585),(930,612),(840,618),(750,612),(695,585)]],                # the fountain where it meets the ground
  }),
  'filming': ('filming-room', {
   'walk': [[(340,722),(380,704),(530,700),(605,652),(690,640),(1080,642),(1190,650),(1205,672),(1305,672),(1345,650),(1428,646),(1445,606),(1570,606),(1585,672),(1672,690),(1672,768),(1560,768),(1475,850),(1475,871),(222,871),(172,790),(160,722)]],
@@ -41,6 +44,7 @@ ROOMS = {
 def pair(name, x, *rest):   # the same piece on both sides of the stairs (middle of the room = 836), the right-hand one flipped like a mirror
     return [(name, x, *rest), (name, 1672 - x, *rest, True)]
 PIECES = {
+ 'garden': [ ('garden-fountain', 838.5, 617, 263, -1) ],   # cut out of the garden picture itself and drawn in exactly the same place, so Olly can walk behind it (-1: no shadow, its floor shape is in ROOMS)
  'living': [
   ('fireplace', 222, 500, 232, 40), ('mirror', 232, 282, 124, 0),   # opposite the archway
   *pair('bust', 396, 474, 178, 14), *pair('plant', 508, 482, 160, 16), *pair('candle-stand', 606, 516, 215, 12),
@@ -51,8 +55,8 @@ PIECES = {
 # The first two corners are the front edge: Olly is behind the piece when his shoes are above that line.
 FEET = { 'sofa-angled': [(.05, .71), (.71, .99), (.89, .88), (.26, .60)] }
 PIECE_DIR = 'assets/environment/level5/pieces/'
-# Olly's size: (how far back he stops shrinking, his size there); the front is 3.55 everywhere. Must match level5-config.js (ollyFar, ollyScale).
-SIZES = { 'living': (440, 1.7) }
+# Olly's size: (how far back he stops shrinking, his size there, his size at the front). Must match level5-config.js (ollyFar, ollyScale, ollyScaleFront).
+SIZES = { 'living': (440, 1.7, 3.55), 'garden': (349, 1.4, 2.76) }
 def pieces(room):
     out = []
     for name, x, base, h, depth, *flip in PIECES.get(room, []):
@@ -69,14 +73,14 @@ def build(room):
     for name, x, base, w, h, depth, flip in pieces(room):
         l, r = x - w * .44, x + w * .44
         if name in FEET: blocks.append(feet(name, x, base, w, h, flip))
-        elif depth: blocks.append([(l, base - depth), (r, base - depth), (r, base), (l, base)])
+        elif depth > 0: blocks.append([(l, base - depth), (r, base - depth), (r, base), (l, base)])
     # Olly's spot is one point, but his shoes are wide. A spot only counts as floor if BOTH shoes miss the furniture: they reach 35 x his size
     # to each side and 8 to 27 px below the spot. His size is worked out once per piece, so the edges are straight and he slides along them without sticking.
-    far, back = SIZES.get(room, (640, 2.6))
+    far, back, front = SIZES.get(room, (640, 2.6, 3.55))
     for poly in blocks:
         b = Image.new('L', (W, H), 0); ImageDraw.Draw(b).polygon(poly, fill=255)
         x0, y0, x1, y1 = b.getbbox()
-        reach = 35 * (back + (3.55 - back) * max(0, min(1, ((y0 + y1) / 2 - 18 - far) / (828 - far))))
+        reach = 35 * (back + (front - back) * max(0, min(1, ((y0 + y1) / 2 - 18 - far) / (828 - far))))
         for y in range(max(0, (y0 - 32) // 4 * 4), min(H, y1), 4):
             for x in range(max(0, int(x0 - reach) // 4 * 4 - 4), min(W, int(x1 + reach) + 4), 4):
                 if b.crop((int(x + 2 - reach), y + 8, int(x + 2 + reach), y + 28)).getbbox(): d.rectangle((x, y, x + 3, y + 3), fill=0)
@@ -86,8 +90,8 @@ if __name__ == '__main__':
            '   Written by tools/build_level5_walk.py: change the floor outlines there, not here. See them in the game with ?level=5&walk=1 */']
     for r, (art, _) in ROOMS.items():
         m = build(r); out.append(f"export const LEVEL5_WALK_{r.upper()} = '{rle(m)}';")
-        if r in PIECES:   # [picture, middle x, bottom y, width, height, stands on the floor?, flipped?, then for angled pieces the corners of the floor patch: x, y, x, y...], furthest back first
-            rows = [f"['{n}', {x:.0f}, {b:.0f}, {w:.0f}, {h:.0f}, {1 if dep else 0}, {fl}{''.join(f', {round(q)}' for c in feet(n, x, b, w, h, fl) for q in c)}]" for n, x, b, w, h, dep, fl in sorted(pieces(r), key=lambda q: (q[5] > 0, q[2]))]
+        if r in PIECES:   # [picture, middle x, bottom y, width, height, stands on the floor? (2 = without a shadow), flipped?, then for angled pieces the corners of the floor patch: x, y, x, y...], furthest back first
+            rows = [f"['{n}', {x:.0f}, {b:.0f}, {w:.0f}, {h:.0f}, {2 if dep < 0 else 1 if dep else 0}, {fl}{''.join(f', {round(q)}' for c in feet(n, x, b, w, h, fl) for q in c)}]" for n, x, b, w, h, dep, fl in sorted(pieces(r), key=lambda q: (q[5] != 0, q[2]))]
             out.append(f"export const LEVEL5_PIECES_{r.upper()} = [\n    " + ',\n    '.join(rows) + '\n];')
         if len(sys.argv) > 1:
             bg = Image.open(f'assets/environment/level5/{art}.webp').convert('RGB').resize((W, H))

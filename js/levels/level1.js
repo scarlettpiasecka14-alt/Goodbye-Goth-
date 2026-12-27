@@ -2261,7 +2261,7 @@ export function createLevel1(ui, opts = {}) {
             if ((!!floor && y + 27 < edge) !== nearer) continue;   // his shoes reach 27 px below his spot
             const img = loadMapImage(LV.pieceDir + name + '.webp?v=12010');
             if (!img.ggReady) continue;
-            if (floor) { c.fillStyle = 'rgba(4,0,14,.38)'; c.beginPath(); if (feet.length) { for (let i = 0; i < feet.length; i += 2) c.lineTo(feet[i], feet[i + 1] + 4); } else c.ellipse(px, base - 3, w * .47, Math.max(5, h * .05), 0, 0, Math.PI * 2); c.fill(); }   // soft shadow so it sits on the floor
+            if (floor === 1) { c.fillStyle = 'rgba(4,0,14,.38)'; c.beginPath(); if (feet.length) { for (let i = 0; i < feet.length; i += 2) c.lineTo(feet[i], feet[i + 1] + 4); } else c.ellipse(px, base - 3, w * .47, Math.max(5, h * .05), 0, 0, Math.PI * 2); c.fill(); }   // soft shadow so it sits on the floor
             c.save(); c.translate(px, base - h); if (flip) c.scale(-1, 1);
             c.drawImage(img, -w / 2, 0, w, h);
             c.restore();

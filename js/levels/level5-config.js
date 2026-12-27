@@ -14,7 +14,7 @@
 
    There are no fights, challenges, items or boss yet: those need Scarlett's decisions. Until then the things every level is expected to have
    sit in a room called NOWHERE, so they are never drawn and never clickable. To add one, give it real x, y and room (as in level3-config.js). */
-import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT, LEVEL5_PIECES_LIVING } from './level5-walk.js?v=12010';
+import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT, LEVEL5_PIECES_LIVING, LEVEL5_PIECES_GARDEN } from './level5-walk.js?v=12010';
 
 const IMG = 'assets/environment/level5/';
 const NOWHERE = { x: -9999, y: -9999, room: 'nowhere' };
@@ -54,10 +54,11 @@ export const LEVEL5 = {
             ]
         },
         garden: {
-            name: 'The Garden', img: IMG + 'garden.webp?v=12010', walk: LEVEL5_WALK_GARDEN, zoom: 1.05, ollyScale: 2.6, ollyScaleFront: 3.55,
-            entries: { fromLibrary: { x: 785, y: 735 } },
+            name: 'The Garden', img: IMG + 'garden.webp?v=12010', walk: LEVEL5_WALK_GARDEN, zoom: 1.35, ollyFar: 349, ollyScale: 1.4, ollyScaleFront: 2.76,   // zoomed in more than the other rooms, so his numbers are smaller but he looks the same size on screen
+            pieces: LEVEL5_PIECES_GARDEN,   // the fountain, so he can walk behind it
+            entries: { fromLibrary: { x: 779, y: 700 } },
             doors: [
-                { id: 'toLibrary', kind: 'passage', x: 785, y: 845, to: 'library', entry: 'fromGarden', hint: 'Back to the Library', down: true }
+                { id: 'toLibrary', kind: 'passage', x: 779, y: 845, to: 'library', entry: 'fromGarden', hint: 'Back to the Library', down: true }
             ]
         },
         filming: {
