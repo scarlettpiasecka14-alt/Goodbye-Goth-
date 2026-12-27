@@ -8,8 +8,8 @@
    Mouse / touch, keyboard and controller all work (the controller sends the same keys, see gamepad.js).
 
    PICTURES: none exist yet, so she is drawn by code. When Scarlett's pictures arrive, save them in assets/minigames/kisses/ as <name>.webp (1672 x 941, her face
-   in the same spot in each; kiss-mark is 256 x 256) and add the name to ART_READY. Names: neutral, pleased, impatient, annoyed, storm-off, and the optional
-   delighted, flustered, furious, plus kiss-mark. If her face sits somewhere else in the real art, only SPOTS needs new numbers. */
+   in the same spot in each; kiss-mark is 256 x 256) and add the name to ART_READY. Names: neutral, pleased, impatient, annoyed, furious, plus kiss-mark, and the optional
+   delighted, flustered. Furious is also the face she storms off with: storming off is a movement, done here in code, not a picture of its own. If her face sits somewhere else in the real art, only SPOTS needs new numbers. */
 import { getBindings, isUsingPad } from '../controls.js?v=12010';
 import { playSfx } from '../audio.js?v=12010';
 
@@ -84,7 +84,7 @@ export function createKisses() {
 
     // Her face: hearts and events first, then the pace of the kissing.
     function mood() {
-        if (phase === 'storm') return 'storm-off';
+        if (phase === 'storm') return 'furious';
         if (phase === 'won') return 'delighted';
         if (shock > 0) return hearts <= 1 ? 'furious' : 'annoyed';
         if (joy > 0) return 'delighted';
@@ -115,7 +115,7 @@ export function createKisses() {
     }
     // Simple stand-in princess: brown hair, glasses, a small tiara. Same nine kissing places as the real art will have.
     function standInFace(m, t) {
-        const dark = '#2b1520', cross = m === 'annoyed' || m === 'furious' || m === 'storm-off';
+        const dark = '#2b1520', cross = m === 'annoyed' || m === 'furious';
         c.lineCap = c.lineJoin = 'round';
         c.fillStyle = '#4a2a20'; c.beginPath(); c.ellipse(836, 520, 330, 410, 0, 0, 7); c.fill(); c.fillRect(520, 560, 632, 400);
         c.fillStyle = '#c98d68'; c.fillRect(766, 720, 140, 160);
@@ -166,12 +166,10 @@ export function createKisses() {
         c.save();
         if (shake > 0) c.translate(Math.sin(t * 70) * 7 * shake / .35, 0);
         const im = pic(m) || (fallback && pic(fallback)) || pic('neutral');
-        if (im) c.drawImage(im, 0, 0, W, H);
-        else {
-            const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f6b8d0'); g.addColorStop(1, '#b56aa8'); c.fillStyle = g; c.fillRect(-20, 0, W + 40, H);
-            c.save(); if (phase === 'storm') c.translate(Math.max(0, phaseT - .7) ** 2 * 900, 0);   // she walks out of the picture
-            standInFace(m, t); c.restore();
-        }
+        const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f6b8d0'); g.addColorStop(1, '#b56aa8'); c.fillStyle = g; c.fillRect(-20, 0, W + 40, H);
+        c.save(); if (phase === 'storm') c.translate(Math.max(0, phaseT - .7) ** 2 * 900, 0);   // storming off: whichever face is showing slides out of view
+        if (im) c.drawImage(im, 0, 0, W, H); else standInFace(m, t);
+        c.restore();
         if (phase === 'play' && (easy || misses >= 4)) {   // the soft glow
             const zone = count >= ORDER[step][1] ? ORDER[step + 1][0] : ORDER[step][0];
             for (const s of SPOTS) if (s.zone === zone) { c.save(); c.translate(s.x, s.y); c.scale(s.rx, s.ry); const g = c.createRadialGradient(0, 0, .1, 0, 0, 1.2); g.addColorStop(0, `rgba(255,240,170,${.5 + .15 * Math.sin(t * 3)})`); g.addColorStop(1, 'rgba(255,240,170,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1.2, 0, 7); c.fill(); c.restore(); }
