@@ -58,7 +58,7 @@ FEET = { 'library-armchair': [(.40, 1), (.964, .803), (.971, .613), (.079, .759)
          'sofa-angled': [(.05, .71), (.71, .99), (.89, .88), (.26, .60)] }
 PIECE_DIR = 'assets/environment/level5/pieces/'
 # Olly's size: (how far back he stops shrinking, his size there, his size at the front). Must match level5-config.js (ollyFar, ollyScale, ollyScaleFront).
-SIZES = { 'library': (440, 1.49, 3.1), 'lift': (440, 1.49, 3.1), 'living': (440, 1.7, 3.55), 'garden': (349, 1.26, 2.48) }
+SIZES = { 'library': (440, 1.32, 2.76), 'lift': (440, 1.32, 2.76), 'living': (440, 1.7, 3.55), 'garden': (349, 1.26, 2.48) }
 def pieces(room):
     out = []
     for name, x, base, h, depth, *flip in PIECES.get(room, []):

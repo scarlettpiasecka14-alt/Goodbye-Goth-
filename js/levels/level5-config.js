@@ -47,7 +47,7 @@ export const LEVEL5 = {
             ]
         },
         library: {
-            name: 'The Library', img: IMG + 'library.webp?v=12010', walk: LEVEL5_WALK_LIBRARY, zoom: 1.2, ollyFar: 440, ollyScale: 1.49, ollyScaleFront: 3.1,
+            name: 'The Library', img: IMG + 'library.webp?v=12010', walk: LEVEL5_WALK_LIBRARY, zoom: 1.35, ollyFar: 440, ollyScale: 1.32, ollyScaleFront: 2.76,
             pieces: LEVEL5_PIECES_LIBRARY,   // the armchair, so he can walk behind it
             entries: { fromLiving: { x: 180, y: 645 }, fromGarden: { x: 1340, y: 645 } },
             doors: [
@@ -72,7 +72,7 @@ export const LEVEL5 = {
             ]
         },
         lift: {
-            name: 'The Lift Room', img: IMG + 'lift-room.webp?v=12010', walk: LEVEL5_WALK_LIFT, zoom: 1.2, ollyFar: 440, ollyScale: 1.49, ollyScaleFront: 3.1,
+            name: 'The Lift Room', img: IMG + 'lift-room.webp?v=12010', walk: LEVEL5_WALK_LIFT, zoom: 1.35, ollyFar: 440, ollyScale: 1.32, ollyScaleFront: 2.76,
             entries: { fromFilming: { x: 215, y: 712 } },
             doors: [
                 { id: 'toFilming', kind: 'passage', x: 100, y: 612, r: 50, to: 'filming', entry: 'fromLift', hint: 'Back to the Filming Room' },
