@@ -190,16 +190,15 @@ export const LEVEL3 = {
             text: 'You step into the occult star, hold your breath and wait for the inevitable, only... nothing happens. All there is, is a simple spellbook. Wait... is that Latin for \'requires blood\'? Strange, you must be missing something.' }
     },
 
-    // V11.61: the final Princess Question (Scarlett's wording and answers; reactions are in the Goth Girl Guide voice).
-    // 'reaction' is the cheeky line shown under the question when that wrong answer is clicked.
+    // Level 3 Princess Question: the goodnight question (Scarlett, 28 Dec; it replaced the chocolate one). Wrong answers have no commentary, only the buzz and her voice recording.
     princessQuestionData: {
         image: ENC + 'princess-question-art.webp?v=12020',
-        question: 'Select the best chocolate, and remember: princesses are never wrong.',
-        answers: [
-            { text: 'Galaxy Ripple', correct: false },
-            { text: 'Bounty', correct: false },
-            { text: 'Dairy Milk', correct: false },
-            { text: 'Milk Chocolate Lindor', correct: true }
+        question: 'What is the correct way to wish a princess goodnight?',
+        answers: [   // Scarlett 28 Dec: the correct one stays LAST
+            { text: "Sleep tight, don't let the bed bugs bite.", correct: false },
+            { text: 'Kind regards, Olly.', correct: false },
+            { text: 'Before you drift off, have you heard about the miracle of Istanbul?', correct: false },
+            { text: 'Sweetest of dreams for the sweetest of hearts.', correct: true }
         ],
         completedTitle: 'CONGRATULATIONS!',
         completedCopy: "You have remembered the most basic fact about the supposed love of your life. How romantic."
