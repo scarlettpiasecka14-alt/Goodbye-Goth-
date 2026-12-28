@@ -10,8 +10,8 @@
    PICTURES: none exist yet, so she is drawn by code. When Scarlett's pictures arrive, save them in assets/minigames/kisses/ as <name>.webp (1672 x 941, her face
    in the same spot in each; kiss-mark is 256 x 256) and add the name to ART_READY. Names: neutral, pleased, impatient, annoyed, storm-off, and the optional
    delighted, flustered, furious, plus kiss-mark. If her face sits somewhere else in the real art, only SPOTS needs new numbers. */
-import { getBindings, isUsingPad } from '../controls.js?v=12010';
-import { playSfx } from '../audio.js?v=12010';
+import { getBindings, isUsingPad } from '../controls.js?v=12020';
+import { playSfx } from '../audio.js?v=12020';
 
 const ART_READY = [];   // e.g. ['neutral', 'pleased', 'kiss-mark']
 const ART_DIR = 'assets/minigames/kisses/';
@@ -47,7 +47,7 @@ export function createKisses() {
     let fails = 0, saved = null;   // fails in a row, and the last finished ten: both survive TRY AGAIN and KEEP EXPLORING
     let step, count, hearts, misses, easy, phase, phaseT, marks, banner, bannerT, sinceKiss, lastGap, joy, shock, cursor, keysUsed, shake;
 
-    for (const n of ART_READY) if (!art[n]) { art[n] = new Image(); art[n].src = `${ART_DIR}${n}.webp?v=12010`; }
+    for (const n of ART_READY) if (!art[n]) { art[n] = new Image(); art[n].src = `${ART_DIR}${n}.webp?v=12020`; }
     const pic = n => (art[n]?.complete && art[n].naturalWidth ? art[n] : null);
 
     function reset() {
