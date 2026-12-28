@@ -350,6 +350,12 @@ export const JOURNAL = {
                 about: "A rather peculiar guest list. The names appear to change when nobody is looking. I could have sworn one of them was still there a moment ago. I wonder where the previous guests have gone\u2026"
             },
             {   // PLACEHOLDER wording: waiting for Scarlett's own lines
+                id: 'last-waltz', name: 'THE LAST WALTZ', where: 'Level 4 · Candyland', key: 'curio:lastWaltz',
+                quip: "(Placeholder.)",
+                image: 'assets/items/last-waltz/music-box.webp', imageFit: 'contain', unlock: seen('curio:lastWaltz'),
+                about: "(Placeholder: Tom's entry for the music box goes here.)"
+            },
+            {   // PLACEHOLDER wording: waiting for Scarlett's own lines
                 id: 'lens-of-desire', name: 'THE LENS OF DESIRE', where: 'Level 5 · The Content House', key: 'curio:lensOfDesire',
                 quip: "(Placeholder.)",
                 image: 'assets/items/lens-of-desire/camera.webp', imageFit: 'contain', unlock: seen('curio:lensOfDesire'),

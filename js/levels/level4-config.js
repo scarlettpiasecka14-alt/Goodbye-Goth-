@@ -55,6 +55,7 @@ export const LEVEL4 = {
         { x: 700, y: 120, rx: 260, ry: 120, a: .5, seed: 14.7 }, { x: 200, y: 850, rx: 200, ry: 140, a: .5, seed: 15.5 }, { x: 1700, y: 170, rx: 240, ry: 130, a: .55, seed: 16.3 },
         { x: 2880, y: 300, rx: 210, ry: 170, a: .6, seed: 17.1 }, { x: 2900, y: 900, rx: 210, ry: 130, a: .55, seed: 17.9 }
     ],
+    lastWaltz: { x: 2432, y: 300 },                // The Last Waltz music box (curiosity), beside the path in front of the factory
     journalPlaces: [],
 
     // PLACEHOLDER wording, kept plain on purpose: Scarlett has not approved any of these lines.
