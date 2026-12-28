@@ -36,10 +36,18 @@ function loadAtlasSet(dir, names) {
         }
     }).catch(() => {});
 }
+function loadSophiaStills() {   // her arena, her standing picture and her arrows
+    if (cfgArena.src) return;
+    cfgArena.src = 'assets/arenas/cfg-arena.webp';   // V11.02: loaded before the fight, so Level 1's arena never flashes up first
+    cfgIdleStill.src = 'assets/characters/chaosfairy/chaosfairy-idle.webp';
+    lightningImg.src = 'assets/items/sophia-arrow-lightning.webp';
+    dartImg.src = 'assets/items/sophia-dart.webp';
+    glowArrowImg.src = 'assets/items/sophia-arrow-glowing.webp?v=12020';
+    arrowImg.src = 'assets/items/sophia-arrow.webp';
+}
 export function preloadLevel2Foes() {
     preloadDevilsFingers();
-    cfgArena.src || (cfgArena.src = 'assets/arenas/cfg-arena.webp');   // V11.02: loaded before the fight, so Level 1's arena never flashes up first
-    cfgIdleStill.src || (cfgIdleStill.src = 'assets/characters/chaosfairy/chaosfairy-idle.webp');
+    loadSophiaStills();
     loadAtlasSet('assets/characters/chaosfairy', CFG_CLIPS);
 }
 const cfgArena = new Image();
@@ -87,10 +95,10 @@ export function createFoe(type, api) {
 // - Sounds: her own files are used as soon as they're in assets/audio/sfx/ (names in SOPHIA_SFX);
 //   until then she stays quiet instead of borrowing Zombie Goth's groans.
 const cfgIdleStill = new Image();
-const lightningImg = new Image(); lightningImg.src = 'assets/items/sophia-arrow-lightning.webp';   // V11.05: Scarlett's lightning arrow
-const dartImg = new Image(); dartImg.src = 'assets/items/sophia-dart.webp';   // V11.72: optional, Scarlett's poison dart (pointing DOWN); a code-drawn dart is used until the file exists
-const glowArrowImg = new Image(); glowArrowImg.src = 'assets/items/sophia-arrow-glowing.webp?v=12020';   // V11.53: Scarlett's pink glowing arrow (Magenta Mist Enchanted Arrow), keyed + red fringe fixed
-const arrowImg = new Image(); arrowImg.src = 'assets/items/sophia-arrow.webp';   // V11.02: the arrow from Scarlett's archery-set art
+const lightningImg = new Image();   // V11.05: Scarlett's lightning arrow
+const dartImg = new Image();   // V11.72: optional, Scarlett's poison dart (pointing DOWN); a code-drawn dart is used until the file exists
+const glowArrowImg = new Image();   // V11.53: Scarlett's pink glowing arrow (Magenta Mist Enchanted Arrow), keyed + red fringe fixed
+const arrowImg = new Image();   // V11.02: the arrow from Scarlett's archery-set art
 const ARROW_W = 150;   // V11.70: ONE size for every arrow (plain, pink, lightning): this width, drawn at 1.5x = about 225 px on screen. Change it to resize them all together
 const SOPHIA_SFX = ['sophia-bow-draw', 'sophia-arrow-release', 'sophia-lightning-charge',
     'sophia-vanish', 'sophia-appear', 'sophia-storm', 'sophia-hurt-1', 'sophia-hurt-2', 'sophia-hurt-3', 'sophia-hurt-heavy', 'sophia-giggle-1'];
@@ -116,8 +124,7 @@ const SOPHIA_LINES = {
     whatever: { file: 'sophia-ugh-whatever', text: 'Ugh, whatever.' }
 };
 function createChaosFairy(api) {
-    cfgArena.src || (cfgArena.src = 'assets/arenas/cfg-arena.webp');
-    cfgIdleStill.src || (cfgIdleStill.src = 'assets/characters/chaosfairy/chaosfairy-idle.webp');
+    loadSophiaStills();
     checkSophiaSfx();
     api.preload?.(Object.values(SOPHIA_LINES).map(l => l.file));
     const MS = 1000 / 12;

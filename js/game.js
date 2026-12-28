@@ -1,5 +1,5 @@
 import { StoryController } from './story.js?v=12020';
-import { createLevel1, resetRingTutorials } from './levels/level1.js?v=12020';
+import { createLevel1, resetRingTutorials, warmLevel } from './levels/level1.js?v=12020';
 import { LEVEL2 } from './levels/level2-config.js?v=12020';   // V9.94: Level 2 runs on the Level 1 engine
 import { LEVEL5 } from './levels/level5-config.js?v=12020';   // Level 5 (the content house): only its map so far
 import { LEVEL4 } from './levels/level4-config.js?v=12020';   // Level 4 (Candyland), same engine again
@@ -185,6 +185,13 @@ function showTitle(){
       </div>
     </section>`;
 
+  // Once the title picture is up, quietly fetch the map for whichever level gets opened next: the newest save's level, or Level 1 for a new game.
+  const art = root.querySelector('.perfect-title-art'), warm = () => setTimeout(() => {
+    const saves = Array.from({ length: SLOT_COUNT }, (_, i) => readSlot(i + 1)).filter(Boolean).sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
+    warmLevel(saves[0]?.level || 1);
+  }, 600);
+  if(art.complete) warm(); else { art.addEventListener('load', warm, { once:true }); art.addEventListener('error', warm, { once:true }); }
+
   document.getElementById('title-art-new').addEventListener('click', () => showSlotPicker('new'));
   document.getElementById('title-load').addEventListener('click', () => showSlotPicker('load'));
   document.getElementById('title-settings').addEventListener('click', openSettings);
@@ -192,6 +199,7 @@ function showTitle(){
 }
 
 function showIntro(){
+  warmLevel(1);   // a new game: Level 1's map downloads during the intro
   playMusic('', 2500);                        // title song fades out slowly as the intro begins
   setLoopSfx('ambience', true, .4);    // dark ambience under the intro; stops when the cutscene starts
   const story = new StoryController(root, showGothAbyss);
@@ -547,7 +555,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
 
   initSettings();
   playMusic('map');   // map + story music (assets/audio/music/map.mp3); starts after the first click
-  const level = createLevel1(ui, { level: levelNum, carry });
+  const level = createLevel1(ui, { level: levelNum, carry, loading: loadSaved });
   ui.encounterReady.addEventListener('click',()=>level.confirmEncounter());
   ui.encounterExplore.addEventListener('click',()=>level.closeEncounter());
   ui.retryCombat.addEventListener('click',()=>level.retryCombat());
@@ -630,7 +638,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   // V10.50: Punch and Heavy Attack are separate keys now (no more tap-vs-hold on one key) - each
   // just fires immediately on keydown. If Heavy isn't unlocked yet, combatHeavyAttack() itself
   // shows the "locked" message and does nothing, same as it always has.
-  function isInFight(){ return !ui.combat.classList.contains('hidden') || !!level.inExtraFight?.(); }   // V9.94: Devil's Fingers / Sophia have their own arena
+  function isInFight(){ return !ui.combat.classList.contains('hidden'); }   // V9.94: Devil's Fingers / Sophia have their own arena
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey || e.metaKey || e.altKey) return;
     const act = actionForKey(e.key);

@@ -187,6 +187,10 @@ function patDespillCanvas(img, keepBrightEdges = false) {
     return cv;
 }
 let patAssetsRequested = false;
+function loadChestArt() {   // her reward chest and the vines over it
+    if (!chestPack.img.src) chestPack.img.src = 'assets/environment/chest-open.webp?v=12020';
+    if (!chestVinesImg.src) chestVinesImg.src = 'assets/environment/chest-vines.webp?v=12020';
+}
 // V9.95: start downloading the two images the fight needs on frame 1 (intro + jab) as early as
 // possible — when the level loads — without decoding them into bitmaps (which is what eats memory).
 // The browser caches the downloaded file, so when loadPatriciaAssets() fires later and sets the same
@@ -196,6 +200,7 @@ let patEssentialsPreloaded = false;
 function preloadPatriciaEssentials() {
     if (patEssentialsPreloaded || patAssetsRequested) return;
     patEssentialsPreloaded = true;
+    loadChestArt();
     for (const name of ['dialogue', 'intro', 'jab']) {   // V10.60: 'dialogue' added - the fight now OPENS on it (her pre-fight speech), with 'intro' needed moments later for the 3-2-1 countdown
         if (!patAtlas[name]) continue;
         const img = patAtlas[name].img;
@@ -205,6 +210,7 @@ function preloadPatriciaEssentials() {
 function loadPatriciaAssets() {
     if (patAssetsRequested) return;
     patAssetsRequested = true;
+    loadChestArt();
     // V9.84: used to wait for img.decode() to finish before even STARTING createImageBitmap - two
     // decodes of the same giant sheet ran back-to-back instead of in parallel. That caused "her sword
     // swipe sometimes plays slow/blurry, sometimes fine": every draw call falls back to the raw <img>
@@ -440,7 +446,7 @@ const PAT_DEFEAT_HOLD_MS = 450;   // no death animation any more: she freezes fo
 // V9.80: the reward chest (Patricia's chest) opening clip, 97 frames at 24 fps (tools/build_chest.py)
 const chestPack = { img: new Image(), frames: CHEST_ATLAS_DATA.frames.map(f => [f[0], f[1], f[2], f[3], f[4] / 0.28, f[5] / 0.28]), scale: 0.28 };   // V9.80: the table's offsets are in atlas pixels; the draw multiplies by the scale, so they are pre-divided (the chest used to sit too low and off to one side)
 const CHEST_FRAME_MS = 1000 / 24, CHEST_REWARDS_AT_MS = 4200;   // V9.99c: let the 97-frame chest animation fully finish (~4042ms) before rewards pop up
-const chestVinesImg = new Image(); chestVinesImg.src = 'assets/environment/chest-vines.webp?v=12020';   // V9.80: wisteria vine art to drape over the chest's cut-off base
+const chestVinesImg = new Image();   // downloaded with the chest, once her art starts loading   // V9.80: wisteria vine art to drape over the chest's cut-off base
 
 export function createPatriciaFight(S) {
     const { CHAIN_FLOOR_Y, COMBAT_W, applyZombieDamage, drawSpeechBubble, endCombat, held, isChainFight, isPatriciaFight, queueRingTutorial, ui, updateChainStunMeter } = S;

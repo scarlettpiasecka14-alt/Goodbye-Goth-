@@ -67,10 +67,15 @@ const ART_FILES = { scarlett_full: 'scarlett-full.webp', intro: 'intro-still.web
     head_neutral: 'head-neutral.webp', head_grumpy: 'head-grumpy.webp', head_happy: 'head-happy.webp', head_delighted: 'head-delighted.webp',
     burrito_rolled: 'burrito-rolled.webp', burrito_rolled_sc: 'burrito-rolled-sourcream.webp' };
 const ART = {};
-for (const k in ART_FILES) {
-    const im = new Image();
-    im.onload = () => { ART[k] = im; };
-    im.src = ART_DIR + ART_FILES[k];
+let artRequested = false;
+function loadBurritoArt() {   // called when Level 3 (or the burrito preview) opens, not on the title screen
+    if (artRequested) return;
+    artRequested = true;
+    for (const k in ART_FILES) {
+        const im = new Image();
+        im.onload = () => { ART[k] = im; };
+        im.src = ART_DIR + ART_FILES[k];
+    }
 }
 // Which arrival voice clips actually exist (checked once per shift, so a missing file never causes an error or a silent retry loop).
 const VOICE_OK = new Set(); let voiceProbed = false;
@@ -98,6 +103,7 @@ const LAYOUT_RT = { start: null, scale: 1 };   // where START really is right no
 const SH = a => `rgba(0,0,0,${a})`;
 
 export function createLevel3(ui, hostOpts = null) {
+    loadBurritoArt();
     // V11.40: hostOpts = { hosted: true } when Level 3 (the room-based level in level1.js) borrows this module for its relationship
     // challenge, Princess Burrito: runBurrito() shows it full screen and hands the result back through a callback.
     const hosted = !!hostOpts?.hosted;
