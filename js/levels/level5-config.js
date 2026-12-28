@@ -85,7 +85,7 @@ export const LEVEL5 = {
     // Nothing to do here yet (see the note at the top).
     enemies: () => [],
     relationshipChallenge: { x: 1070, y: 735, room: 'filming' },   // The Perfect Photo (js/levels/perfect-photo.js), on the right of the rug
-    princessQuestion: NOWHERE,
+    princessQuestion: { x: 1050, y: 470, room: 'garden' },   // by the steps up to the candlelit table
     key: NOWHERE,
     gate: { x: 772, y: 400, room: 'lift' },
     gateNear: { ...NOWHERE, r: 0 },
@@ -99,7 +99,26 @@ export const LEVEL5 = {
             text: 'The Perfect Photo: she poses, you take the picture. Fit her in the frame and snap before she moves. Every photo gets posted, so three bad ones and she takes her phone back. Are you ready?'
         },
         // PLACEHOLDER picture (Scarlett's lift room) and wording. Shown until Olly has this level's item, which is not decided yet.
+        princessQuestion: {
+            role: 'princessQuestion', name: 'PRINCESS QUESTION',
+            image: 'assets/encounters/level1/princess-question-encounter.webp',
+            text: 'Are you ready?'
+        },
         lockedGate: { role: 'lockedGate', name: 'THE GATE', image: IMG + 'lift-room.webp?v=12010', text: 'A lift. The doors are shut.' }
+    },
+    // Scarlett's question and answers (28 Dec). shuffle: the four answers change places each time it opens.
+    princessQuestionData: {
+        image: 'assets/encounters/level1/princess-question-art.webp?v=12010',
+        shuffle: true,
+        question: 'What is the correct way to tell a princess you love her?',
+        answers: [
+            { text: 'I love you', correct: false },
+            { text: 'Your butt is perfect', correct: false },
+            { text: 'Alright mate', correct: false },
+            { text: '*presents ring*', correct: true }
+        ],
+        completedTitle: 'CONGRATULATIONS!',
+        completedCopy: 'Correct.'   // PLACEHOLDER wording
     },
     relationshipCompleted: {   // PLACEHOLDER picture and wording
         image: 'assets/encounters/level1/relationship-challenge-completed.webp', title: 'CHALLENGE COMPLETE!', copy: 'Six photos, all of them postable.'
