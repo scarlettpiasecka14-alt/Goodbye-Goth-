@@ -48,7 +48,7 @@ export const CHEAT_MENU = [
     { title: 'Level 4 (jumps there first)', items: [
         { label: 'Play 100 Kisses', code: 'kisses' }, { label: 'Princess Question', code: 'candyland question' },
         { label: 'Everything done + syrup, on the dock', code: 'syrup' }, { label: 'Boss card (fight not built yet)', code: 'pink princess' } ] },
-    { title: 'Level 5 (jumps there first)', items: [ { label: 'The Lens of Desire (magic camera)', code: 'lens of desire' } ] },
+    { title: 'Level 5 (jumps there first)', items: [ { label: 'The Lens of Desire (magic camera)', code: 'lens of desire' }, { label: 'Play The Perfect Photo', code: 'perfect photo' } ] },
     { title: 'Tutorials and intros', items: [
         { label: 'Show combat tutorial again', code: 'tutorial' }, { label: 'ZG 3-2-1: new', code: 'intro new' }, { label: 'ZG 3-2-1: old', code: 'intro old' }, { label: 'ZG 3-2-1: random', code: 'intro random' } ] },
 ];
@@ -150,6 +150,11 @@ function runCode(raw) {
         if (hooks.level?.() !== 4) hooks.goToLevel4?.();
         const ok = c === 'kisses' ? hooks.playFindPrincess?.() : c === 'candyland question' ? hooks.openPrincessQuestion?.() : hooks.level4Dock?.(c === 'pink princess');
         return ok ? 'Level 4: ' + c + '.' : 'Could not do that right now.';
+    }
+    if (c === 'perfect photo') {
+        if (hooks.mode?.() !== 'map') return 'Go back to the map first.';
+        if (hooks.level?.() !== 5) hooks.goToLevel5?.();
+        return hooks.playFindPrincess?.() ? 'The Perfect Photo started.' : 'Could not do that right now.';
     }
     if (c === 'lens of desire') {   // Level 5: hop there if we are somewhere else, then stand near the camera
         if (hooks.mode?.() !== 'map') return 'Go back to the map first.';

@@ -12,7 +12,7 @@
    All coordinates are world pixels on a 1536 x 864 room (the art is 1672 x 941, scaled by 0.9187).
    Walk grids come from tools/build_level5_walk.py (see them with ?level=5&walk=1).
 
-   There are no fights, challenges, items or boss yet: those need Scarlett's decisions. Until then the things every level is expected to have
+   There are no fights, items or boss yet: those need Scarlett's decisions. Until then the things every level is expected to have
    sit in a room called NOWHERE, so they are never drawn and never clickable. To add one, give it real x, y and room (as in level3-config.js). */
 import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT, LEVEL5_PIECES_LIVING, LEVEL5_PIECES_GARDEN, LEVEL5_PIECES_LIBRARY, LEVEL5_PIECES_FILMING } from './level5-walk.js?v=12010';
 
@@ -84,7 +84,7 @@ export const LEVEL5 = {
 
     // Nothing to do here yet (see the note at the top).
     enemies: () => [],
-    relationshipChallenge: NOWHERE,
+    relationshipChallenge: { x: 1070, y: 735, room: 'filming' },   // The Perfect Photo (js/levels/perfect-photo.js), on the right of the rug
     princessQuestion: NOWHERE,
     key: NOWHERE,
     gate: { x: 772, y: 400, room: 'lift' },
@@ -93,8 +93,19 @@ export const LEVEL5 = {
     combatBackground: null,
     keyItem: null,
     encounters: {
+        relationshipChallenge: {
+            role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
+            image: 'assets/encounters/level1/relationship-challenge-encounter.webp',   // PLACEHOLDER picture (the standard card) and wording
+            text: 'The Perfect Photo: she poses, you take the picture. Fit her in the frame and snap before she moves. Every photo gets posted, so three bad ones and she takes her phone back. Are you ready?'
+        },
         // PLACEHOLDER picture (Scarlett's lift room) and wording. Shown until Olly has this level's item, which is not decided yet.
         lockedGate: { role: 'lockedGate', name: 'THE GATE', image: IMG + 'lift-room.webp?v=12010', text: 'A lift. The doors are shut.' }
+    },
+    relationshipCompleted: {   // PLACEHOLDER picture and wording
+        image: 'assets/encounters/level1/relationship-challenge-completed.webp', title: 'CHALLENGE COMPLETE!', copy: 'Six photos, all of them postable.'
+    },
+    relationshipFailed: {
+        image: 'assets/encounters/level1/relationship-challenge-encounter.webp', title: 'NOT THIS TIME', copy: 'She has taken her phone back.'
     },
     defeat: {},
     // The Lens of Desire (curiosity): x, y = the floor in front of its flight case, shelf = the top of the case, rests = where the two photos land
@@ -113,5 +124,5 @@ export const LEVEL5 = {
     boss: null,
 
     // PLACEHOLDER wording, kept plain on purpose.
-    dialogue: { walking: '', start: 'Level 5.', loaded: 'Game loaded.', retreat: '' }
+    dialogue: { walking: '', start: 'Level 5.', loaded: 'Game loaded.', retreat: '', photoLeft: 'You leave. For now.' }
 };

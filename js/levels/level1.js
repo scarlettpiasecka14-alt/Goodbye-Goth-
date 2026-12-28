@@ -10,6 +10,7 @@ import { createLevel2 } from './level2.js?v=12010';
 import { LEVEL5 } from './level5-config.js?v=12010';   // Level 5, the content house (rooms, like Level 3)
 import { LEVEL4 } from './level4-config.js?v=12010';   // Level 4, Candyland (one double-width map)
 import { createKisses } from './kisses.js?v=12010';
+import { createPerfectPhoto } from './perfect-photo.js?v=12010';
 import { showBossPreview } from '../bosses/level4-boss-preview.js?v=12010';
 import { LEVEL3, GUEST_LIST_SPOT, L3_PROPS, L3_PROP_DIR } from './level3-config.js?v=12010';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=12010';   // its relationship challenge, Princess Burrito
@@ -601,6 +602,7 @@ export function createLevel1(ui, opts = {}) {
     // V11.40: Level 3's Princess Burrito runs full screen from level3.js, the same way Level 2 borrows Find the Princess
     const burrito = L3 ? createLevel3({ canvas: document.createElement('canvas') }, { hosted: true }) : null;
     const kisses = L4 ? createKisses() : null;   // Level 4's relationship challenge, 100 Kisses
+    const perfectPhoto = L5 ? createPerfectPhoto() : null;   // Level 5's relationship challenge, The Perfect Photo
     const tomSprite = LV ? Object.assign(new Image(), { src: 'assets/characters/tom/tom-front.webp' }) : null;
     const tomJournalIcon = LV ? Object.assign(new Image(), { src: 'assets/icons/tom-journal.webp' }) : null;
     let metTom = L3 || L4 || L5, tomX = 0, tomY = 0;   // V11.40: Tom already travels with Olly by Level 3
@@ -3107,6 +3109,15 @@ export function createLevel1(ui, opts = {}) {
             if (r.passed) { relationshipDone = true; stats(); const c = LV.relationshipCompleted; showCompletionScreen(c.image, '100 Kisses complete', c.title, c.copy, 'KEEP EXPLORING'); }
             else if (r.finished) { const f = LV.relationshipFailed; showCompletionScreen(f.image, '100 Kisses failed', f.title, f.copy, 'TRY AGAIN', 'fp-retry'); }
             else { ui.dialogue.textContent = LV.dialogue.kissesLeft; stats(); }
+        });
+    }
+    function startPerfectPhoto() {   // same steps as 100 Kisses
+        mode = 'relationship';
+        perfectPhoto.run(r => {
+            mode = 'map';
+            if (r.passed) { relationshipDone = true; stats(); saveGame(true); const c = LV.relationshipCompleted; showCompletionScreen(c.image, 'The Perfect Photo complete', c.title, c.copy, 'KEEP EXPLORING'); }
+            else if (r.finished) { const f = LV.relationshipFailed; showCompletionScreen(f.image, 'The Perfect Photo failed', f.title, f.copy, 'TRY AGAIN', 'fp-retry'); }
+            else { ui.dialogue.textContent = LV.dialogue.photoLeft; stats(); }
         });
     }
     function startBurrito() {
@@ -5631,6 +5642,7 @@ export function createLevel1(ui, opts = {}) {
     function startFindPrincess() {
         mode = 'relationship';
         if (L4) { startKisses(); return; }
+        if (L5) { startPerfectPhoto(); return; }
         if (L3) { startBurrito(); return; }   // V11.40: Level 3's relationship challenge is Princess Burrito
         extras.runFindPrincess(r => {
             mode = 'map';
@@ -6063,7 +6075,7 @@ export function createLevel1(ui, opts = {}) {
         clearInterval(enemyTimer); enemyTimer = null;
         clearInterval(autosaveTimer); autosaveTimer = null;
         clearInterval(vialTimer); vialTimer = 0;   // V11.85
-        try { dj?.destroy?.(); guestList?.destroy?.(); lens?.destroy?.(); } catch (e) {}   // 22 Dec: close Level 3's DJ pop-up / guest list quietly
+        try { dj?.destroy?.(); guestList?.destroy?.(); lens?.destroy?.(); perfectPhoto?.stop(); } catch (e) {}   // 22 Dec: close Level 3's DJ pop-up / guest list quietly
         try { extras?.dispose?.(); } catch (e) {}   // 22 Dec: also stop the hosted Devil's Fingers / Sophia / Find the Princess loop and its overlay
         setLoopSfx('footsteps', false); setLoopSfx('ambience', false);   // 22 Dec: a stopped level must not leave its walking / ambience loops running
         if (onVisFlush) document.removeEventListener('visibilitychange', onVisFlush);
