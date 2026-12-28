@@ -1949,7 +1949,6 @@ export function createPatriciaFight(S) {
     function drawJabCharge(c, enemyX, nowMs) { /* removed — no charge-up orb */ }
     // Fight tuning panel: when her clock is nudged, the times she keeps for herself move with it (back = the same nudge, applied to a time)
     function patShiftClock(back) {
-        if (patRecoverClip) patRecoverClip.at = back(patRecoverClip.at);
         patJabChargeSoundAt = back(patJabChargeSoundAt);
         if (patSpark) { patSpark.born = back(patSpark.born); if (patSpark.hasHit) patSpark.lastHitAt = back(patSpark.lastHitAt); }
     }

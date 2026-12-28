@@ -5965,9 +5965,7 @@ export function createLevel1(ui, opts = {}) {
     let onVisFlush = null;
     let autosaveTimer = null;
     function primaryAction() {
-        if (mode === 'encounter')
-            startEncounterFight();
-        else if (mode === 'combat') { if (patReward) patChestInteract(); else jump(); }
+        if (mode === 'combat') { if (patReward) patChestInteract(); else jump(); }
         else if (mode === 'map')
             checkTriggers()
     }
