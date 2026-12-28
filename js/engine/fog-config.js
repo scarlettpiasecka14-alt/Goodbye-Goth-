@@ -114,6 +114,8 @@ export const FOG = {
         ground: { count: 30, alpha: .6, size: 1.1, drift: 1.1, push: 100, reachX: 560, reachDown: 300 },
         ghost: 0.35, veil: 1.6, mistAlpha: .6,
     },
+    // ---- LEVEL 5: the content house (no fog at all; delete `off: true` and copy Level 3's numbers to give it some) ----
+    5: { off: true, cover: false, density: 1, colour: '176,80,190', colour2: '150,66,176', colour3: '120,50,150', mist1: '255,150,236', mist2: '214,106,230', wisp: '255,176,244' },
 };
 
 // Levels with no block of their own borrow Level 1's.

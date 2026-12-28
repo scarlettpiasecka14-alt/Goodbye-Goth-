@@ -7,8 +7,10 @@ import { actionHint, hintHTML, unlockControl, isUsingPad, actionForKey } from '.
 // are borrowed from level2.js. With no level option everything below behaves exactly as Level 1.
 import { LEVEL2 } from './level2-config.js?v=12020';
 import { createLevel2 } from './level2.js?v=12020';
+import { LEVEL5 } from './level5-config.js?v=12020';   // Level 5, the content house (rooms, like Level 3)
 import { LEVEL4 } from './level4-config.js?v=12020';   // Level 4, Candyland (one double-width map)
 import { createKisses } from './kisses.js?v=12020';
+import { createPerfectPhoto } from './perfect-photo.js?v=12020';
 import { showBossPreview } from '../bosses/level4-boss-preview.js?v=12020';
 import { LEVEL3, GUEST_LIST_SPOT, L3_PROPS, L3_PROP_DIR } from './level3-config.js?v=12020';   // V11.40: Level 3, The Lost Souls Club (a level made of rooms)
 import { createLevel3 } from './level3.js?v=12020';   // its relationship challenge, Princess Burrito
@@ -35,6 +37,7 @@ import { createBoundDagger } from '../engine/bound-dagger.js?v=12020';   // V11.
 import { drawInspectPill } from '../engine/cemetery-bat.js?v=12020';
 import { drawCuriosityGlow, flushCuriosityHum } from '../engine/curiosity-glow.js?v=12020';   // V11.78: purple sparks + hum instead of an always-on INSPECT label
 import { createGuestList } from '../engine/guest-list.js?v=12020';   // the Fading Guest List curiosity (Level 3)
+import { createLensOfDesire } from '../engine/lens-of-desire.js?v=12020';   // The Lens of Desire curiosity (Level 5)
 import { createDjBooth, djCardImage } from '../engine/dj-booth.js?v=12020';   // V11.61: the DJ booth pop-up (Level 3)
 import { DJ_PLAYLISTS, DJ_BOOTH, DJ_TEXT, DJ_ENCOUNTER, DJ_ICON, DJ_ICON_H } from './level3-djbooth-config.js?v=12020';
 import { playTomTalk } from '../engine/tom-talk.js?v=12020';   // V10.82: Stardew-style Tom conversation   // V10.68: the Zombie Goth fight teaches the controls
@@ -413,7 +416,7 @@ const WALK = (() => {
     return g;
 })();
 // V9.94: the active walk grid (Level 1's by default; Level 2 swaps in its own when it starts).
-const lvOf = s => (s && [2, 3, 4].includes(s.level) ? s.level : 1);   // V11.40: which level a save belongs to
+const lvOf = s => (s && [2, 3, 4, 5].includes(s.level) ? s.level : 1);   // V11.40: which level a save belongs to
 let ACTIVE_WALK = WALK;
 let ACTIVE_ROWS = WALK_ROWS;   // V11.40: how many rows the active walk grid has (Level 3's rooms are shorter)
 function decodeWalkRle(rle, rows = WALK_ROWS) {
@@ -558,8 +561,10 @@ function drawOlly(ctx, x, y, s=.78, t=0, front=true, dir='right', moving=false, 
 
 export function createLevel1(ui, opts = {}) {
     // V9.94: which level this is. LV = null means Level 1 (nothing changes); LV = LEVEL2 for Level 2.
-    const LV = { 2: LEVEL2, 3: LEVEL3, 4: LEVEL4 }[opts.level] || null;
-    const L3 = !!(LV && LV.rooms3);   // V11.40: Level 3 = a level made of rooms (see the 'ROOMS' block below)
+    const LV = { 2: LEVEL2, 3: LEVEL3, 4: LEVEL4, 5: LEVEL5 }[opts.level] || null;
+    const L3 = LV === LEVEL3;   // Level 3's own things: the DJ, the Vault, the burrito, the star
+    const ROOMS = !!(LV && LV.rooms);   // a level made of rooms (Levels 3 and 5): see the 'ROOMS' block below
+    const L5 = LV === LEVEL5;   // Level 5 is only its map so far
     const isL2 = LV === LEVEL2, L4 = LV === LEVEL4;   // for the few things that belong to one level only
     // V10.36: Level 2's combat background is a wide-open grass field with no close-up ground
     // texture or perspective lines near the bottom of frame (unlike Level 1's tiled stone
@@ -572,10 +577,10 @@ export function createLevel1(ui, opts = {}) {
     const decor2 = isL2 ? createLevel2Decor() : null;   // V11.86
     WORLD_W = LV?.worldW || 1536;
     WALK_COLS = WORLD_W / WALK_CELL;
-    const fx = createFx(LV ? 2 : 1, WORLD_W);   // V11.30: one effects painter for this level (map + fights)
+    const fx = createFx(LV ? 2 : 1, WORLD_W, LV?.vignette ?? 1);   // V11.30: one effects painter for this level (map + fights)
     MAP_ZOOM = LV ? (LV.rooms?.[LV.startRoom]?.zoom || LV.mapZoom) : 1.5;   // V11.85: Level 3's first room has its own zoom
-    WORLD_H = L3 ? LV.worldH : 1024;
-    ACTIVE_ROWS = L3 ? WORLD_H / WALK_CELL : WALK_ROWS;
+    WORLD_H = ROOMS ? LV.worldH : 1024;
+    ACTIVE_ROWS = ROOMS ? WORLD_H / WALK_CELL : WALK_ROWS;
     ACTIVE_WALK = LV ? decodeWalkRle(LV.walkRle, ACTIVE_ROWS) : WALK;
     ACTIVE_START = LV ? { ...LV.start } : { x: 240, y: 372 };
     walkDebugCanvas = null;
@@ -583,8 +588,8 @@ export function createLevel1(ui, opts = {}) {
     let mapBg = LV ? loadMapImage(LV.mapBg) : mapBackground;   // V11.40: let, because Level 3 swaps it for each room
     // Level 1: start fetching the Level 2 map quietly in the background, so it's long ready by the time Level 2 starts.
     if (!LV) setTimeout(preloadLevel2Map, 15000);
-    const keySprite = LV ? Object.assign(new Image(), { src: LV.keyItem.mapImg || LV.keyItem.img }) : goldenKeySprite;   // V11.71: Level 3's pin has a wide map sprite and a square backpack icon
-    if (LV) ITEM_INFO.key = { ...ITEM_INFO.key, ...LV.keyItem };
+    const keySprite = LV?.keyItem ? Object.assign(new Image(), { src: LV.keyItem.mapImg || LV.keyItem.img }) : goldenKeySprite;   // V11.71: Level 3's pin has a wide map sprite and a square backpack icon
+    if (LV?.keyItem) ITEM_INFO.key = { ...ITEM_INFO.key, ...LV.keyItem };
     let OLLY_MAP_DRAW_SCALE = 1.0;   // V11.78: ONE Olly size on every level (Scarlett 21 Dec). It was .92 / .80 / 1.0. Tom is sized from this too (see drawTomFollower).
     // Level 2 borrows Find the Princess / Devil's Fingers / Sophia from level2.js (its own overlay + canvas).
     let extras = null;
@@ -597,16 +602,17 @@ export function createLevel1(ui, opts = {}) {
     // V11.40: Level 3's Princess Burrito runs full screen from level3.js, the same way Level 2 borrows Find the Princess
     const burrito = L3 ? createLevel3({ canvas: document.createElement('canvas') }, { hosted: true }) : null;
     const kisses = L4 ? createKisses() : null;   // Level 4's relationship challenge, 100 Kisses
+    const perfectPhoto = L5 ? createPerfectPhoto() : null;   // Level 5's relationship challenge, The Perfect Photo
     const tomSprite = LV ? Object.assign(new Image(), { src: 'assets/characters/tom/tom-front.webp' }) : null;
     const tomJournalIcon = LV ? Object.assign(new Image(), { src: 'assets/icons/tom-journal.webp' }) : null;
-    let metTom = L3 || L4, tomX = 0, tomY = 0;   // V11.40: Tom already travels with Olly by Level 3
+    let metTom = L3 || L4 || L5, tomX = 0, tomY = 0;   // V11.40: Tom already travels with Olly by Level 3
     let tomTalking = false;   // V10.82: the Stardew-style chat with Tom is on screen (see playTomCutscene)
     setTimeout(loadCombatAssets, 2500);   // start fetching fight art in the background once the level opens
     // V9.80: Patricia's art (about 490 MB once decoded, x2 as bitmaps) is no longer loaded when the level opens: it loads when you reach her (boss screen / fight). On an 8 GB Mac it was starving the game of memory.
     // V9.95: but the two essential sheets (intro + jab, ~5 MB total) are preloaded as soon as the level
     // opens — just the network download, no decode/bitmap, so negligible memory — giving the browser's
     // HTTP cache a full head start. By the time the player reaches Patricia, they're already cached.
-    if (!L3 && !L4) setTimeout(preloadPatriciaEssentials, 4000);
+    if (!L3 && !L4 && !L5) setTimeout(preloadPatriciaEssentials, 4000);
     const ctx = ui.canvas.getContext('2d'),
         cctx = ui.combatCanvas.getContext('2d'),
         rctx = ui.relationshipCanvas.getContext('2d');
@@ -732,7 +738,7 @@ export function createLevel1(ui, opts = {}) {
         { x: 1180, y: 980, rx: 125, ry: 78, a: .20, seed: 36.0, edge: true }
     ];
     // V9.94: Level 2 has its own patches over its objectives; the general fog banks are shared.
-    const FOG_PATCHES = L3 ? [] : L4 ? LV.fogPatches : LV ? LV.fogPatches.concat(FOG_PATCHES_L1.slice(10)) : FOG_PATCHES_L1.concat([{ x: 565, y: 402, rx: 125, ry: 90, a: 1, seed: 77.7 }, { x: 540, y: 380, rx: 110, ry: 80, a: 1, seed: 78.3 },
+    const FOG_PATCHES = ROOMS ? [] : L4 ? LV.fogPatches : LV ? LV.fogPatches.concat(FOG_PATCHES_L1.slice(10)) : FOG_PATCHES_L1.concat([{ x: 565, y: 402, rx: 125, ry: 90, a: 1, seed: 77.7 }, { x: 540, y: 380, rx: 110, ry: 80, a: 1, seed: 78.3 },
         // V11.61: thick banks ringing the start (Olly begins at 240,372) so the opening feels hemmed in by fog
         { x: 410, y: 340, rx: 95, ry: 80, a: 1, seed: 90.1 }, { x: 255, y: 215, rx: 105, ry: 70, a: 1, seed: 90.8 }, { x: 105, y: 500, rx: 100, ry: 75, a: 1, seed: 91.5 }, { x: 340, y: 520, rx: 105, ry: 70, a: 1, seed: 92.2 }, { x: 95, y: 330, rx: 75, ry: 70, a: .9, seed: 92.9 }]);   // V11.15: two extra dense banks right on Zombie Goth's spot (Level 1 only), so the fog really hides her now she no longer fades
 
@@ -1330,8 +1336,8 @@ export function createLevel1(ui, opts = {}) {
     const MAX_HP = 100;
     // V11.40: which room Olly is in (Level 3 only). `here(room)` is true for anything that lives in the current room - and for
     // everything on Levels 1 and 2, which have no rooms, so those two levels behave exactly as before.
-    let currentRoom = L3 ? LV.startRoom : null;
-    const here = r => !L3 || !r || currentRoom === r;
+    let currentRoom = ROOMS ? LV.startRoom : null;
+    const here = r => !ROOMS || !r || currentRoom === r;
     if (LV) {   // V9.94: Level 2 positions (the gate is the glowing doorway, the key is the pendant)
         Object.assign(relationshipChallenge, LV.relationshipChallenge);
         Object.assign(princessQuestion, LV.princessQuestion);
@@ -1346,7 +1352,7 @@ export function createLevel1(ui, opts = {}) {
         // visual position and the hit-detection position would drift apart on Level 2.
         COMBAT_GROUND_Y = LV ? 470 + 100 : 470;
     const combatBackgroundImage = new Image();
-    combatBackgroundImage.src = LV ? LV.combatBackground : 'assets/environment/combat-background-level1.webp';
+    if (!LV || LV.combatBackground) combatBackgroundImage.src = LV ? LV.combatBackground : 'assets/environment/combat-background-level1.webp';
     const patriciaArenaImage = new Image();
     patriciaArenaImage.src = 'assets/arenas/patricia-arena.webp?v=12020';   // V9.30: Patricia's own arena
 
@@ -1534,7 +1540,7 @@ export function createLevel1(ui, opts = {}) {
         const stepX = moveX / steps, stepY = moveY / steps;
         const canStand = (nx, ny) => {
             if (blockedWorld(nx, ny, 0)) return false;
-            if (!L3 && !L4 && Math.hypot(nx - boss.x, ny - boss.y) < 24 && !unlockedBoss()) return false;   // (Level 3's 'gate' is a star on the floor, so it never blocks)
+            if (!ROOMS && !L4 && Math.hypot(nx - boss.x, ny - boss.y) < 24 && !unlockedBoss()) return false;   // (Level 3's 'gate' is a star on the floor, so it never blocks)
             return true;
         };
         let moved = false;
@@ -1553,7 +1559,7 @@ export function createLevel1(ui, opts = {}) {
             // Directional appearance is controlled by setMoveKey(), so short
             // taps remain visible as a sticky pose. Keep movement direction
             // separate from the visual facing state.
-            ui.dialogue.textContent = LV ? LV.dialogue.walking : 'The cemetery is strangely peaceful. Somewhere nearby, a goth is probably plotting.';
+            if (!LV || LV.dialogue.walking) ui.dialogue.textContent = LV ? LV.dialogue.walking : 'The cemetery is strangely peaceful. Somewhere nearby, a goth is probably plotting.';
         }
     }
 
@@ -1565,6 +1571,7 @@ export function createLevel1(ui, opts = {}) {
     function l3TasksDone() { return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length; }   // the three required Level 3 tasks (the Vault and the DJ are optional)
     function objectivesComplete() {
         if (L3) return l3TasksDone() && (vaultSeen || keyCollected);   // V11.71: Level 3: the pin drops once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
+        if (L5) return false;   // no tasks (and so no key) in Level 5 yet
         if (L4) return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length;   // Level 4: the syrup drops once every required task is done
         return kills >= 2 && relationshipDone && puzzleSolved && (!LV || metTom)   // V9.94: Level 2 also needs Tom found
     }
@@ -1967,7 +1974,7 @@ export function createLevel1(ui, opts = {}) {
             ui.hpFill.style.width = (hp / maxHp * 100) + '%';
         if (ui.vialFill) ui.vialFill.style.width = (inventory.vialOn ? Math.min(inventory.vialLost || 0, maxHp - hp) / maxHp * 100 : 0) + '%';   // V11.85: the vial's red part of the bar
         if (inventory.vialOn && !vialTimer) startVialDrain();   // also restarts the drain after a load or a level change
-        ui.gothEl.textContent = `${kills}/${L3 || L4 ? enemies.filter(e => !e.optional).length : 2}`;
+        ui.gothEl.textContent = `${kills}/${L3 || L4 || L5 ? enemies.filter(e => !e.optional).length : 2}`;
         ui.relEl.textContent = relationshipDone ? 'Solved' : 'Locked';
         ui.puzzleEl.textContent = puzzleSolved ? 'Answered' : 'Locked';
         if (ui.journalOpenButton) ui.journalOpenButton.classList.toggle('hidden', !(LV && metTom));   // V10.18: Tom's Journal button lives inside the backpack now - only shows once Tom's actually with you
@@ -2044,6 +2051,8 @@ export function createLevel1(ui, opts = {}) {
         }
     }) : null;
     function drawWorld(t, dt = 1 / 60) {
+        const room = ROOMS && LV.rooms[currentRoom];
+        if (room?.ollyScaleFront) OLLY_MAP_DRAW_SCALE = room.ollyScale + (room.ollyScaleFront - room.ollyScale) * Math.max(0, Math.min(1, (y - (room.ollyFar || 640)) / (828 - (room.ollyFar || 640))));   // Level 5: closer to the camera = bigger
         updateMapCursor();
         const vw = ui.canvas.clientWidth || 1000,
             vh = ui.canvas.clientHeight || 600;
@@ -2062,13 +2071,13 @@ export function createLevel1(ui, opts = {}) {
             ctx.fillStyle = '#120d16'; ctx.fillRect(0, 0, vw, vh);
             ctx.fillStyle = `rgba(246,230,238,${.55 + .35 * Math.sin(t / 380)})`;
             ctx.font = 'italic 22px Georgia, serif'; ctx.textAlign = 'center';
-            ctx.fillText(L4 ? LV.loadingText : L3 ? 'The club is still warming up...' : 'The forest is still arranging itself...', vw / 2, vh / 2);
+            ctx.fillText(LV.loadingText ? LV.loadingText : L3 ? 'The club is still warming up...' : 'The forest is still arranging itself...', vw / 2, vh / 2);
             ctx.restore();
             return;
         }
         ctx.save();
         ctx.scale(sx, sy);
-        const zoom = MAP_ZOOM;
+        const zoom = ROOMS ? Math.max(MAP_ZOOM, vw / WORLD_W, vh / WORLD_H) : MAP_ZOOM;   // a zoomed-out room never shrinks smaller than the screen (no blank edges on a big monitor)
         const playerX = x,
             playerY = y,
             viewW = vw / zoom,
@@ -2091,6 +2100,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.fillRect(0, 0, WORLD_W, WORLD_H)
         }
         if (L4) drawL4Seam(t / 1000);
+        if (L5) drawRoomPieces(ctx, false);   // Level 5: separate furniture that is further back than Olly
         if (decor && mode === 'map' && fxOn()) decor.drawGround(ctx, t / 1000);   // V11.85: cobwebs, ivy, wax, mist wisps, broken stones
         if (L3) drawRoomDressing(t / 1000);   // V11.40: code-drawn glows over the room picture (souls, DJ, the star)
         if (L3 && mode === 'map' && fxOn()) clubDecor.drawGround(ctx, t / 1000, currentRoom);   // V11.88: smoke, flames, disco ball, dust, glitter (map only, off with Low graphics)
@@ -2127,7 +2137,7 @@ export function createLevel1(ui, opts = {}) {
         }
         if (L4 && !gateOpened) drawMarker(ctx, boatIcon, boss.x, boss.y - 58, 84, 84, '', t / 1000);   // Level 4's gate icon, over the dock
         if (isL2 && !gateOpened) drawOrbPulse(ctx, boss.x, boss.y, t / 1000);
-        if (L3) drawL3Markers(t / 1000);   // V11.40: doors, the star (= the gate)   // V10.4: removed leftover -58 offset so the icon centers on the arch art
+        if (ROOMS) drawL3Markers(t / 1000);   // V11.40: doors, the star (= the gate)   // V10.4: removed leftover -58 offset so the icon centers on the arch art
         if (!LV && !gateOpened && gateLockSprite.complete && gateLockSprite.naturalWidth) {
             ctx.save();
             ctx.translate(boss.x, boss.y - 58 + Math.sin(t / 360) * 3);
@@ -2143,12 +2153,23 @@ export function createLevel1(ui, opts = {}) {
             if (mode === 'map' && dagger.available()) { const dp = dagger.pos(); drawCuriosityGlow(ctx, dp.x, dp.y, 40, t / 1000, Math.hypot(x - dp.x, y - dp.y)); }
             dagger.draw(ctx, dn, dn && mouseOver(dagger.pos().x, dagger.pos().y, 52));
         }
+        if (lens && currentRoom === LV.lensOfDesire.room) {   // Level 5's magic camera and its photos: it runs itself once Olly is near (js/engine/lens-of-desire.js)
+            lens.setDiscovered(!!journalSeen[LENS_KEY]);
+            if (mode === 'map' && !l3Busy) lens.update(dt, x, y);
+            lens.draw(ctx, x, y);
+        }
         const mapMoving = mode === 'map' && (held.up || held.down || held.left || held.right);
         const tomOn = LV && (metTom || tomTalking);
         if (tomOn && mapMoving) drawTomFollower(ctx, t / 1000, dt, true);   // walking: Tom hops close behind, Olly drawn over him
         const nud = dagger ? dagger.nudge() : { x: 0, y: 0 };   // V11.26: Olly leans toward the dagger, then flinches back
-        drawOlly(ctx, playerX + nud.x, playerY + nud.y, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
+        const footLift = L5 ? 27 * (OLLY_MAP_DRAW_SCALE - 1) : 0;   // his picture hangs 27 px below his spot at normal size; without this a bigger Olly's feet sink through the floor
+        drawOlly(ctx, playerX + nud.x, playerY + nud.y - footLift, OLLY_MAP_DRAW_SCALE, t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
         if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
+        if (L5) drawRoomPieces(ctx, true);   // Level 5: furniture he is standing behind goes over him
+        if (lens && currentRoom === LV.lensOfDesire.room) {
+            const pt = mode === 'map' && !l3Busy && mapPointer && lens.canUse(x, y) ? canvasPointToWorld(mapPointer) : null;
+            lens.drawFront(ctx, pt ? lens.photoAt(pt.x, pt.y) : -1);   // INSPECT only on hover, and the flash
+        }
         if (L3 && mode === 'map' && fxOn()) clubDecor.drawAir(ctx, t / 1000, Math.min(dt, .05), currentRoom);   // V11.88: the odd bat flying past
         if (bat) {   // V11.25: he only moves while Olly is on the map, and is drawn under the fog like everything else
             if (mode === 'map') { bat.setDiscovered(!!journalSeen[BAT_KEY]); bat.update(dt, x, y); }
@@ -2163,7 +2184,7 @@ export function createLevel1(ui, opts = {}) {
         updateFogParting(t);
         fx.mapWorld(ctx, t / 1000, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });
         if (decor2 && mode === 'map' && fxOn()) decor2.draw(ctx, t / 1000, dt, { x: camX - viewW / 2, y: camY - viewH / 2, w: viewW, h: viewH });   // V11.86: Level 2 forest atmosphere (map only, off with low graphics, never blocks anything)   // V11.30: lantern/candle glow + drifting particles, under the fog
-        if (prefOn('fog')) {
+        if (prefOn('fog') && !FC.off) {
             if (FOG_COVER) {
                 // V11.67: the fog sheet itself sways a few pixels and gently "breathes" (gets a touch thinner and thicker); calm mode and motion 0 switch this off.
                 const mot = FC_MOTION * (fogCalm() ? .4 : 1), pulse = fogCalm() ? 0 : (FC.pulse || 0);
@@ -2240,11 +2261,31 @@ export function createLevel1(ui, opts = {}) {
         }
         c.restore();
     }
+    // Level 5: furniture that is separate from the room picture. Called twice: once before Olly (pieces further back than his feet)
+    // and once after him (pieces nearer the camera), which is what lets him walk behind a sofa.
+    function drawRoomPieces(c, nearer) {
+        for (const [name, px, base, w, h, floor, flip, ...feet] of LV.rooms[currentRoom]?.pieces || []) {
+            let edge = base;   // where the piece meets the floor at the front
+            if (feet.length) {   // a piece drawn at an angle: its front edge slants, so use the height of that edge where Olly is
+                const [ax, ay, bx, by] = feet;
+                edge = ay + (by - ay) * Math.max(0, Math.min(1, (x - ax) / (bx - ax)));
+            }
+            if ((!!floor && y + 27 < edge) !== nearer) continue;   // his shoes reach 27 px below his spot
+            const img = loadMapImage(LV.pieceDir + name + '.webp?v=12020');
+            if (!img.ggReady) continue;
+            if (floor === 1) { c.fillStyle = 'rgba(4,0,14,.38)'; c.beginPath(); if (feet.length) { for (let i = 0; i < feet.length; i += 2) c.lineTo(feet[i], feet[i + 1] + 4); } else c.ellipse(px, base - 3, w * .47, Math.max(5, h * .05), 0, 0, Math.PI * 2); c.fill(); }   // soft shadow so it sits on the floor
+            c.save(); c.translate(px, base - h); if (flip) c.scale(-1, 1);
+            c.drawImage(img, -w / 2, 0, w, h);
+            c.restore();
+        }
+    }
     // Tom hops along behind Olly once he's been met (front-on art only for now).
     function drawTomFollower(c, t, dt, walking) {
         const TOM_IDLE_GAP = 60;   // V11.67: THE one number - how far Tom sits to the side when Olly is standing still (was 66, too far; ~45 is where Olly's shoes stop covering him)
-        const side = walking ? 40 : TOM_IDLE_GAP;
-        const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' ? -side : side), targetY = tomTalking ? LV.tomJournal.y + 22 : y + (walking ? 18 : 8);   // V10.82: waits by the hollow while you're chatting
+        const gapK = L5 ? OLLY_MAP_DRAW_SCALE : 1;   // Level 5 draws both of them much bigger, so the gap and Tom's shadow width grow too (other levels unchanged)
+        const side = (walking ? 40 : TOM_IDLE_GAP) * gapK;
+        const onPhotos = lens && here(LV.lensOfDesire.room) && x - side < LV.lensOfDesire.tomMinX;   // Level 5: he would be sitting on the camera's photos, so he goes to Olly's other side
+        const targetX = tomTalking ? LV.tomJournal.x + 34 : x - (facingDir === 'left' || onPhotos ? -side : side), targetY = tomTalking ? LV.tomJournal.y + 22 : y + (walking ? 18 : 8);   // V10.82: waits by the hollow while you're chatting
         const k = 1 - Math.exp(-12 * Math.min(dt || .016, .05));   // V11.00: was 5 - at Olly's speed that left Tom ~100px behind; 12 keeps him close
         tomX += (targetX - tomX) * k;
         tomY += (targetY - tomY) * k;
@@ -2252,7 +2293,7 @@ export function createLevel1(ui, opts = {}) {
         c.save();
         c.translate(tomX, tomY - hop);
         c.fillStyle = SH(.3);
-        c.beginPath(); c.ellipse(0, 20 + hop, 16, 5, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(0, 20 + hop, 16 * gapK, 5 * gapK, 0, 0, Math.PI * 2); c.fill();
         if (tomSprite.complete && tomSprite.naturalWidth) {
             const h = 31 * (OLLY_MAP_DRAW_SCALE / .8), w = h * (tomSprite.naturalWidth / tomSprite.naturalHeight);   // V10.27: Scarlett - too big next to Olly, 50% smaller
             c.drawImage(tomSprite, -w / 2, -h * .82, w, h);
@@ -2263,7 +2304,7 @@ export function createLevel1(ui, opts = {}) {
         const rect = ui.canvas.getBoundingClientRect(),
             vw = ui.canvas.clientWidth || 1000,
             vh = ui.canvas.clientHeight || 600;
-        const zoom = MAP_ZOOM;
+        const zoom = ROOMS ? Math.max(MAP_ZOOM, vw / WORLD_W, vh / WORLD_H) : MAP_ZOOM;   // a zoomed-out room never shrinks smaller than the screen (no blank edges on a big monitor)
         const sx = (e.clientX - rect.left) * (vw / rect.width),
             sy = (e.clientY - rect.top) * (vh / rect.height),
             viewW = vw / zoom,
@@ -2652,11 +2693,12 @@ export function createLevel1(ui, opts = {}) {
         return enemies.some(z => !z.dead && here(z.room) && near(z.x, z.y, 70))
             || !!(bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y))   // V11.25
             || !!(dagger && dagger.canInspect(x, y) && dagger.hit(pt.x, pt.y))   // V11.26
+            || !!(lens && !l3Busy && here(LV.lensOfDesire.room) && lens.canUse(x, y) && lens.photoAt(pt.x, pt.y) >= 0)
             || (LV && !metTom && !tomTalking && near(LV.tomJournal.x, LV.tomJournal.y, 58))
             || (!relationshipDone && here(relationshipChallenge.room) && near(relationshipChallenge.x, relationshipChallenge.y, 58))
             || (!puzzleSolved && here(princessQuestion.room) && near(princessQuestion.x, princessQuestion.y, 58))
             || (objectivesComplete() && !keyCollected && here(key.room) && near(key.x, key.y, 55))
-            || (L3 ? !!l3Target(pt, near) : near(boss.x, boss.y - 58, 66, 150));
+            || (ROOMS ? !!l3Target(pt, near) : near(boss.x, boss.y - 58, 66, 150));
     }
     function updateMapCursor() {
         const want = mode === 'map' && mapPointer && mapClickable(mapPointer) ? 'pointer' : '';
@@ -2680,6 +2722,7 @@ export function createLevel1(ui, opts = {}) {
         const near = (px, py, r, pad = STAND_PAD) => Math.hypot(pt.x - px, pt.y - py) < r && Math.hypot(x - px, y - py) < r + pad;
         if (bat && bat.canInspect(x, y) && bat.hit(pt.x, pt.y)) { bat.inspect(x, y); return; }   // V11.25: click the perched bat
         if (dagger && dagger.canInspect(x, y) && dagger.hit(pt.x, pt.y)) { if (dagger.inspect(x, y)) playMagicZap('charge', .7); return; }   // V11.26: click the dagger
+        if (lens && here(LV.lensOfDesire.room) && lens.photoAt(pt.x, pt.y) >= 0 && useLens(lens.photoAt(pt.x, pt.y))) return;
         const enemyHit = enemies.find(z => !z.dead && here(z.room) && near(z.x, z.y, 70));
         if (enemyHit) {
             openInteractionEncounter(enemyHit.type === 'shambler' ? 'zombieGoth' : enemyHit.type === 'devilsfingers' ? 'devilsFingers' : enemyHit.type === 'firegoth' ? 'fireGoth' : enemyHit.type === 'soulzombie' ? 'soulZombie' : 'chainGoth', enemyHit);
@@ -2700,7 +2743,7 @@ export function createLevel1(ui, opts = {}) {
             playSfx('pickup');   // assets/audio/sfx/pickup.mp3
             inventory.key = 1;
             refreshInventoryUI();
-            if (!L3 && !L4) discover('item:pendant');   // V10.65: Tom's Journal - Items & Equipment
+            if (!L3 && !L4 && !L5) discover('item:pendant');   // V10.65: Tom's Journal - Items & Equipment
             if (LV) ui.dialogue.textContent = LV.dialogue.keyPickup.replace('{inv}', actionHint('inventory'));
             else ui.dialogue.textContent = '🔑 A little brass key drops onto the cobblestones. Finally, a sensible piece of game design. Take it to the gate: open your backpack (' + actionHint('inventory') + '), select the key and press USE.';
             stats();
@@ -2712,7 +2755,7 @@ export function createLevel1(ui, opts = {}) {
         // against its icon the way he can with a journal or key lying in the open - the
         // collision boundary stops him a bit further back than that. Give it extra standing
         // allowance on top of the usual pad so "standing in front of the gate" reliably counts.
-        if (L3) { const tg = l3Target(pt, near); if (tg) l3Activate(tg); return; }   // V11.40: doors and the star (the gate)
+        if (ROOMS) { const tg = l3Target(pt, near); if (tg) l3Activate(tg); return; }   // V11.40: doors and the star (the gate)
         if (near(boss.x, boss.y - 58, 66, STAND_PAD + 90)) {
             if (!keyCollected) {
                 openInteractionEncounter('lockedGate');
@@ -2727,7 +2770,7 @@ export function createLevel1(ui, opts = {}) {
     });
 
     // =====================================================================================================
-    // V11.40: ROOMS (Level 3, The Lost Souls Club). Everything below only runs when L3 is true.
+    // V11.40: ROOMS (Level 3, The Lost Souls Club, and Level 5, the content house). The room parts run when ROOMS is true, Level 3's own things when L3 is true.
     // A room = its own picture + walk grid + door list (all in level3-config.js). Olly's health, backpack, journal, defeated
     // goths and every "done" flag live in the same variables as every other level, so changing room can never reset them.
     // =====================================================================================================
@@ -2818,6 +2861,37 @@ export function createLevel1(ui, opts = {}) {
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - glClosedAt < 500) return;
         if (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') { if (guestListNear() && mode === 'map' && !l3Busy) { e.preventDefault(); openGuestList(); } }
     });
+    // THE LENS OF DESIRE (Level 5 curiosity, Filming Room). The camera wakes by itself; picking up a photo develops both, then Olly and Tom talk.
+    // Once they have finished it saves 'curio:lensOfDesire', which unlocks Tom's journal entry. The art, movement and timing live in js/engine/lens-of-desire.js.
+    const LENS_KEY = 'curio:lensOfDesire';
+    let lensClosedAt = 0, lensNewlySeen = false;
+    const lens = L5 ? createLensOfDesire({
+        ...LV.lensOfDesire,
+        talk: done => playTomTalk({ lines: LV.lensOfDesire.lines, portraits: { Tom: 'assets/characters/tom/tom-front.webp', Olly: 'assets/characters/olly-portrait.webp' }, onDone: done }),
+        onOpen: () => { l3Busy = true; held.up = held.down = held.left = held.right = false; playSfx('click'); },
+        onClose: () => {
+            l3Busy = false; lensClosedAt = performance.now();
+            if (lensNewlySeen) {
+                lensNewlySeen = false;
+                playSfx('pickup');
+                showSpecialDiscovery({ kicker: 'CURIOSITY FOUND · LEVEL 5', name: 'THE LENS OF DESIRE', line: metTom ? "Added to Tom's Journal." : 'If only you had somewhere to write this down, a notebook could come in handy.' });
+            }
+            holdJournalNotes(false, 1800);
+        },
+        onMuffle: on => muffleMusic(on),
+        onDiscover: () => {
+            if (journalSeen[LENS_KEY]) return;
+            holdJournalNotes(true);
+            discover(LENS_KEY);
+            lensNewlySeen = true;
+            saveGame(true);
+        }
+    }) : null;
+    function useLens(i) { return !!lens && mode === 'map' && !l3Busy && here(LV.lensOfDesire.room) && lens.use(i, x, y); }
+    if (L5) window.addEventListener('keydown', e => {
+        if (stopped || e.repeat || e.ctrlKey || e.metaKey || e.altKey || performance.now() - lensClosedAt < 500) return;
+        if ((e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump') && useLens(-1)) e.preventDefault();
+    });
     // V11.75: Enter / Space / E / the interact button (a controller's A) also works on a clue or the vault door when Olly stands next to it.
     if (L3) window.addEventListener('keydown', e => {
         if (stopped) return;   // 22 Dec: a torn-down Level 3 must not answer key presses
@@ -2896,9 +2970,9 @@ export function createLevel1(ui, opts = {}) {
     // every doorway, so arriving through a door (or coming back from a fight beside one) never bounces him straight back out.
     let l3DoorArmed = false;
     function l3WalkThroughDoors() {
-        if (!L3 || !LV || mode !== 'map' || l3Busy) return;
+        if (!ROOMS || mode !== 'map' || l3Busy) return;
         const R = LV.rooms[currentRoom]; if (!R) return;
-        const hit = R.doors.find(d => (d.kind === 'passage' || d.kind === 'vaultDoor' || d.kind === 'whipping') && Math.hypot(x - d.x, y - d.y) < 70);   // V11.96: the corridor's Vault and Whipping doors work by walking too (only passages did before), and the trigger is a little wider (55 -> 70)
+        const hit = R.doors.find(d => (d.kind === 'passage' || d.kind === 'vaultDoor' || d.kind === 'whipping') && Math.hypot(x - d.x, y - d.y) < (d.r || 70));   // V11.96: the corridor's Vault and Whipping doors work by walking too (only passages did before), and the trigger is a little wider (55 -> 70)
         if (!hit) { l3DoorArmed = true; return; }
         if (!l3DoorArmed) return;
         l3DoorArmed = false;
@@ -2908,6 +2982,7 @@ export function createLevel1(ui, opts = {}) {
     function l3Doors() {
         const R = LV.rooms[currentRoom];
         const list = R.doors.slice();
+        if (!L3) return list;   // everything below is Level 3's own
         if (currentRoom === 'ritual') list.push({ id: 'star', kind: 'star', x: LV.star.cx, y: LV.star.cy, hint: 'The occult star' });   // V11.73: the gate icon, in the middle of the star on the floor (same job as Level 1's gate and Level 2's orb)
         if (currentRoom === DJ_BOOTH.room) list.push({ id: 'djBooth', kind: 'djBooth', x: DJ_BOOTH.x, y: DJ_BOOTH.y, hint: DJ_BOOTH.hint });
         if (currentRoom === GUEST_LIST_SPOT.room) list.push({ id: 'guestList', kind: 'guestList', x: GUEST_LIST_SPOT.x, y: GUEST_LIST_SPOT.y, hint: GUEST_LIST_SPOT.hint });
@@ -2922,7 +2997,7 @@ export function createLevel1(ui, opts = {}) {
         return list;
     }
     function l3Target(pt, near) {
-        if (!L3 || mode !== 'map' || l3Busy) return null;
+        if (!ROOMS || mode !== 'map' || l3Busy) return null;
         for (const d of l3Doors()) {
             const big = d.kind === 'star';
             if (near(d.x, d.y, big ? 80 : 62, big ? 170 : (d.pad || 110))) return d;
@@ -2943,6 +3018,7 @@ export function createLevel1(ui, opts = {}) {
         if (d.kind === 'passage' || d.kind === 'vaultDoor') { playSfx('click'); changeRoom(d.to, d.entry); return; }
         if (d.kind === 'whipping') { playSfx('click'); l3Talk(LV.whippingTalk); return; }
         if (d.kind === 'star') { playSfx('click'); clickL3Gate(); return; }
+        if (d.kind === 'gate') { openInteractionEncounter('lockedGate'); return; }   // Level 5's lift: only the locked card until its item, cutscene and boss exist
         if (d.kind === 'djBooth') { openDjBooth(); return; }
         if (d.kind === 'guestList') { openGuestList(); return; }
         if (d.kind === 'vaultSpot') { playSfx('click'); vault.doorClick(); return; }
@@ -3033,6 +3109,15 @@ export function createLevel1(ui, opts = {}) {
             if (r.passed) { relationshipDone = true; stats(); const c = LV.relationshipCompleted; showCompletionScreen(c.image, '100 Kisses complete', c.title, c.copy, 'KEEP EXPLORING'); }
             else if (r.finished) { const f = LV.relationshipFailed; showCompletionScreen(f.image, '100 Kisses failed', f.title, f.copy, 'TRY AGAIN', 'fp-retry'); }
             else { ui.dialogue.textContent = LV.dialogue.kissesLeft; stats(); }
+        });
+    }
+    function startPerfectPhoto() {   // same steps as 100 Kisses
+        mode = 'relationship';
+        perfectPhoto.run(r => {
+            mode = 'map';
+            if (r.passed) { relationshipDone = true; stats(); saveGame(true); const c = LV.relationshipCompleted; showCompletionScreen(c.image, 'The Perfect Photo complete', c.title, c.copy, 'KEEP EXPLORING'); }
+            else if (r.finished) { const f = LV.relationshipFailed; showCompletionScreen(f.image, 'The Perfect Photo failed', f.title, f.copy, 'TRY AGAIN', 'fp-retry'); }
+            else { ui.dialogue.textContent = LV.dialogue.photoLeft; stats(); }
         });
     }
     function startBurrito() {
@@ -3158,7 +3243,7 @@ export function createLevel1(ui, opts = {}) {
                 if (!l3Busy && Math.hypot(x - d.x, y - d.y) < 230 && mouseOver(ks.cx, ks.cy, 62)) drawInspectPill(ctx, ks.cx, ks.y - 12);
                 return;
             }
-            if (d.kind === 'whipping') {
+            if (d.kind === 'whipping' || d.kind === 'gate') {
                 if (gateLockSprite.complete && gateLockSprite.naturalWidth) {
                     ctx.save(); ctx.translate(d.x, d.y - bob); ctx.shadowColor = 'rgba(255,146,195,.55)'; ctx.shadowBlur = 14;
                     const gs = 60 / Math.max(gateLockSprite.naturalWidth, gateLockSprite.naturalHeight);
@@ -5329,7 +5414,7 @@ export function createLevel1(ui, opts = {}) {
     function showBossIntro() {
         bossIntroPending = true;
         mode = 'bossintro';
-        if (!L3 && !L4) discover('sophia');   // V10.15: Tom's Journal unlocks Sophia's entry once she's encountered
+        if (!L3 && !L4 && !L5) discover('sophia');   // V10.15: Tom's Journal unlocks Sophia's entry once she's encountered
         playMusic('map');
         if (!LV) loadPatriciaAssets();   // V9.44: safety net in case the early (level-open) preload hasn't fired yet - gives her one more head start before the player hits "fight"
         ui.bossIntro.classList.remove('hidden');
@@ -5557,6 +5642,7 @@ export function createLevel1(ui, opts = {}) {
     function startFindPrincess() {
         mode = 'relationship';
         if (L4) { startKisses(); return; }
+        if (L5) { startPerfectPhoto(); return; }
         if (L3) { startBurrito(); return; }   // V11.40: Level 3's relationship challenge is Princess Burrito
         extras.runFindPrincess(r => {
             mode = 'map';
@@ -5581,7 +5667,7 @@ export function createLevel1(ui, opts = {}) {
         combatCheckpoint = combatCheckpoint || { x, y };
         startCombat(false);
     }
-    const level2Boss = LV ? { type: LV.boss.fight, foe: LV.boss.fight, boss: true, music: LV.boss.music, deathCutscene: LV.boss.deathCutscene, name: LV.boss.combatName, hp: LV.boss.maxHp, maxHp: LV.boss.maxHp, dead: false } : null;
+    const level2Boss = LV?.boss ? { type: LV.boss.fight, foe: LV.boss.fight, boss: true, music: LV.boss.music, deathCutscene: LV.boss.deathCutscene, name: LV.boss.combatName, hp: LV.boss.maxHp, maxHp: LV.boss.maxHp, dead: false } : null;
     function startLevel2Boss() {
         bossIntroPending = false;
         foeHalfCheckpoint = false;   // V10.95: a fresh fight from the map always starts from the top
@@ -5701,7 +5787,7 @@ export function createLevel1(ui, opts = {}) {
             return false;
         if (lvOf(state) !== (LV ? LV.number : 1)) return false;   // V9.94: a save belongs to one level
         try {
-            if (L3 && state.room && LV.rooms[state.room]) applyRoom(state.room);   // V11.40: back into the right room BEFORE the position is checked against its walls
+            if (ROOMS && state.room && LV.rooms[state.room]) applyRoom(state.room);   // V11.40: back into the right room BEFORE the position is checked against its walls
             if (L3) vaultSeen = false;
             if (L3 && state.vault && typeof state.vault === 'object') { vaultState = { ...vaultState, ...state.vault }; if (vaultState.discovered || vaultState.visited) vaultSeen = true; }   // V11.96: old saves that already visited the vault count as having found it
             if (L3 && state.dj && typeof state.dj === 'object') { djState = { pick: DJ_PLAYLISTS.some(p => p.id === state.dj.pick) ? state.dj.pick : null, locked: !!state.dj.locked }; applyDjMusic(); }
@@ -5746,7 +5832,7 @@ export function createLevel1(ui, opts = {}) {
             heavyUnlocked = state.version >= 5 ? !!state.heavyUnlocked : false;
             if (enemies.every(e => e.dead))
                 heavyUnlocked = true;
-            if (LV) { heavyUnlocked = true; metTom = L3 || L4 || !!state.metTom; tomX = x; tomY = y; }   // V9.94
+            if (LV) { heavyUnlocked = true; metTom = L3 || L4 || L5 || !!state.metTom; tomX = x; tomY = y; }   // V9.94
             patriciaDefeated = state.version >= 7 && !!state.patriciaDefeated;   // V9.90: old saves predate this - nothing to restore, false is correct for them
             // V10.70: a loaded game shows every control that save has already been taught.
             if (enemies.some(e => e.dead) || LV) unlockControl('attack', 'dodge');
@@ -5851,7 +5937,11 @@ export function createLevel1(ui, opts = {}) {
         vaultClues: () => { if (!L3) return false; vault.dev.allClues(); ui.dialogue.textContent = 'All three vault clues collected.'; return true; },
         corridor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; applyRoom('corridor', 'fromClub'); return true; },
         // V11.85: 'room ritual' / 'room club' / 'room prison' ... stands Olly at the first entrance of any Level 3 room (testing shortcut)
-        goRoom: id => { if (!L3 || mode !== 'map' || l3Busy || !LV.rooms[id]) return false; const R = LV.rooms[id]; applyRoom(id, Object.keys(R.entries)[0]); return true; },
+        lensOfDesire: () => {   // stand Olly in the Filming Room, a few steps from the camera
+            if (!L5 || mode !== 'map' || l3Busy) return false;
+            applyRoom(LV.lensOfDesire.room); x = 760; y = 735; cameraX = x; cameraY = y - CAM_LEAD_Y; tomX = x; tomY = y; return true;
+        },
+        goRoom: id => { if (!ROOMS || mode !== 'map' || l3Busy || !LV.rooms[id]) return false; const R = LV.rooms[id]; applyRoom(id, Object.keys(R.entries)[0]); return true; },
         arabellaCutscene: () => { if (!L3 || mode !== 'map' || l3Busy) return false; if (currentRoom !== 'ritual') applyRoom('ritual', Object.keys(LV.rooms.ritual.entries)[0]); keyCollected = true; gateOpened = false; playL3GateCutscene(); return true; },   // 24 Dec: watch the fall + entrance cutscene, then her card
         vaultDoor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; const z = enemies.find(e => e.type === 'soulzombie'); if (z) { z.dead = true; z.hp = 0; } applyRoom('vault', 'fromCorridor'); x = 770; y = 640; saveGame(true); return true; },   // stands just in front of the round door
         vaultPrison: () => { if (!L3 || mode !== 'map' || l3Busy) return false; vault.dev.openPrison(); return true; },
@@ -5985,7 +6075,7 @@ export function createLevel1(ui, opts = {}) {
         clearInterval(enemyTimer); enemyTimer = null;
         clearInterval(autosaveTimer); autosaveTimer = null;
         clearInterval(vialTimer); vialTimer = 0;   // V11.85
-        try { dj?.destroy?.(); guestList?.destroy?.(); } catch (e) {}   // 22 Dec: close Level 3's DJ pop-up / guest list quietly
+        try { dj?.destroy?.(); guestList?.destroy?.(); lens?.destroy?.(); perfectPhoto?.stop(); } catch (e) {}   // 22 Dec: close Level 3's DJ pop-up / guest list quietly
         try { extras?.dispose?.(); } catch (e) {}   // 22 Dec: also stop the hosted Devil's Fingers / Sophia / Find the Princess loop and its overlay
         setLoopSfx('footsteps', false); setLoopSfx('ambience', false);   // 22 Dec: a stopped level must not leave its walking / ambience loops running
         if (onVisFlush) document.removeEventListener('visibilitychange', onVisFlush);

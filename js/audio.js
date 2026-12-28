@@ -527,7 +527,7 @@ ALL_SFX.forEach((n, i) => setTimeout(() => loadBuffer(n), i * 15));
 const MAP_DEFAULT = ['BackgroundMusicTrack1.mp3', 'BackgroundTrack2.mp3', 'BackgroundTrack3.mp3', 'BackgroundTrack4.mp3'];
 /* 23 Dec: OPTIONAL PER-LEVEL MAP MUSIC. To give a level its own map song(s), drop the MP3 into assets/audio/music/ and list it here, e.g. 2: ['Level2Map.mp3'].
    Several files take turns. A level with an empty list, or whose file is missing, uses the normal map songs above (the Level 1 set), so nothing ever goes silent. */
-const LEVEL_MAP_MUSIC = { 1: [], 2: [], 3: [], 4: [] };
+const LEVEL_MAP_MUSIC = { 1: [], 2: [], 3: [], 4: [], 5: [] };
 const MUSIC = {
     menu: ['Menu.mp3'],
     map: ['BackgroundMusicTrack1.mp3', 'BackgroundTrack2.mp3', 'BackgroundTrack3.mp3', 'BackgroundTrack4.mp3'],
@@ -731,3 +731,40 @@ window.addEventListener('pointerdown', unlock, { once: false });
 window.addEventListener('keydown', unlock, { once: false });
 
 export function kickAudio() { try { rebuildAudio(); } catch (e) {} }   // V9.80: force-rebuild after a death/retry so SFX don't vanish
+
+// The Lens of Desire (Level 5 curiosity), all made in code. 'wake' 2.6 s: clockwork whirring up with a blue shimmer. 'flash': shutter clack, pop and a dying whine.
+// 'print' 1.2 s: a little motor feeding paper. 'flit': a quick rising sparkle. 'land': paper touching the floor. 'develop' 6 s: a slow, quiet shimmer.
+export function playLensSound(kind, gain = 1) {
+    const r = sfxReady(gain); if (!r) return;
+    const { c, v, t0 } = r;
+    const tone = (type, at, len, f0, f1, peak, cut = 6000) => {   // a note that slides from f0 to f1, fading in and out
+        const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = type; f.type = 'lowpass'; f.frequency.value = cut;
+        o.frequency.setValueAtTime(f0, t0 + at); o.frequency.exponentialRampToValueAtTime(f1, t0 + at + len);
+        g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v * peak, t0 + at + len * .25); g.gain.linearRampToValueAtTime(0, t0 + at + len);
+        o.connect(f); f.connect(g); g.connect(sfxGain); o.start(t0 + at); o.stop(t0 + at + len + .02);
+    };
+    const puff = (at, len, freq, q, peak, type = 'bandpass') => {   // a short burst of noise: clicks, paper, air
+        const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = noiseBuf(c); n.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q;
+        g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v * peak, t0 + at + Math.min(.01, len * .2)); g.gain.exponentialRampToValueAtTime(.0008, t0 + at + len);
+        n.connect(f); f.connect(g); g.connect(sfxGain); n.start(t0 + at, Math.random() * .5); n.stop(t0 + at + len + .02);
+    };
+    if (kind === 'wake') {
+        tone('sawtooth', 0, 2.6, 70, 210, .07, 700); tone('triangle', .2, 2.4, 220, 660, .05);
+        for (let at = 0, gap = .2; at < 2.3; at += gap, gap = Math.max(.055, gap * .9)) puff(at, .03, 2600, 4, .16);   // cogs, faster and faster
+        [1318.5, 1568, 2093, 2637].forEach((f, i) => bell(c, v, t0 + 1.1 + i * .22, f, 1.1, .05, 2));
+    } else if (kind === 'flash') {
+        puff(0, .03, 2200, 1, .5); puff(.07, .04, 1300, 1, .4); puff(.02, .3, 3500, .7, .3, 'highpass');
+        tone('sine', .05, 1.1, 5200, 1900, .03);
+    } else if (kind === 'print') {
+        tone('sawtooth', 0, 1.2, 130, 150, .07, 900);
+        for (let i = 0; i < 9; i++) puff(.15 + i * .115, .05, 1700, 3, .14);
+    } else if (kind === 'flit') {
+        puff(0, .5, 2400, .8, .1);
+        [1568, 2093, 2637, 3136, 4186].forEach((f, i) => bell(c, v, t0 + i * .07, f, .7, .07, 2));
+    } else if (kind === 'land') {
+        puff(0, .09, 1500, .8, .14);
+    } else if (kind === 'develop') {
+        tone('sine', 0, 6, 392, 523, .025); tone('sine', .3, 5.7, 587, 784, .018);
+        for (let i = 0; i < 12; i++) bell(c, v, t0 + .4 + i * .45, [1568, 2093, 2349, 2637, 3136][i * 2 % 5], 1.2, .022 + i * .002, 2);
+    }
+}

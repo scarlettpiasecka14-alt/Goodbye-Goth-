@@ -176,7 +176,7 @@ function getDrawnPetals() {
     return petalSprites;
 }
 
-export function createFx(theme = 1, worldW = 1536) {   // worldW: Level 4's map is 3072 wide
+export function createFx(theme = 1, worldW = 1536, mapVignette = 1) {   // worldW: Level 4's map is 3072 wide. mapVignette: how strong the dark edges are on the map (1 = normal, 0 = none)
     const S = getSprites();
     const map = makeField(theme, worldW, 1024, worldW / 1536);
     const arena = makeField(theme, 1440, 810, 1.1);
@@ -242,7 +242,7 @@ export function createFx(theme = 1, worldW = 1536) {   // worldW: Level 4's map 
                 }
                 darkness(c, w, h, holes, theme === 1 ? .84 : .8);
             }
-            c.globalAlpha = 1; c.drawImage(S.vig, 0, 0, w, h);
+            c.globalAlpha = mapVignette; c.drawImage(S.vig, 0, 0, w, h);
             c.restore();
         },
         // ---------------- COMBAT ----------------
