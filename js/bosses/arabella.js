@@ -251,12 +251,13 @@ export function createArabella(api) {
         const anchors = [[-1, 0, -130], [1, 0, -132], [-1, 1, -26], [1, 1, -30]];   // [side of the star, 0 = waist 1 = ankles, height of his body it grips]
         for (const [side, , hy] of anchors) {
             const sx = chainX + side * CHAIN_R * .95, sy = floorY + 6, tx = ox + side * 12, ty = floorY + hy * Math.min(1, pull * 1.4 + .05);
-            const len = Math.hypot(tx - sx, ty - sy), n = Math.max(3, Math.round(len / 22)), ang = Math.atan2(ty - sy, tx - sx);
+            const len = Math.hypot(tx - sx, ty - sy), n = Math.max(4, Math.round(len / 13)), ang = Math.atan2(ty - sy, tx - sx);
             for (let i = 0; i <= n; i++) {
                 const t = i / n, sag = (1 - pull * .9) * Math.sin(t * Math.PI) * 26, j = shake * Math.sin(now / 55 + i * 1.3 + side) * 3;
                 const x = sx + (tx - sx) * t + j, y = sy + (ty - sy) * t + sag * .6 + j;
-                c.save(); c.translate(x, y); c.rotate(ang + (i % 2 ? Math.PI / 2 : 0)); c.lineWidth = 3.5; c.strokeStyle = '#6f6579'; c.fillStyle = 'rgba(14,8,18,.85)';
-                c.beginPath(); c.ellipse(0, 0, 9, 4.5, 0, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+                c.save(); c.translate(x, y); c.rotate(ang + (i % 2 ? Math.PI / 2 : 0)); c.lineWidth = 6; c.strokeStyle = '#1a141f'; c.fillStyle = '#0c070f';   // dark iron like the chains in her clip: thick black links with a faint cool highlight
+                c.beginPath(); c.ellipse(0, 0, 10, 6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+                c.lineWidth = 1.5; c.strokeStyle = 'rgba(120,110,140,.55)'; c.beginPath(); c.ellipse(0, -1, 8, 4, 0, Math.PI, Math.PI * 1.9); c.stroke(); c.restore();
             }
         }
         c.restore();
