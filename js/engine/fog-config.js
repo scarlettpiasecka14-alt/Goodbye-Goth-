@@ -116,6 +116,9 @@ export const FOG = {
     },
     // ---- LEVEL 5: the content house (no fog at all; delete `off: true` and copy Level 3's numbers to give it some) ----
     5: { off: true, cover: false, density: 1, colour: '176,80,190', colour2: '150,66,176', colour3: '120,50,150', mist1: '255,150,236', mist2: '214,106,230', wisp: '255,176,244' },
+
+    // ---- LEVEL 6: the abandoned fairground (off, like Level 5) ----
+    6: { off: true, cover: false, density: 1, colour: '110,70,170', colour2: '90,60,160', colour3: '70,45,130', mist1: '190,160,255', mist2: '150,110,230', wisp: '205,180,255' },
 };
 
 // Levels with no block of their own borrow Level 1's.

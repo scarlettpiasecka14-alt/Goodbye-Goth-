@@ -70,7 +70,7 @@ function loadBuffer(name, tries = 0) {
     if (STREAM[name] || buffers[name] || loading[name]) return;
     const c = getCtx(); if (!c) return;
     // V9.46: a sound that failed to download/decode used to be marked "loading" for ever, so it stayed silent for the whole session. Now it retries.
-    loading[name] = fetch(`assets/audio/sfx/${name}.mp3?v=12020`)
+    loading[name] = fetch(`assets/audio/sfx/${name}.mp3?v=12030`)
         .then(r => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); })
         .then(ab => { raw[name] = ab.slice(0); return new Promise((res, rej) => c.decodeAudioData(ab, res, rej)); })
         .then(buf => { buffers[name] = buf; })
@@ -91,7 +91,7 @@ const fallbackCache = {};
 // so a caller that needs to know whether it actually started (playVoiceLine) can wait for it.
 function fallbackPlay(name, v) {
     try {
-        if (!fallbackCache[name]) { fallbackCache[name] = new Audio(`assets/audio/sfx/${name}.mp3?v=12020`); fallbackCache[name].preload = 'auto'; }
+        if (!fallbackCache[name]) { fallbackCache[name] = new Audio(`assets/audio/sfx/${name}.mp3?v=12030`); fallbackCache[name].preload = 'auto'; }
         const a = fallbackCache[name].cloneNode(); a.volume = Math.min(1, v * trimOf(name));
         const p = a.play();
         (p && p.catch ? p : Promise.resolve()).catch(() => {});
@@ -527,7 +527,7 @@ ALL_SFX.forEach((n, i) => setTimeout(() => loadBuffer(n), i * 15));
 const MAP_DEFAULT = ['BackgroundMusicTrack1.mp3', 'BackgroundTrack2.mp3', 'BackgroundTrack3.mp3', 'BackgroundTrack4.mp3'];
 /* 23 Dec: OPTIONAL PER-LEVEL MAP MUSIC. To give a level its own map song(s), drop the MP3 into assets/audio/music/ and list it here, e.g. 2: ['Level2Map.mp3'].
    Several files take turns. A level with an empty list, or whose file is missing, uses the normal map songs above (the Level 1 set), so nothing ever goes silent. */
-const LEVEL_MAP_MUSIC = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+const LEVEL_MAP_MUSIC = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
 const MUSIC = {
     menu: ['Menu.mp3'],
     map: ['BackgroundMusicTrack1.mp3', 'BackgroundTrack2.mp3', 'BackgroundTrack3.mp3', 'BackgroundTrack4.mp3'],
@@ -767,4 +767,33 @@ export function playLensSound(kind, gain = 1) {
         tone('sine', 0, 6, 392, 523, .025); tone('sine', .3, 5.7, 587, 784, .018);
         for (let i = 0; i < 12; i++) bell(c, v, t0 + .4 + i * .45, [1568, 2093, 2349, 2637, 3136][i * 2 % 5], 1.2, .022 + i * .002, 2);
     }
+}
+
+// The funhouse (Level 6), all made in code until Scarlett's own sounds exist.
+export function playFunhouseSound(kind, gain = 1) {
+    const r = sfxReady(gain); if (!r) return;
+    const { c, v, t0 } = r;
+    const tone = (type, at, len, f0, f1, peak, cut = 5000) => {
+        const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = type; f.type = 'lowpass'; f.frequency.value = cut;
+        o.frequency.setValueAtTime(f0, t0 + at); o.frequency.exponentialRampToValueAtTime(f1, t0 + at + len);
+        g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v * peak, t0 + at + Math.min(.02, len * .2)); g.gain.exponentialRampToValueAtTime(.0008, t0 + at + len);
+        o.connect(f); f.connect(g); g.connect(sfxGain); o.start(t0 + at); o.stop(t0 + at + len + .02);
+    };
+    const puff = (at, len, freq, q, peak) => {
+        const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = noiseBuf(c); n.loop = true; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+        g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(v * peak, t0 + at + Math.min(.02, len * .2)); g.gain.exponentialRampToValueAtTime(.0008, t0 + at + len);
+        n.connect(f); f.connect(g); g.connect(sfxGain); n.start(t0 + at, Math.random() * .5); n.stop(t0 + at + len + .02);
+    };
+    if (kind === 'hop') tone('sine', 0, .18, 190, 360, .16);
+    else if (kind === 'thud') { tone('sine', 0, .22, 130, 48, .4); puff(0, .12, 300, .8, .3); }
+    else if (kind === 'clunk') { tone('triangle', 0, .12, 210, 120, .2); puff(0, .06, 900, 2, .25); }
+    else if (kind === 'scrape') puff(0, .2, 420, 1.4, .14);
+    else if (kind === 'creak') for (let i = 0; i < 5; i++) tone('sawtooth', i * .06, .06, 190 + i * 26, 215 + i * 26, .05, 900);   // an old hinge
+    else if (kind === 'curtain') { puff(0, .5, 1500, .7, .16); puff(.05, .3, 3800, 3, .05); }
+    else if (kind === 'boing') for (let i = 0; i < 6; i++) tone('triangle', i * .085, .1, i % 2 ? 420 - i * 22 : 210, i % 2 ? 210 : 420 - i * 22, .2 * (1 - i * .13));   // the spring
+    else if (kind === 'tumble') { for (let i = 0; i < 4; i++) { tone('sine', i * .1, .12, 160 - i * 14, 70, .24); puff(i * .1, .06, 500, 1, .14); } tone('sine', 0, .45, 700, 180, .07); }
+    else if (kind === 'caught') { tone('sawtooth', 0, .7, 185, 175, .12, 1100); tone('sawtooth', 0, .7, 262, 247, .1, 1100); }   // two sour organ notes
+    else if (kind === 'mirror') { puff(0, .7, 2600, .8, .09); [1568, 1976, 2349, 2960].forEach((f, i) => bell(c, v, t0 + i * .07, f, .9, .05, 2)); }
+    else if (kind === 'slide') { tone('sine', 0, 2.6, 980, 170, .1); puff(0, 2.7, 900, .6, .13); }
+    else if (kind === 'grab') [784, 988, 1175, 1568].forEach((f, i) => bell(c, v, t0 + i * .1, f, 1.2, .13, 2));
 }

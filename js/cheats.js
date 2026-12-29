@@ -1,7 +1,7 @@
 /* Goodbye Goth - test cheats. Tap the Option key (Alt on Windows), or press Cmd+S (Ctrl+S), to open the panel, then type a code and press Enter. Meant for testing, not for the story.
    The level hands us its hooks through level.cheat. */
-import { resetTutorials } from './saves.js?v=12020';   // tutorials are remembered per save slot
-import { toggleTuning } from './fight-tuning.js?v=12020';
+import { resetTutorials } from './saves.js?v=12030';   // tutorials are remembered per save slot
+import { toggleTuning } from './fight-tuning.js?v=12030';
 let panel, hooks = null, badge, godOn = false;
 const CSS = `
 .gg-cheat{position:fixed;right:14px;bottom:14px;z-index:20000;width:300px;background:#17101c;border:1px solid #e787ad;border-radius:14px;padding:12px 14px;
@@ -30,7 +30,7 @@ export function registerCheats(h) { hooks = h; }
 export const CHEAT_MENU = [
     { title: 'Fight tuning', items: [ { label: 'Speed, damage and warning sliders', code: 'tune' } ] },
     { title: 'Jump to a level', items: [
-        { label: 'Level 1', code: 'go level 1' }, { label: 'Level 2', code: 'go level 2' }, { label: 'Level 3', code: 'go level 3' }, { label: 'Level 4', code: 'go level 4' }, { label: 'Level 5 (map only)', code: 'go level 5' },
+        { label: 'Level 1', code: 'go level 1' }, { label: 'Level 2', code: 'go level 2' }, { label: 'Level 3', code: 'go level 3' }, { label: 'Level 4', code: 'go level 4' }, { label: 'Level 5 (map only)', code: 'go level 5' }, { label: 'Level 6 (fairground)', code: 'go level 6' },
         { label: 'End-of-Level-1 screen', code: 'level2' } ] },
     { title: 'Start a fight (jumps to the right level first)', items: [
         { label: 'Zombie Goth', code: 'zombie goth' }, { label: 'Chain Goth', code: 'chain goth' }, { label: 'Patricia', code: 'patricia' }, { label: 'Patricia (skip her speech)', code: 'patricia skip' },
@@ -49,6 +49,7 @@ export const CHEAT_MENU = [
         { label: 'Play 100 Kisses', code: 'kisses' }, { label: 'Princess Question', code: 'candyland question' }, { label: 'The Last Waltz (music box)', code: 'last waltz' },
         { label: 'Everything done + syrup, on the dock', code: 'syrup' }, { label: 'Boss card (fight not built yet)', code: 'pink princess' } ] },
     { title: 'Level 5 (jumps there first)', items: [ { label: 'The Lens of Desire (magic camera)', code: 'lens of desire' }, { label: 'Play The Perfect Photo', code: 'perfect photo' }, { label: 'Princess Question', code: 'ring question' } ] },
+    { title: 'Level 6 funhouse (room buttons jump there first)', items: [ { label: 'Fairground', code: 'room fairground' }, { label: 'Spinning tunnel', code: 'room tunnel' }, { label: 'Clown room', code: 'room clowns' }, { label: 'Hall of mirrors', code: 'room mirrors' }, { label: 'See-saw room', code: 'room seesaw' }, { label: 'Finish this funhouse room', code: 'finish room' }, { label: 'Give me the extra life rune', code: 'clown rune' } ] },
     { title: 'Tutorials and intros', items: [
         { label: 'Show combat tutorial again', code: 'tutorial' }, { label: 'ZG 3-2-1: new', code: 'intro new' }, { label: 'ZG 3-2-1: old', code: 'intro old' }, { label: 'ZG 3-2-1: random', code: 'intro random' } ] },
 ];
@@ -138,7 +139,7 @@ function runCode(raw) {
     const c = String(raw || '').toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!c) return '';
     // V11.72: "go level 1/2/3" (the digit matters here, so read it from the raw text before the sanitiser strips it)
-    { const gl = String(raw || '').toLowerCase().match(/^\s*go\s*(?:to\s*)?level\s*([12345])\s*$/); if (gl) return goLevel(+gl[1]); }
+    { const gl = String(raw || '').toLowerCase().match(/^\s*go\s*(?:to\s*)?level\s*([123456])\s*$/); if (gl) return goLevel(+gl[1]); }
     if (c === 'help' || c === '?') return HELP;
     if (c === 'tune' || c === 'tuning') return toggleTuning() ? 'Fight tuning panel opened (top of the screen).' : 'Fight tuning panel closed.';
     // V9.84-preview: types as "level2", but the digit gets stripped by the sanitiser
@@ -164,6 +165,9 @@ function runCode(raw) {
     }
     if (c === 'vault release') return hooks.vaultRelease?.() ? 'The souls are leaving...' : 'Stand in the Soul Room first (code: vault prison).';   // V11.85
     if (c === 'vault clues') return hooks.vaultClues?.() ? 'All three vault clues collected.' : 'Only in Level 3.';   // V11.75
+    if (c === 'finish room') return hooks.funhousePiece?.() ? 'Piece found.' : 'Only inside a funhouse room.';
+    if (c === 'clown rune') return hooks.clownRune?.() ? 'You have the rune.' : 'Could not do that right now.';
+    { const fr = c.match(/^room (fairground|tunnel|clowns|mirrors|seesaw)$/); if (fr) { if (hooks.mode?.() !== 'map') return 'Go back to the map first.'; if (hooks.level?.() !== 6) hooks.goToLevel6?.(); return hooks.goRoom?.(fr[1]) ? 'In room: ' + fr[1] + '.' : 'Could not do that right now.'; } }   // Level 6
     { const rm = c.match(/^room (club|corridor|ritual|vault|prison|living|library|garden|filming|lift)$/); if (rm) return hooks.goRoom?.(rm[1]) ? 'In room: ' + rm[1] + '.' : 'Only on the Level 3 or Level 5 map (each has its own rooms).'; }   // V11.85
     if (c === 'corridor') return hooks.corridor?.() ? 'In the Corridor.' : 'Only in Level 3, on the map.';
     if (c === 'vault door') return hooks.vaultDoor?.() ? 'At the vault door, Zombie Goth beaten.' : 'Only in Level 3, on the map.';

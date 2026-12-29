@@ -1,17 +1,18 @@
-import { StoryController } from './story.js?v=12020';
-import { createLevel1, resetRingTutorials, warmLevel } from './levels/level1.js?v=12020';
-import { LEVEL2 } from './levels/level2-config.js?v=12020';   // V9.94: Level 2 runs on the Level 1 engine
-import { LEVEL5 } from './levels/level5-config.js?v=12020';   // Level 5 (the content house): only its map so far
-import { LEVEL4 } from './levels/level4-config.js?v=12020';   // Level 4 (Candyland), same engine again
-import { LEVEL3 } from './levels/level3-config.js?v=12020';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=12020';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=12020';
-import { initSettings, openSettings } from './settings.js?v=12020';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=12020';
-import { initCheats, registerCheats } from './cheats.js?v=12020';
-import { initGamepad } from './gamepad.js?v=12020';
-import { createJournal } from './journal.js?v=12020';
-import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=12020';
+import { StoryController } from './story.js?v=12030';
+import { createLevel1, resetRingTutorials, warmLevel } from './levels/level1.js?v=12030';
+import { LEVEL2 } from './levels/level2-config.js?v=12030';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL6 } from './levels/level6-config.js?v=12030';   // Level 6 (the abandoned fairground): its map and the funhouse so far
+import { LEVEL5 } from './levels/level5-config.js?v=12030';   // Level 5 (the content house): only its map so far
+import { LEVEL4 } from './levels/level4-config.js?v=12030';   // Level 4 (Candyland), same engine again
+import { LEVEL3 } from './levels/level3-config.js?v=12030';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=12030';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=12030';
+import { initSettings, openSettings } from './settings.js?v=12030';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=12030';
+import { initCheats, registerCheats } from './cheats.js?v=12030';
+import { initGamepad } from './gamepad.js?v=12030';
+import { createJournal } from './journal.js?v=12030';
+import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=12030';
 
 const root = document.getElementById('game-root');
 
@@ -30,7 +31,7 @@ function loadSavedGame(slot){
   }
   setActiveSlot(slot);
   setLoopSfx('ambience', false);
-  mountLevel1(true, [2, 3, 4, 5].includes(readSlot(slot)?.level) ? readSlot(slot).level : 1);   // V9.94: a slot remembers which level it's on
+  mountLevel1(true, [2, 3, 4, 5, 6].includes(readSlot(slot)?.level) ? readSlot(slot).level : 1);   // V9.94: a slot remembers which level it's on
 }
 
 // V11.75: the Soul Turner. level1.js builds the full save of the level Olly is going back to; it becomes the slot's latest save and loads like Load Game.
@@ -347,7 +348,7 @@ function showControls(){
 
 function showLevel1Intro(){
   showImageTransitionScreen(
-    'assets/story/level1-entrance.webp?v=12020',
+    'assets/story/level1-entrance.webp?v=12030',
     'Level 1: The Cemetery. Enter if you dare.',
     mountLevel1,
     'Level 1 entrance'
@@ -395,7 +396,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   levelListeners?.abort();
   levelListeners = new AbortController();
   const listen = { signal: levelListeners.signal };
-  const L2 = { 2: LEVEL2, 3: LEVEL3, 4: LEVEL4, 5: LEVEL5 }[levelNum] || null;   // V11.40: (named L2 for history: it is whichever of Levels 2/3/4 this is)
+  const L2 = { 2: LEVEL2, 3: LEVEL3, 4: LEVEL4, 5: LEVEL5, 6: LEVEL6 }[levelNum] || null;   // V11.40: (named L2 for history: it is whichever of Levels 2/3/4 this is)
   root.innerHTML = `
     <section class="panel game-screen" style="position:relative">
       <div class="game-head">
@@ -420,7 +421,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       <div class="game-layout">
         <div class="play-column">
           <div class="world-wrap">
-            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? (L2.number === 5 ? 'Level 5 the content house' : L2.number === 4 ? 'Level 4 Candyland' : L2.number === 3 ? 'Level 3 the Lost Souls Club' : 'Level 2 enchanted forest') : 'Level 1 haunted cemetery'}"></canvas>
+            <canvas id="world" width="1536" height="1024" tabindex="0" aria-label="${L2 ? (L2.number === 6 ? 'Level 6 the abandoned fairground' : L2.number === 5 ? 'Level 5 the content house' : L2.number === 4 ? 'Level 4 Candyland' : L2.number === 3 ? 'Level 3 the Lost Souls Club' : 'Level 2 enchanted forest') : 'Level 1 haunted cemetery'}"></canvas>
           </div>
           <div id="dialogue" class="dialogue" aria-live="polite">${L2 ? L2.dialogue.start : 'You wake up somewhere very dark...'}</div>
         </div>
@@ -472,7 +473,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
 
       <div id="death" class="overlay hidden"><div class="overlay-box center death-card">
         <div class="death-title">YOU DIED</div>
-        <img id="death-image" class="completion-art death-art" src="assets/characters/combat/olly-after-knockout.webp?v=12020" alt="Olly recovering after being knocked out">
+        <img id="death-image" class="completion-art death-art" src="assets/characters/combat/olly-after-knockout.webp?v=12030" alt="Olly recovering after being knocked out">
         <p id="death-text">The Goths have won this round.</p>
         <div class="story-actions"><button id="retry-combat" class="primary">TRY AGAIN</button><button id="back-map">BACK TO MAP</button></div>
       </div></div>
@@ -519,7 +520,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       </div>
 
       <div id="win" class="overlay hidden" style="z-index:60;background:#07040a;align-items:center;justify-content:center;overflow:auto"><div class="level-complete">
-        <img class="level-complete-art" src="assets/story/level1-complete.webp?v=12020" alt="Level 1 complete: Olly stands victorious while Patricia sits defeated on the cobbles.">
+        <img class="level-complete-art" src="assets/story/level1-complete.webp?v=12030" alt="Level 1 complete: Olly stands victorious while Patricia sits defeated on the cobbles.">
         <div class="level-complete-text" id="win-text"><h2 class="lc-big">Congratulations</h2><p class="lc-sub">You've defeated 1 (one) absolutely terrifying, fishnet-clad, eyeliner-obsessed menace of a woman. At least she didn't make you listen to The Cure. You're one step closer to finding your princess... maybe.</p><p class="lc-ask">Ready for Level 2?</p></div>
         <div class="level-complete-btns"><button id="win-ready" class="primary" type="button">I'M READY</button><button id="win-save-quit" type="button">SAVE AND QUIT</button></div>
       </div></div>
@@ -720,6 +721,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   if(levelNum !== 3) level.cheat.goToLevel3 = () => { const c = level.carryState?.(); level.stop(); showLevel3Intro(c); return true; };   // V11.74: through the Level 3 title card, like Level 2
   if(levelNum !== 4) level.cheat.goToLevel4 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 4, c); return true; };
   if(levelNum !== 5) level.cheat.goToLevel5 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 5, c); return true; };
+  if(levelNum !== 6) level.cheat.goToLevel6 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 6, c); return true; };
   registerCheats(level.cheat);
   level.start();
   if(loadSaved){
@@ -799,6 +801,7 @@ if (audioNeedsClick()) {
   else if (debugLevel === '3') { playMusic('map'); mountLevel1(false, 3); }   // V11.40: the real Level 3 (The Lost Souls Club)
   else if (debugLevel === '4') { playMusic('map'); mountLevel1(false, 4); }   // Level 4 (Candyland)
   else if (debugLevel === '5') { playMusic('map'); mountLevel1(false, 5); }   // Level 5 (the content house, map only)
+  else if (debugLevel === '6') { playMusic('map'); mountLevel1(false, 6); }   // Level 6 (the fairground and the funhouse)
   else if (debugLevel === 'burrito') { playMusic('menu'); mountLevel3(); }   // the old stand-alone Princess Burrito preview
   else showBoot();   // V9.80: loading bat -> disclaimer (own music) -> title
 }
