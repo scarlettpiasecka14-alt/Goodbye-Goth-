@@ -10,24 +10,24 @@
 // No white or coloured flashes on a hit (project rule): a hit is shown by her hurt clip, a small push back and a squash only.
 // Numbers marked PROVISIONAL are for Scarlett to tune after playing.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12030';   // V11.95: the shared countdown beat
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12040';   // V11.95: the shared countdown beat
 const DIR = 'assets/level3/arabella';
 const atlases = {};
 const arena = new Image();
 const tomImg = new Image();   // Tom rides the goat (Scarlett, 24 Dec)
 const goatImg = new Image();   // her goat, side-on and facing RIGHT (Scarlett to supply assets/level3/arabella/goat.png); a code-drawn goat stands in until then
 let requested = false;
-import { createRunes } from './arabella-runes.js?v=12030';
+import { createRunes } from './arabella-runes.js?v=12040';
 export function preloadArabella() {
     if (requested) return;
     requested = true;
     arena.src = 'assets/level3/arabella-arena.png';
-    goatImg.src = `${DIR}/goat.png?v=12030`;
+    goatImg.src = `${DIR}/goat.png?v=12040`;
     tomImg.src = 'assets/characters/tom/tom-front.webp';
-    fetch(`${DIR}/atlas_data.json?v=12030`).then(r => r.json()).then(data => {
-        for (const name of ['intro', 'hurt', 'walk', 'whip', 'omen', 'evil']) {
+    fetch(`${DIR}/atlas_data.json?v=12040`).then(r => r.json()).then(data => {
+        for (const name of ['intro', 'hurt', 'walk', 'whip', 'omen', 'evil', 'trap', 'goatride']) {
             const d = data[name]; if (!d) continue;
-            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=12030`; return img; });
+            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=12040`; return img; });
             atlases[name] = { sheets, frames: d.frames, ground: d.groundY || null };
         }
     }).catch(() => {});
@@ -35,7 +35,7 @@ export function preloadArabella() {
 // Each clip was filmed at a different size, so each gets its own scale (RS) to make her the same height in every clip.
 // Her standing height on screen is about 440 px (Olly is 300). PROVISIONAL.
 const SZ = 1.2;   // V11.96: Scarlett 25 Dec: "she is too small" - everything about her drawn 20% bigger
-const RS = { hurt: .50, walk: .42, intro: .41, whip: .65, omen: .69, evil: .49 };   // the redone Star Blast clip is filmed smaller: .69 makes her as tall as in the hurt clip
+const RS = { hurt: .50, walk: .42, intro: .41, whip: .65, omen: .69, evil: .49, trap: .46 / SZ, goatride: .42 / SZ };   // trap = Olly in the chains (his own height, so SZ is divided out), goatride = the goat with Tom (29 Dec)   // the redone Star Blast clip is filmed smaller: .69 makes her as tall as in the hurt clip
 // rows are [sheet, x, y, w, h, offX, offY]: sheet pixels are HALF-size, offsets are original video pixels from her boots.
 function drawClip(c, name, index, x, floorY, flip, alpha = 1, sx = 1, sy = 1) {
     const pack = atlases[name];
@@ -99,6 +99,11 @@ export function createArabella(api) {
         c.restore();
     }
     function drawGoat(c, gx, floorY, dir, now) {
+        if (drawClip(c, 'goatride', (now / 1000 * 24) % 20, gx, floorY + 4, dir < 0)) {   // 29 Dec: Scarlett's clip of the goat galloping with Tom screaming on its back (one clean gallop cycle, 20 frames)
+            c.save(); c.font = '700 22px "Cormorant Garamond", Georgia, serif'; c.textAlign = 'center'; c.fillStyle = '#fbeef6'; c.strokeStyle = 'rgba(20,10,28,.9)'; c.lineWidth = 4;
+            const tx = gx - dir * 30 + Math.sin(now / 45) * 3, ty = floorY - 270; c.strokeText('AAAAAAAAH!', tx, ty); c.fillText('AAAAAAAAH!', tx, ty); c.restore();
+            return;
+        }
         drawGoatBody(c, gx, floorY, dir, now);
         // Tom is sat on its back, bouncing and screaming (a code-composited stand-in; he is a bubble of soot, so he just tilts about)
         c.save(); c.translate(gx - dir * 8, floorY - 188 - Math.abs(Math.sin(now / 70)) * 9); c.rotate(Math.sin(now / 55) * .25);
@@ -149,6 +154,7 @@ export function createArabella(api) {
     let state = 'intro', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
     let hurtAt = 0, hurtDir = 1, tickAt = 0, deathStart = 0, enraged = false;
     let askedPink = false, askedRed = false, askedPurple = false, sparks = [];
+    let trapT0 = 0, escStart = 0, escUntil = 0, trapRight = true, nowRef = 0;   // 29 Dec: Scarlett's clip of Olly caught in the chains: catch, struggle loop, escape
     let chainX = 0, chainAt = 0, trapUntil = 0, chainEnd = 0;   // chainAt = when the chains came up, chainEnd = when they started to sink back (0 while still up)
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     const dirOf = () => face === 'right' ? 1 : -1;
@@ -224,7 +230,8 @@ export function createArabella(api) {
             c.fillStyle = '#e0173f'; c.fillRect(bx, by, 84 * Math.max(0, e.hp / EVIL_HP), 6); c.restore();
         }
     }
-    function releaseChains(now) { if (trapUntil) { trapUntil = 0; api.stunPlayer(0); } if (chainAt && !chainEnd) chainEnd = now; }
+    const ESC_MS = 700;
+    function releaseChains(now) { if (trapUntil) { trapUntil = 0; escStart = now; escUntil = now + ESC_MS; api.stunPlayer(ESC_MS); } if (chainAt && !chainEnd) chainEnd = now; }
     function spark(x, y, now, purple) { sparks.push({ x, y, vx: (Math.random() - .5) * 90, vy: -40 - Math.random() * 110, born: now, life: 500 + Math.random() * 500, r: 2 + Math.random() * 3, purple }); }
 
     // the glowing red star on the floor under the spot (a code stand-in for the star in her Star Blast clip): it grows and pulses while she charges, and the chains rise from it
@@ -237,11 +244,29 @@ export function createArabella(api) {
         c.restore();
     }
     // the chains (a code-drawn stand-in): four strands of links spiral up from cracks in the floor round the marked spot and cross over Olly. They rise in CHAIN_UP_MS and sink in CHAIN_SINK_MS.
+    // 29 Dec: while Olly is held, chains are drawn in code from the floor star (the clip's own star is cut out) up to his waist and ankles, pulling him down: they go tight and shake while he struggles
+    function drawTautChains(c, now, floorY, k) {
+        const ox = api.playerX(), e = now - trapT0, pull = Math.min(1, e / 1250), shake = e > 1250 ? 1 : 0;
+        c.save(); c.fillStyle = 'rgba(8,2,10,.7)'; c.beginPath(); c.ellipse(chainX, floorY + 4, CHAIN_R * 1.05, 17, 0, 0, Math.PI * 2); c.fill();
+        const anchors = [[-1, 0, -130], [1, 0, -132], [-1, 1, -26], [1, 1, -30]];   // [side of the star, 0 = waist 1 = ankles, height of his body it grips]
+        for (const [side, , hy] of anchors) {
+            const sx = chainX + side * CHAIN_R * .95, sy = floorY + 6, tx = ox + side * 12, ty = floorY + hy * Math.min(1, pull * 1.4 + .05);
+            const len = Math.hypot(tx - sx, ty - sy), n = Math.max(3, Math.round(len / 22)), ang = Math.atan2(ty - sy, tx - sx);
+            for (let i = 0; i <= n; i++) {
+                const t = i / n, sag = (1 - pull * .9) * Math.sin(t * Math.PI) * 26, j = shake * Math.sin(now / 55 + i * 1.3 + side) * 3;
+                const x = sx + (tx - sx) * t + j, y = sy + (ty - sy) * t + sag * .6 + j;
+                c.save(); c.translate(x, y); c.rotate(ang + (i % 2 ? Math.PI / 2 : 0)); c.lineWidth = 3.5; c.strokeStyle = '#6f6579'; c.fillStyle = 'rgba(14,8,18,.85)';
+                c.beginPath(); c.ellipse(0, 0, 9, 4.5, 0, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+            }
+        }
+        c.restore();
+    }
     function drawChains(c, now, floorY) {
         if (!chainAt) return;
         const up = Math.min(1, (now - chainAt) / CHAIN_UP_MS), down = chainEnd ? Math.min(1, (now - chainEnd) / CHAIN_SINK_MS) : 0, k = up * (1 - down);
         if (k <= 0) return;
         const H = 300 * k, cx = trapUntil ? api.playerX() : chainX;
+        if (trapUntil) { drawTautChains(c, now, floorY, k); return; }
         c.save();
         c.fillStyle = `rgba(8,2,10,${.7 * k})`; c.beginPath(); c.ellipse(cx, floorY + 4, 120 * k, 16 * k, 0, 0, Math.PI * 2); c.fill();   // the cracked, darkened floor
         const strands = [[-70, 0], [-26, 1.7], [30, 3.1], [72, 4.4]];
@@ -273,7 +298,7 @@ export function createArabella(api) {
             let n; do { n = 1 + Math.floor(Math.random() * 4); } while (n === lastHurt);
             lastHurt = n; api.sfx('arabella-hurt-' + n, .85, 1);
         },
-        hidesOlly: () => false,
+        hidesOlly: () => !!trapUntil || nowRef < escUntil,   // his sprite is swapped for the chains clip while he is held (and for the short escape)
         bowBusy: () => shield,   // 25 Dec: while her runes float, the bow keys belong to the runes
         untargetable: now => state === 'death' || shield || now < dodgeUntil,
         consumePunch(now) {
@@ -315,6 +340,7 @@ export function createArabella(api) {
         ready(now) { toIdle(now, 700); },
         die(now) { evil = null; goat = null; runes.cleanup(); shield = false; api.loopSfx?.('arabella-incantation', false); releaseChains(now); set('death', now); deathStart = now; api.status('Arabella sinks to her knees. Typical.'); return 2600; },
         update(dt, now) {
+            nowRef = now;
             const x = api.getX(), px = api.playerX(), elapsed = now - start;
             updateEvil(dt, now, x, px);
             if (now - dodgeStart < DODGE_MS && state === 'idle') { api.setX(dodgeFrom + (dodgeTo - dodgeFrom) * Math.min(1, (now - dodgeStart) / DODGE_MS)); return; }
@@ -395,7 +421,7 @@ export function createArabella(api) {
                     hitDone = true; chainAt = now; chainEnd = 0; api.shake?.(.4); api.sfx('chain-drop', .8, 1);
                     const safe = api.isAirborne?.() || api.isDodging(now);
                     if (Math.abs(px - chainX) <= CHAIN_R && !safe) {
-                        caught = true; say('feelBad', now); trapUntil = now + TRAP_MS; api.stunPlayer(TRAP_MS); api.hurtDirect(CHAIN_DMG, 'CHAINS');
+                        caught = true; say('feelBad', now); trapUntil = now + TRAP_MS; trapT0 = now; trapRight = api.getX() > px; api.stunPlayer(TRAP_MS); api.hurtDirect(CHAIN_DMG, 'CHAINS');
                         api.status('CHAINED! Mash the punch button to break free.');
                     } else api.status('The chains burst up and miss you. Rude.');
                 }
@@ -463,7 +489,15 @@ export function createArabella(api) {
             c.restore();
         },
         playerSpeedMul: () => 1,
-        drawOver() {}
+        drawOver(c, now) {
+            const ox = api.playerX(), fy = api.floorY;
+            if (!trapUntil && now >= escUntil) return;
+            let idx;
+            if (trapUntil) { const e = now - trapT0; if (e < 1250) idx = 1 + e / 1000 * 12; else { const p = ((e - 1250) / 1000 * 12) % 24; idx = 16 + (p <= 12 ? p : 24 - p); } }   // catch (clip 0.6-1.8 s), then the struggle (1.8-2.8 s) back and forth
+            else idx = 29 + (now - escStart) / 1000 * 12;   // the break-free (clip 3.0 s on)
+            c.save(); c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.ellipse(ox, fy + 2, 62, 11, 0, 0, 6.283); c.fill(); c.restore();
+            if (!drawClip(c, 'trap', Math.min(41, idx), ox, fy, trapRight)) { c.save(); c.fillStyle = 'rgba(40,30,50,.8)'; c.fillRect(ox - 40, fy - 250, 80, 250); c.restore(); }   // art missing: a plain block, never a blank screen
+        }
     };
     return foeObj;
 }

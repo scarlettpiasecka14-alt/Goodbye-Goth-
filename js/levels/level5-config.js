@@ -14,7 +14,7 @@
 
    There are no fights, items or boss yet: those need Scarlett's decisions. Until then the things every level is expected to have
    sit in a room called NOWHERE, so they are never drawn and never clickable. To add one, give it real x, y and room (as in level3-config.js). */
-import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT, LEVEL5_PIECES_LIVING, LEVEL5_PIECES_GARDEN, LEVEL5_PIECES_LIBRARY, LEVEL5_PIECES_FILMING } from './level5-walk.js?v=12030';
+import { LEVEL5_WALK_LIVING, LEVEL5_WALK_LIBRARY, LEVEL5_WALK_GARDEN, LEVEL5_WALK_FILMING, LEVEL5_WALK_LIFT, LEVEL5_PIECES_LIVING, LEVEL5_PIECES_GARDEN, LEVEL5_PIECES_LIBRARY, LEVEL5_PIECES_FILMING } from './level5-walk.js?v=12040';
 
 const IMG = 'assets/environment/level5/';
 const NOWHERE = { x: -9999, y: -9999, room: 'nowhere' };
@@ -28,7 +28,7 @@ export const LEVEL5 = {
     startRoom: 'living',
     vignette: .35,   // how dark the edges of the screen are on the map (1 = the same as the other levels)
     pieceDir: IMG + 'pieces/',
-    mapBg: IMG + 'living-room.webp?v=12030',   // only the first room loads with the level; the others load when Olly is next door to them
+    mapBg: IMG + 'living-room.webp?v=12040',   // only the first room loads with the level; the others load when Olly is next door to them
     walkRle: LEVEL5_WALK_LIVING,
     start: { x: 768, y: 700 },
 
@@ -38,7 +38,7 @@ export const LEVEL5 = {
     // entries = where Olly appears when he arrives. doors = where walking takes him through (r = how close he has to get, 70 if not given).
     rooms: {
         living: {
-            name: 'The Living Room', img: IMG + 'living-room.webp?v=12030', walk: LEVEL5_WALK_LIVING, zoom: 1.05, ollyFar: 440, ollyScale: 1.7, ollyScaleFront: 3.55,
+            name: 'The Living Room', img: IMG + 'living-room.webp?v=12040', walk: LEVEL5_WALK_LIVING, zoom: 1.05, ollyFar: 440, ollyScale: 1.7, ollyScaleFront: 3.55,
             pieces: LEVEL5_PIECES_LIVING,   // separate furniture, so Olly can walk behind it. Sizes and places: PIECES in tools/build_level5_walk.py
             entries: { start: { x: 768, y: 700 }, fromFilming: { x: 768, y: 510 }, fromLibrary: { x: 1373, y: 570 } },
             doors: [
@@ -47,7 +47,7 @@ export const LEVEL5 = {
             ]
         },
         library: {
-            name: 'The Library', img: IMG + 'library.webp?v=12030', walk: LEVEL5_WALK_LIBRARY, zoom: 1.35, ollyFar: 440, ollyScale: 1.32, ollyScaleFront: 2.76,
+            name: 'The Library', img: IMG + 'library.webp?v=12040', walk: LEVEL5_WALK_LIBRARY, zoom: 1.35, ollyFar: 440, ollyScale: 1.32, ollyScaleFront: 2.76,
             pieces: LEVEL5_PIECES_LIBRARY,   // the armchair, so he can walk behind it
             entries: { fromLiving: { x: 180, y: 645 }, fromGarden: { x: 1340, y: 645 } },
             doors: [
@@ -56,7 +56,7 @@ export const LEVEL5 = {
             ]
         },
         garden: {
-            name: 'The Garden', img: IMG + 'garden.webp?v=12030', walk: LEVEL5_WALK_GARDEN, zoom: 1.5, ollyFar: 349, ollyScale: 1.26, ollyScaleFront: 2.48,   // zoomed in more than the other rooms, so his numbers are smaller but he looks the same size on screen
+            name: 'The Garden', img: IMG + 'garden.webp?v=12040', walk: LEVEL5_WALK_GARDEN, zoom: 1.5, ollyFar: 349, ollyScale: 1.26, ollyScaleFront: 2.48,   // zoomed in more than the other rooms, so his numbers are smaller but he looks the same size on screen
             pieces: LEVEL5_PIECES_GARDEN,   // the fountain, so he can walk behind it
             entries: { fromLibrary: { x: 779, y: 700 } },
             doors: [
@@ -64,7 +64,7 @@ export const LEVEL5 = {
             ]
         },
         filming: {
-            name: 'The Filming Room', img: IMG + 'filming-room.webp?v=12030', walk: LEVEL5_WALK_FILMING, zoom: 1.05, ollyScale: 2.6, ollyScaleFront: 3.55,
+            name: 'The Filming Room', img: IMG + 'filming-room.webp?v=12040', walk: LEVEL5_WALK_FILMING, zoom: 1.05, ollyScale: 2.6, ollyScaleFront: 3.55,
             pieces: LEVEL5_PIECES_FILMING,   // the flight case the Lens of Desire stands on
             entries: { fromLiving: { x: 768, y: 735 }, fromLift: { x: 1384, y: 664 } },
             doors: [
@@ -73,7 +73,7 @@ export const LEVEL5 = {
             ]
         },
         lift: {
-            name: 'The Lift Room', img: IMG + 'lift-room.webp?v=12030', walk: LEVEL5_WALK_LIFT, zoom: 1.35, ollyFar: 440, ollyScale: 1.32, ollyScaleFront: 2.76,
+            name: 'The Lift Room', img: IMG + 'lift-room.webp?v=12040', walk: LEVEL5_WALK_LIFT, zoom: 1.35, ollyFar: 440, ollyScale: 1.32, ollyScaleFront: 2.76,
             entries: { fromFilming: { x: 215, y: 712 } },
             doors: [
                 { id: 'toFilming', kind: 'passage', x: 100, y: 612, r: 50, to: 'filming', entry: 'fromLift', hint: 'Back to the Filming Room' },
@@ -104,11 +104,11 @@ export const LEVEL5 = {
             image: 'assets/encounters/level1/princess-question-encounter.webp',
             text: 'Are you ready?'
         },
-        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: IMG + 'lift-room.webp?v=12030', text: 'A lift. The doors are shut.' }
+        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: IMG + 'lift-room.webp?v=12040', text: 'A lift. The doors are shut.' }
     },
     // Scarlett's question and answers (28 Dec). shuffle: the four answers change places each time it opens.
     princessQuestionData: {
-        image: 'assets/encounters/level1/princess-question-art.webp?v=12030',
+        image: 'assets/encounters/level1/princess-question-art.webp?v=12040',
         shuffle: true,
         question: 'What is the correct way to tell a princess you love her?',
         answers: [
