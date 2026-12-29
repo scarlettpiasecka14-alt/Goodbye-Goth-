@@ -10,7 +10,7 @@
 // No white or coloured flashes on a hit (project rule): a hit is shown by her hurt clip, a small push back and a squash only.
 // Numbers marked PROVISIONAL are for Scarlett to tune after playing.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12041';   // V11.95: the shared countdown beat
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12042';   // V11.95: the shared countdown beat
 const DIR = 'assets/level3/arabella';
 const atlases = {};
 const arena = new Image();
@@ -18,18 +18,18 @@ const chainTile = new Image();
 const tomImg = new Image();   // Tom rides the goat (Scarlett, 24 Dec)
 const goatImg = new Image();   // her goat, side-on and facing RIGHT (Scarlett to supply assets/level3/arabella/goat.png); a code-drawn goat stands in until then
 let requested = false;
-import { createRunes } from './arabella-runes.js?v=12041';
+import { createRunes } from './arabella-runes.js?v=12042';
 export function preloadArabella() {
     if (requested) return;
     requested = true;
     arena.src = 'assets/level3/arabella-arena.png';
-    goatImg.src = `${DIR}/goat.png?v=12041`;
+    goatImg.src = `${DIR}/goat.png?v=12042`;
     tomImg.src = 'assets/characters/tom/tom-front.webp';
-    chainTile.src = `${DIR}/chain-tile.png?v=12041`;   // 29 Dec: Scarlett's own chain picture (one repeating stretch of worn iron links)
-    fetch(`${DIR}/atlas_data.json?v=12041`).then(r => r.json()).then(data => {
+    chainTile.src = `${DIR}/chain-tile.png?v=12042`;   // 29 Dec: Scarlett's own chain picture (one repeating stretch of worn iron links)
+    fetch(`${DIR}/atlas_data.json?v=12042`).then(r => r.json()).then(data => {
         for (const name of ['intro', 'hurt', 'walk', 'whip', 'omen', 'evil', 'trap', 'goatride', 'mutter']) {
             const d = data[name]; if (!d) continue;
-            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=12041`; return img; });
+            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=12042`; return img; });
             atlases[name] = { sheets, frames: d.frames, ground: d.groundY || null };
         }
     }).catch(() => {});
@@ -156,7 +156,7 @@ export function createArabella(api) {
     let state = 'intro', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
     let hurtAt = 0, hurtDir = 1, tickAt = 0, deathStart = 0, enraged = false;
     let askedPink = false, askedRed = false, askedPurple = false, sparks = [];
-    let trapT0 = 0, escStart = 0, escUntil = 0, trapRight = true, nowRef = 0;   // 29 Dec: Scarlett's clip of Olly caught in the chains: catch, struggle loop, escape
+    let mutterUntil = 0, trapT0 = 0, escStart = 0, escUntil = 0, trapRight = true, nowRef = 0;   // 29 Dec: Scarlett's clip of Olly caught in the chains: catch, struggle loop, escape
     let chainX = 0, chainAt = 0, trapUntil = 0, chainEnd = 0;   // chainAt = when the chains came up, chainEnd = when they started to sink back (0 while still up)
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     const dirOf = () => face === 'right' ? 1 : -1;
@@ -383,7 +383,7 @@ export function createArabella(api) {
             }
             if (state === 'ritual') {
                 face = px < x ? 'left' : 'right';
-                if (elapsed >= RITUAL_CAST_MS) { shield = true; runes.spawn(now, endRunes); api.loopSfx?.('arabella-incantation', true, .7); api.status('PROTECTION RUNES! She cannot be hurt until all three are broken. Shoot them (hold left-click, LT/RT or F, then let go) or punch the ones near you.'); toIdle(now, 600); }
+                if (elapsed >= RITUAL_CAST_MS) { shield = true; mutterUntil = now + 3000; runes.spawn(now, endRunes); api.loopSfx?.('arabella-incantation', true, .7); api.status('PROTECTION RUNES! She cannot be hurt until all three are broken. Shoot them (hold left-click, LT/RT or F, then let go) or punch the ones near you.'); toIdle(now, 600); }
                 return;
             }
             if (trapUntil && now >= trapUntil) { api.status('The chains give up and sink away.'); releaseChains(now); }   // the chains ran out of time
@@ -393,6 +393,7 @@ export function createArabella(api) {
             for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; }
             if (state === 'intro' || state === 'death') { face = px < x ? 'left' : 'right'; return; }
             if (state === 'idle' || state === 'crack') face = px < x ? 'left' : 'right';
+            if (state === 'idle' && shield && now < mutterUntil) { walking = false; return; }   // 29 Dec: the runes are up, so she plants her feet and mutters for the first 3 s (Scarlett's muttering clip), then carries on as before
             if (state === 'idle') {
                 // she walks up to striking distance (230-320 px); you cannot hide at the far wall
                 const d = px - x, want = Math.abs(d) > 320 ? Math.sign(d) : Math.abs(d) < 230 ? -Math.sign(d) : 0;

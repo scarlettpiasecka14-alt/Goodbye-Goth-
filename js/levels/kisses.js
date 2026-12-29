@@ -10,8 +10,8 @@
    PICTURES (Scarlett's): assets/minigames/kisses/<name>.webp, 1672 x 941, nudged so the eyes, nose, lips and chin line up from face to face; kiss-mark is 256 x 256
    and puff is the little cloud beside the impatient face. love is saved for the hundredth kiss. ART_READY lists the pictures that exist; anything not listed is drawn
    by code. Storming off is a movement done here in code, with the furious face. If her face ever sits somewhere else in the art, only SPOTS needs new numbers. */
-import { getBindings, isUsingPad } from '../controls.js?v=12041';
-import { playSfx } from '../audio.js?v=12041';
+import { getBindings, isUsingPad } from '../controls.js?v=12042';
+import { playSfx } from '../audio.js?v=12042';
 
 const ART_READY = ['neutral', 'pleased', 'impatient', 'annoyed', 'furious', 'delighted', 'love', 'kiss-mark', 'puff'];
 const ART_DIR = 'assets/minigames/kisses/';
@@ -48,7 +48,7 @@ export function createKisses() {
     let fails = 0, saved = null;   // fails in a row, and the last finished ten: both survive TRY AGAIN and KEEP EXPLORING
     let step, count, hearts, misses, easy, phase, phaseT, marks, banner, bannerT, sinceKiss, lastGap, joy, shock, cursor, keysUsed, shake, puffT = 0;
 
-    for (const n of ART_READY) if (!art[n]) { art[n] = new Image(); art[n].src = `${ART_DIR}${n}.webp?v=12041`; }
+    for (const n of ART_READY) if (!art[n]) { art[n] = new Image(); art[n].src = `${ART_DIR}${n}.webp?v=12042`; }
     const pic = n => (art[n]?.complete && art[n].naturalWidth ? art[n] : null);
 
     function reset() {
