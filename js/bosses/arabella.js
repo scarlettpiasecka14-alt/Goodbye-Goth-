@@ -10,24 +10,26 @@
 // No white or coloured flashes on a hit (project rule): a hit is shown by her hurt clip, a small push back and a squash only.
 // Numbers marked PROVISIONAL are for Scarlett to tune after playing.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12040';   // V11.95: the shared countdown beat
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12041';   // V11.95: the shared countdown beat
 const DIR = 'assets/level3/arabella';
 const atlases = {};
 const arena = new Image();
+const chainTile = new Image();
 const tomImg = new Image();   // Tom rides the goat (Scarlett, 24 Dec)
 const goatImg = new Image();   // her goat, side-on and facing RIGHT (Scarlett to supply assets/level3/arabella/goat.png); a code-drawn goat stands in until then
 let requested = false;
-import { createRunes } from './arabella-runes.js?v=12040';
+import { createRunes } from './arabella-runes.js?v=12041';
 export function preloadArabella() {
     if (requested) return;
     requested = true;
     arena.src = 'assets/level3/arabella-arena.png';
-    goatImg.src = `${DIR}/goat.png?v=12040`;
+    goatImg.src = `${DIR}/goat.png?v=12041`;
     tomImg.src = 'assets/characters/tom/tom-front.webp';
-    fetch(`${DIR}/atlas_data.json?v=12040`).then(r => r.json()).then(data => {
-        for (const name of ['intro', 'hurt', 'walk', 'whip', 'omen', 'evil', 'trap', 'goatride']) {
+    chainTile.src = `${DIR}/chain-tile.png?v=12041`;   // 29 Dec: Scarlett's own chain picture (one repeating stretch of worn iron links)
+    fetch(`${DIR}/atlas_data.json?v=12041`).then(r => r.json()).then(data => {
+        for (const name of ['intro', 'hurt', 'walk', 'whip', 'omen', 'evil', 'trap', 'goatride', 'mutter']) {
             const d = data[name]; if (!d) continue;
-            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=12040`; return img; });
+            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=12041`; return img; });
             atlases[name] = { sheets, frames: d.frames, ground: d.groundY || null };
         }
     }).catch(() => {});
@@ -35,7 +37,7 @@ export function preloadArabella() {
 // Each clip was filmed at a different size, so each gets its own scale (RS) to make her the same height in every clip.
 // Her standing height on screen is about 440 px (Olly is 300). PROVISIONAL.
 const SZ = 1.2;   // V11.96: Scarlett 25 Dec: "she is too small" - everything about her drawn 20% bigger
-const RS = { hurt: .50, walk: .42, intro: .41, whip: .65, omen: .69, evil: .49, trap: .46 / SZ, goatride: .42 / SZ };   // trap = Olly in the chains (his own height, so SZ is divided out), goatride = the goat with Tom (29 Dec)   // the redone Star Blast clip is filmed smaller: .69 makes her as tall as in the hurt clip
+const RS = { hurt: .50, walk: .42, intro: .41, whip: .65, omen: .69, evil: .49, trap: .46 / SZ, goatride: .42 / SZ, mutter: .77 / SZ };   // trap = Olly in the chains (his own height, so SZ is divided out), goatride = the goat with Tom (29 Dec)   // the redone Star Blast clip is filmed smaller: .69 makes her as tall as in the hurt clip
 // rows are [sheet, x, y, w, h, offX, offY]: sheet pixels are HALF-size, offsets are original video pixels from her boots.
 function drawClip(c, name, index, x, floorY, flip, alpha = 1, sx = 1, sy = 1) {
     const pack = atlases[name];
@@ -251,13 +253,15 @@ export function createArabella(api) {
         const anchors = [[-1, 0, -130], [1, 0, -132], [-1, 1, -26], [1, 1, -30]];   // [side of the star, 0 = waist 1 = ankles, height of his body it grips]
         for (const [side, , hy] of anchors) {
             const sx = chainX + side * CHAIN_R * .95, sy = floorY + 6, tx = ox + side * 12, ty = floorY + hy * Math.min(1, pull * 1.4 + .05);
-            const len = Math.hypot(tx - sx, ty - sy), n = Math.max(4, Math.round(len / 13)), ang = Math.atan2(ty - sy, tx - sx);
-            for (let i = 0; i <= n; i++) {
-                const t = i / n, sag = (1 - pull * .9) * Math.sin(t * Math.PI) * 26, j = shake * Math.sin(now / 55 + i * 1.3 + side) * 3;
-                const x = sx + (tx - sx) * t + j, y = sy + (ty - sy) * t + sag * .6 + j;
-                c.save(); c.translate(x, y); c.rotate(ang + (i % 2 ? Math.PI / 2 : 0)); c.lineWidth = 6; c.strokeStyle = '#1a141f'; c.fillStyle = '#0c070f';   // dark iron like the chains in her clip: thick black links with a faint cool highlight
-                c.beginPath(); c.ellipse(0, 0, 10, 6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-                c.lineWidth = 1.5; c.strokeStyle = 'rgba(120,110,140,.55)'; c.beginPath(); c.ellipse(0, -1, 8, 4, 0, Math.PI, Math.PI * 1.9); c.stroke(); c.restore();
+            const SEG = 5, TH = 22, k = TH / 96, tw = 133 * k;   // her chain picture drawn TH px thick, in SEG straight pieces so a slack chain can sag
+            let run = 0;
+            for (let q = 0; q < SEG; q++) {
+                const pt = u => { const sag = (1 - pull * .9) * Math.sin(u * Math.PI) * 26 * .6, j = shake * Math.sin(now / 55 + u * 9 + side) * 3; return [sx + (tx - sx) * u + j, sy + (ty - sy) * u + sag + j]; };
+                const [ax, ay] = pt(q / SEG), [bx, by] = pt((q + 1) / SEG), L = Math.hypot(bx - ax, by - ay);
+                c.save(); c.translate(ax, ay); c.rotate(Math.atan2(by - ay, bx - ax));
+                if (chainTile.complete && chainTile.naturalWidth) { c.beginPath(); c.rect(0, -TH / 2 - 2, L + 1, TH + 4); c.clip(); for (let x = -(run % tw); x < L; x += tw) c.drawImage(chainTile, x, -TH / 2, tw + .5, TH); }
+                else { c.fillStyle = '#1a141f'; c.fillRect(0, -TH / 3, L, TH / 1.5); }   // picture missing: a dark bar
+                c.restore(); run += L;
             }
         }
         c.restore();
@@ -460,6 +464,7 @@ export function createArabella(api) {
                 ok = drawClip(c, 'hurt', Math.min(20, HURT_FROM + (now - deathStart) / 1000 * HURT_FPS), x, floorY + q * 18, flipNativeRight, 1 - Math.max(0, (q - .45) / .55));
             } else if (hurtOn) ok = drawClip(c, 'hurt', Math.min(HURT_TO, HURT_FROM + (now - hurtAt) / 1000 * HURT_FPS), x + jolt, floorY, flipNativeRight, 1, sqx, sqy);
             else if (walking) ok = drawClip(c, 'walk', (now / 1000 * WALK_FPS) % 29, x, floorY, flipNativeRight);
+            else if (shield && state === 'idle' && atlases.mutter) ok = drawClip(c, 'mutter', (now / 1000 * 12) % atlases.mutter.frames.length, x, floorY, flipNativeRight);   // 29 Dec: while her runes are up and she stands still, she mutters (Scarlett's clip, one sway looped)
             else ok = drawClip(c, 'hurt', 0, x, floorY + bob, flipNativeRight);   // standing: the first frame of her hurt clip
             if (!ok) { c.fillStyle = 'rgba(150,20,50,.4)'; c.beginPath(); c.ellipse(x, floorY - 200, 100, 200, 0, 0, Math.PI * 2); c.fill(); }   // art still loading: a red stand-in, never a blank screen
             // the Star Blast beam (simple code effect on top of her clip): a red-purple bolt along the floor from her hand

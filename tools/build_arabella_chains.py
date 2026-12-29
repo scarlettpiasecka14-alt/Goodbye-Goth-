@@ -47,6 +47,7 @@ def pack(rgba_list, anchor, name, out, step=1):
 
 if __name__ == '__main__':
     olly, goat, out = sys.argv[1:4]
+    mutter = sys.argv[4] if len(sys.argv) > 4 else None
     atlas = json.load(open(f'{out}/atlas_data.json'))
     # --- Olly in the chains: 0.5 s .. 4.0 s at 12 fps (every 2nd frame). Faces LEFT in the clip.
     fo = frames(olly)
@@ -62,5 +63,13 @@ if __name__ == '__main__':
     print('goat loop', best); _, i0, j0 = best; seq = kg[i0:j0]
     al = np.max([f[..., 3] for f in seq], axis=0) > 128; ys, xs = np.where(al)
     atlas['goatride'] = pack(seq, (int((xs.min() + xs.max()) / 2), int(ys.max())), 'goatride', out); atlas['goatride']['fps'] = 24
+    if mutter:   # 29 Dec: Arabella muttering (protection runes up): 2 s, faces RIGHT, whole body; one sway loops
+        fm = frames(mutter); d0 = fm[5].astype(float); dbg = float(np.median(d0[:100, :100, 1] - np.maximum(d0[:100, :100, 0], d0[:100, :100, 2])))
+        km = [key(f, False, dbg) for f in fm]
+        best = min(((np.abs(fm[i].astype(np.int16) - fm[j].astype(np.int16)).mean(), i, j) for i in range(0, 8) for j in range(len(fm) - 10, len(fm))))
+        print('mutter loop', best, 'bg d', dbg); _, i0, j0 = best; seq = km[i0:j0:2]
+        al = np.max([f[..., 3] for f in seq], axis=0) > 128; ys, xs = np.where(al)
+        low = ys > ys.max() - 30; atlas['mutter'] = pack(seq, (int(np.median(xs[low])), int(ys.max())), 'mutter', out)
+        atlas['mutter']['figureH'] = int(ys.max() - ys.min())
     s = json.dumps(atlas); open(f'{out}/atlas_data.json', 'w').write(s)
     print({k: len(atlas[k]['frames']) for k in ('trap', 'goatride')})

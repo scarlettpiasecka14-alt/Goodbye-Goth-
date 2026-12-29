@@ -3,7 +3,7 @@
 // and the grab + burrow rebuilt. She runs on Level 1's fight screen: level1.js hands her `api`
 // (positions, damage, rings, sounds) and she does the rest.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12040';   // V11.85: the shared countdown beat
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12041';   // V11.85: the shared countdown beat
 
 const DIR = 'assets/characters/devilsfingers';
 const TK_REF = 76.5;   // V11.54: the size her pale trunk should have on screen in every frame of every clip (sqrt of its pixel area; measured in tools/build_df_anchors.py)
@@ -17,15 +17,15 @@ let requested = false;
 export function preloadDevilsFingers() {
     if (requested) return;
     requested = true;
-    for (const n in ACID_ART) ACID_ART[n].src = `${DIR}/acid/${n}.webp?v=12040`;
+    for (const n in ACID_ART) ACID_ART[n].src = `${DIR}/acid/${n}.webp?v=12041`;
     // V11.22: anchors.json says where her mossy base sits in every frame (tools/build_df_anchors.py), so each clip can be
     // slid back onto her real position. Without it she still draws (just with the old drift), so a failed load isn't fatal.
-    Promise.all([fetch(`${DIR}/atlas_data.json?v=12040`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=12040`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
+    Promise.all([fetch(`${DIR}/atlas_data.json?v=12041`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=12041`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
         for (const name of CLIPS) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${DIR}/atlas/${name}.webp?v=12040`;   // V11.51: new one-piece grab + hurt clips
+            img.src = `${DIR}/atlas/${name}.webp?v=12041`;   // V11.51: new one-piece grab + hurt clips
             atlases[name] = { img, frames: d.frames, scale: d.scale, anchor: anchors[name]?.cx, tk: anchors[name]?.tk };
         }
     }).catch(() => {});
