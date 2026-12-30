@@ -6,7 +6,7 @@ import sys, os, json, cv2, numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 SCALE = .7
-SAT, CONTRAST = 1.4, .12
+SAT, CONTRAST = 1.6, .12
 # name: source folder, first, last, step, flip (the spin clip faces left), ax / ay = her middle and the floor in source px (after any flip), zoom (her size vs the walk clip)
 # walk only: drift = how far she really travels per frame (taken out, so she walks on the spot and the game moves her), close = in-between frames that join the end to the start
 CLIPS = {
@@ -45,6 +45,7 @@ BRIDGES = {
     'walk-in': (HUB, ('walk', 52), 5),
     'walk-out-37': (('walk', 37), HUB, 5), 'walk-out-52': (('walk', 52), HUB, 5), 'walk-out-60': (('walk', 60), HUB, 5), 'walk-out-68': (('walk', 68), HUB, 5),
     'count-out': (('count', 73), ('spin', 97), 5),   # STAND-IN: these two poses are too far apart for this to look right, a real clip would replace it
+    'turn-in': (HUB, ('spin', 27), 3), 'turn-out': (('spin', 41), HUB + ('mirror',), 4),   # turning round: the half-turn inside her spin clip, which ends facing the other way
     'death-in': (HUB, ('death', 15), 4),
 }
 W, H, OX, OY = 1080, 600, 480, 560                                 # working canvas, her boots at OX, OY
@@ -88,7 +89,8 @@ def build(base, out, name):
     o = CLIPS[name]; frames = [load(base, name, i) for i in range(o['a'], o['b'] + 1, o['step'])]
     if o.get('close'): frames += morph(frames[-1], frames[0], o['close'])      # a loop: the end is morphed back into the beginning
     return name, pack(out, name, frames)
-def bridge(base, name): a, b, n = BRIDGES[name]; return morph(load(base, *a), load(base, *b), n)
+def end(base, p): f = load(base, *p[:2]); return np.roll(cv2.flip(f, 1), 2 * OX - W + 1, 1) if len(p) > 2 else f      # 'mirror' = facing the other way, turned about her middle
+def bridge(base, name): a, b, n = BRIDGES[name]; return morph(end(base, a), end(base, b), n)
 if __name__ == '__main__':
     from multiprocessing import Pool
     cv2.setNumThreads(1)

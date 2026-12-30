@@ -1,12 +1,12 @@
-// Goodbye Goth V12.06 - Ice Goth, Level 4's unique regular enemy (Scarlett's moves, 29 and 30 Dec).
+// Goodbye Goth V12.07 - Ice Goth, Level 4's unique regular enemy (Scarlett's moves, 29 and 30 Dec).
 // She runs on Level 1's fight screen exactly like Fire Goth: level1.js hands her `api` (positions, damage, rings, sounds) and she does the rest.
 // Art: Scarlett's green-screen clips, turned into transparent frame sheets by tools/build_icegoth_clips.py (assets/characters/icegoth/), plus her dagger, wall, wave and shard pictures.
 // Her moves: FALLING DAGGERS (purple, always first), BLIZZARD (yellow: duck), STOMP (red: jump the waves), ICE WALL (purple: get clear, then break it).
 // None of them is pink, so nothing here can be interrupted by a punch. Numbers marked PROVISIONAL are for Scarlett to tune.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12060';
-import { SH } from '../engine/shared.js?v=12060';
-const DIR = 'assets/characters/icegoth', V = '?v=12060';
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12070';
+import { SH } from '../engine/shared.js?v=12070';
+const DIR = 'assets/characters/icegoth', V = '?v=12070';
 const atlases = {}, pics = {};
 let requested = false;
 // To put new art in: replace the picture of the same name in assets/characters/icegoth/. The wall is two layers, one drawn behind her and one in front.
@@ -47,7 +47,7 @@ export function createIceGoth(api) {
     const WALK_MS = 1000 / 30, WALK_FRAMES = 43, HURT_MS = 1800, HURT_FRAMES = 31, DEATH_FRAME_MS = 75, DEATH_FRAMES = 49, COUNT_MS = 4200, COUNT_FRAMES = 37;
     const FADE_MS = 110;                              // the last little bit of any change melts, so she never jumps between poses
     // Changing pose: every move starts from and returns to one standing pose (HUB, in the hurt clip) through a few in-between frames (the 'bridge' sheet, made by the build tool from her own clips).
-    const HUB = 27, HUB_LO = 22, HUB_HI = 30, BR_MS = 190, OUT_MS = 230, WALK_IN = 15, WALK_OUTS = [[0, 37], [15, 52], [23, 60], [31, 68]];   // walk frames she can stop on, and the in-between set for each
+    const HUB = 27, HUB_LO = 22, HUB_HI = 30, BR_MS = 190, TURN_MS = 480, TURN_A = 13, TURN_B = 20, OUT_MS = 230, WALK_IN = 15, WALK_OUTS = [[0, 37], [15, 52], [23, 60], [31, 68]];   // walk frames she can stop on, and the in-between set for each
     // Falling daggers: arms up, arms sweep down, and daggers rain. Each lands where its purple ring is, sticks in the floor, melts, and goes off if Olly comes near it first. PROVISIONAL
     const ARMS_TOP = 34, ARMS_END = 48, SPIN_LOW = 10, SPIN_SAME = 3.5;   // frames of the spin clip: arms at the top, arms down, arms hanging, and the early frame that matches ARMS_END (so she can carry on from one to the other)
     const RAISE_MS = 950, SWEEP_MS = 600, LOWER_MS = 330, D_FIRST = 1050, D_GAP = 300, D_WARN = 1150, D_FALL = 420, D_HIT = 62, D_DMG = 10, D_LEN = 185;
@@ -62,13 +62,13 @@ export function createIceGoth(api) {
     let state = 'idle', start = 0, nextAt = 0, last = null, first = true, face = 'left', walking = false, walkT = 0;
     let hurtAt = 0, hitAt = 0, holdUntil = 0, hits = [], deathStart = 0, cdElapsed = -1, cdSeen = -1e9;
     let daggers = [], toDrop = 0, dropped = 0, thrown = null, waves = [], toSend = 0, sent = 0, stompHit = S_HIT, tickAt = 0, blown = false;
-    let wall = null, shards = [], flakes = [], prevClip = null, prevAt = 0, curClip = null, tail = null, idleAt = 0, walkIn = 0, walkOut = null, walkWay = 1, thrown0 = false;
+    let wall = null, shards = [], flakes = [], prevClip = null, prevAt = 0, curClip = null, tail = null, idleAt = 0, walkIn = 0, walkOut = null, walkDir = 0, turn = null, thrown0 = false;
     const asked = {};
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     const dir = () => face === 'right' ? 1 : -1;
     const safe = now => api.isDodging(now) || api.isAirborne();
     const half = () => api.hpFrac() < .5;
-    function set(s, now) { state = s; start = now; idleAt = now; tail = walkOut = null; tickAt = 0; blown = false; walking = false; }
+    function set(s, now) { state = s; start = now; idleAt = now; tail = walkOut = turn = null; tickAt = 0; blown = false; walking = false; }
     function rest(now, hold, wait) { const from = state; set('idle', now); if (from === 'blizzard' || from === 'stomp' || from === 'daggers' || from === 'wall') tail = from; holdUntil = now + hold; nextAt = now + wait; }
     function teach(kind) { if (!asked[kind]) { asked[kind] = true; api.queueRingTutorial(kind); } }
     function chips(x, y, n, spread, now) {
@@ -144,8 +144,8 @@ export function createIceGoth(api) {
     const walkFrame = () => ((walkT / WALK_MS) % WALK_FRAMES + WALK_FRAMES) % WALK_FRAMES;
     function finishStep(dt, now) {
         if (walkOut.key) { if (now - walkOut.at >= BR_MS) { walkOut = null; idleAt = now; } return; }
-        const was = walkFrame(), step = dt * 1000 / WALK_MS * 1.3; walkT += step * WALK_MS * walkOut.way; api.setX(clampX(api.getX() + walkOut.side * 90 * dt));
-        const hit = WALK_OUTS.find(([f]) => { const gap = ((f - was) * walkOut.way % WALK_FRAMES + WALK_FRAMES) % WALK_FRAMES; return gap <= step; });
+        const was = walkFrame(), step = dt * 1000 / WALK_MS * 1.3; walkT += step * WALK_MS; api.setX(clampX(api.getX() + walkDir * 90 * dt));
+        const hit = WALK_OUTS.find(([f]) => { const gap = ((f - was) % WALK_FRAMES + WALK_FRAMES) % WALK_FRAMES; return gap <= step; });
         if (hit) walkOut = { at: now, key: hit[1] };
     }
     return {
@@ -170,7 +170,7 @@ export function createIceGoth(api) {
         onDodge() {},
         onHit(now) {
             hitAt = now; hits.push(now); hits = hits.filter(t => now - t < 4000);   // no flash: the rock-back and the hurt clip are the whole reaction
-            if (state === 'idle' && now - hurtAt > HURT_MS + 500) { hurtAt = now; walking = false; walkOut = tail = null; idleAt = now + HURT_MS; nextAt = Math.max(nextAt, now + HURT_MS + 200); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
+            if (state === 'idle' && now - hurtAt > HURT_MS + 500) { hurtAt = now; if (turn && now - turn.at > TURN_MS / 2) face = turn.to; walking = false; walkOut = tail = turn = null; idleAt = now + HURT_MS; nextAt = Math.max(nextAt, now + HURT_MS + 200); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 22)); }
         },
         start(now) { set('idle', now); nextAt = Infinity; api.setX(api.W - 320); face = 'left'; },
         ready(now) { set('idle', now); nextAt = now + 250; },   // FIGHT! lands with the dagger pointed at him, and the shower follows straight away
@@ -186,17 +186,23 @@ export function createIceGoth(api) {
             if (state === 'death') return;
             updateDaggers(now); updateWaves(dt, now);
             if (state === 'idle') {
-                face = d < 0 ? 'left' : 'right';
-                if (now < holdUntil || now - hurtAt < HURT_MS) return;   // staggered, or catching her breath: this is the opening
+                if (turn) { if (now - turn.at < TURN_MS) return; face = turn.to; turn = null; idleAt = now; }
+                if (now - hurtAt < HURT_MS) return;             // staggered: this is the opening
                 if (first) { if (now >= nextAt) begin('daggers', now); return; }
                 if (walkOut) return void finishStep(dt, now);
-                const dist = Math.abs(d), go = now >= nextAt && (dist < 620 || now >= nextAt + 1500);
-                const want = go ? 0 : dist > (walking ? 370 : 430) ? Math.sign(d) : dist < (walking ? 280 : 230) ? -Math.sign(d) : 0;   // once she sets off she takes a proper few steps instead of dithering on the line
-                if (want && clampX(x + want * 5) !== x) {
-                    if (!walking) { walking = true; walkIn = now; walkT = WALK_IN * WALK_MS; }
-                    const v = (dist > 600 ? 230 : 150) * clamp01((now - walkIn) / BR_MS); if (now - walkIn > BR_MS) walkT += dt * 1000 * (dist > 600 ? 1.35 : 1) * want * Math.sign(d); walkWay = want * Math.sign(d); api.setX(clampX(x + want * v * dt));
-                } else if (walking) { walking = false; walkOut = now - walkIn < BR_MS ? { at: now - (BR_MS - (now - walkIn)), key: 52 } : { way: walkWay, side: want || Math.sign(d) * walkWay }; return; }
-                if (go) begin(pick(d), now);
+                const dist = Math.abs(d), to = Math.sign(d) || dir(), go = now >= holdUntil && now >= nextAt && (dist < 620 || now >= nextAt + 1500), room = s => clampX(x + s * 5) !== x;
+                if (walking) {   // she always walks the way she is facing: up to him, or away from him with her back turned
+                    if (!go && room(walkDir) && (walkDir === to ? dist > 370 : dist < 420)) {
+                        const t = now - walkIn, far = dist > 600; if (t > BR_MS) walkT += dt * 1000 * (far ? 1.35 : 1);
+                        api.setX(clampX(x + walkDir * (far ? 230 : 150) * clamp01(t / BR_MS) * dt));
+                    } else { walking = false; walkOut = now - walkIn < BR_MS ? { at: now - (BR_MS - (now - walkIn)), key: 52 } : {}; }
+                    return;
+                }
+                let want = go || now < holdUntil ? 0 : dist > 430 ? to : dist < 230 && nextAt - now > 900 ? -to : 0;   // no point turning her back if she is about to attack
+                if (want && !room(want)) want = 0;
+                const look = (want || to) > 0 ? 'right' : 'left';
+                if (face !== look) { if (!tail || e > LOWER_MS + OUT_MS) turn = { at: now, to: look }; return; }
+                if (want) { walking = true; walkDir = want; walkIn = now; walkT = WALK_IN * WALK_MS; } else if (go) begin(pick(d), now);
                 return;
             }
             if (e > (state === 'daggers' ? D_FIRST + 200 : 250)) teach(state === 'blizzard' ? 'yellow' : state === 'stomp' ? 'red' : 'purple');   // the ring lesson waits until the ring is really there
@@ -292,7 +298,11 @@ export function createIceGoth(api) {
         if (now - cdSeen < 150) { const t = cdElapsed - (4 * ZOMBIE_COUNTDOWN_PHASE_MS - COUNT_MS); return { name: 'count', index: Math.max(0, t) / COUNT_MS * COUNT_FRAMES }; }
         if (first) return { name: 'count', index: cdElapsed < 0 ? 0 : COUNT_FRAMES - 1 };   // still pointing the dagger at him
         if (hurtAt && now - hurtAt < HURT_MS) return { name: 'hurt', index: (now - hurtAt) / HURT_MS * HURT_FRAMES };
-        if (walking) return now - walkIn < BR_MS ? br('walk-in', (now - walkIn) / BR_MS) : { name: 'walk', index: walkFrame() };   // runs backwards when she backs away
+        if (walking) return now - walkIn < BR_MS ? br('walk-in', (now - walkIn) / BR_MS) : { name: 'walk', index: walkFrame() };
+        if (turn) {   // stand, half a spin, stand facing the other way
+            const q = clamp01((now - turn.at) / TURN_MS);
+            return q < .2 ? br('turn-in', q / .2) : q < .75 ? { name: 'spin', index: TURN_A + (q - .2) / .55 * (TURN_B - TURN_A + 1) } : br('turn-out', (q - .75) / .25);
+        }
         if (walkOut) return walkOut.key ? br('walk-out-' + walkOut.key, (now - walkOut.at) / BR_MS) : { name: 'walk', index: walkFrame() };
         const t = now - start;
         if (tail === 'daggers' || tail === 'wall') return lower(t, idle);
