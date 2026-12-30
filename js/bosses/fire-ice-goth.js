@@ -6,8 +6,8 @@
 // Joint moves: FREEZE AND FRY (Ice freezes his boots, Fire throws her bomb: mash Punch, then jump), STEAM CLOUD (they vanish in steam and come out on
 // both sides of him), TORNADO (back to back, spinning across the arena: roll through it).
 // PLACEHOLDER: the Tornado is drawn by code from their own frames until its clip exists (see TORNADO_CLIP). All numbers are PROVISIONAL.
-import { createFireGoth } from './fire-goth.js?v=12080';
-import { createIceGoth } from './ice-goth.js?v=12080';
+import { createFireGoth } from './fire-goth.js?v=12090';
+import { createIceGoth } from './ice-goth.js?v=12090';
 
 export const DUO_HP = 60;                             // each. On their own they have 100.
 const TORNADO_CLIP = null;                            // PLACEHOLDER: when the joint clip is cut into a sheet: { src, cols, w, h, n, fps } (w, h = size of one frame)
