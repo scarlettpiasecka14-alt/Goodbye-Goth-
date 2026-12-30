@@ -25,7 +25,7 @@
       if (frame && video && !loadingArt) {
         loadingArt = document.createElement('img');
         loadingArt.className = 'gg-cutscene-loading-art';
-        loadingArt.src = 'assets/story/loading-bat.webp?v=12100';
+        loadingArt.src = 'assets/story/loading-bat.webp?v=12110';
         loadingArt.alt = '';
         loadingArt.setAttribute('aria-hidden', 'true');
         frame.appendChild(loadingArt);
