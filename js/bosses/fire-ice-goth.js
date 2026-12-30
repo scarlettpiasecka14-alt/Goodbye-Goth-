@@ -332,7 +332,7 @@ export function createFireIceGoth(api) {
         get hurtRate() { return focus.foe.hurtRate; },
         backdropDim: 0,
         background: null,
-        countdownAt: [470, 225],                          // the 3, 2, 1 and FIGHT, above Olly's head
+        countdownAt: [425, 228],                          // the 3, 2, 1 and FIGHT, above Olly's head
         capDamage: d => Math.min(d, focus.hp),            // a big hit on one goth never spills over on to the other
         hidesOlly: () => false,
         holdsOlly: () => !!frozen,                        // boots frozen: no rolling out of it
@@ -354,7 +354,7 @@ export function createFireIceGoth(api) {
             if (focus.hp <= 0) kill(focus, now); else focus.foe.onHit(now, heavy);
             bars();
         },
-        start(now) { lastT = now; for (const g of both) g.foe.start(now); fire.x = HI - 300; ice.x = HI; focus = fire; api.setX(fire.x); },
+        start(now) { lastT = now; for (const g of both) g.foe.start(now); fire.x = HI - 365; ice.x = HI; focus = fire; api.setX(fire.x); },
         ready(now) { lastT = now; turn = 'ice'; began = false; turnAt = now; for (const g of both) g.foe.ready(now); },   // Ice Goth opens with her dagger shower, as she does on her own
         countdownTick(now, ms) { countAt = now; for (const g of both) g.foe.countdownTick(now, ms); },
         die(now) {                                        // the last one (or both, with the win cheat)
