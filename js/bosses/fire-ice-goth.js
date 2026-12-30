@@ -6,8 +6,8 @@
 // Joint moves: FREEZE AND FRY (Ice freezes his boots, Fire throws her bomb: mash Punch, then jump), STEAM CLOUD (they vanish in steam and come out on
 // both sides of him), TORNADO (back to back, spinning across the arena: roll through it).
 // PLACEHOLDER: the Tornado is drawn by code from their own frames until its clip exists (see TORNADO_CLIP). All numbers are PROVISIONAL.
-import { createFireGoth } from './fire-goth.js?v=12090';
-import { createIceGoth } from './ice-goth.js?v=12090';
+import { createFireGoth } from './fire-goth.js?v=12100';
+import { createIceGoth } from './ice-goth.js?v=12100';
 
 export const DUO_HP = 60;                             // each. On their own they have 100.
 const TORNADO_CLIP = null;                            // PLACEHOLDER: when the joint clip is cut into a sheet: { src, cols, w, h, n, fps } (w, h = size of one frame)
@@ -18,9 +18,10 @@ export function createFireIceGoth(api) {
     // ---- turns
     const GAP_MS = 700, GAP_TIRED = 350, STUCK_MS = 5000, BACK_LANE = [470, 640];
     // ---- Freeze and Fry
-    const STOMP_AT = 1250, FROST_MS = 300, FROST_R = 105, MASHES = 6, FREEZE_MISS_REST = 1500;
+    const ICE = 1.1, sp = ms => Math.round(ms / ICE), IN = sp(190);   // Ice Goth's animations run 10% faster (Scarlett, 30 Dec), here as in her own file
+    const STOMP_AT = sp(1250), FROST_MS = 300, FROST_R = 105, MASHES = 6, FREEZE_MISS_REST = 1500;
     // ---- Steam Cloud
-    const MIX_MS = 1400, SCALD_R = 260, SCALD_DMG = 10, CLOUD_MS = 1700, CLEAR_MS = 650, SIDE = 340, SECOND_MS = 950;
+    const MIX_MS = sp(1400), SCALD_R = 260, SCALD_DMG = 10, CLOUD_MS = 1700, CLEAR_MS = 650, SIDE = 340, SECOND_MS = 950;
     // ---- Tornado
     const WIND_MS = 1500, SPIN_SPEED = 640, SPIN_R = 155, SPIN_DMG = 15, DIZZY_MS = 2400;
     const LO = 200, HI = api.W - 200, inArena = v => Math.max(LO, Math.min(HI, v));
@@ -71,7 +72,7 @@ export function createFireIceGoth(api) {
     const step = (g, to, speed, dt) => { const d = to - g.x, m = Math.min(Math.abs(d), speed * dt); g.x = inArena(g.x + Math.sign(d) * m); return Math.abs(d) < 12; };
     // pictures for the joint moves: standing and walking for each of them
     const stand = g => g === fire ? () => ({ name: 'ring', index: 0 }) : (e, now, h) => h.hub();
-    const walk = g => g === fire ? e => ({ name: 'walk', index: e / 60 % 49 }) : (e, now, h) => e < 150 ? h.br('walk-in', e / 150) : ({ name: 'walk', index: (15 + (e - 150) / 26) % 43 });
+    const walk = g => g === fire ? e => ({ name: 'walk', index: e / 60 % 49 }) : (e, now, h) => e < 150 ? h.br('walk-in', e / 150) : ({ name: 'walk', index: (15 + (e - 150) / sp(26)) % 43 });
     function goTo(g, to, speed, dt, now) {   // walks her there; true when she has arrived
         if (Math.abs(to - g.x) < 12) { if (g.walking) { g.walking = false; g.foe.act(stand(g), now); } return true; }
         if (!g.walking) { g.walking = true; g.foe.act(walk(g), now); }
@@ -106,7 +107,7 @@ export function createFireIceGoth(api) {
                 if (goTo(fire, inArena(want), 330, dt, now) || e > 1200) {
                     fire.walking = false; fire.foe.act(stand(fire), now); face(fire, px); phase('stomp', now); teach('purple');
                     api.olly.expectHit(STOMP_AT + FROST_MS);
-                    ice.foe.act((t, n, h) => t < 190 ? h.br('stomp-in', t / 190) : { name: 'stomp', index: t < STOMP_AT ? 6 + (t - 190) / (STOMP_AT - 190) * 22 : 28 + Math.min(20, (t - STOMP_AT) / 50) }, now);
+                    ice.foe.act((t, n, h) => t < IN ? h.br('stomp-in', t / IN) : { name: 'stomp', index: t < STOMP_AT ? 6 + (t - IN) / (STOMP_AT - IN) * 22 : 28 + Math.min(20, (t - STOMP_AT) / sp(50)) }, now);
                 }
                 return;
             }
@@ -137,7 +138,7 @@ export function createFireIceGoth(api) {
                     for (const g of both) g.walking = false;
                     face(fire, ice.x); face(ice, fire.x); J.mid = (fire.x + ice.x) / 2; phase('mix', now); teach('purple'); api.olly.expectHit(MIX_MS); api.warnSfx?.('windup', .6);
                     fire.foe.act(t => ({ name: 'ring', index: Math.min(30, t / MIX_MS * 28) }), now, { safe: false });
-                    ice.foe.act((t, n, h) => t < 190 ? h.br('breath-in', t / 190) : { name: 'breath', index: Math.min(16, 2 + (t - 190) / (MIX_MS - 190) * 14) }, now);
+                    ice.foe.act((t, n, h) => t < IN ? h.br('breath-in', t / IN) : { name: 'breath', index: Math.min(16, 2 + (t - IN) / (MIX_MS - IN) * 14) }, now);
                 }
                 return;
             }
@@ -184,7 +185,7 @@ export function createFireIceGoth(api) {
                 if (!J.hit && Math.abs(px - J.x) < SPIN_R && !api.isDodging(now)) { J.hit = true; as({ x: J.x }, () => api.hurtDirect(SPIN_DMG, 'TORNADO')); }
                 if (J.side > 0 ? J.x > LO + 90 : J.x < HI - 90) return;
                 fire.x = inArena(J.x + 105); ice.x = inArena(J.x - 105); face(fire, px); face(ice, px);
-                fire.foe.act(t => ({ name: 'hurt', index: 14 + 6 * Math.sin(t / 260) }), now); ice.foe.act(t => ({ name: 'hurt', index: 24 + 4 * Math.sin(t / 240) }), now);   // giddy: this is the opening
+                fire.foe.act(t => ({ name: 'hurt', index: 14 + 6 * Math.sin(t / 260) }), now); ice.foe.act(t => ({ name: 'hurt', index: 24 + 4 * Math.sin(t / sp(240)) }), now);   // giddy: this is the opening
                 api.status('Too much spinning. They are giddy. Get them!'); phase('dizzy', now); return;
             }
             if (e >= DIZZY_MS) endJoint(now, 200);
