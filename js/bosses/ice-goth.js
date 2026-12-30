@@ -4,9 +4,9 @@
 // Her moves: FALLING DAGGERS (purple, always first), BLIZZARD (yellow: duck), STOMP (red: jump the waves), ICE WALL (purple: get clear, then break it).
 // None of them is pink, so nothing here can be interrupted by a punch. Numbers marked PROVISIONAL are for Scarlett to tune.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12070';
-import { SH } from '../engine/shared.js?v=12070';
-const DIR = 'assets/characters/icegoth', V = '?v=12070';
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12080';
+import { SH } from '../engine/shared.js?v=12080';
+const DIR = 'assets/characters/icegoth', V = '?v=12080';
 const atlases = {}, pics = {};
 let requested = false;
 // To put new art in: replace the picture of the same name in assets/characters/icegoth/. The wall is two layers, one drawn behind her and one in front.
@@ -64,6 +64,8 @@ export function createIceGoth(api) {
     let daggers = [], toDrop = 0, dropped = 0, thrown = null, waves = [], toSend = 0, sent = 0, stompHit = S_HIT, tickAt = 0, blown = false;
     let wall = null, shards = [], flakes = [], prevClip = null, prevAt = 0, curClip = null, tail = null, idleAt = 0, walkIn = 0, walkOut = null, walkDir = 0, turn = null, thrown0 = false;
     const asked = {};
+    const actHelp = { br: bridge, hub: () => ({ name: 'hurt', index: HUB }) };
+    let act = null, actSafe = false;   // the Fire + Ice fight (fire-ice-goth.js) can hand her a joint move: act(ms) says which picture she is on
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     const dir = () => face === 'right' ? 1 : -1;
     const safe = now => api.isDodging(now) || api.isAirborne();
@@ -157,7 +159,7 @@ export function createIceGoth(api) {
         hurtRate: 1.08,
         hidesOlly: () => false,
         solid: () => !!wall,                              // she cannot be hurt behind the wall, but it still blocks the way
-        untargetable: () => state === 'death' || state === 'blizzard' || !!wall,
+        untargetable: () => state === 'death' || state === 'blizzard' || !!wall || state === 'act' && actSafe,
         // a punch, a heavy or an arrow that reaches the wall cracks it instead of hurting her. Returns true when the wall took the hit.
         shieldHit(now, heavy) {
             if (!wall || state !== 'wall') return false;
@@ -167,6 +169,17 @@ export function createIceGoth(api) {
             if (wall.hits >= WALL_HITS) breakWall(now, true); else api.status('The wall cracks.');
             return true;
         },
+        // ---- hooks for the Fire + Ice fight; on her own nobody calls these
+        state: () => state,
+        free: now => state === 'idle' && !first && !turn && now >= holdUntil && now - hurtAt >= HURT_MS,
+        act(fn, now, o = {}) { set('act', now); act = fn; actSafe = !!o.safe; if (o.face) face = o.face; },
+        look(f) { face = f; },
+        go(id, now) { begin(id, now); },
+        rest(now, hold, wait) { rest(now, hold, wait); },
+        daggersOut: () => daggers.length,
+        pic: n => ready(pics[n]) ? pics[n] : null,
+        chips,
+        pose: (c, name, index, x, f, alpha, sx, sy) => drawAtlas(c, name, index, x, api.floorY, f, RS, alpha, sx, sy),
         onDodge() {},
         onHit(now) {
             hitAt = now; hits.push(now); hits = hits.filter(t => now - t < 4000);   // no flash: the rock-back and the hurt clip are the whole reaction
@@ -185,20 +198,22 @@ export function createIceGoth(api) {
             flakes = flakes.filter(f => now - f.born < f.life);
             if (state === 'death') return;
             updateDaggers(now); updateWaves(dt, now);
+            if (state === 'act') return;
             if (state === 'idle') {
                 if (turn) { if (now - turn.at < TURN_MS) return; face = turn.to; turn = null; idleAt = now; }
                 if (now - hurtAt < HURT_MS) return;             // staggered: this is the opening
                 if (first) { if (now >= nextAt) begin('daggers', now); return; }
                 if (walkOut) return void finishStep(dt, now);
-                const dist = Math.abs(d), to = Math.sign(d) || dir(), go = now >= holdUntil && now >= nextAt && (dist < 620 || now >= nextAt + 1500), room = s => clampX(x + s * 5) !== x;
+                const [near, far] = api.lane?.() || [230, 430], may = !api.mayAttack || api.mayAttack();   // the Fire + Ice fight keeps whoever is waiting further back
+                const dist = Math.abs(d), to = Math.sign(d) || dir(), go = may && now >= holdUntil && now >= nextAt && (dist < 620 || now >= nextAt + 1500), room = s => clampX(x + s * 5) !== x;
                 if (walking) {   // she always walks the way she is facing: up to him, or away from him with her back turned
-                    if (!go && room(walkDir) && (walkDir === to ? dist > 370 : dist < 420)) {
+                    if (!go && room(walkDir) && (walkDir === to ? dist > far - 60 : dist < near + 190)) {
                         const t = now - walkIn, far = dist > 600; if (t > BR_MS) walkT += dt * 1000 * (far ? 1.35 : 1);
                         api.setX(clampX(x + walkDir * (far ? 230 : 150) * clamp01(t / BR_MS) * dt));
                     } else { walking = false; walkOut = now - walkIn < BR_MS ? { at: now - (BR_MS - (now - walkIn)), key: 52 } : {}; }
                     return;
                 }
-                let want = go || now < holdUntil ? 0 : dist > 430 ? to : dist < 230 && nextAt - now > 900 ? -to : 0;   // no point turning her back if she is about to attack
+                let want = go || now < holdUntil ? 0 : dist > far ? to : dist < near && (!may || nextAt - now > 900) ? -to : 0;   // no point turning her back if she is about to attack
                 if (want && !room(want)) want = 0;
                 const look = (want || to) > 0 ? 'right' : 'left';
                 if (face !== look) { if (!tail || e > LOWER_MS + OUT_MS) turn = { at: now, to: look }; return; }
@@ -249,11 +264,13 @@ export function createIceGoth(api) {
             // ---- her
             const hp_ = clamp01((now - hitAt) / 340), on = hitAt && hp_ < 1 && state !== 'death', away = x >= api.playerX() ? 1 : -1;
             const jolt = on ? away * 16 * Math.pow(1 - hp_, 2) : 0, sq = on ? Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 0;
-            const clip = clipNow(now, e), drawn = curClip && (curClip.name !== clip.name || clip.name === 'hurt' && Math.abs(curClip.index - clip.index) > 3);
+            const actPic = state === 'act' ? act(e, now, actHelp) : null, away_ = state === 'act' && !actPic;   // away_ = the joint move is drawing her itself
+            const clip = actPic || clipNow(now, e), drawn = curClip && (curClip.name !== clip.name || clip.name === 'hurt' && Math.abs(curClip.index - clip.index) > 3);
             if (drawn && !(curClip.name === 'bridge' || clip.name === 'bridge') || curClip && curClip.name === 'bridge' && clip.name === 'bridge' && curClip.set !== clip.set) { prevClip = curClip; prevAt = now; } 
             curClip = { ...clip, face: f };
-            if (state !== 'death') { c.save(); c.fillStyle = SH(.28); c.beginPath(); c.ellipse(x, fy + 2, 105, 13, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
-            const ok = drawAtlas(c, clip.name, clip.index, x + jolt, fy, f, RS, 1, 1 + .07 * sq, 1 - .08 * sq);
+            if (state !== 'death' && !away_) { c.save(); c.fillStyle = SH(.28); c.beginPath(); c.ellipse(x, fy + 2, 105, 13, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
+            const ok = away_ || drawAtlas(c, clip.name, clip.index, x + jolt, fy, f, RS, 1, 1 + .07 * sq, 1 - .08 * sq);
+            if (away_) prevClip = null;
             if (prevClip) { const q = (now - prevAt) / FADE_MS; if (q >= 1 || q < 0) prevClip = null; else drawAtlas(c, prevClip.name, prevClip.index, x + jolt, fy, prevClip.face, RS, 1 - q); }
             if (!ok) { c.fillStyle = 'rgba(150,200,255,.4)'; c.beginPath(); c.ellipse(x, fy - 150, 90, 150, 0, 0, Math.PI * 2); c.fill(); }   // her art has not arrived yet
             drawWall(c, 'front', x, fy, now);
@@ -274,8 +291,11 @@ export function createIceGoth(api) {
         drawOver() {}
     };
     // which picture of which clip she is on right now
+    function bridge(set, t) {
+        const w = atlases.bridge?.where?.[set]; return w ? { name: 'bridge', set, index: w[0] + Math.min(w[1] - 1, Math.floor(clamp01(t) * w[1])) } : { name: 'hurt', index: HUB };
+    }
     function clipNow(now, e) {
-        const br = (set, t) => { const w = atlases.bridge?.where?.[set]; return w ? { name: 'bridge', set, index: w[0] + Math.min(w[1] - 1, Math.floor(clamp01(t) * w[1])) } : { name: 'hurt', index: HUB }; };
+        const br = bridge;
         const idle = () => { const n = Math.max(0, now - idleAt) / 125, span = HUB_HI - HUB_LO, k = (n + (hurtAt && idleAt === hurtAt + HURT_MS ? span : HUB - HUB_LO)) % (span * 2); return { name: 'hurt', index: HUB_LO + (k < span ? k : span * 2 - k) }; };   // standing: the calm end of her hurt clip, forwards then backwards
         const lower = (t, then) => t < LOWER_MS ? { name: 'spin', index: SPIN_SAME + t / LOWER_MS * (SPIN_LOW - SPIN_SAME) } : t < LOWER_MS + OUT_MS ? br('spin-out', (t - LOWER_MS) / OUT_MS) : then();
         if (state === 'death') { const t = now - deathStart; return t < BR_MS ? br('death-in', t / BR_MS) : { name: 'death', index: 7 + (t - BR_MS) / DEATH_FRAME_MS }; }

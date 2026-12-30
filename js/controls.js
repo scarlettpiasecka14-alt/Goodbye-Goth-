@@ -1,4 +1,4 @@
-import { getActiveSlot, readUnlocks, writeUnlocks } from './saves.js?v=12070';
+import { getActiveSlot, readUnlocks, writeUnlocks } from './saves.js?v=12080';
 /* Goodbye Goth - keyboard bindings. One place decides which key does which action.
    Defaults can be changed in Settings > Controls > CUSTOMISE (saved in the browser).
    Arrow keys always move too, and the mouse (left click interacts/confirms) is not rebindable. Saving lives in Settings (no key).

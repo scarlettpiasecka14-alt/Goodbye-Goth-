@@ -3,7 +3,7 @@
 // Art (Scarlett, 17 Dec): her walk and Ring of Fire are green-screen videos turned into transparent frame sheets by tools/build_firegoth_assets.py
 // (assets/characters/firegoth/); the standing "claw" pose is her still picture (firegoth-pose.webp). Numbers marked PROVISIONAL are for Scarlett to tune.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12070';   // V11.95: the shared countdown beat
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12080';   // V11.95: the shared countdown beat
 const DIR = 'assets/characters/firegoth';
 const atlases = {};
 let requested = false;
@@ -11,11 +11,11 @@ const pose = new Image();
 export function preloadFireGoth() {
     if (requested) return;
     requested = true;
-    pose.src = `${DIR}/firegoth-pose.webp?v=12070`;
-    fetch(`${DIR}/atlas_data.json?v=12070`).then(r => r.json()).then(data => {
+    pose.src = `${DIR}/firegoth-pose.webp?v=12080`;
+    fetch(`${DIR}/atlas_data.json?v=12080`).then(r => r.json()).then(data => {
         for (const name of ['walk', 'ring', 'bomb', 'hurt', 'claw', 'death', 'count']) {
             const d = data[name]; if (!d) continue;
-            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=12070`;
+            const img = new Image(); img.src = `${DIR}/atlas/${name}.webp?v=12080`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -27,7 +27,7 @@ function drawAtlas(c, name, index, x, floorY, face, rs, alpha = 1, filter = '', 
     const n = pack.frames.length, f = pack.frames[Math.max(0, Math.min(n - 1, Math.floor(index)))];
     const k = rs / pack.scale;
     c.save();
-    c.globalAlpha = Math.max(0, Math.min(1, alpha));
+    c.globalAlpha *= Math.max(0, Math.min(1, alpha));
     if (filter) c.filter = filter;
     c.translate(Math.round(x), Math.round(floorY));
     c.scale((face === 'right' ? 1 : -1) * sx, sy);
@@ -84,6 +84,7 @@ export function createFireGoth(api) {
     const POOL = ['claw', 'ring', 'bomb'];
     let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
     let hurtAt = 0, hitAt = 0, holdUntil = 0, hits = [], deathStart = 0, burnAt = 0, askedPink = false, askedYellow = false, embers = [];
+    let act = null, actSafe = false;   // the Fire + Ice fight (fire-ice-goth.js) can hand her a joint move: act(ms) says which picture she is on
     let clawHit = CLAW_HIT, clawHurt = false, clawAgain = false;   // V12.00: this claw's own wind-up (sometimes held), whether it caught him, and whether it is already a second swipe
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     function set(s, now) { state = s; start = now; hitDone = false; burnAt = 0; }
@@ -127,7 +128,15 @@ export function createFireGoth(api) {
         background: null,   // Level 3's own fight background (Scarlett's Fire Goth arena)
         hurtRate: 1,
         hidesOlly: () => false,
-        untargetable: () => state === 'death' || state === 'bomb' || state === 'ring',   // yellow = ranged: she takes no damage while she throws it (the Ring of Fire is yellow too)
+        untargetable: () => state === 'death' || state === 'bomb' || state === 'ring' || state === 'act' && actSafe,   // yellow = ranged: she takes no damage while she throws it (the Ring of Fire is yellow too)
+        // ---- hooks for the Fire + Ice fight; on her own nobody calls these
+        state: () => state,
+        free: now => state === 'idle' && now >= holdUntil && now - hurtAt >= HURT_MS,
+        act(fn, now, o = {}) { set('act', now); act = fn; actSafe = !!o.safe; walking = false; if (o.face) face = o.face; },
+        look(f) { face = f; },
+        go(id, now) { last = id; begin(id, now); },
+        rest(now, hold, wait) { toIdle(now, wait); holdUntil = now + hold; },
+        pose: (c, name, index, x, f, alpha, sx, sy) => drawAtlas(c, name, index, x, api.floorY, f, RS, alpha, '', sx, sy),
         onDodge() {},
         onHit(now) {
             hitAt = now; hits.push(now); hits = hits.filter(t => now - t < 4000);   // no flash (Scarlett's rule): the rock-back, squash and hurt clip are the whole reaction
@@ -149,14 +158,16 @@ export function createFireGoth(api) {
             embers = embers.filter(e => now - e.born < e.life);
             for (const e of embers) { e.x += e.vx * dt; e.y += e.vy * dt; }
             if (state === 'death') { if (!atlases.death && Math.random() < dt * 60) embers.push({ x: x + (Math.random() - .5) * 120, y: api.floorY - Math.random() * 300, vx: (Math.random() - .5) * 40, vy: -60 - Math.random() * 120, born: now, life: 700 + Math.random() * 600, r: 2 + Math.random() * 3 }); return; }
+            if (state === 'act') return;
             if (state === 'idle') {
                 if (now < holdUntil || now - hurtAt < HURT_MS) { walking = false; return; }   // staggered, or catching her breath after a big attack: she stands still so you can see the opening
                 // she walks up to striking distance (220-300 px) - you cannot hide at the far wall
-                const d = px - x, want = Math.abs(d) > 300 ? Math.sign(d) : Math.abs(d) < 220 ? -Math.sign(d) : 0;
+                const [near, far] = api.lane?.() || [220, 300];   // the Fire + Ice fight keeps whoever is waiting further back
+                const d = px - x, want = Math.abs(d) > far ? Math.sign(d) : Math.abs(d) < near ? -Math.sign(d) : 0;
                 walking = want !== 0;
                 api.setX(clampX(x + want * (Math.abs(d) > 500 ? 240 : 170) * dt));
                 const range = last === 'bomb' ? 330 : 430;   // V12.00: the bomb's flames reach 440 px, so she no longer has to walk right up to him to throw it
-                if (now >= nextAt && (Math.abs(d) <= range || now >= nextAt + 1500)) begin(pick(d, now), now);
+                if (now >= nextAt && (!api.mayAttack || api.mayAttack()) && (Math.abs(d) <= range || now >= nextAt + 1500)) begin(pick(d, now), now);
                 return;
             }
             walking = false;
@@ -220,7 +231,8 @@ export function createFireGoth(api) {
             const filter = '';
             let ok = true, alpha = 1;
             const bob = state === 'idle' && !walking ? Math.sin(now / 380) * 3 : 0;
-            if (state === 'bomb') {
+            if (state === 'act') { const p = act(elapsed, now); if (p) ok = drawAtlas(c, p.name, p.index, x + jolt, floorY, face, RS, 1, filter, sqx, sqy); }
+            else if (state === 'bomb') {
                 const idx = elapsed / BOMB_MS, ss = t => t * t * (3 - 2 * t);
                 const drop = BOMB_DROP * (idx < BEAM_ON ? ss(Math.max(0, Math.min(1, (idx - 22) / 8))) : ss(Math.max(0, Math.min(1, (BEAM_OFF + 8 - idx) / 8))));   // sinks over frames 22-30, holds through the jet, rises again by 46
                 ok = drawAtlasCrouch(c, 'bomb', idx, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, drop, 170, sqx, sqy);
