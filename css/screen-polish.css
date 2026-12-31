@@ -535,6 +535,12 @@
 #combat .combat-topline strong { font-size: 13px; letter-spacing: .12em; }
 #combat .combat-enemy-hp-label { font-size: 11px; letter-spacing: .1em; display: flex; justify-content: space-between; margin-bottom: 2px; }
 #combat .combat-topline .bar { height: 10px !important; }
+/* Level 5's boss: her health bar is a phone battery (green, red when nearly empty, a slow glow while she charges). */
+#combat .combat-topline .bar.battery { height: 16px !important; border: 2px solid #e9dcf2; border-radius: 6px; padding: 2px; box-sizing: border-box; overflow: visible; margin-right: 9px; }
+#combat .bar.battery::after { content: ''; position: absolute; right: -8px; top: 2px; bottom: 2px; width: 4px; border-radius: 0 3px 3px 0; background: #e9dcf2; }
+#combat .bar.battery > #enemy-hp { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #2fb866, #7dffa8); }
+#combat .bar.battery.low > #enemy-hp { background: linear-gradient(90deg, #b3203f, #ff5470); }
+#combat .bar.battery.charging { box-shadow: 0 0 12px #7dffa8; }
 #combat .combat-topline .stun-bar { height: 7px !important; }
 #combat .combat-topline .stun-bar > div {
   height: 100%; width: 0%; background: linear-gradient(90deg, #c99a2e, #ffe27a);

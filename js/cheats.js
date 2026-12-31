@@ -1,7 +1,7 @@
 /* Goodbye Goth - test cheats. Tap the Option key (Alt on Windows), or press Cmd+S (Ctrl+S), to open the panel, then type a code and press Enter. Meant for testing, not for the story.
    The level hands us its hooks through level.cheat. */
-import { resetTutorials } from './saves.js?v=12230';   // tutorials are remembered per save slot
-import { toggleTuning } from './fight-tuning.js?v=12230';
+import { resetTutorials } from './saves.js?v=12250';   // tutorials are remembered per save slot
+import { toggleTuning } from './fight-tuning.js?v=12250';
 let panel, hooks = null, badge, godOn = false;
 const CSS = `
 .gg-cheat{position:fixed;right:14px;bottom:14px;z-index:20000;width:300px;background:#17101c;border:1px solid #e787ad;border-radius:14px;padding:12px 14px;
@@ -35,7 +35,7 @@ export const CHEAT_MENU = [
     { title: 'Start a fight (jumps to the right level first)', items: [
         { label: 'Zombie Goth', code: 'zombie goth' }, { label: 'Chain Goth', code: 'chain goth' }, { label: 'Patricia', code: 'patricia' }, { label: 'Patricia (skip her speech)', code: 'patricia skip' },
         { label: "Devil's Fingers", code: 'devils fingers' }, { label: 'Sophia', code: 'sophia' },
-        { label: 'Arabella (Level 3 boss)', code: 'arabella' }, { label: 'Fire Goth', code: 'fire goth' }, { label: 'Ice Goth (Level 4)', code: 'ice goth' }, { label: 'Fire Goth and Ice Goth together (Level 4)', code: 'fire and ice' }, { label: 'Ginger, the Pink Princess Goth (Level 4 boss)', code: 'ginger' }, { label: 'Soul Vault Zombie Goth', code: 'soul zombie' } ] },
+        { label: 'Arabella (Level 3 boss)', code: 'arabella' }, { label: 'Fire Goth', code: 'fire goth' }, { label: 'Ice Goth (Level 4)', code: 'ice goth' }, { label: 'Fire Goth and Ice Goth together (Level 4)', code: 'fire and ice' }, { label: 'Ginger, the Pink Princess Goth (Level 4 boss)', code: 'ginger' }, { label: 'The TikTok Goth (Level 5 boss)', code: 'tiktok' }, { label: 'Soul Vault Zombie Goth', code: 'soul zombie' } ] },
     { title: 'End the current fight', items: [ { label: 'Win it now', code: 'win' }, { label: 'Lose it (knock Olly out)', code: 'loss' } ] },
     { title: 'Olly', items: [ { label: 'Refill HP', code: 'heal' }, { label: 'Unlock Heavy Attack', code: 'heavy' }, { label: "Arabella's rewards (fury, horn, vial)", code: 'arabella gifts' } ] },
     { title: 'Level 2 and 3 shortcuts', items: [
@@ -54,7 +54,7 @@ export const CHEAT_MENU = [
         { label: 'Show combat tutorial again', code: 'tutorial' }, { label: 'ZG 3-2-1: new', code: 'intro new' }, { label: 'ZG 3-2-1: old', code: 'intro old' }, { label: 'ZG 3-2-1: random', code: 'intro random' } ] },
 ];
 // Which level's map each fight lives on (first number = where we jump if you are somewhere else).
-const FIGHT_LEVELS = { zombie: [1], chain: [1, 2], patricia: [1], df: [2], sophia: [2], firegoth: [3], icegoth: [4], fireice: [4], soulzombie: [3], arabella: [3], ginger: [4] };
+const FIGHT_LEVELS = { zombie: [1], chain: [1, 2], patricia: [1], df: [2], sophia: [2], firegoth: [3], icegoth: [4], fireice: [4], soulzombie: [3], arabella: [3], ginger: [4], tiktok: [5] };
 export function runCheat(code) { return runCode(code); }
 export function cheatGodState() { return !!hooks?.isGod?.(); }
 export function setCheatGod(v) { hooks?.setGod?.(!!v); sync?.(); return cheatGodState(); }
@@ -197,7 +197,7 @@ function runCode(raw) {
     if (c === 'pendant' || c === 'key') return hooks.givePendant?.() ? 'Everything done + key/pendant in your backpack. Go to the gate/doorway and USE it.' : 'Go back to the map first.';
     if (c === 'find princess' || c === 'find the princess') return hooks.winFindPrincess?.() ? 'Find the Princess marked as done.' : 'Only in Level 2, on the map.';   // V9.94
     // V9.94: Level 2 codes. "devil's fingers" arrives here as "devil s fingers" (the apostrophe is stripped).
-    const m = c.match(/^(arabella|ginger|fire and ice|fire ice|soul zombie|vault zombie|fire goth|firegoth|ice goth|icegoth|patricia|queen goth|chain goth|chain|zombie goth|zombie|devil s fingers|devils fingers|devil|df|sophia|chaos fairy|fairy)(?: (skip|fight|start|win|loss|lose|lost))?$|^(win|loss|lose|lost)$/);
+    const m = c.match(/^(arabella|ginger|tiktok goth|tiktok|fire and ice|fire ice|soul zombie|vault zombie|fire goth|firegoth|ice goth|icegoth|patricia|queen goth|chain goth|chain|zombie goth|zombie|devil s fingers|devils fingers|devil|df|sophia|chaos fairy|fairy)(?: (skip|fight|start|win|loss|lose|lost))?$|^(win|loss|lose|lost)$/);
     if (!m) return 'Unknown code. Type help.';
     // V10.55: "sophia"/"chaos fairy"/"fairy" used to fall through to 'patricia' here (none of them
     // start with 'chain', 'zombie' or 'devil', and none is 'df', so the old ternary's only
@@ -205,7 +205,7 @@ function runCode(raw) {
     // actually on the Level 2 map, since startBoss() itself branches on LV, but it printed
     // "patricia fight started" while doing it, and would start the wrong boss outright from
     // anywhere that isn't the Level 2 map. Gets its own real 'sophia' kind now.
-    const who = m[1] ? (m[1] === 'arabella' ? 'arabella' : m[1] === 'ginger' ? 'ginger' : m[1] === 'soul zombie' || m[1] === 'vault zombie' ? 'soulzombie' : m[1] === 'fire and ice' || m[1] === 'fire ice' ? 'fireice' : m[1] === 'fire goth' || m[1] === 'firegoth' ? 'firegoth' : m[1] === 'ice goth' || m[1] === 'icegoth' ? 'icegoth' : m[1].startsWith('chain') ? 'chain' : m[1].startsWith('zombie') ? 'zombie' : (m[1].startsWith('devil') || m[1] === 'df') ? 'df' : (m[1] === 'sophia' || m[1] === 'chaos fairy' || m[1] === 'fairy') ? 'sophia' : 'patricia') : null;
+    const who = m[1] ? (m[1] === 'arabella' ? 'arabella' : m[1] === 'ginger' ? 'ginger' : m[1].startsWith('tiktok') ? 'tiktok' : m[1] === 'soul zombie' || m[1] === 'vault zombie' ? 'soulzombie' : m[1] === 'fire and ice' || m[1] === 'fire ice' ? 'fireice' : m[1] === 'fire goth' || m[1] === 'firegoth' ? 'firegoth' : m[1] === 'ice goth' || m[1] === 'icegoth' ? 'icegoth' : m[1].startsWith('chain') ? 'chain' : m[1].startsWith('zombie') ? 'zombie' : (m[1].startsWith('devil') || m[1] === 'df') ? 'df' : (m[1] === 'sophia' || m[1] === 'chaos fairy' || m[1] === 'fairy') ? 'sophia' : 'patricia') : null;
     const act = m[2] || m[3] || 'start';
     const result = act === 'win' ? 'win' : (act === 'loss' || act === 'lose' || act === 'lost') ? 'loss' : null;
     const end = () => result === 'win' ? hooks.winFight() : hooks.loseFight();

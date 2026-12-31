@@ -14,7 +14,7 @@ export const SLIDERS = [
 ];
 const NAMES = {
     shambler: 'Zombie Goth', chain: 'Chain Goth (Level 1)', patricia: 'Patricia', chain2: 'Chain Goth (Level 2)', devilsfingers: "Devil's Fingers",
-    cfg: 'Sophia', firegoth: 'Fire Goth', icegoth: 'Ice Goth', fireice: 'Fire Goth + Ice Goth', soulzombie: 'Soul Vault Zombie Goth', arabella: 'Arabella', ginger: 'Ginger (Pink Princess)'
+    cfg: 'Sophia', firegoth: 'Fire Goth', icegoth: 'Ice Goth', fireice: 'Fire Goth + Ice Goth', soulzombie: 'Soul Vault Zombie Goth', arabella: 'Arabella', ginger: 'Ginger (Pink Princess)', tiktok: 'TikTok Goth'
 };
 const DEFAULTS = { anim: 100, speed: 100, damage: 100, warn: 100 };
 

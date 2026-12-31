@@ -1,18 +1,18 @@
-import { StoryController } from './story.js?v=12230';
-import { createLevel1, resetRingTutorials, warmLevel } from './levels/level1.js?v=12230';
-import { LEVEL2 } from './levels/level2-config.js?v=12230';   // V9.94: Level 2 runs on the Level 1 engine
-import { LEVEL6 } from './levels/level6-config.js?v=12230';   // Level 6 (the abandoned fairground): its map and the funhouse so far
-import { LEVEL5 } from './levels/level5-config.js?v=12230';   // Level 5 (the content house): only its map so far
-import { LEVEL4 } from './levels/level4-config.js?v=12230';   // Level 4 (Candyland), same engine again
-import { LEVEL3 } from './levels/level3-config.js?v=12230';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
-import { createLevel3 } from './levels/level3.js?v=12230';
-import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=12230';
-import { initSettings, openSettings } from './settings.js?v=12230';
-import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=12230';
-import { initCheats, registerCheats } from './cheats.js?v=12230';
-import { initGamepad } from './gamepad.js?v=12230';
-import { createJournal } from './journal.js?v=12230';
-import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=12230';
+import { StoryController } from './story.js?v=12250';
+import { createLevel1, resetRingTutorials, warmLevel } from './levels/level1.js?v=12250';
+import { LEVEL2 } from './levels/level2-config.js?v=12250';   // V9.94: Level 2 runs on the Level 1 engine
+import { LEVEL6 } from './levels/level6-config.js?v=12250';   // Level 6 (the abandoned fairground): its map and the funhouse so far
+import { LEVEL5 } from './levels/level5-config.js?v=12250';   // Level 5 (the content house): only its map so far
+import { LEVEL4 } from './levels/level4-config.js?v=12250';   // Level 4 (Candyland), same engine again
+import { LEVEL3 } from './levels/level3-config.js?v=12250';   // V11.40: Level 3 (The Lost Souls Club) also runs on the Level 1 engine
+import { createLevel3 } from './levels/level3.js?v=12250';
+import { playMusic, setLoopSfx, playSfx, audioNeedsClick, playVoiceLine, stopVoiceLine } from './audio.js?v=12250';
+import { initSettings, openSettings } from './settings.js?v=12250';
+import { resetUnlocks, actionForKey, hintHTML, keyLabel, padLabel, getBindings, getPadBindings, isUsingPad } from './controls.js?v=12250';
+import { initCheats, registerCheats } from './cheats.js?v=12250';
+import { initGamepad } from './gamepad.js?v=12250';
+import { createJournal } from './journal.js?v=12250';
+import { SLOT_COUNT, MAX_POINTS, activeKey, getActiveSlot, setActiveSlot, readSlot, clearSlot, slotSummary, anySave, readPoints, addPoint, loadPoint, pointLabel } from './saves.js?v=12250';
 
 const root = document.getElementById('game-root');
 
@@ -348,7 +348,7 @@ function showControls(){
 
 function showLevel1Intro(){
   showImageTransitionScreen(
-    'assets/story/level1-entrance.webp?v=12230',
+    'assets/story/level1-entrance.webp?v=12250',
     'Level 1: The Cemetery. Enter if you dare.',
     mountLevel1,
     'Level 1 entrance'
@@ -473,7 +473,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
 
       <div id="death" class="overlay hidden"><div class="overlay-box center death-card">
         <div class="death-title">YOU DIED</div>
-        <img id="death-image" class="completion-art death-art" src="assets/characters/combat/olly-after-knockout.webp?v=12230" alt="Olly recovering after being knocked out">
+        <img id="death-image" class="completion-art death-art" src="assets/characters/combat/olly-after-knockout.webp?v=12250" alt="Olly recovering after being knocked out">
         <p id="death-text">The Goths have won this round.</p>
         <div class="story-actions"><button id="retry-combat" class="primary">TRY AGAIN</button><button id="back-map">BACK TO MAP</button></div>
       </div></div>
@@ -520,13 +520,13 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
       </div>
 
       <div id="win" class="overlay hidden" style="z-index:60;background:#07040a;align-items:center;justify-content:center;overflow:auto"><div class="level-complete">
-        <img class="level-complete-art" src="assets/story/level1-complete.webp?v=12230" alt="Level 1 complete: Olly stands victorious while Patricia sits defeated on the cobbles.">
+        <img class="level-complete-art" src="assets/story/level1-complete.webp?v=12250" alt="Level 1 complete: Olly stands victorious while Patricia sits defeated on the cobbles.">
         <div class="level-complete-text" id="win-text"><h2 class="lc-big">Congratulations</h2><p class="lc-sub">You've defeated 1 (one) absolutely terrifying, fishnet-clad, eyeliner-obsessed menace of a woman. At least she didn't make you listen to The Cure. You're one step closer to finding your princess... maybe.</p><p class="lc-ask">Ready for Level 2?</p></div>
         <div class="level-complete-btns"><button id="win-ready" class="primary" type="button">I'M READY</button><button id="win-save-quit" type="button">SAVE AND QUIT</button></div>
       </div></div>
     </section>`;
 
-  if(L2 && L2.boss){   // (Level 5 has no boss yet)   V9.94: Level 2's boss screen (Sophia) and its end-of-level screen
+  if(L2 && L2.boss){   // V9.94: Level 2's boss screen (Sophia) and its end-of-level screen
     const bi = document.getElementById('boss-intro');
     const art = bi?.querySelector('.patricia-art');
     if(art){ art.onerror = L2.boss.fallbackImage ? () => { art.onerror = null; art.src = L2.boss.fallbackImage; } : null; art.src = L2.boss.image; art.alt = L2.boss.name; if(L2.number === 2) art.style.filter = 'saturate(.8)'; }   // V11.77: a boss card may name a stand-in picture; the saturation tweak is Sophia's only   // V11.02: Scarlett found Sophia's picture slightly over-saturated
@@ -578,6 +578,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
     if(L2 && L2.number === 2){ const carryOver = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 3, carryOver); return; }   // Level 2's Ready goes on to Level 3 (same hand-over as the 'club' cheat)
     if(L2 && L2.number === 3){ const carryOver = level.carryState?.(); level.stop(); showLevel4Intro(carryOver); return; }   // Level 3's Ready goes on to Level 4, through its title card
     if(L2 && L2.number === 4){ const carryOver = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 5, carryOver); return; }   // V12.17: Level 4's Ready goes on to Level 5 (map only for now), like the Level 5 cheat
+    if(L2 && L2.number === 5){ const carryOver = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 6, carryOver); return; }   // V12.25: Level 5's Ready goes on to Level 6, the same way
     if(L2){ const a = document.querySelector('#win .lc-ask'); if(a) a.textContent = `Level ${L2.number + 1} is still being built. Save and Quit for now - your progress is kept.`; return; }
     const carryOver = level.carryState?.();
     level.stop();
