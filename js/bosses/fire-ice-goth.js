@@ -8,8 +8,8 @@
 // SLINGSHOT (Fire swings Ice round by the hands and lets go: jump over her, or roll).
 // The Slingshot and the Tornado are drawn from Scarlett's two joint clips (31 Dec), cut out by tools/build_fireice_clips.py into assets/characters/fireice/.
 // If those pictures are missing or still loading, both moves fall back to stand-ins made from the goths' own frames. All numbers are PROVISIONAL.
-import { createFireGoth } from './fire-goth.js?v=12190';
-import { createIceGoth } from './ice-goth.js?v=12190';
+import { createFireGoth } from './fire-goth.js?v=12200';
+import { createIceGoth } from './ice-goth.js?v=12200';
 
 export const DUO_HP = 60;                             // each. On their own they have 100.
 const clamp01 = v => Math.max(0, Math.min(1, v)), ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
@@ -17,9 +17,11 @@ const clamp01 = v => Math.max(0, Math.min(1, v)), ease = v => { v = clamp01(v); 
 const DIR = 'assets/characters/fireice', V = new URL(import.meta.url).search, RS = .66, clips = {};
 let loading = false;
 function loadClips() {
-    if (loading) return; loading = true;
+    if (loading) return; loading = true; funnelImg.src = `${DIR}/tornado.webp${V}`;
     fetch(`${DIR}/atlas_data.json${V}`).then(r => r.json()).then(d => { for (const n in d) { const img = new Image(); img.src = `${DIR}/atlas/${n}.webp${V}`; clips[n] = { ...d[n], img }; } }).catch(() => { loading = false; });
 }
+// ---- the tornado itself: Scarlett's flat fire and ice picture (31 Dec), wrapped into a turning funnel by tools/build_fireice_tornado.py. n pictures of the near side, then n of the far side
+const FUNNEL = { n: 24, cols: 9, w: 448, h: 570, floor: 40, turns: 1.35 }, funnelImg = new Image();   // turns = times round per second
 const have = (...names) => names.every(n => clips[n]?.img.complete && clips[n].img.naturalWidth);
 function put(c, name, i, x, floorY, flip, sx = 1) {   // one frame, boots on the floor at x. flip = mirrored
     const d = clips[name], [ax, ay, w, h, ox, oy] = d.frames[Math.max(0, Math.min(d.frames.length - 1, Math.floor(i)))], k = RS / d.scale;
@@ -327,9 +329,16 @@ export function createFireIceGoth(api) {
         c.save(); c.fillStyle = 'rgba(12,8,18,.8)'; c.fillRect(bx - 3, by - 3, w + 6, 16); c.fillStyle = '#9fdcff'; c.fillRect(bx, by, w * left, 10); c.strokeStyle = '#efb7c9'; c.lineWidth = 1.5; c.strokeRect(bx - 3, by - 3, w + 6, 16); c.restore();
     }
     // ------------------------------------------------------------------ the tornado
+    function drawFunnel(c, now, x, fy, far, flip, grow, fade = 0) {   // far = the half behind them. grow 0 to 1 = it rises out of the floor. fade 0 to 1 = it blows apart
+        const F = FUNNEL, i = Math.floor(now / 1000 * F.turns * F.n) % F.n + (far ? F.n : 0), wide = (.55 + .45 * grow) * (1 + .5 * fade), tall = 1.2 * (.15 + .85 * grow);   // 1.2 = tall enough for the thick flames to pass over their heads, not across their faces
+        c.save(); c.globalAlpha *= Math.min(1, grow * 2) * (1 - fade); c.translate(x, fy + 6); c.scale(flip ? -wide : wide, tall);
+        c.drawImage(funnelImg, i % F.cols * F.w, Math.floor(i / F.cols) * F.h, F.w, F.h, -F.w / 2, F.floor - F.h, F.w, F.h); c.restore();
+    }
     function drawTornado(c, now, J, grow, speed) {
+        const swirl = funnelImg.complete && funnelImg.naturalWidth > 0;
         const fy = api.floorY, H = 520, x = J.x, e = now - J.at, flip = J.side > 0;
         c.save(); c.fillStyle = `rgba(0,0,0,${.3 * grow})`; c.beginPath(); c.ellipse(x, fy + 4, 130, 16, 0, 0, 6.29); c.fill(); c.restore();
+        if (swirl) drawFunnel(c, now, x, fy, true, flip, grow);
         if (have('torn', 'torn-fire', 'torn-ice')) {
             if (J.phase === 'wind' && e < LIFT_MS) put(c, 'torn', e / LIFT_MS * clips.torn.frames.length, x, fy, flip);      // the clip: back to back, a grin, round to face each other, hair lifting
             else {   // then each goth's own half of the clip, hair and skirts flying, is carried round in a circle: the clip itself never makes the full turn
@@ -343,7 +352,8 @@ export function createFireIceGoth(api) {
             const one = (g, k) => { const sx = .62 + .38 * Math.abs(co), name = g === fire ? 'ring' : 'hurt', idx = g === fire ? 10 : 27; g.foe.pose(c, name, idx, x + k * co * 62, co * k > 0 ? 'right' : 'left', 1, sx, 1); };
             const list = s > 0 ? [[ice, -1], [fire, 1]] : [[fire, 1], [ice, -1]]; for (const [g, k] of list) one(g, k);
         }
-        // ribbons of fire and ice winding up round them, front halves only so the goths stay visible
+        if (swirl) { drawFunnel(c, now, x, fy, false, flip, grow); return; }
+        // STAND-IN if the picture is missing: ribbons of fire and ice winding up round them, front halves only so the goths stay visible
         c.save(); c.lineCap = 'round';
         for (let i = 0; i < 12; i++) {
             const u = (i / 12 + now / 2600) % 1, y = fy - 8 - u * H, w = (70 + 125 * u) * grow, a0 = now / 1000 * (speed * .8) + i * 2.4, hot = i % 2;
@@ -446,6 +456,7 @@ export function createFireIceGoth(api) {
                 c.save(); c.globalAlpha *= g.alpha; g.foe.draw(c, now); c.restore();
             }
             if (J?.id === 'tornado' && (J.phase === 'wind' || J.phase === 'spin')) { const w = J.phase === 'wind' ? ease(e / WIND_MS) : 1; drawTornado(c, now, J, w, 5 + 9 * w); }
+            if (J?.id === 'tornado' && J.phase === 'dizzy' && e < 420 && funnelImg.naturalWidth) for (const far of [true, false]) drawFunnel(c, now, J.x, api.floorY, far, J.side > 0, 1, e / 420);   // it blows itself out
             if (J?.id === 'slingshot' && J.phase === 'swing') api.ring(c, api.playerX(), 130, 'red', e / SWING_MS, false, now, SWING_MS);
             if (J?.id === 'slingshot' && (J.phase === 'swing' || J.phase === 'slide')) drawSling(c, now, J);
             drawFrost(c, now); drawPuffs(c, now);
