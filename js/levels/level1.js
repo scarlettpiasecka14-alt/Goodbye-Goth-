@@ -2140,6 +2140,7 @@ export function createLevel1(ui, opts = {}) {
         if (L4) drawL4Seam(t / 1000);
         if (L6 && currentRoom === 'gate' && !cabinetOver()) drawCabinet(t / 1000);
         if (fun) fun.drawBack(ctx);   // Level 6: everything in a funhouse room that is behind Olly
+        if (L5) enemies.forEach(e => { if (e.type === 'russianbot' && !e.dead && here(e.room) && y >= e.y) drawRussianBotMapMarker(ctx, e, t / 1000); });   // she stands behind the fountain, so before the furniture
         if (L5) drawRoomPieces(ctx, false);   // Level 5: separate furniture that is further back than Olly
         if (decor && mode === 'map' && fxOn()) decor.drawGround(ctx, t / 1000);   // V11.85: cobwebs, ivy, wax, mist wisps, broken stones
         if (L3) drawRoomDressing(t / 1000);   // V11.40: code-drawn glows over the room picture (souls, DJ, the star)
@@ -2151,7 +2152,7 @@ export function createLevel1(ui, opts = {}) {
         // V9.94: drawn per enemy type so Level 2 (Chain Goth + Devil's Fingers) uses the same code.
         enemies.forEach(e => {
             if (e.dead || !here(e.room)) return;
-            if (e.type === 'russianbot') { if (y >= e.y) drawRussianBotMapMarker(ctx, e, t / 1000); return; }   // Level 5: she is as tall as Olly there, so if he is behind her she is drawn after him instead (below)
+            if (e.type === 'russianbot') return;   // Level 5: drawn with the room's furniture (above, or below if Olly is behind her)
             ctx.save(); ctx.globalAlpha = mistAlpha(e);
             if (e.type === 'devilsfingers') drawDevilsFingersMapMarker(ctx, e.x, e.y, t / 1000);
             else if (e.type === 'firegoth') drawFireGothMapMarker(ctx, e.x, e.y, t / 1000);
@@ -6324,7 +6325,7 @@ export function createLevel1(ui, opts = {}) {
             if (!L5 || mode !== 'map' || l3Busy) return false;
             const e = enemies.find(z => z.type === 'russianbot');
             applyRoom('garden', 'fromLibrary');
-            x = e.x + 140; y = e.y + 15; cameraX = x; cameraY = y - CAM_LEAD_Y; tomX = x; tomY = y; revealAround(x, y, true);
+            x = e.x - 100; y = e.y + 53; cameraX = x; cameraY = y - CAM_LEAD_Y; tomX = x; tomY = y; revealAround(x, y, true);
             return true;
         },
         level4Dock: boss => {   // Level 4: everything done, syrup in the bag, standing on the dock (boss = straight to her card)

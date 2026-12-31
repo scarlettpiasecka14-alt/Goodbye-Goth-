@@ -84,8 +84,9 @@ export const LEVEL5 = {
 
     enemies: () => [
         // The Russian Bot Goth (Scarlett, 31 Dec): on the map with her card; her FIGHT IS NOT BUILT YET (`noFight`), so I'M READY shows a stand-in card. Take noFight out when it exists.
+        // 31 Dec: moved in front of the garden gate (Scarlett: too much going on by the glasshouse). The dark gate frames her, and the fountain is nearer than she is.
         // Her feet are at y + 27, like Olly's. She is drawn 150 px tall times Olly's size at that spot (`size`), so they match. hitUp / hitR = where clicking her works (her middle, and how wide).
-        { x: 400, y: 455, type: 'russianbot', name: 'RUSSIAN BOT GOTH', hp: 100, maxHp: 100, dead: false, pattern: '', foe: 'russianbot', room: 'garden', size: 1.53, hitUp: 70, hitR: 110, noFight: true }
+        { x: 762, y: 317, type: 'russianbot', name: 'RUSSIAN BOT GOTH', hp: 100, maxHp: 100, dead: false, pattern: '', foe: 'russianbot', room: 'garden', size: 1.26, hitUp: 70, hitR: 110, noFight: true }
     ],
     relationshipChallenge: { x: 1070, y: 735, room: 'filming' },   // The Perfect Photo (js/levels/perfect-photo.js), on the right of the rug
     princessQuestion: { x: 1050, y: 470, room: 'garden' },   // by the steps up to the candlelit table
