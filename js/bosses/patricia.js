@@ -2,11 +2,11 @@
 // drawing, death cutscene and reward chest.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=12130';
-import { actionHint, unlockControl } from '../controls.js?v=12130';
-import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=12130';
-import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=12130';
-import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=12130';
+import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=12170';
+import { actionHint, unlockControl } from '../controls.js?v=12170';
+import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=12170';
+import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=12170';
+import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=12170';
 
 /* V9.1: Chain Goth combat animation packs.
    Each pack is ONE small image holding the chosen frames of an animation (built from the
@@ -188,8 +188,8 @@ function patDespillCanvas(img, keepBrightEdges = false) {
 }
 let patAssetsRequested = false;
 function loadChestArt() {   // her reward chest and the vines over it
-    if (!chestPack.img.src) chestPack.img.src = 'assets/environment/chest-open.webp?v=12130';
-    if (!chestVinesImg.src) chestVinesImg.src = 'assets/environment/chest-vines.webp?v=12130';
+    if (!chestPack.img.src) chestPack.img.src = 'assets/environment/chest-open.webp?v=12170';
+    if (!chestVinesImg.src) chestVinesImg.src = 'assets/environment/chest-vines.webp?v=12170';
 }
 // V9.95: start downloading the two images the fight needs on frame 1 (intro + jab) as early as
 // possible — when the level loads — without decoding them into bitmaps (which is what eats memory).
@@ -1194,7 +1194,7 @@ export function createPatriciaFight(S) {
         // V11.89: 'me' is THIS copy of the video. Every listener below checks it, so a copy left over from an earlier attempt (Try Again makes a new one each time) can never act on the current one.
         const me = patVid = { ov, v, skip, ready: false, failed: false, started: false, done: false };
         let i = 0;
-        const next = () => { if (patVid !== me) return; if (i >= PAT_CUTSCENE_FILES.length) { me.failed = true; return; } v.src = PAT_CUTSCENE_FILES[i++] + '?v=12130'; v.load(); };
+        const next = () => { if (patVid !== me) return; if (i >= PAT_CUTSCENE_FILES.length) { me.failed = true; return; } v.src = PAT_CUTSCENE_FILES[i++] + '?v=12170'; v.load(); };
         v.addEventListener('error', next);
         v.addEventListener('canplaythrough', () => { me.ready = true; });
         v.addEventListener('loadeddata', () => { me.ready = true; });
@@ -1263,7 +1263,7 @@ export function createPatriciaFight(S) {
         PAT_REWARDS.forEach(r => {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'inventory-slot inventory-filled gg-reward';
-            b.innerHTML = `<img src="${r.img}?v=12130" alt="${r.name}" draggable="false" style="width:112px;height:112px;object-fit:contain;display:block;margin:0 auto"><span style="font-size:.95rem!important;max-width:100%">${r.name}</span>`;
+            b.innerHTML = `<img src="${r.img}?v=12170" alt="${r.name}" draggable="false" style="width:112px;height:112px;object-fit:contain;display:block;margin:0 auto"><span style="font-size:.95rem!important;max-width:100%">${r.name}</span>`;
             b.style.aspectRatio = 'auto'; b.style.padding = '14px 8px'; b.style.cursor = 'default';
             b.addEventListener('mouseenter', () => { note.textContent = r.desc; });
             b.addEventListener('click', () => {   // V11.79: only TAKE ALL takes things; clicking an item just reads it

@@ -11,7 +11,7 @@
    Coordinates are world pixels: the fairground is 1536 x 1024, the funhouse rooms 1536 x 864. Walk grids: tools/build_level6_walk.py (see them with ?level=6&walk=1).
 
    There are no fights, challenges, item, gate or boss yet, and the ARCADE has no picture yet, so its door does nothing. Those things sit in a room called NOWHERE. */
-import { LEVEL6_WALK_FAIRGROUND, LEVEL6_WALK_TUNNEL, LEVEL6_WALK_CLOWNS, LEVEL6_WALK_MIRRORS, LEVEL6_WALK_SEESAW } from './level6-walk.js?v=12130';
+import { LEVEL6_WALK_FAIRGROUND, LEVEL6_WALK_TUNNEL, LEVEL6_WALK_CLOWNS, LEVEL6_WALK_MIRRORS, LEVEL6_WALK_SEESAW } from './level6-walk.js?v=12170';
 
 const IMG = 'assets/environment/level6/';
 const NOWHERE = { x: -9999, y: -9999, room: 'nowhere' };
@@ -49,41 +49,41 @@ export const LEVEL6 = {
     startRoom: 'fairground',
     vignette: .35,
     bigOlly: true,   // his feet stay on his spot and Tom keeps his distance when Olly is drawn bigger or smaller than normal
-    mapBg: IMG + 'fairground.webp?v=12130',
+    mapBg: IMG + 'fairground.webp?v=12170',
     walkRle: LEVEL6_WALK_FAIRGROUND,
     start: { x: 1290, y: 925 },
 
     // zoom .1 = the whole room always fits the screen. worldH = this room's picture height. walkSpeed = 1 is normal.
     rooms: {
         fairground: {
-            name: 'The Fairground', img: IMG + 'fairground.webp?v=12130', walk: LEVEL6_WALK_FAIRGROUND, worldH: 1024, zoom: 2.2, sizes: [[150, .3], [480, .52], [925, .7]], walkSpeed: .8,   // sized against the clown's mouth, the arcade door and the benches
+            name: 'The Fairground', img: IMG + 'fairground.webp?v=12170', walk: LEVEL6_WALK_FAIRGROUND, worldH: 1024, zoom: 2.2, sizes: [[150, .3], [480, .52], [925, .7]], walkSpeed: .8,   // sized against the clown's mouth, the arcade door and the benches
            
             entries: { start: { x: 1290, y: 925 }, fromFunhouse: { x: 742, y: 528 } },
             doors: [{ id: 'funhouse', kind: 'passage', x: 737, y: 470, r: 26, pad: 80, to: 'tunnel', entry: 'fromFairground' }]
         },
         tunnel: {
-            name: 'The Funhouse', img: IMG + 'tunnel.webp?v=12130', walk: LEVEL6_WALK_TUNNEL, zoom: .1, sizes: [[295, .98], [365, 1.05], [460, 1.5], [800, 1.95]],
+            name: 'The Funhouse', img: IMG + 'tunnel.webp?v=12170', walk: LEVEL6_WALK_TUNNEL, zoom: .1, sizes: [[295, .98], [365, 1.05], [460, 1.5], [800, 1.95]],
             entries: { fromFairground: { x: 768, y: 760 }, fromClowns: { x: 1391, y: 480 } },
             doors: [WAY_OUT,
                 { id: 'joke', kind: 'passage', x: 145, y: 300, rect: [90, 280, 200, 316] },
                 { id: 'toClowns', kind: 'passage', x: 1391, y: 300, rect: [1336, 280, 1446, 316], to: 'clowns', entry: 'fromTunnel', needs: 0 }]
         },
         clowns: {
-            name: 'The Funhouse', img: IMG + 'clowns.webp?v=12130', walk: LEVEL6_WALK_CLOWNS, zoom: .1, sizes: SIZES,
+            name: 'The Funhouse', img: IMG + 'clowns.webp?v=12170', walk: LEVEL6_WALK_CLOWNS, zoom: .1, sizes: SIZES,
             entries: { fromTunnel: { x: 172, y: 470 }, fromMirrors: { x: 1345, y: 490 } },
             doors: [WAY_OUT,
                 { id: 'toTunnel', kind: 'passage', x: 172, y: 385, rect: [110, 360, 235, 400], to: 'tunnel', entry: 'fromClowns' },
                 { id: 'toMirrors', kind: 'passage', x: 1375, y: 375, rect: [1280, 330, 1480, 398], to: 'mirrors', entry: 'fromClowns', needs: 1 }]
         },
         mirrors: {
-            name: 'The Funhouse', img: IMG + 'mirrors.webp?v=12130', walk: LEVEL6_WALK_MIRRORS, zoom: .1, sizes: SIZES,
+            name: 'The Funhouse', img: IMG + 'mirrors.webp?v=12170', walk: LEVEL6_WALK_MIRRORS, zoom: .1, sizes: SIZES,
             entries: { fromClowns: { x: 1375, y: 510 }, fromSeesaw: { x: 150, y: 480 } },
             doors: [WAY_OUT,
                 { id: 'toClowns', kind: 'passage', x: 1470, y: 390, rect: [1430, 340, 1536, 410], to: 'clowns', entry: 'fromMirrors' },
                 { id: 'toSeesaw', kind: 'passage', x: 150, y: 385, rect: [90, 360, 210, 400], to: 'seesaw', entry: 'fromMirrors', needs: 2 }]
         },
         seesaw: {
-            name: 'The Funhouse', img: IMG + 'seesaw.webp?v=12130', walk: LEVEL6_WALK_SEESAW, zoom: .1, sizes: SIZES,
+            name: 'The Funhouse', img: IMG + 'seesaw.webp?v=12170', walk: LEVEL6_WALK_SEESAW, zoom: .1, sizes: SIZES,
             entries: { fromMirrors: { x: 1394, y: 460 } },
             doors: [WAY_OUT,
                 { id: 'toMirrors', kind: 'passage', x: 1394, y: 385, rect: [1335, 360, 1455, 396], to: 'mirrors', entry: 'fromSeesaw' },

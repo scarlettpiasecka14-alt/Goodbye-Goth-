@@ -12,14 +12,14 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { playSophiaMagic } from '../audio.js?v=12130';
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=12130';
-import { createSoulZombie } from '../bosses/soul-zombie.js?v=12130';   // V11.69: Level 3's Soul Vault Zombie Goth
-import { createFireGoth } from '../bosses/fire-goth.js?v=12130';
-import { createIceGoth } from '../bosses/ice-goth.js?v=12130';   // Level 4's Ice Goth
-import { createFireIceGoth } from '../bosses/fire-ice-goth.js?v=12130';   // Level 4: the two of them together
-import { createGinger } from '../bosses/ginger.js?v=12130';   // Level 4's boss
-import { createArabella } from '../bosses/arabella.js?v=12130';   // V11.84: Level 3's boss   // V11.42: Level 3's Fire Goth
+import { playSophiaMagic } from '../audio.js?v=12170';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=12170';
+import { createSoulZombie } from '../bosses/soul-zombie.js?v=12170';   // V11.69: Level 3's Soul Vault Zombie Goth
+import { createFireGoth } from '../bosses/fire-goth.js?v=12170';
+import { createIceGoth } from '../bosses/ice-goth.js?v=12170';   // Level 4's Ice Goth
+import { createFireIceGoth } from '../bosses/fire-ice-goth.js?v=12170';   // Level 4: the two of them together
+import { createGinger } from '../bosses/ginger.js?v=12170';   // Level 4's boss
+import { createArabella } from '../bosses/arabella.js?v=12170';   // V11.84: Level 3's boss   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
 // V11.70: her draw clip, Flutter idle and mist-hover intro are retired (not loaded any more). cfg_fly (CFfly.mp4) is now her idle, her 3-2-1 and her flying; cfg_321 (sophia321fight.mp4) is her intro line.
@@ -29,12 +29,12 @@ const requested = {};
 function loadAtlasSet(dir, names) {
     if (requested[dir]) return;
     requested[dir] = true;
-    fetch(`${dir}/atlas_data.json?v=12130`).then(r => r.json()).then(data => {
+    fetch(`${dir}/atlas_data.json?v=12170`).then(r => r.json()).then(data => {
         for (const name of names) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${dir}/atlas/${name}.webp?v=12130`;
+            img.src = `${dir}/atlas/${name}.webp?v=12170`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -45,7 +45,7 @@ function loadSophiaStills() {   // her arena, her standing picture and her arrow
     cfgIdleStill.src = 'assets/characters/chaosfairy/chaosfairy-idle.webp';
     lightningImg.src = 'assets/items/sophia-arrow-lightning.webp';
     dartImg.src = 'assets/items/sophia-dart.webp';
-    glowArrowImg.src = 'assets/items/sophia-arrow-glowing.webp?v=12130';
+    glowArrowImg.src = 'assets/items/sophia-arrow-glowing.webp?v=12170';
     arrowImg.src = 'assets/items/sophia-arrow.webp';
 }
 export function preloadLevel2Foes() {
