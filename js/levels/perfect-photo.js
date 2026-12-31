@@ -9,10 +9,10 @@
    to aim, so they get longer poses, a longer wait and a gentle pull towards her once she is nearly framed.
    All pictures are Scarlett's: assets/minigames/perfect-photo/ and, for the verdict faces, 100 Kisses' delighted and annoyed. Missing ones get a plain stand-in.
    EVERY LINE OF WORDING HERE IS PLACEHOLDER until Scarlett has seen it. */
-import { getBindings, isUsingPad } from '../controls.js?v=12200';
-import { playSfx, playLensSound } from '../audio.js?v=12200';
+import { getBindings, isUsingPad } from '../controls.js?v=12220';
+import { playSfx, playLensSound } from '../audio.js?v=12220';
 
-const DIR = 'assets/minigames/perfect-photo/', KISS = 'assets/minigames/kisses/', V = '.webp?v=12200';
+const DIR = 'assets/minigames/perfect-photo/', KISS = 'assets/minigames/kisses/', V = '.webp?v=12220';
 const W = 1672, H = 941, PW = 400, PH = 724;      // the scene, and one picture of her
 const SIZE = .9;                                   // her size in the scene
 // Where her face is on each picture (for close-ups), and whether her eyes are open.
