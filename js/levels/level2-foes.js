@@ -18,6 +18,7 @@ import { createSoulZombie } from '../bosses/soul-zombie.js?v=12170';   // V11.69
 import { createFireGoth } from '../bosses/fire-goth.js?v=12170';
 import { createIceGoth } from '../bosses/ice-goth.js?v=12170';   // Level 4's Ice Goth
 import { createFireIceGoth } from '../bosses/fire-ice-goth.js?v=12170';   // Level 4: the two of them together
+import { createGinger } from '../bosses/ginger.js?v=12170';   // Level 4's boss
 import { createArabella } from '../bosses/arabella.js?v=12170';   // V11.84: Level 3's boss   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
@@ -76,7 +77,7 @@ function drawAtlas(c, name, index, x, floorY, face, nativeFace, rs, alpha = 1, f
 
 export function createFoe(type, api) {
     preloadLevel2Foes();
-    return type === 'cfg' ? createChaosFairy(api) : type === 'firegoth' ? createFireGoth(api) : type === 'icegoth' ? createIceGoth(api) : type === 'fireice' ? createFireIceGoth(api) : type === 'arabella' ? createArabella(api) : type === 'soulzombie' ? createSoulZombie(api) : createDevilsFingers(api);
+    return type === 'cfg' ? createChaosFairy(api) : type === 'firegoth' ? createFireGoth(api) : type === 'icegoth' ? createIceGoth(api) : type === 'fireice' ? createFireIceGoth(api) : type === 'arabella' ? createArabella(api) : type === 'ginger' ? createGinger(api) : type === 'soulzombie' ? createSoulZombie(api) : createDevilsFingers(api);
 }
 
 // Devil's Fingers lives in js/bosses/devils-fingers.js (V10.71).

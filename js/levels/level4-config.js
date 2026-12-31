@@ -140,17 +140,17 @@ export const LEVEL4 = {
     boss: {
         name: 'The Pink Princess Goth', species: 'Gothica Pastellus',
         image: ENC4 + 'boss-card-placeholder.webp?v=12170',   // PLACEHOLDER: Scarlett's concept picture over her corrupted arena
-        text: '(Placeholder: her encounter card and her fight are still to come. I\'M READY shows her walk and dance animations.)',
-        fight: null, music: 'boss', deathCutscene: null, aftermath: null, combatName: 'THE PINK PRINCESS GOTH', maxHp: 380
+        text: '(Placeholder: her encounter card is still to come.)',
+        fight: 'ginger', music: 'boss', deathCutscene: null, aftermath: null, combatName: 'THE PINK PRINCESS GOTH', maxHp: 380
     },
-    bossPreview: {   // her two finished animations, until the fight is built
+    bossPreview: {   // her two finished animations. Only shown if fight above is set back to null
         backdrop: 'assets/arenas/level4-arena-corrupted.webp?v=12170',
         clips: [
             { src: 'assets/characters/pinkprincess/preview/walk.webp?v=12170', w: 413, h: 560, cols: 8, n: 61, fps: 12, moves: true },
             { src: 'assets/characters/pinkprincess/preview/dance.webp?v=12170', w: 411, h: 560, cols: 8, n: 61, fps: 12, moves: false }
         ]
     },
-    complete: {   // not reachable until the boss fight exists
+    complete: {   // PLACEHOLDER until her defeat cutscene and the Level 4 Complete picture exist
         image: ENC4 + 'boss-card-placeholder.webp?v=12170', big: 'Congratulations', sub: '(Placeholder.)', ask: 'Ready for Level 5?'
     }
 };

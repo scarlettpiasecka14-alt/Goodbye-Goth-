@@ -28,6 +28,7 @@ import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=12170';   
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=12170';
 import { preloadIceGoth } from '../bosses/ice-goth.js?v=12170';   // Level 4's Ice Goth
 import { tuning } from '../fight-tuning.js?v=12170';
+import { preloadGinger } from '../bosses/ginger.js?v=12170';
 import { preloadArabella } from '../bosses/arabella.js?v=12170';
 import { showCauldronScene, ARABELLA_ITEMS, arabellaIcon, HORN_USES, HORN_DAMAGE, VIAL_DRAIN_PER_MIN, FURY_MULT } from '../engine/arabella-rewards.js?v=12170';   // V11.85: Arabella's prize
 import { createFightBow } from '../engine/fight-bow.js?v=12170';   // 25 Dec: Olly's bow in every fight once he owns it
@@ -3556,7 +3557,7 @@ export function createLevel1(ui, opts = {}) {
         combatFacing = enemyX >= player.x ? 'right' : 'left';
     }
     function updateCombatMovement(dt) {
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
+        if (mode !== 'combat' || zombieIntroActive || patFrozen() || foe?.holdsFight?.() || playerDeathTriggered)
             return;
         if (gnow() < playerStunUntil) return;   // V9.82: lightning-zone stun - briefly can't move either
 
@@ -3573,6 +3574,7 @@ export function createLevel1(ui, opts = {}) {
             return;
         }
         let dx = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+        if (foe?.swapsControls?.(fnow(nowMs))) dx = -dx;   // V12.13: Ginger's blown kiss: left is right for three seconds (keyboard and controller both arrive here)
 
         if (dx && !(heavyAttackAnimUntil > nowMs)) {
             const airborne = jumping || jumpOffset < -8;
@@ -3678,7 +3680,7 @@ export function createLevel1(ui, opts = {}) {
         // V10.36: Jump (and its sound) still fired while Olly was caught/thrown by Devil's
         // Fingers' grab - he's visually incapacitated and hidden during grab_qte/grab_fail
         // (foe.untargetable()), so Jump has no business working then either.
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered || jumping || heavyAttackAnimUntil > nowMs || nowMs < zombieBiteHoldUntil || nowMs < playerStunUntil || foe?.hidesOlly?.(fnow(nowMs)))   // V11.02: only the grab locks Jump - it used to lock whenever Sophia was vanished, so Olly just ran on the spot
+        if (mode !== 'combat' || zombieIntroActive || patFrozen() || foe?.holdsFight?.() || playerDeathTriggered || jumping || heavyAttackAnimUntil > nowMs || nowMs < zombieBiteHoldUntil || nowMs < playerStunUntil || foe?.hidesOlly?.(fnow(nowMs)))   // V11.02: only the grab locks Jump - it used to lock whenever Sophia was vanished, so Olly just ran on the spot
             return;
         jumping = true;
         lastJumpStart = gnow();
@@ -4159,6 +4161,13 @@ export function createLevel1(ui, opts = {}) {
         isAirborne: () => jumping || jumpOffset < -20,   // V10.85: jumping clear of Devil's Fingers' grab
         // returns true if Olly was actually hurt
         hurt: (dmg, range, label, o = {}) => { const before = hp; applyZombieDamage(dmg, range, o.push ?? 34, gnow(), label, !!o.ignoreAir, false); return hp < before; },
+        playerLift: () => jumpOffset,   // V12.13: how far off the floor Olly is (0 or below), so a shadow can shrink under him
+        // V12.13: something other than Olly's fists hurts her (Ginger's own hammer landing on her head)
+        damage: d => {
+            if (!foe || mode !== 'combat' || playerDeathTriggered || zombieDeathStarted) return;
+            combatHp = Math.max(0, combatHp - foeDmg(d)); ui.enemyHp.style.width = (combatHp / combatMax * 100) + '%'; ui.enemyHpText.textContent = `${combatHp} / ${combatMax}`;
+            if (combatHp <= 0) triggerFoeDeath(gnow()); else triggerZombieHitReaction(gnow(), true, false);
+        },
         hurtDirect: (dmg, label) => { const before = hp; applyZombieDamage(dmg, 1e5, 0, gnow(), label, true, true); return hp < before; },
         status: t => { ui.combatStatus.textContent = t; },
         ring: (c, x, r, kind, prog, active, nowMs, windupMs) => drawAttackRing(c, x, COMBAT_GROUND_Y + RING_FLOOR_OFFSET, r, kind, prog, active, nowMs, windupMs),
@@ -4544,7 +4553,10 @@ export function createLevel1(ui, opts = {}) {
         //     const z = 1 + .15 * Math.sin(Math.max(0, Math.min(up, down)) * Math.PI / 2);
         //     if (z > 1.002) { zoomed = true; cctx.save(); const cx = Math.max(300, Math.min(COMBAT_W - 300, zombieCombatX)), cy = 420; cctx.translate(cx, cy); cctx.scale(z, z); cctx.translate(-cx, -cy); }
         // }
+        const cam = mode === 'combat' ? foe?.camera?.(fnow(gnow())) : null;   // V12.13: a boss can bring the picture closer for a moment (Ginger, at half health). Patricia's own zoom above stays switched off
+        if (cam) { zoomed = true; const cx = Math.max(COMBAT_W / 2 / cam.z, Math.min(COMBAT_W - COMBAT_W / 2 / cam.z, COMBAT_W / 2 + (cam.x - COMBAT_W / 2) * Math.min(1, (cam.z - 1) * 6))), cy = Math.max(COMBAT_H / 2 / cam.z, Math.min(COMBAT_H - COMBAT_H / 2 / cam.z, cam.y)); cctx.save(); cctx.translate(COMBAT_W / 2, COMBAT_H / 2); cctx.scale(cam.z, cam.z); cctx.translate(-cx, -cy); }
         drawCombatBackground(cctx);
+        foe?.drawBackdrop?.(cctx, fnow(gnow()));   // V12.13: her arena can change behind her
         if (foe?.backdropDim) { cctx.fillStyle = `rgba(12,6,30,${foe.backdropDim})`; cctx.fillRect(0, 0, COMBAT_W, COMBAT_H); }   // V12.06: a bright arena can be turned down a little behind an enemy (Ice Goth); she, Olly and the rings are drawn after this, at full strength
         const shakeNow = performance.now();
         if (shakeNow < shakeUntil) {   // screen shake: the whole arena jolts, then settles
@@ -4555,14 +4567,15 @@ export function createLevel1(ui, opts = {}) {
         } else drawCombatInner();
         if (zoomed) cctx.restore();
         {   // V11.30: effects on top of the finished arena
-            const nowFx = gnow(), fy = CHAIN_FLOOR_Y + (isBoss ? PAT_FLOOR_SHIFT : 0);
+            const nowFx = gnow(), fy = CHAIN_FLOOR_Y + (isBoss ? PAT_FLOOR_SHIFT : foe?.floorShift || 0);
             fx.combat(cctx, { noPetals: isPatriciaFight(), now: nowFx, floorY: fy, reflect: !LV, hurtUntil: playerHurtUntil, lights: [[player.x, fy - 130, 420, 1], [zombieCombatX, fy - 130, 420, 1]] });
         }
     }
     function drawCombatInner() {
-        if (isBoss) { cctx.save(); cctx.translate(0, PAT_FLOOR_SHIFT); }
+        const shift = isBoss ? PAT_FLOOR_SHIFT : foe?.floorShift || 0;   // V12.13: any boss can stand both fighters lower in her arena
+        if (shift) { cctx.save(); cctx.translate(0, shift); }
         drawCombatInner2();
-        if (isBoss) cctx.restore();
+        if (shift) cctx.restore();
     }
     function drawCombatInner2() {
 
@@ -4603,6 +4616,8 @@ export function createLevel1(ui, opts = {}) {
             if (enemyType === 'chain' && !zombieDeathStarted) shadow(enemyX, 125, .75);
         }
 
+        foe?.drawUnder?.(cctx, fnow(nowMs));   // V12.13: things on the floor, under both of them (Ginger's puddles and shadows)
+
         // V9.97: draw the zombie goth BEHIND Olly so the player character stays visible.
         // Boss fights (Patricia, Chain Goth) and Level-2 foes handle their own layering.
         if (!isBoss && !foe) {
@@ -4628,9 +4643,11 @@ export function createLevel1(ui, opts = {}) {
                 const oa = foe?.ollyAlpha ? foe.ollyAlpha(fnow(nowMs)) : 1;   // 1 = fully drawn, 0 = hidden
                 const os = foe?.ollyScale ? foe.ollyScale(fnow(nowMs)) : 1;   // V11.55: Devil's Fingers' grab shrinks him to the clip's Olly size while they swap
                 const fy2 = player.y + OLLY_DRAW_FOOT_OFFSET + 20;
+                const down = foe?.ollyNudge || 0; if (down) { cctx.save(); cctx.translate(0, down); }   // V12.13: a small drop so his soles meet her floor line
                 if (oa < 1 || os !== 1) { cctx.save(); cctx.globalAlpha *= oa; if (os !== 1) { cctx.translate(player.x, fy2); cctx.scale(os, os); cctx.translate(-player.x, -fy2); } }
                 drawOllyWorldCombat(cctx, player.x, player.y, anim, nowMs / 1000, renderHurt, jumpOffset);
                 if (oa < 1 || os !== 1) cctx.restore();
+                if (down) cctx.restore();
             }   // V9.96: hidden while Devil's Fingers' grab clip (which has him in it) plays
         };
         if (!ollyLate) drawOllyNow();
@@ -4641,6 +4658,7 @@ export function createLevel1(ui, opts = {}) {
         if (veilOn) timers.push({ text: `Veil ${(Math.max(0, veilUntil - nowMs) / 1000).toFixed(1)}s`, color: '#e4d4ff' });
         if (nowMs < attackCooldownUntil && !playerDeathTriggered) timers.push({ text: `Out of breath ${((attackCooldownUntil - nowMs) / 1000).toFixed(1)}s`, color: '#ffd9e6' });   // V9.19: make the punch rest impossible to miss
         { const gn = gnow(); if (gn < heavyTooEarlyUntil && gn < heavyAttackCooldownUntil && !playerDeathTriggered) timers.push({ text: `Heavy attack ${((heavyAttackCooldownUntil - gn) / 1000).toFixed(1)}s`, color: '#ffcf9e' }); }   // V11.86: only shown after pressing Heavy too early
+        { const tm = playerDeathTriggered ? null : foe?.ollyTimer?.(fnow(nowMs)); if (tm) timers.push(tm); }   // V12.13: 'Smitten'
         timers.forEach((tm, i) => {
             cctx.save(); cctx.textAlign = 'center'; cctx.font = '700 24px system-ui, sans-serif';
             cctx.lineWidth = 5; cctx.strokeStyle = 'rgba(10,6,14,.85)'; cctx.fillStyle = tm.color;
@@ -4955,11 +4973,18 @@ export function createLevel1(ui, opts = {}) {
         if (patReward) { patChestInteract(); return; }   // V9.42: after Patricia falls, attack / click = open the chest
         if (pausedAt) return;
         if (foe && mode === 'combat' && !zombieIntroActive && !playerDeathTriggered && foe.consumePunch?.(fnow(gnow()))) return;   // V9.96: mashing out of Devil's Fingers' grab
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
+        if (mode !== 'combat' || zombieIntroActive || patFrozen() || foe?.holdsFight?.() || playerDeathTriggered)
             return;
 
         const nowMs = gnow();
         if (nowMs < playerStunUntil) return;   // V9.82: stunned by standing in the lightning zone too long
+        if (foe?.freePunch?.(fnow(nowMs))) {   // V12.13: Ginger's hammer rally: a real punch that never uses up his combo and cannot reach her
+            if (nowMs - lastAttackAt < 334) return;
+            combatFacing = zombieCombatX < player.x ? 'left' : 'right'; lastAttackAt = nowMs; attackAnimUntil = nowMs + 334;
+            combatAnimationState = 'punch'; combatAnimationStart = nowMs; combatAnimationUntil = nowMs + 334;
+            foe.onPunch?.(fnow(nowMs));
+            return;
+        }
         if (nowMs < attackCooldownUntil) {
             const seconds = Math.ceil((attackCooldownUntil - nowMs) / 1000);
             ui.combatStatus.textContent = `⏳ Combo recovering. ${seconds}s.`;
@@ -5038,7 +5063,7 @@ export function createLevel1(ui, opts = {}) {
         if (foe?.passive) return;   // V10.95: the after-fight scene (pick-ups, bow practice) has nothing to hit
         if (patReward) return;
         if (pausedAt) return;
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
+        if (mode !== 'combat' || zombieIntroActive || patFrozen() || foe?.holdsFight?.() || playerDeathTriggered)
             return;
 
         // v7.4: Heavy Attack unlocks after both Level 1 Goths have been defeated,
@@ -5130,7 +5155,7 @@ export function createLevel1(ui, opts = {}) {
         if (patReward) return;
         if (foe?.passive) return;   // V10.95: right-click draws the bow in the after-fight scene, it doesn't roll
         if (pausedAt) return;
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
+        if (mode !== 'combat' || zombieIntroActive || patFrozen() || foe?.holdsFight?.() || playerDeathTriggered)
             return;
         const nowMs = gnow();
         if (foe?.hidesOlly?.(fnow(nowMs)) || foe?.holdsOlly?.()) return;   // V10.36: same grab-state input lock as Jump (V11.02: grab only)
@@ -5150,6 +5175,7 @@ export function createLevel1(ui, opts = {}) {
         if (held.left && !held.right) direction = -1;
         else if (held.right && !held.left) direction = 1;
         else direction = player.x <= enemyX ? -1 : 1;   // no key / both keys: away from enemy
+        if (held.left !== held.right && foe?.swapsControls?.(fnow(nowMs))) direction = -direction;   // V12.13: smitten: his roll goes the wrong way too
         const room = direction < 0 ? player.x - playerMinX : playerMaxX - player.x;
         let distance = 180;
         if (room < 110 && Math.abs(enemyX - player.x) <= 340) { direction = -direction; distance = Math.abs(enemyX - player.x) + 170; }   // cornered next to her: roll through to the other side
@@ -5190,7 +5216,7 @@ export function createLevel1(ui, opts = {}) {
     function combatPotionQuick() {
         if (patReward) return;
         if (pausedAt) return;
-        if (mode !== 'combat' || (zombieIntroActive && !foe) || patFrozen() || playerDeathTriggered)   // V11.02: Sophia's long intro no longer swallows the key
+        if (mode !== 'combat' || (zombieIntroActive && !foe) || patFrozen() || foe?.holdsFight?.() || playerDeathTriggered)   // V11.02: Sophia's long intro no longer swallows the key
             return;
         if (!inventory.potion) { ui.combatStatus.textContent = 'No potion to drink.'; return; }
         if (hp >= maxHp) { ui.combatStatus.textContent = 'Already at full health. The potion stays in your bag.'; return; }   // V11.15: don't waste it
@@ -5208,7 +5234,7 @@ export function createLevel1(ui, opts = {}) {
     function combatVeil() {
         if (patReward) return;
         if (pausedAt) return;
-        if (mode !== 'combat' || zombieIntroActive || patFrozen() || playerDeathTriggered)
+        if (mode !== 'combat' || zombieIntroActive || patFrozen() || foe?.holdsFight?.() || playerDeathTriggered)
             return;
         if (veilCharges <= 0) { ui.combatStatus.textContent = 'The veil has no uses left.'; return; }   // V11.15: say so instead of silently doing nothing
         const nowMs = gnow();
@@ -5652,6 +5678,7 @@ export function createLevel1(ui, opts = {}) {
         mode = 'bossintro';
         if (!L3 && !L4 && !L5 && !L6) discover('sophia');   // V10.15: Tom's Journal unlocks Sophia's entry once she's encountered
         playMusic('map');
+        if (L4) preloadGinger();   // V12.13: her art starts loading under her card
         if (!LV) loadPatriciaAssets();   // V9.44: safety net in case the early (level-open) preload hasn't fired yet - gives her one more head start before the player hits "fight"
         ui.bossIntro.classList.remove('hidden');
     }
@@ -5668,7 +5695,7 @@ export function createLevel1(ui, opts = {}) {
         location.reload();   // back to the title screen; Load Game returns to this screen
     }
     function startBoss() {
-        if (L4) {   // PLACEHOLDER: her fight is not built. I'M READY shows her finished animations, then comes back to her card.
+        if (L4 && !LV.boss.fight) {   // only if her fight is ever switched off (fight: null). I'M READY shows her finished animations, then comes back to her card.
             ui.bossIntro.classList.add('hidden');
             showBossPreview(LV.bossPreview, showBossIntro);
             return;
@@ -6227,6 +6254,7 @@ export function createLevel1(ui, opts = {}) {
             if (mode === 'bossintro' && kind === 'patricia') { startBoss(); }
             else if (mode !== 'map') return false;
             else if (kind === 'arabella') { if (!L3) return false; inventory.bow = 1; preloadArabella(); startBoss(); }   // V11.84 test shortcut: straight to her fight
+            else if (kind === 'ginger') { if (!L4) return false; preloadGinger(); startBoss(); }   // V12.13 test shortcut
             else if (kind === 'patricia' || kind === 'sophia') { if (!!LV !== (kind === 'sophia')) return false; startBoss(); }
             else {
                 // V9.94: find the enemy by type (Level 2 has no Zombie Goth, and has Devil's Fingers)
