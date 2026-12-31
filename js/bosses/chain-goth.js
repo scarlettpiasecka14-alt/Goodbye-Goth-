@@ -153,6 +153,19 @@ export function createChainGothFight(S) {
     //  - she rests less while he is out of breath or she is under half health.
     let swipeHold = 0, swipesSinceSlam = 0;
     const SWIPE_STEP = 130, SLAM_FROM = 560;
+    // V12.16: SHE FIGHTS AT CHAIN'S LENGTH. A chain is no use to her nose to nose, so if Olly crowds her (or gets two punches in) she turns her back, walks off
+    // to her own best distance, turns round and swings. Her back is his chance to hit her. And if he runs AT her, she starts the swing early, so he runs into it.
+    let walkOff = null, walkOffAt = -1e9;   // walkOff = { dir, to, until } while she is walking away
+    const LENGTH = 300, WALK_OFF_MS = 1100;
+    function wantsRoom(distance, nowMs) {
+        if (distance > 215 || nowMs - walkOffAt < 4200) return false;
+        if (S.olly.nearFor() < 1100 && S.olly.punches(2200) < 2) return false;
+        const away = S.player.x < S.zombieCombatX ? 1 : -1, dir = Math.abs((away > 0 ? COMBAT_W - 170 : 170) - S.zombieCombatX) > 110 ? away : 0;
+        if (!dir) { walkOffAt = nowMs; return false; }   // her back is to the wall: she fights from there
+        walkOffAt = nowMs; walkOff = { dir, until: nowMs + WALK_OFF_MS };
+        S.zombieCombatState = 'chase'; S.zombieCombatStateStart = nowMs; S.zombieCombatWalkIndex = 0;
+        return true;
+    }
     const restMul = () => (S.olly.tired() ? .65 : S.combatHp <= (S.target?.maxHp || 100) / 2 ? .8 : 1);
     function pickChainAttack() {
         if (!S.chainPatternStep) return 'swipe';   // she always opens with a swipe, so the slam is never the first thing he sees
@@ -320,7 +333,7 @@ export function createChainGothFight(S) {
 
     function drawChainCombat(c, enemyX, enemyY, nowMs) {
         const frame = getChainCombatFrame(nowMs);
-        if (S.zombieCombatState !== 'death') chainDeathFace = S.enemyLeaving ? (S.enemyLeaving.dir < 0 ? 'left' : 'right') : (S.player.x < enemyX ? 'left' : 'right');
+        if (S.zombieCombatState !== 'death') chainDeathFace = S.enemyLeaving ? (S.enemyLeaving.dir < 0 ? 'left' : 'right') : walkOff && S.zombieCombatState === 'chase' ? (walkOff.dir < 0 ? 'left' : 'right') : (S.player.x < enemyX ? 'left' : 'right');
         const face = S.zombieCombatState === 'slam' ? chainSlamFace : chainDeathFace;   // she keeps facing the way she started the slam
         let offsetX = 0;
         const hurtBx = frame.pack === chainAtlas.hurt ? (chainAtlas.hurt.bx?.[frame.index] || 0) : 0;
@@ -532,6 +545,7 @@ export function createChainGothFight(S) {
     }
 
     function chooseChainAttack(nowMs, forced) {
+        walkOff = null;   // V12.16
         chainFollowUp = false;   // V10.71: a fresh attack is never a follow-up (in case the last one was cut short by a stun)
         const next = forced || pickChainAttack();   // V11.99: was the next one in a fixed list
         S.chainPatternStep++;
@@ -570,7 +584,7 @@ export function createChainGothFight(S) {
         if (S.zombieIntroActive) {
             if (nowMs >= S.zombieIntroEndAt) {
                 S.zombieIntroActive = false;
-                swipeHold = swipesSinceSlam = 0;   // V11.99: a fresh fight
+                swipeHold = swipesSinceSlam = 0; walkOff = null; walkOffAt = nowMs;   // V11.99: a fresh fight
                 S.zombieCombatState = 'chase';
                 S.zombieCombatStateStart = nowMs;
                 S.zombieCombatNextDecision = nowMs;
@@ -589,7 +603,7 @@ export function createChainGothFight(S) {
 
         if (S.zombieCombatState === 'hit') {
             if (nowMs >= S.zombieHitStaggerUntil) {
-                S.zombieHitLong = false;
+                S.zombieHitLong = false; walkOff = null;
                 S.zombieCombatState = 'chase';
                 S.zombieCombatStateStart = nowMs;
                 S.zombieCombatNextDecision = nowMs + 220;
@@ -607,6 +621,8 @@ export function createChainGothFight(S) {
                 S.zombieCombatState = 'chase';
                 S.zombieCombatStateStart = nowMs;
                 S.zombieCombatNextDecision = nowMs;
+            } else if (wantsRoom(distance, nowMs)) {
+                return;
             } else if (nowMs - S.zombieCombatStateStart >= 280 * (CHAIN_HARD?.recover || 1)) {
                 chooseChainAttack(nowMs);
             }
@@ -614,6 +630,17 @@ export function createChainGothFight(S) {
         }
 
         if (S.zombieCombatState === 'chase') {
+            if (walkOff) {   // V12.16: walking away to chain's length, facing the way she walks (see drawChainCombat)
+                const nx = Math.max(170, Math.min(COMBAT_W - 170, S.zombieCombatX + walkOff.dir * 300 * (CHAIN_HARD?.speed || 1) * dt));
+                const stuck = nx === S.zombieCombatX; S.zombieCombatX = nx;
+                S.zombieCombatWalkIndex += dt * 1500; S.zombieCombatPrevX = nx;
+                if (stuck || distance >= LENGTH || nowMs >= walkOff.until || (S.player.x - nx) * walkOff.dir > 0) chooseChainAttack(nowMs, swipesSinceSlam >= 3 ? 'slam' : 'swipe');
+                return;
+            }
+            if (distance > CHAIN_STAND_OFF && distance < 430 && swipesSinceSlam < 3 && S.olly.speed() * direction < -230 && nowMs >= S.zombieCombatNextDecision) {   // V12.16: he is running at her: she swings now, so he runs into it
+                chooseChainAttack(nowMs, 'swipe');
+                return;
+            }
             if (distance > SLAM_FROM && swipesSinceSlam > 0 && S.olly.farFor() > 1300 && nowMs >= S.zombieCombatNextDecision) {   // V11.99: he is hiding at the far end: she slams from where she is
                 chooseChainAttack(nowMs, 'slam');
                 return;
@@ -628,6 +655,7 @@ export function createChainGothFight(S) {
                 S.zombieCombatPrevX = S.zombieCombatX;
                 return;
             }
+            if (wantsRoom(distance, nowMs)) return;
             if (nowMs >= S.zombieCombatNextDecision)
                 chooseChainAttack(nowMs);
             return;

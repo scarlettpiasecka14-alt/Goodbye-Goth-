@@ -222,8 +222,26 @@ function createChaosFairy(api) {
         laneRun = l === lane ? laneRun + 1 : 1; lane = l;
         return l;
     }
+    // V12.16: SHE CHEATS. (1) If he ducks or jumps as soon as he sees the plain arrow's marker, she sometimes changes her mind and aims at the other height: the glowing
+    // marker moves with her, early in the draw, so whoever waits and watches it is never caught. (2) She picks where to reappear at the last moment, usually behind the
+    // way he is looking. (3) In the second half, if he rushes her as she reappears she can vanish a second time.
+    let switched = false, twice = false;
+    function maybeSwitch(now, e) {
+        if (switched || e < 250 || e > 560) return;
+        if (!(lane === 'high' ? api.isCrouching?.() : api.isAirborne?.())) return;
+        switched = true;
+        if (Math.random() > .6) return;
+        lane = lane === 'high' ? 'low' : 'high'; laneRun = 1;
+        api.status(`She draws her bow... ${lane === 'high' ? 'aimed HIGH - crouch under it!' : 'aimed LOW - jump over it!'}`);
+    }
+    function pickReturn(px) {
+        const look = api.facing?.() === 'left' ? -1 : 1, side = Math.random() < .75 ? -look : look;
+        const cand = [side, -side].map(sd => Math.max(170, Math.min(api.W - 170, px + sd * (300 + Math.random() * 120))));
+        blinkTo = cand.find(v => Math.abs(v - px) >= 260) ?? cand[0];
+        blinkFrom = Math.sign(api.getX() - blinkTo) || 1;
+    }
     function begin(id, now) {
-        set(id, now); last = id;
+        set(id, now); last = id; switched = false;
         api.witness?.('sophia', id === 'vanish' ? 'twirl' : id);   // Tom's Journal notes each attack the first time
         const x = api.getX(), px = api.playerX();
         if (ATTACKS[id]) {
@@ -639,7 +657,10 @@ function createChaosFairy(api) {
                 }
             }
             if (state === 'idle') {
-                if (now >= nextAt && now >= flinchUntil) { const f = forceNext; forceNext = null; begin(f || pick(now), now); }
+                if (forceNext === 'shot' && half && !twice && Math.abs(px - x) < 270 && now - start > 120) {   // V12.16: he ran straight at her: gone again (only once in a row)
+                    twice = true; if (Math.random() < .55) { forceNext = null; begin('vanish', now); return; }
+                }
+                if (now >= nextAt && now >= flinchUntil) { twice = false; const f = forceNext; forceNext = null; begin(f || pick(now), now); }
                 return;
             }
             if (state === 'stun') {
@@ -662,6 +683,7 @@ function createChaosFairy(api) {
             }
             if (state === 'gone') {
                 if (elapsed >= GONE_MS) {
+                    pickReturn(px);   // V12.16: decided now, not before she left
                     const crossed = Math.sign(x - px) !== Math.sign(blinkTo - px);   // she came back on Olly's other side
                     api.setX(blinkTo); set('appear', now); glitter(blinkTo, api.floorY - 170, 24, now, 70); sfx('sophia-appear', .8);
                     if (crossed) say(behindCount++ === 0 ? 'behind' : (behindCount % 2 ? 'behind' : 'behindAgain'), now, true);
@@ -704,6 +726,7 @@ function createChaosFairy(api) {
             }
             const a = ATTACKS[state];
             if (a) {
+                if (state === 'shot') maybeSwitch(now, elapsed);   // V12.16
                 if ((state === 'shot' || state === 'heavy') && !bowSfx && !fired && elapsed >= Math.max(0, a.fireAt - BOW_RELEASE_AT / BOW_RATE)) { bowSfx = true; sfx('sophia-bow-draw', .85, BOW_RATE); }   // V11.78: the windup is shorter than the sound, so it plays a touch faster to keep the release on the shot
                 if (state === 'electric' && !chargeSfx && !fired && elapsed >= a.fireAt - ZAP_AT) { chargeSfx = true; sfx('sophia-lightning-charge', .9); }
                 if (!fired && elapsed >= a.fireAt) { fired = true; fireArrow(a, now); if (state === 'electric') boltFlash = now + 140; }

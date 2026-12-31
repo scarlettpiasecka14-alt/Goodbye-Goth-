@@ -172,8 +172,8 @@ export function createArabella(api) {
         if (o.dodges(5000) + o.jumps(5000) >= 3) { w.spin *= near ? 1.7 : 1; w.crack *= .6; }   // hopping about: the spin lasts longer than one hop
         if (caught) { w.goat *= 4; caught = false; }                               // straight after the chains, the goat
         w[last] = 0;
-        if (!shield && !evil && performance.now() >= evilReadyAt && Math.random() < .3) { last = 'summon'; return 'summon'; }   // Evil Olly
-        if (enraged && !shield && !evil && performance.now() >= ritualReadyAt && Math.random() < .5) { last = 'ritual'; return 'ritual'; }   // after half health: sometimes the Protection Runes
+        if (!shield && !evil && performance.now() >= evilReadyAt && Math.random() < .15 + (o.tired() ? .35 : 0) + (o.nearFor() > 1800 ? .25 : 0) + (o.farFor() > 1500 ? .15 : 0)) { last = 'summon'; return 'summon'; }   // Evil Olly
+        if (enraged && !shield && !evil && performance.now() >= ritualReadyAt && Math.random() < .35 + (o.punches(4000) >= 2 ? .35 : 0) - (o.tired() ? .15 : 0)) { last = 'ritual'; return 'ritual'; }   // after half health: sometimes the Protection Runes
         const id = o.choose(w);
         last = id; return id;
     }
@@ -191,6 +191,11 @@ export function createArabella(api) {
         if (why === 'broken') { say('stillTrying', now); releaseChains(now); hurtAt = now; set('idle', now); nextAt = now + STAGGER_MS; api.status('The runes shatter! She reels. HIT HER!'); api.shake?.(.35); }
         else api.status('The runes fizzle out on their own. She looks smug.');
     }
+    // V12.16: SHE GIVES ORDERS. She sends for Evil Olly when it suits her (Olly is out of breath, in her face, or hiding), not on a coin toss. He walks round to Olly's
+    // other side so the two of them have him in the middle, and they take turns: he never swings while her whip is on its way, and the moment he has swung, or while Olly
+    // is busy punching him, she goes.
+    const herTurn = () => state === 'spin' || (state === 'crack' && !hitDone) || goat || trapUntil;
+    function yourGo(now, ms) { if (state === 'idle' && !shield) nextAt = Math.min(nextAt, now + ms); }
     function updateEvil(dt, now, ax, px) {
         if (!evil) return;
         const e = evil; e.face = px < e.x ? 'left' : 'right';
@@ -205,13 +210,16 @@ export function createArabella(api) {
             if (now - e.wind >= EVIL_WIND_MS) {
                 const safe = api.isAirborne?.() || api.isDodging(now);
                 if (adist <= EVIL_REACH && !safe) api.hurtDirect(EVIL_HIT_DMG, 'EVIL OLLY');
-                e.wind = 0; e.cool = now + EVIL_COOL_MS * (api.olly.tired() ? .55 : 1); e.strikeAt = now;
+                e.wind = 0; e.cool = now + EVIL_COOL_MS * (api.olly.tired() ? .55 : 1); e.strikeAt = now; yourGo(now, 250);
             }
             return;
         }
         if (now < e.cool || now - e.hurtAt < 330) return;
-        if (adist > 120) e.x = Math.max(120, Math.min(api.W - 120, e.x + Math.sign(d) * EVIL_SPEED * dt));
-        else e.wind = now;
+        const far = Math.sign(px - ax) || 1, spot = px + far * 105, flank = spot > 130 && spot < api.W - 130 && (e.x - px) * far < 0 && Math.abs(ax - px) < 520;   // he is on her side of Olly: he walks through to the other one
+        e.moving = flank || adist > 120;
+        if (flank) { const dir = Math.sign(spot - e.x); e.face = dir < 0 ? 'left' : 'right'; e.x += dir * Math.min(Math.abs(spot - e.x), EVIL_SPEED * 1.25 * dt); }
+        else if (adist > 120) e.x = Math.max(120, Math.min(api.W - 120, e.x + Math.sign(d) * EVIL_SPEED * dt));
+        else if (!herTurn()) e.wind = now;
     }
     function drawEvil(c, now) {
         const e = evil; if (!e) return;
@@ -223,7 +231,7 @@ export function createArabella(api) {
             if (now - e.hurtAt < 330) { kind = 'hurt'; p = (now - e.hurtAt) / 330; }
             else if (e.wind) { kind = 'idle'; }
             else if (now - e.strikeAt < 340) { kind = 'punch'; p = (now - e.strikeAt) / 340; }
-            else if (now >= e.cool && Math.abs(api.playerX() - e.x) > 120) { kind = 'walk'; p = now / 1000; }
+            else if (now >= e.cool && e.moving) { kind = 'walk'; p = now / 1000; }
         }
         if (e.wind) api.ring(c, e.x + (flip ? -70 : 70), 150, 'pink', Math.min(1, (now - e.wind) / EVIL_WIND_MS), false, now, EVIL_WIND_MS);
         api.drawOllyCopy?.(c, e.x, kind, p, e.face, fade);
@@ -326,7 +334,7 @@ export function createArabella(api) {
             runes.punch(now);
             const px = api.playerX();
             if (evil && evil.phase === 'fight' && Math.abs(px - evil.x) <= EVIL_PUNCH_REACH) {
-                evil.hp -= EVIL_PUNCH_DMG; evil.hurtAt = now; evil.x = Math.max(120, Math.min(api.W - 120, evil.x + (evil.x >= px ? 1 : -1) * 46));
+                evil.hp -= EVIL_PUNCH_DMG; evil.hurtAt = now; yourGo(now, 450); evil.x = Math.max(120, Math.min(api.W - 120, evil.x + (evil.x >= px ? 1 : -1) * 46));
                 if (evil.wind) { evil.wind = 0; api.status('Interrupted! Evil Olly gets to feel it himself.'); }
                 api.sfx('olly-hurt', .5, .8);
                 if (evil.hp <= 0) { say('stillTrying', now); evil.phase = 'fade'; evil.t0 = now; burstEvil(now); api.status('Evil Olly is banished. Rude of him to turn up.'); }
@@ -399,6 +407,7 @@ export function createArabella(api) {
                 const d = px - x, want = Math.abs(d) > 320 ? Math.sign(d) : Math.abs(d) < 230 ? -Math.sign(d) : 0;
                 walking = want !== 0;
                 api.setX(clampX(x + want * (Math.abs(d) > 520 ? WALK_SPEED * 1.5 : WALK_SPEED) * dt));
+                if (evil && evil.wind) return;   // V12.16: she lets Evil Olly finish his swing first
                 if (now >= nextAt && (Math.abs(d) <= 340 || now >= nextAt + 1800)) begin(pick(Math.abs(d) < 400), now);
                 return;
             }
