@@ -4,9 +4,9 @@
 // Her moves: FALLING DAGGERS (purple, always first), BLIZZARD (yellow: duck), STOMP (red: jump the waves), ICE WALL (purple: get clear, then break it).
 // None of them is pink, so nothing here can be interrupted by a punch. Numbers marked PROVISIONAL are for Scarlett to tune.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12120';
-import { SH } from '../engine/shared.js?v=12120';
-const DIR = 'assets/characters/icegoth', V = '?v=12120';
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12160';
+import { SH } from '../engine/shared.js?v=12160';
+const DIR = 'assets/characters/icegoth', V = '?v=12160';
 const atlases = {}, pics = {};
 let requested = false;
 // To put new art in: replace the picture of the same name in assets/characters/icegoth/. The wall is two layers, one drawn behind her and one in front.
@@ -77,6 +77,14 @@ export function createIceGoth(api) {
     function chips(x, y, n, spread, now) {
         for (let i = 0; i < n; i++) { const a = -Math.PI * Math.random(), v = spread * (.4 + Math.random() * .8); shards.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, r: Math.random() * 6, w: (Math.random() - .5) * 9, born: now, life: 650 + Math.random() * 450, s: .14 + Math.random() * .2, n: 1 + i % 5 }); }
     }
+    // V12.16: SHE BUILDS A CAGE. The daggers that are not meant for him used to land anywhere. Now most of them land one safe gap to either side of him, the side he is
+    // running to first, so they fence him in; then she stomps or blows while he is standing between them. The gaps are never tighter than before (D_SPACE).
+    function fence(free, lo, hi) {
+        const px = api.playerX(), v = api.olly.speed(), s = Math.abs(v) > 120 ? Math.sign(v) : px < api.W / 2 ? 1 : -1;
+        for (const [side, n] of [[s, 1], [-s, 1], [s, 2], [-s, 2]]) { const at = px + side * n * (D_SPACE * .75 + Math.random() * 30); if (at >= lo && at <= hi && Math.abs(at - px) > D_NEAR + 40 && free(at)) return at; }
+        return null;
+    }
+    const boxedIn = () => { const px = api.playerX(), near = s => daggers.some(d => (d.x - px) * s > 0 && Math.abs(d.x - px) < 390); return near(1) && near(-1); };
     function pick(d) {
         // she reads the fight: at range she blows and stomps, close up (or when Olly mashes her) the wall goes up, and she likes daggers when he stands still. Never the same move twice in a row.
         const dist = Math.abs(d), o = api.olly, w = { daggers: 1.1, blizzard: 1.2, stomp: 1.3, wall: .8 };
@@ -87,6 +95,7 @@ export function createIceGoth(api) {
         if (o.stillFor() > 1300) w.daggers *= 1.8;
         if (o.ducks(6000) >= 3) w.stomp *= 1.6;             // a croucher has to jump, a jumper has to duck
         if (o.jumps(6000) >= 3) w.blizzard *= 1.6;
+        if (boxedIn()) { w.stomp *= 2; w.blizzard *= 2; w.wall *= .4; }   // V12.16: he is between two daggers: something he has to jump or duck right where he is
         if (daggers.length > 2) w.daggers = 0;
         if (last) w[last] = 0;
         return o.choose(w);
@@ -103,6 +112,7 @@ export function createIceGoth(api) {
     function dropDagger(now) {
         const lo = 160, hi = api.W - 160, free = v => Math.abs(v - api.getX()) > 120 && daggers.every(d => Math.abs(d.x - v) >= D_SPACE), px = Math.max(lo, Math.min(hi, api.playerX()));
         let x = dropped % 2 === 0 && free(px) ? px : null;
+        if (x === null && Math.random() < .8) x = fence(free, lo, hi);   // V12.16
         for (let i = 0; i < 24 && x === null; i++) { const v = lo + Math.random() * (hi - lo); if (free(v)) x = v; }
         dropped++;
         if (x !== null) daggers.push({ x, born: now, landed: 0, fuse: 0, tilt: (Math.random() - .5) * .22 });

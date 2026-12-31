@@ -8,8 +8,8 @@
 // SLINGSHOT (Fire swings Ice round by the hands and lets go: jump over her, or roll).
 // The Slingshot and the Tornado are drawn from Scarlett's two joint clips (31 Dec), cut out by tools/build_fireice_clips.py into assets/characters/fireice/.
 // If those pictures are missing or still loading, both moves fall back to stand-ins made from the goths' own frames. All numbers are PROVISIONAL.
-import { createFireGoth } from './fire-goth.js?v=12120';
-import { createIceGoth } from './ice-goth.js?v=12120';
+import { createFireGoth } from './fire-goth.js?v=12160';
+import { createIceGoth } from './ice-goth.js?v=12160';
 
 export const DUO_HP = 60;                             // each. On their own they have 100.
 const clamp01 = v => Math.max(0, Math.min(1, v)), ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
@@ -48,7 +48,7 @@ export function createFireIceGoth(api) {
 
     const mk = (id, name, x) => ({ id, name, x, hp: DUO_HP, dead: false, foe: null, alpha: 1 });
     const fire = mk('fire', 'FIRE GOTH', api.W - 500), ice = mk('ice', 'ICE GOTH', api.W - 200), both = [fire, ice];
-    let focus = ice, turn = 'ice', turnAt = 0, began = false, last = null, nextJoint = 0, joint = null, lastT = 0, total = DUO_HP * 2;
+    let focus = ice, turn = 'ice', turnAt = 0, began = false, last = null, planned = null, sinceJoint = {}, joint = null, lastT = 0, total = DUO_HP * 2;
     let frozen = null, crossing = null, flying = null, countAt = -1e9, crowdedAt = 0, puffs = [], frost = null;
     const JOINTS = ['freeze', 'steam', 'tornado', 'slingshot'], asked = {};
     const other = g => g === fire ? ice : fire, alive = () => both.filter(g => !g.dead);
@@ -86,7 +86,26 @@ export function createFireIceGoth(api) {
     bars();
 
     function teach(kind) { if (!asked[kind]) { asked[kind] = true; api.queueRingTutorial(kind); } }
-    function pass(now, gap) { last = turn; turn = turn === 'ice' ? 'fire' : turn === 'fire' ? 'joint' : 'ice'; began = false; turnAt = now + (gap ?? (api.olly.tired() ? GAP_TIRED : GAP_MS)); }
+    // V12.16: THEY COVER FOR EACH OTHER. Still one at a time, and still one move each before a move together. But whichever goth he has been picking on is not the one who
+    // starts: her friend does. If he starts punching the one whose go it is before she has begun, they swap. And the move they do together is picked to suit him, not taken from a list.
+    let first = 'ice';
+    function chooseJoint() {
+        const o = api.olly, w = {};
+        for (const id of JOINTS) w[id] = 1 + (sinceJoint[id] ?? 2);              // the longer since they last did it, the likelier, so all four still turn up
+        if (o.stillFor() > 1000) { w.freeze *= 1.8; w.steam *= 1.4; }           // rooted to the spot: freeze his boots
+        if (o.nearFor() > 1800 || o.punches(4000) >= 2) w.steam *= 2;           // in their faces: they close in from both sides
+        if (o.jumps(7000) >= 3) w.tornado *= 2;                                 // always jumping: the one he has to roll through
+        if (o.dodges(7000) >= 2 || o.farFor() > 1200) w.slingshot *= 1.8;       // rolling about or keeping away: they throw her at him
+        if (ice.foe.daggersOut()) w.freeze = 0;
+        for (const id of JOINTS) if (sinceJoint[id] === 0) w[id] = 0;            // never the same one twice running
+        return o.choose(w);
+    }
+    function swapTurn(now) { const g = turn === 'ice' ? ice : fire, m = other(g); if (joint || began || crossing || last === m.id || !m.foe.free(now)) return; turn = first = m.id; turnAt = Math.min(turnAt, now + 300); }
+    function pass(now, gap) {
+        last = turn;
+        if (turn === 'joint') turn = first = focus === ice ? 'fire' : 'ice'; else turn = turn === first ? other(turn === 'ice' ? ice : fire).id : 'joint';
+        began = false; turnAt = now + (gap ?? (api.olly.tired() ? GAP_TIRED : GAP_MS));
+    }
     // Olly hits the goth he is facing if she is in reach, otherwise the nearer one
     function aim() {
         const a = alive(); if (a.length < 2) { if (a[0]) focus = a[0]; return; }
@@ -107,8 +126,9 @@ export function createFireIceGoth(api) {
 
     // ------------------------------------------------------------------ joint moves
     function startJoint(now) {
-        const id = JOINTS[nextJoint++ % JOINTS.length];
-        if (id === 'freeze' && ice.foe.daggersOut()) { nextJoint--; return; }   // frozen next to one of her daggers would not be fair: wait for them to melt
+        const id = planned || chooseJoint();
+        if (id === 'freeze' && ice.foe.daggersOut()) return;   // frozen next to one of her daggers would not be fair: wait for them to melt
+        planned = null; for (const j of JOINTS) sinceJoint[j] = j === id ? 0 : (sinceJoint[j] ?? 2) + 1;
         joint = { id, phase: 'place', at: now, began: now }; crossing = null;
         for (const g of both) { g.walking = false; g.foe.act(stand(g), now); }
         // PLACEHOLDER wording (the small line under the fight), like every line in this file: Scarlett has not approved these.
@@ -260,7 +280,7 @@ export function createFireIceGoth(api) {
         if (J?.id === 'tornado' && (J.phase === 'wind' || J.phase === 'spin')) { { const m = Math.max(LO + 140, Math.min(HI - 140, J.x)); fire.x = m + 140; ice.x = m - 140; } }
         g.foe.die(now);
         joint = flying = null;
-        if (!mate.dead) { mate.alpha = 1; mate.walking = false; if (mate.foe.state() === 'act') mate.foe.rest(now, 900, 1300); api.status(`${g === fire ? 'Fire' : 'Ice'} Goth is out. ${mate === fire ? 'Fire' : 'Ice'} Goth is furious.`); }
+        if (!mate.dead) { mate.alpha = 1; mate.walking = false; if (mate.foe.state() === 'act') mate.foe.rest(now, 900, 1300); mate.foe.rile?.(); api.status(`${g === fire ? 'Fire' : 'Ice'} Goth is out. ${mate === fire ? 'Fire' : 'Ice'} Goth is furious.`); }
         aim(); api.setX(focus.x); bars();
     }
 
@@ -386,11 +406,11 @@ export function createFireIceGoth(api) {
         onDodge(now) { for (const g of alive()) g.foe.onDodge(now); },
         onHit(now, heavy) {                               // level1.js has just taken the damage off the total: take it off the goth he hit
             const dmg = total - api.hp(); total = api.hp(); focus.hp = Math.max(0, focus.hp - dmg);
-            if (focus.hp <= 0) kill(focus, now); else focus.foe.onHit(now, heavy);
+            if (focus.hp <= 0) kill(focus, now); else { focus.foe.onHit(now, heavy); if (alive().length === 2 && turn === focus.id) swapTurn(now); }
             bars();
         },
         start(now) { lastT = now; for (const g of both) g.foe.start(now); fire.x = HI - 365; ice.x = HI; focus = fire; api.setX(fire.x); },
-        ready(now) { lastT = now; turn = 'ice'; began = false; turnAt = now; for (const g of both) g.foe.ready(now); },   // Ice Goth opens with her dagger shower, as she does on her own
+        ready(now) { lastT = now; turn = first = 'ice'; last = null; began = false; turnAt = now; for (const g of both) g.foe.ready(now); },   // Ice Goth opens with her dagger shower, as she does on her own
         countdownTick(now, ms) { countAt = now; for (const g of both) g.foe.countdownTick(now, ms); },
         die(now) {                                        // the last one (or both, with the win cheat)
             let ms = 0; thaw(now, false); joint = flying = null; frost = null;
@@ -433,7 +453,7 @@ export function createFireIceGoth(api) {
         drawOver(c, now) { drawIceBoots(c, now); for (const g of alive()) g.foe.drawOver(c, now); },
         playerSpeedMul: () => 1,
         debug: () => ({ turn, joint: joint && { id: joint.id, phase: joint.phase }, frozen: !!frozen, focus: focus.id, crossing: crossing?.id || null, alpha: both.map(g => g.alpha), x: both.map(g => Math.round(g.x)), hp: both.map(g => g.hp), state: both.map(g => g.foe.state()) }),
-        force(id) { const i = JOINTS.indexOf(id); if (i < 0) return false; nextJoint = i; turn = 'joint'; began = false; turnAt = lastT; return true; }   // testing: play this joint move next
+        force(id) { if (!JOINTS.includes(id)) return false; planned = id; turn = 'joint'; began = false; turnAt = lastT; return true; }   // testing: play this joint move next
     };
 
     // If there is no room behind the front goth (Olly has backed them against a wall) the two would stand inside each other, so the one who is waiting walks round to his other side.

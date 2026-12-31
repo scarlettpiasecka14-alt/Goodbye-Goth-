@@ -7,7 +7,7 @@
 
 const DIR = 'assets/characters/combat';
 const SDIR = 'assets/characters/soulzombie';
-const V = '?v=12120';
+const V = '?v=12160';
 function loadSet(n, path) { return Array.from({ length: n }, (_, i) => { const im = new Image(); im.src = path(i + 1) + V; return im; }); }
 let walkF, clawF, biteF, deathF, vaultBg, started = false;
 const scratch = { img: null, frames: null, scale: .6, t: [] };
@@ -72,8 +72,19 @@ export function createSoulZombie(api) {
         if (stuckUntil > 0 && (id === 'scratch' || id === 'rain')) { bag.push(id); return Math.random() < .5 ? 'claw' : 'bite'; }
         return id;
     }
+    // V12.16: HER SECOND MOVE DEPENDS ON HIS ANSWER TO THE FIRST. After the first swipe she looks at what he did: he rolled away = she drops and goes for his ankles
+    // (the bite's own full red ring); he jumped = she holds the second swipe until he has landed; he stood there = the plain second swipe.
+    // And a punch at thin air in front of her gets the bite straight back.
+    let mixed = false;
+    function mixUp(now, dist) {
+        mixed = true;
+        if (dist > 235 && Math.random() < .75) { begin('bite', now); return true; }
+        if (api.isAirborne?.()) claw2Wind = CLAW2_WIND + 260;
+        api.olly.expectHit(claw2Wind + CLAW_SWING * CLAW_HIT_AT);
+        return false;
+    }
     function begin(id, now) {
-        last = id;
+        last = id; mixed = false;
         clawWind = CLAW_WIND + (id === 'claw' ? api.olly.hold(300) : 0); claw2Wind = CLAW2_WIND + (id === 'claw' && Math.random() < .4 ? 220 : 0);   // V11.99: the two swipes no longer come at one fixed beat
         if (id !== 'scratch' && id !== 'rain') api.olly.expectHit(id === 'claw' ? clawWind + CLAW_SWING * CLAW_HIT_AT : BITE_WIND + BITE_LUNGE);
         if (id === 'claw') { if (!askedPink) { askedPink = true; api.queueRingTutorial('pink'); } api.status('Claws up... DODGE or hit her first! (There may be two swipes.)'); }
@@ -144,6 +155,7 @@ export function createSoulZombie(api) {
                 const d = px - x, want = Math.abs(d) > 260 ? Math.sign(d) : Math.abs(d) < 170 ? -Math.sign(d) : 0;
                 walking = want !== 0; if (walking) walkT += dt;
                 api.setX(clampX(x + want * (phase2() ? 250 : 200) * dt));
+                if (api.olly.punches(180) > 0 && now - hurtAt > 400 && Math.abs(d) > 300 && Math.abs(d) < 420 && now - start > 250 && last !== 'bite') { begin('bite', now); return; }   // V12.16: he swung and missed
                 if (now >= nextAt && (Math.abs(d) <= 300 || now >= nextAt + 1200)) begin(pick(), now);
                 return;
             }
@@ -151,6 +163,7 @@ export function createSoulZombie(api) {
             if (state === 'claw') {
                 const dir = dirOf();
                 if (!hitDone[0] && el >= clawWind + CLAW_SWING * CLAW_HIT_AT) { hitDone[0] = true; api.hurt(CLAW_DMG, 190, 'CLAW SWIPE', { push: 30 }); api.shake?.(.15); }
+                if (!mixed && el >= clawWind + CLAW_SWING && mixUp(now, Math.abs(px - x))) return;   // V12.16
                 const t2 = clawWind + CLAW_SWING + claw2Wind;   // the second swipe starts only after a short second wind-up (also pink)
                 if (el >= t2 + CLAW_SWING * CLAW_HIT_AT && !hitDone[1]) { hitDone[1] = true; api.setX(clampX(x + dir * 50)); api.hurt(CLAW2_DMG, 190, 'SECOND SWIPE', { push: 30 }); api.shake?.(.15); }
                 if (el >= t2 + CLAW_SWING) toIdle(now);
