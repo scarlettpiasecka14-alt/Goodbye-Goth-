@@ -5451,7 +5451,7 @@ export function createLevel1(ui, opts = {}) {
             const deathTitle = ui.death?.querySelector('.death-title');
             if (deathTitle) deathTitle.textContent = 'KNOCKED OUT';
             ui.deathText.textContent = "You wake with a pounding headache. You're alive, if somewhat worse for wear. You're not entirely sure what the Goths did while you were out, and frankly, you're not sure you want to know.";
-            { const bossLoss = isBoss || !!target?.boss; if (ui.backMap) { ui.backMap.textContent = bossLoss ? 'SAVE AND QUIT' : 'BACK TO MAP'; ui.backMap.dataset.mode = bossLoss ? 'quit' : ''; } }   // V9.31: after Patricia the choice is Try Again / Save and Quit
+            { const bossLoss = true; if (ui.backMap) { ui.backMap.textContent = bossLoss ? 'SAVE AND QUIT' : 'BACK TO MAP'; ui.backMap.dataset.mode = bossLoss ? 'quit' : ''; } }   // V9.31: after Patricia the choice is Try Again / Save and Quit
             ui.death.classList.remove('hidden');
             mode = 'dead';
         }
