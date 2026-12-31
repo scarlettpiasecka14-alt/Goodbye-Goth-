@@ -1595,7 +1595,8 @@ export function createLevel1(ui, opts = {}) {
     function l3TasksDone() { return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length; }   // the three required Level 3 tasks (the Vault and the DJ are optional)
     function objectivesComplete() {
         if (L3) return l3TasksDone() && (vaultSeen || keyCollected);   // V11.71: Level 3: the pin drops once the Princess Question, the Fire Goth fight and the Princess Burrito are all done (the DJ and the Vault are optional)
-        if (L5 || L6) return false;   // no tasks (and so no key) in Levels 5 and 6 yet
+        if (L6) return LV.tasks.every(k => k === 'question' ? puzzleSolved : k === 'relationship' ? relationshipDone : kills >= enemies.filter(e => !e.optional).length);   // Level 6: the joystick drops once everything in LEVEL6.tasks is done
+        if (L5) return false;   // no tasks (and so no key) in Level 5 yet
         if (L4) return puzzleSolved && relationshipDone && kills >= enemies.filter(e => !e.optional).length;   // Level 4: the syrup drops once every required task is done
         return kills >= 2 && relationshipDone && puzzleSolved && (!LV || metTom)   // V9.94: Level 2 also needs Tom found
     }
@@ -1738,7 +1739,7 @@ export function createLevel1(ui, opts = {}) {
     // ---- V9.21 inventory items: hover text + click for actions (the key has a USE button) ----
     function gateNearPlayer() {
         if (L3) return currentRoom === 'ritual' && Math.hypot(x - LV.gateNear.x, y - LV.gateNear.y) < LV.gateNear.r;   // V11.40: next to the star
-        if (LV) return Math.hypot(x - LV.gateNear.x, y - LV.gateNear.y) < LV.gateNear.r;
+        if (LV) return here(LV.gateNear.room) && Math.hypot(x - LV.gateNear.x, y - LV.gateNear.y) < LV.gateNear.r;
         return Math.hypot(x - 1362, y - 875) < 170;   // the path in front of the gate
     }
     function ensureItemPanel() {
@@ -1819,6 +1820,7 @@ export function createLevel1(ui, opts = {}) {
         hideInvTip();
         if (L3) { playL3GateCutscene(); return; }   // V11.73: the pin's USE plays the gate cutscene
         if (L4) { playL4GateCutscene(); return; }
+        if (L6) { playL6GateScene(); return; }
         if (LV) { playLevel2GateCutscene(); return; }
         playCutscene2();
     }
@@ -2135,6 +2137,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.fillRect(0, 0, WORLD_W, WORLD_H)
         }
         if (L4) drawL4Seam(t / 1000);
+        if (L6 && currentRoom === 'gate' && !cabinetOver()) drawCabinet(t / 1000);
         if (fun) fun.drawBack(ctx);   // Level 6: everything in a funhouse room that is behind Olly
         if (L5) drawRoomPieces(ctx, false);   // Level 5: separate furniture that is further back than Olly
         if (decor && mode === 'map' && fxOn()) decor.drawGround(ctx, t / 1000);   // V11.85: cobwebs, ivy, wax, mist wisps, broken stones
@@ -2168,7 +2171,7 @@ export function createLevel1(ui, opts = {}) {
             ctx.shadowBlur = 22;
             if (LV) ctx.shadowColor = L4 ? '#ffb347' : L3 ? '#ff2a4d' : '#7fe6ff';
             if (keySprite.complete && keySprite.naturalWidth) {
-                const ks = (L3 ? 96 : isL2 ? 34 : 88) / Math.max(keySprite.naturalWidth, keySprite.naturalHeight);
+                const ks = (LV?.keyItem?.size || (L3 ? 96 : isL2 ? 34 : 88)) / Math.max(keySprite.naturalWidth, keySprite.naturalHeight);
                 ctx.drawImage(keySprite, -keySprite.naturalWidth * ks / 2, -keySprite.naturalHeight * ks / 2, keySprite.naturalWidth * ks, keySprite.naturalHeight * ks);
             }
             ctx.restore();
@@ -2211,6 +2214,7 @@ export function createLevel1(ui, opts = {}) {
         drawOlly(ctx, playerX + nud.x, playerY + nud.y - footLift - (fo ? fo.lift : 0), OLLY_MAP_DRAW_SCALE * (fo ? fo.grow : 1), t / 1000, true, facingDir, mapMoving, walkDir, false);   // V10.86: never crouches on the map
         if (fo) ctx.restore();
         if (tomOn && !mapMoving) drawTomFollower(ctx, t / 1000, dt, false);   // V11.22: standing still: Tom sits a little further out AND is drawn after Olly, so Olly's shoes can never cover him
+        if (L6) { drawRoomCovers(room); if (currentRoom === 'gate' && cabinetOver()) drawCabinet(t / 1000); }
         if (fun) fun.drawFront(ctx);   // Level 6: what is nearer than Olly, and the closing circle
         if (L5) drawRoomPieces(ctx, true);   // Level 5: furniture he is standing behind goes over him
         if (lens && currentRoom === LV.lensOfDesire.room) {
@@ -2770,7 +2774,18 @@ export function createLevel1(ui, opts = {}) {
     ui.canvas.addEventListener('pointerdown', e => {
         if (mode !== 'map' || l3Busy)
             return;
-        const pt = canvasPointToWorld(e);
+        clickMapAt(canvasPointToWorld(e));
+    });
+    // Level 6: Enter / Space / E / a controller's A does the same as clicking whichever thing Olly is standing next to.
+    if (L6) window.addEventListener('keydown', e => {
+        if (stopped || e.repeat || e.ctrlKey || e.metaKey || e.altKey || mode !== 'map' || l3Busy || !mapIsClear()) return;
+        if (!(e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'e' || actionForKey(e.key) === 'jump')) return;
+        const spots = [!puzzleSolved && here(princessQuestion.room) && [princessQuestion, 118], !relationshipDone && here(relationshipChallenge.room) && [relationshipChallenge, 118],
+            !keyCollected && objectivesComplete() && here(key.room) && [key, 115], ...LV.rooms[currentRoom].doors.filter(d => d.kind === 'gate').map(d => [d, d.pad + 62])].filter(Boolean);
+        const hit = spots.find(([o, r]) => Math.hypot(x - o.x, y - o.y) < r);
+        if (hit) { e.preventDefault(); clickMapAt({ x: hit[0].x, y: hit[0].y }); }
+    });
+    function clickMapAt(pt) {
         // V10.34: this used to only check whether the CLICK landed near the icon's world
         // position - nothing checked where Olly himself actually was standing, so clicking
         // an icon from way across the map triggered it just fine.
@@ -2830,7 +2845,7 @@ export function createLevel1(ui, opts = {}) {
                 return;
             }
         }
-    });
+    }
 
     // =====================================================================================================
     // V11.40: ROOMS (Level 3, The Lost Souls Club, and Level 5, the content house). The room parts run when ROOMS is true, Level 3's own things when L3 is true.
@@ -2964,6 +2979,7 @@ export function createLevel1(ui, opts = {}) {
     // THE FUNHOUSE (Level 6 side quest). js/levels/funhouse.js runs the four rooms; this is everything it needs from the level.
     let funState = { peeked: false, got: [false, false, false, false], rune: false };   // saved
     const roomSizeAt = (R, py) => { const L = R.sizes; let i = 1; while (i < L.length - 1 && py > L[i][0]) i++; const [y0, s0] = L[i - 1], [y1, s1] = L[i]; return s0 + (s1 - s0) * Math.max(0, Math.min(1, (py - y0) / (y1 - y0))); };
+    if (ROOMS && !gateLockSprite.getAttribute('src')) gateLockSprite.src = 'assets/encounters/level1/gate-lock.webp?v=12170';   // the lock on Level 3's Whipping Room, Level 5's lift and Level 6's cabinet (it only ever loaded in Level 1)
     const fun = L6 ? createFunhouse({
         get x() { return x; }, set x(v) { x = v; }, get y() { return y; }, set y(v) { y = v; },
         held, text: LV.funhouseText, state: () => funState, save: () => saveGame(true),
@@ -3155,6 +3171,7 @@ export function createLevel1(ui, opts = {}) {
         if (d.kind === 'passage' || d.kind === 'vaultDoor') { playSfx('click'); changeRoom(d.to, d.entry); return; }
         if (d.kind === 'whipping') { playSfx('click'); l3Talk(LV.whippingTalk); return; }
         if (d.kind === 'star') { playSfx('click'); clickL3Gate(); return; }
+        if (d.kind === 'gate' && L6) { playSfx('click'); clickL6Gate(); return; }
         if (d.kind === 'gate') { openInteractionEncounter('lockedGate'); return; }   // Level 5's lift: only the locked card until its item, cutscene and boss exist
         if (d.kind === 'djBooth') { openDjBooth(); return; }
         if (d.kind === 'guestList') { openGuestList(); return; }
@@ -3167,6 +3184,56 @@ export function createLevel1(ui, opts = {}) {
     // V11.73 (Scarlett's gate rules, same as Level 1 and 2): the gate icon sits in the middle of the occult star.
     //  - Clicking it without the pin in the backpack (tasks unfinished, OR finished but the pin not picked up yet): a still card, only KEEP EXPLORING.
     //  - With the pin in the backpack: clicking only reminds you to use it. The way through is backpack -> pin -> USE while standing by the star.
+    // ---- Level 6: the giant cabinet in the back room ----
+    // Same rules as every gate: no joystick = the still card. Joystick in the bag = a reminder to use it. USE in front of it = the scene below.
+    let cabinetAt = -1e9;   // when the joystick went in (for the scene)
+    function clickL6Gate() {
+        if (gateOpened) { if (LV.boss) showBossIntro(); else ui.dialogue.textContent = LV.dialogue.gateOpened; return; }
+        if (!keyCollected) { openInteractionEncounter('lockedGate'); return; }
+        ui.dialogue.textContent = LV.dialogue.gateLocked.replace('{inv}', actionHint('inventory'));
+    }
+    // USE on the joystick: it hops out of the bag into the hole, the lights race round and the screen comes on.
+    // STAND-IN until there is a cutscene. When Level 6 has a boss (LV.boss) her card opens straight after it; until then Olly is simply back in the room.
+    function playL6GateScene() {
+        if (mode !== 'map' || !keyCollected || gateOpened) return;
+        mode = 'cutscene2'; held.up = held.down = held.left = held.right = false;
+        gateOpened = true; inventory.key = 0; refreshInventoryUI();
+        cabinetAt = now;
+        const at = (ms, f) => setTimeout(() => { if (!stopped) f(); }, ms);
+        playFunhouseSound('hop'); at(700, () => { playFunhouseSound('clunk', 1.4); kickShake(4, 200); }); at(1500, () => playSfx('quiz-win', 1.1));
+        at(3600, () => { mode = 'map'; ui.dialogue.textContent = LV.dialogue.gateOpened; stats(); saveGame(true); if (LV.boss) showBossIntro(); });
+    }
+    const cabinetOver = () => now - cabinetAt < 700 || y + 27 < 562;   // drawn over Olly while the joystick is in the air, or when he stands beside the cabinet; otherwise he is in front of it
+    function drawCabinet(t) {   // the joystick in its hole and the lit screen, over Scarlett's picture
+        if (!gateOpened) return;
+        const s = (now - cabinetAt) / 1000, im = loadMapImage(LV.keyItem.img), P = LV.socket, k = Math.min(1, s / .7), on = Math.max(0, Math.min(1, (s - 1.4) / .5)), c = ctx;
+        if (on > 0) {
+            const flick = s < 2.6 ? .55 + .45 * Math.abs(Math.sin(s * 31)) : 1;
+            c.save(); c.beginPath(); LV.screen.forEach(([px, py], i) => c[i ? 'lineTo' : 'moveTo'](px, py)); c.closePath(); c.clip(); c.globalAlpha = on * flick;
+            const g = c.createRadialGradient(768, 256, 10, 768, 256, 130); g.addColorStop(0, '#ff7ad2'); g.addColorStop(.45, '#a02ad8'); g.addColorStop(1, '#35106e'); c.fillStyle = g; c.fillRect(660, 180, 220, 150);
+            for (let i = 0; i < 26; i++) { const a = i * 2.4, r = ((t * 34 + i * 23) % 130); c.fillStyle = `rgba(255,240,255,${Math.min(1, r / 60)})`; const q = 1 + r / 45; c.fillRect(768 + Math.cos(a) * r, 256 + Math.sin(a) * r * .7, q, q); }   // stars flying out of the middle
+            c.fillStyle = 'rgba(20,0,40,.22)'; for (let yy = 184 + (t * 12) % 6; yy < 330; yy += 6) c.fillRect(660, yy, 220, 2);
+            c.restore();
+            c.save(); c.globalCompositeOperation = 'lighter'; const glow = c.createRadialGradient(768, 300, 40, 768, 300, 420); glow.addColorStop(0, `rgba(255,90,210,${.24 * on * flick})`); glow.addColorStop(1, 'rgba(255,90,210,0)'); c.fillStyle = glow; c.fillRect(340, 0, 860, 720);
+            [705, 747, 791, 836, 880, 925, 966].forEach((ax, i) => { const b = Math.max(0, Math.sin(t * 9 - i * .9)); const lx = ax * 1536 / 1672, ly = (i === 3 ? 161 : 171 - 9 * (1 - Math.abs(i - 3) / 3)) * 1536 / 1672, l = c.createRadialGradient(lx, ly, 0, lx, ly, 26); l.addColorStop(0, `rgba(255,220,120,${.8 * b * on})`); l.addColorStop(1, 'rgba(255,220,120,0)'); c.fillStyle = l; c.fillRect(lx - 26, ly - 26, 52, 52); });
+            c.restore();
+        }
+        if (!im.ggReady) return;
+        const w = P.width, hh = w * im.naturalHeight / im.naturalWidth, e = k * k * (3 - 2 * k), jx = x + (P.x - x) * e, jy = (y - 60) + (P.y + 14 - (y - 60)) * e - Math.sin(k * Math.PI) * 70;
+        c.save(); c.translate(jx, jy); if (k >= 1) { c.beginPath(); c.rect(-60, -200, 120, 212); c.clip(); } else c.rotate((1 - k) * 5); c.drawImage(im, -w / 2, -hh, w, hh); c.restore();
+    }
+    // the parts of a room's picture that stand nearer than Olly, drawn again over him (LEVEL6 rooms: `covers`)
+    function drawRoomCovers(R) {
+        if (!R?.covers || !mapBg?.ggReady) return;
+        const S = 1536 / mapBg.naturalWidth, feet = (y + 27) / S, k = 141 * OLLY_MAP_DRAW_SCALE / S, ox = x / S;
+        for (const [base, ...p] of R.covers) {
+            if (feet >= base) continue;
+            let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
+            if (x1 < ox - k || x0 > ox + k || y0 > feet + 20 || y1 < feet - k * 1.2) continue;   // nowhere near him
+            ctx.save(); ctx.beginPath(); for (let i = 0; i < p.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](p[i] * S, p[i + 1] * S); ctx.closePath(); ctx.clip();
+            ctx.drawImage(mapBg, x0, y0, x1 - x0, y1 - y0, x0 * S, y0 * S, (x1 - x0) * S, (y1 - y0) * S); ctx.restore();
+        }
+    }
     function clickL3Gate() {
         if (mode !== 'map' || l3Busy) return;
         if (gateOpened) { showBossIntro(); return; }   // the cutscene already happened (e.g. came back from SAVE AND QUIT)
@@ -3381,6 +3448,7 @@ export function createLevel1(ui, opts = {}) {
                 return;
             }
             if (d.kind === 'whipping' || d.kind === 'gate') {
+                if (gateOpened && L6) return;   // the machine is on: no lock
                 if (gateLockSprite.complete && gateLockSprite.naturalWidth) {
                     ctx.save(); ctx.translate(d.x, d.y - bob); ctx.shadowColor = 'rgba(255,146,195,.55)'; ctx.shadowBlur = 14;
                     const gs = 60 / Math.max(gateLockSprite.naturalWidth, gateLockSprite.naturalHeight);
@@ -6106,6 +6174,10 @@ export function createLevel1(ui, opts = {}) {
         corridor: () => { if (!L3 || mode !== 'map' || l3Busy) return false; applyRoom('corridor', 'fromClub'); return true; },
         // V11.85: 'room ritual' / 'room club' / 'room prison' ... stands Olly at the first entrance of any Level 3 room (testing shortcut)
         funhousePiece: () => L6 && mode === 'map' && fun.solve(),   // Level 6: finish the funhouse room he is standing in
+        joystick: () => {   // Level 6: joystick in the bag, standing in front of the giant cabinet
+            if (!L6 || !cheat.givePendant()) return false;
+            gateOpened = false; cabinetAt = -1e9; applyRoom('gate', 'fromArcade'); x = LV.gateNear.x; y = LV.gateNear.y + 40; tomX = x; tomY = y; refreshInventoryUI(); return true;
+        },
         clownRune: () => { inventory.clownRune = 1; refreshInventoryUI(); stats(); return true; },
         funhouseDebug: () => fun?.debug(),
         lensOfDesire: () => {   // stand Olly in the Filming Room, a few steps from the camera

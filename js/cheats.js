@@ -49,7 +49,7 @@ export const CHEAT_MENU = [
         { label: 'Play 100 Kisses', code: 'kisses' }, { label: 'Princess Question', code: 'candyland question' }, { label: 'The Last Waltz (music box)', code: 'last waltz' },
         { label: 'Everything done + syrup, on the dock', code: 'syrup' }, { label: 'Boss card (fight not built yet)', code: 'pink princess' } ] },
     { title: 'Level 5 (jumps there first)', items: [ { label: 'The Lens of Desire (magic camera)', code: 'lens of desire' }, { label: 'Play The Perfect Photo', code: 'perfect photo' }, { label: 'Princess Question', code: 'ring question' } ] },
-    { title: 'Level 6 funhouse (room buttons jump there first)', items: [ { label: 'Fairground', code: 'room fairground' }, { label: 'Spinning tunnel', code: 'room tunnel' }, { label: 'Clown room', code: 'room clowns' }, { label: 'Hall of mirrors', code: 'room mirrors' }, { label: 'See-saw room', code: 'room seesaw' }, { label: 'Finish this funhouse room', code: 'finish room' }, { label: 'Give me the extra life rune', code: 'clown rune' } ] },
+    { title: 'Level 6 (jumps there first)', items: [ { label: 'Fairground', code: 'room fairground' }, { label: 'Arcade', code: 'room arcade' }, { label: 'Back room (gate)', code: 'room gate' }, { label: 'Joystick in the bag, at the gate', code: 'joystick' }, { label: 'Princess Question', code: 'date question' }, { label: 'Spinning tunnel', code: 'room tunnel' }, { label: 'Clown room', code: 'room clowns' }, { label: 'Hall of mirrors', code: 'room mirrors' }, { label: 'See-saw room', code: 'room seesaw' }, { label: 'Finish this funhouse room', code: 'finish room' }, { label: 'Give me the extra life rune', code: 'clown rune' } ] },
     { title: 'Tutorials and intros', items: [
         { label: 'Show combat tutorial again', code: 'tutorial' }, { label: 'ZG 3-2-1: new', code: 'intro new' }, { label: 'ZG 3-2-1: old', code: 'intro old' }, { label: 'ZG 3-2-1: random', code: 'intro random' } ] },
 ];
@@ -165,9 +165,14 @@ function runCode(raw) {
     }
     if (c === 'vault release') return hooks.vaultRelease?.() ? 'The souls are leaving...' : 'Stand in the Soul Room first (code: vault prison).';   // V11.85
     if (c === 'vault clues') return hooks.vaultClues?.() ? 'All three vault clues collected.' : 'Only in Level 3.';   // V11.75
+    if (c === 'joystick' || c === 'date question') {   // Level 6: hop there if we are somewhere else
+        if (hooks.mode?.() !== 'map') return 'Go back to the map first.';
+        if (hooks.level?.() !== 6) hooks.goToLevel6?.();
+        return (c === 'joystick' ? hooks.joystick?.() : hooks.openPrincessQuestion?.()) ? 'Level 6: ' + c + '.' : 'Could not do that right now.';
+    }
     if (c === 'finish room') return hooks.funhousePiece?.() ? 'Piece found.' : 'Only inside a funhouse room.';
     if (c === 'clown rune') return hooks.clownRune?.() ? 'You have the rune.' : 'Could not do that right now.';
-    { const fr = c.match(/^room (fairground|tunnel|clowns|mirrors|seesaw)$/); if (fr) { if (hooks.mode?.() !== 'map') return 'Go back to the map first.'; if (hooks.level?.() !== 6) hooks.goToLevel6?.(); return hooks.goRoom?.(fr[1]) ? 'In room: ' + fr[1] + '.' : 'Could not do that right now.'; } }   // Level 6
+    { const fr = c.match(/^room (fairground|arcade|gate|tunnel|clowns|mirrors|seesaw)$/); if (fr) { if (hooks.mode?.() !== 'map') return 'Go back to the map first.'; if (hooks.level?.() !== 6) hooks.goToLevel6?.(); return hooks.goRoom?.(fr[1]) ? 'In room: ' + fr[1] + '.' : 'Could not do that right now.'; } }   // Level 6
     { const rm = c.match(/^room (club|corridor|ritual|vault|prison|living|library|garden|filming|lift)$/); if (rm) return hooks.goRoom?.(rm[1]) ? 'In room: ' + rm[1] + '.' : 'Only on the Level 3 or Level 5 map (each has its own rooms).'; }   // V11.85
     if (c === 'corridor') return hooks.corridor?.() ? 'In the Corridor.' : 'Only in Level 3, on the map.';
     if (c === 'vault door') return hooks.vaultDoor?.() ? 'At the vault door, Zombie Goth beaten.' : 'Only in Level 3, on the map.';
