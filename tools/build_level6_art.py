@@ -27,3 +27,18 @@ for x in (390, 628, 866, 1108, 1350):
     r, g, b = im.split(); sel = ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 * (v == 0)), g.point(lambda v: 255 * (v == 255))), b.point(lambda v: 255 * (v == 0)))
     mask.paste((255, 255, 255, 255), (0, 0), sel); print('mirror', x, sel.getbbox())
 mask.save(OUT + 'mirror-glass.webp', lossless=True, method=6)
+
+# 31 Dec: the arcade hall and the back room (the gate)
+rooms2 = {'arcade': 'l6-arcade-v2', 'gate': 'l6-gate-backroom-v1'}
+for name, src in rooms2.items(): Image.open(SRC + src + '.png').convert('RGB').save(OUT + name + '.webp', quality=92, method=6)
+# STAND-IN picture of the missing joystick, drawn here until Scarlett makes one: same bold outline, pink and gold as the cabinet. Its base is the size of the hole.
+from PIL import ImageDraw
+K = 4; j = Image.new('RGBA', (240 * K, 330 * K), (0, 0, 0, 0)); d = ImageDraw.Draw(j)
+def el(x0, y0, x1, y1, c): d.ellipse([v * K for v in (x0, y0, x1, y1)], fill=c)
+def box(x0, y0, x1, y1, c, r=0): d.rounded_rectangle([v * K for v in (x0, y0, x1, y1)], radius=r * K, fill=c)
+INK = '#17061f'
+el(12, 218, 228, 326, INK); el(22, 226, 218, 314, '#8a3a10'); el(22, 220, 218, 302, '#f08a24'); el(34, 226, 206, 292, '#ffb648'); el(44, 232, 196, 286, '#e07a1c')
+el(66, 238, 174, 280, INK); el(74, 240, 166, 274, '#4a1560'); el(84, 243, 150, 264, '#7a2a96')
+box(99, 110, 141, 262, INK, 14); box(107, 112, 133, 256, '#d9761c', 9); box(110, 112, 122, 254, '#ffd070', 5)
+el(46, 6, 194, 154, INK); el(55, 15, 185, 145, '#b00a5c'); el(55, 13, 180, 134, '#e81e7e'); el(64, 19, 168, 116, '#ff4fa0'); el(82, 32, 122, 64, '#ffd3ea')
+j = j.resize((240, 330), Image.LANCZOS); j.save(OUT + 'pieces/joystick.webp', lossless=True, method=6)
