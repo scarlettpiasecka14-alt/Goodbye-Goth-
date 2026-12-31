@@ -577,6 +577,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   document.getElementById('win-ready')?.addEventListener('click',()=>{
     if(L2 && L2.number === 2){ const carryOver = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 3, carryOver); return; }   // Level 2's Ready goes on to Level 3 (same hand-over as the 'club' cheat)
     if(L2 && L2.number === 3){ const carryOver = level.carryState?.(); level.stop(); showLevel4Intro(carryOver); return; }   // Level 3's Ready goes on to Level 4, through its title card
+    if(L2 && L2.number === 4){ const carryOver = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 5, carryOver); return; }   // V12.17: Level 4's Ready goes on to Level 5 (map only for now), like the Level 5 cheat
     if(L2){ const a = document.querySelector('#win .lc-ask'); if(a) a.textContent = `Level ${L2.number + 1} is still being built. Save and Quit for now - your progress is kept.`; return; }
     const carryOver = level.carryState?.();
     level.stop();
