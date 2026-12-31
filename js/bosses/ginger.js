@@ -5,9 +5,9 @@
 //
 // ART: every move is one of Scarlett's clips (31 Dec), built by tools/build_ginger_clips.py with one clean hammer in all of them. A clip is looked for by name (CLIPS below); if its sheet is missing a STAND-IN plays instead:
 // her standing picture with empty hands, plus her hammer as a separate picture, both moved by code. The numbers in pose() are [ms, picture number in that sheet].
-import { SH } from '../engine/shared.js?v=12230';
-import { preloadSfx } from '../audio.js?v=12230';
-import { actionHint } from '../controls.js?v=12230';
+import { SH } from '../engine/shared.js?v=12240';
+import { preloadSfx } from '../audio.js?v=12240';
+import { actionHint } from '../controls.js?v=12240';
 
 // ---- SIZE AND PLACE (version 2 of the test picture, 31 Dec; Scarlett has not said yes yet, so change them here and nowhere else)
 const TALL = 465;            // Ginger from hair to sole, in px. Olly is 300
@@ -25,7 +25,7 @@ function findVoice(line) {
     a.src = `assets/audio/sfx/${line.voice}.mp3${V}`;
 }
 
-const DIR = 'assets/characters/ginger', V = '?v=12230';
+const DIR = 'assets/characters/ginger', V = '?v=12240';
 const CLIPS = ['walk', 'setoff', 'idle', 'bare', 'hurt', 'heavy', 'swing', 'slam', 'tea', 'kiss', 'throw', 'rally', 'half'];
 const atlases = {}, hammer = { img: new Image(), hand: [106.4, 72.6], scale: .9 }, arena = new Image(), glow = new Image();
 let requested = false;
