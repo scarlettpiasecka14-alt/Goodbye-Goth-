@@ -797,3 +797,51 @@ export function playFunhouseSound(kind, gain = 1) {
     else if (kind === 'slide') { tone('sine', 0, 2.6, 980, 170, .1); puff(0, 2.7, 900, .6, .13); }
     else if (kind === 'grab') [784, 988, 1175, 1568].forEach((f, i) => bell(c, v, t0 + i * .1, f, 1.2, .13, 2));
 }
+
+// Zombie Goth fight sounds made in code (31 Dec). Noise only, no pitched "voice-like" tones, so nothing sounds like a person.
+// kind: 'clawWindup' (dry low rasp rising, ~0.45 s, matches the pink ring), 'clawSwipe' (whoosh with a scratchy tail, ~0.3 s),
+// 'biteWindup' (slow rising rattling creak, ~0.7 s, matches the red ring), 'biteSnap' (sharp click plus a low thump, ~0.3 s).
+// Every play is nudged a little in pitch so repeats don't sound identical.
+export function playZombieSound(kind, gain = 1) {
+    const c = getCtx();
+    if (!c || (c.state !== 'running' && !held)) return;
+    wake();
+    const v = Math.max(0, Math.min(1, vol.master * vol.sfx * gain));
+    if (v <= 0) return;
+    const t0 = c.currentTime, p = .9 + Math.random() * .2;
+    const noiseBuf = (dur, shape) => {
+        const b = c.createBuffer(1, Math.round(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (shape ? shape(i / d.length) : 1);
+        const n = c.createBufferSource(); n.buffer = b; return n;
+    };
+    const filt = (type, f, q = 1) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const env = (pts) => { const g = c.createGain(); g.gain.setValueAtTime(0, t0); pts.forEach(([t, a]) => g.gain.linearRampToValueAtTime(Math.max(.0001, v * a), t0 + t)); return g; };
+    if (kind === 'clawWindup') {
+        const dur = .45, n = noiseBuf(dur), bp = filt('bandpass', 300 * p, 1.2);
+        bp.frequency.setValueAtTime(300 * p, t0); bp.frequency.exponentialRampToValueAtTime(1000 * p, t0 + dur);
+        const g = env([[.05, .1], [dur * .85, .22], [dur, 0]]);
+        n.connect(bp); bp.connect(g); g.connect(sfxGain); n.start(t0); n.stop(t0 + dur);
+    } else if (kind === 'clawSwipe') {
+        const dur = .3, n = noiseBuf(dur), bp = filt('bandpass', 2200 * p, 1.5);
+        bp.frequency.setValueAtTime(2200 * p, t0); bp.frequency.exponentialRampToValueAtTime(500 * p, t0 + dur * .7);
+        const g = env([[.03, .3], [dur * .5, .2], [dur, 0]]);
+        n.connect(bp); bp.connect(g); g.connect(sfxGain); n.start(t0); n.stop(t0 + dur);
+        const tail = noiseBuf(.14, x => 1 - x), hp = filt('highpass', 3500), tg = c.createGain();   // scratchy tail
+        tg.gain.setValueAtTime(v * .1, t0 + .12); tg.gain.exponentialRampToValueAtTime(.0001, t0 + .28);
+        tail.connect(hp); hp.connect(tg); tg.connect(sfxGain); tail.start(t0 + .12); tail.stop(t0 + .27);
+    } else if (kind === 'biteWindup') {
+        const dur = .7, n = noiseBuf(dur), bp = filt('bandpass', 160 * p, 2);
+        bp.frequency.setValueAtTime(160 * p, t0); bp.frequency.exponentialRampToValueAtTime(520 * p, t0 + dur);
+        const g = env([[dur * .85, .3], [dur, 0]]);
+        const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 18; lg.gain.value = v * .12;   // fast tremolo = rattling creak
+        lfo.connect(lg); lg.connect(g.gain); lfo.start(t0); lfo.stop(t0 + dur);
+        n.connect(bp); bp.connect(g); g.connect(sfxGain); n.start(t0); n.stop(t0 + dur);
+    } else {   // 'biteSnap'
+        const n = noiseBuf(.06, x => 1 - x), hp = filt('highpass', 1800), g = c.createGain();
+        g.gain.setValueAtTime(v * .5, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + .06);
+        n.connect(hp); hp.connect(g); g.connect(sfxGain); n.start(t0); n.stop(t0 + .07);
+        const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(130 * p, t0); o.frequency.exponentialRampToValueAtTime(50 * p, t0 + .25);
+        const og = c.createGain(); og.gain.setValueAtTime(v * .4, t0); og.gain.exponentialRampToValueAtTime(.0001, t0 + .28);
+        o.connect(og); og.connect(sfxGain); o.start(t0); o.stop(t0 + .29);
+    }
+}
