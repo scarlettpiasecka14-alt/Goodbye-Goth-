@@ -6,6 +6,7 @@
 // ART: her walk and her dance are Scarlett's finished clips. Every other clip is looked for by name (CLIPS below); until it exists a STAND-IN plays instead:
 // her standing picture with empty hands, plus her hammer as a separate picture, both moved by code. To put a clip in, run tools/build_ginger_art.py: nothing in this file has to change.
 import { SH } from '../engine/shared.js?v=12130';
+import { preloadSfx } from '../audio.js?v=12130';
 import { actionHint } from '../controls.js?v=12130';
 
 // ---- SIZE AND PLACE (version 2 of the test picture, 31 Dec; Scarlett has not said yes yet, so change them here and nowhere else)
@@ -13,8 +14,16 @@ const TALL = 465;            // Ginger from hair to sole, in px. Olly is 300
 const FLOOR_DOWN = 102;      // how much lower than the usual Level 4 line both of them stand
 const OLLY_DOWN = 9;         // and Olly a touch more, so his soles meet the same line
 
-// ---- HER HALF-HEALTH LINE. PLACEHOLDER: Scarlett is choosing between four. voice = the sound file's name in assets/audio/sfx (without .mp3) once it is recorded, ms = how long she talks.
-const HALF_LINE = { text: '(PLACEHOLDER: her half-health line goes here)', voice: null, ms: 2300 };
+// ---- HER TWO SPOKEN LINES (Scarlett's own words, 31 Dec). To add a voice, save it as assets/audio/sfx/<voice>.mp3: it is found, played and timed by itself.
+// Until then the bubble shows in silence for ms.
+const INTRO_LINE = { text: 'Bow before your princess, peasant.', voice: 'ginger-intro', ms: 2400, ready: false };       // over her dance, just before the 3-2-1
+const HALF_LINE = { text: 'When I kill you, can I keep your head?', voice: 'ginger-half', ms: 2400, ready: false };     // half health
+const INTRO_PRE = 500, INTRO_POST = 500;
+function findVoice(line) {
+    const a = new Audio(); a.preload = 'metadata';
+    a.onloadedmetadata = () => { line.ready = true; if (isFinite(a.duration)) line.ms = Math.max(1200, a.duration * 1000); preloadSfx([line.voice]); };
+    a.src = `assets/audio/sfx/${line.voice}.mp3${V}`;
+}
 
 const DIR = 'assets/characters/ginger', V = '?v=12130';
 const CLIPS = ['walk', 'setoff', 'idle', 'bare', 'hurt', 'swing', 'slam', 'tea', 'kiss', 'throw', 'half'];
@@ -23,6 +32,7 @@ let requested = false;
 export function preloadGinger() {
     if (requested) return;
     requested = true;
+    findVoice(INTRO_LINE); findVoice(HALF_LINE);
     arena.src = 'assets/arenas/ginger-arena.webp' + V; glow.src = 'assets/arenas/ginger-arena-glow.webp' + V; hammer.img.src = `${DIR}/hammer.webp${V}`;
     fetch(`${DIR}/atlas_data.json${V}`).then(r => r.json()).then(data => {
         if (data.hammer) Object.assign(hammer, data.hammer);
@@ -94,6 +104,7 @@ export function createGinger(api) {
     const THROW_WIND = 1150, FLIGHT_MS = 900, FLIGHT_FASTER = .84, FLIGHT_MIN = 400, RALLY_DMG = 14, BONK_DMG = 22, DAZE_MS = 2900, RALLY_REST = 14000;
     const H_TANTRUM = 1700, H_SILENCE = 850, H_TALK = HALF_LINE.ms, H_MS = H_TANTRUM + H_SILENCE + H_TALK + 450;
 
+    let introAt = -1e9, introSaid = true;
     let state = 'idle', start = 0, nextAt = Infinity, last = null, face = 'left', enraged = false, darkAt = -1;   // darkAt = when the arena turned (-1 = not yet)
     let walk = null, turn = null, idleAt = 0, hurtAt = -1e9, hitAt = -1e9, deathAt = 0;
     let wind = 0, laneX = 0, fromX = 0, toX = 0, struck = false, stuckEnd = 0, drags = 0;
@@ -285,6 +296,7 @@ export function createGinger(api) {
         c.fillStyle = 'rgba(24,14,28,.88)'; c.strokeStyle = 'rgba(239,183,201,.7)'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(x - w / 2, y - h, w, h, 12); c.fill(); c.stroke();
         c.beginPath(); c.moveTo(x - 8, y); c.lineTo(x + 4, y + 12); c.lineTo(x + 10, y); c.fill(); c.fillStyle = '#fbeef6'; c.textAlign = 'center'; c.fillText(text, x, y - h / 2 + 7); c.restore();
     }
+    const speak = (c, text) => drawBubble(c, Math.max(260, Math.min(api.W - 260, api.getX())), api.floorY - TALL - 34, text);
     return {
         name: 'THE PINK PRINCESS GOTH',
         hitRange: 300, bodyGap: 150, hurtRate: 1.15,              // hurt sounds are borrowed until hers exist
@@ -319,9 +331,11 @@ export function createGinger(api) {
         onHalf(now) { enraged = true; cleanUp(); hold = true; spoke = false; stomps = 0; look(); set('half', now); api.status(''); },
         resumeHalf(now) { enraged = true; darkAt = now - 5000; },
         start(now) { cleanUp(); set('idle', now); nextAt = Infinity; api.setX(api.W - 330); face = 'left'; },
-        ready(now) { idleAt = now - 1; nextAt = now + 700; if (enraged) throwIt(now); },
+        get preIntroMs() { return INTRO_PRE + INTRO_LINE.ms + INTRO_POST; },   // she says her line, THEN the 3-2-1 (like Sophia and Arabella)
+        beginIntro(now) { introAt = now; introSaid = false; idleAt = now; },
+        ready(now) { introAt = -1e9; idleAt = now - 1; nextAt = now + 700; if (enraged) throwIt(now); },
         die(now) { cleanUp(); deathAt = now; api.status(''); return 1500; },   // a boss has no death clip: her defeat cutscene (still to come) takes over here
-        stop() { cleanUp(); },
+        stop() { cleanUp(); introAt = -1e9; },
         update(dt, now) {
             if (deathAt) return;
             const e = now - start, x = api.getX(), px = api.playerX(), d = px - x;
@@ -357,7 +371,7 @@ export function createGinger(api) {
                 look();
                 if (e < H_TANTRUM && Math.floor(e / 283) > stomps) { stomps = Math.floor(e / 283); api.shake?.(.35); api.warnSfx?.('slam', .5); puff(x, api.floorY, 5, 240, now, 'dust'); }
                 if (e >= H_TANTRUM * .7) goDark(now);
-                if (!spoke && e >= H_TANTRUM + H_SILENCE) { spoke = true; if (HALF_LINE.voice) api.voice?.(HALF_LINE.voice, 1); }
+                if (!spoke && e >= H_TANTRUM + H_SILENCE) { spoke = true; if (HALF_LINE.ready) api.voice?.(HALF_LINE.voice, 1); }
                 if (e >= H_MS) { hold = false; throwIt(now); }
             }
         },
@@ -386,6 +400,7 @@ export function createGinger(api) {
             if (heart) shadowAt(c, heart.x, fy + 3, 34, .35);
         },
         draw(c, now) {
+            if (!introSaid && now - introAt >= INTRO_PRE) { introSaid = true; if (INTRO_LINE.ready) api.voice?.(INTRO_LINE.voice, 1); }
             const e = now - start, x = api.getX(), fy = api.floorY, px = api.playerX();
             // ---- warning rings
             if (state === 'swing' && !struck) ring(c, x + dir() * 215, 185, 'pink', e / (wind + SWING_HIT * .55), false, now, wind);
@@ -417,7 +432,8 @@ export function createGinger(api) {
             if (state === 'rally' && rally?.phase === 'out' && rallies === 1 && rally.n < 2) {   // the first rally shows the button, keyboard or controller
                 const left = rally.dur - (now - rally.t0), hot = left <= windowMs(), text = `${actionHint('attack')}: PUNCH IT BACK`; c.save(); c.textAlign = 'center'; c.font = `700 ${hot ? 28 : 24}px system-ui, sans-serif`; c.lineWidth = 5; c.strokeStyle = 'rgba(10,6,14,.85)'; c.fillStyle = hot ? '#ffd1ea' : '#cbb7d6'; c.strokeText(text, px, fy - 345); c.fillText(text, px, fy - 345); c.restore();   // PLACEHOLDER wording
             }
-            if (state === 'half') { const t = now - start - H_TANTRUM - H_SILENCE; if (t > 0 && t < H_TALK + 250) drawBubble(c, Math.max(260, Math.min(api.W - 260, api.getX())), fy - TALL - 34, HALF_LINE.text); }
+            const said = now - introAt - INTRO_PRE; if (said > 0 && said < INTRO_LINE.ms + 250) speak(c, INTRO_LINE.text);
+            if (state === 'half') { const t = now - start - H_TANTRUM - H_SILENCE; if (t > 0 && t < H_TALK + 250) speak(c, HALF_LINE.text); }
         }
     };
 }
