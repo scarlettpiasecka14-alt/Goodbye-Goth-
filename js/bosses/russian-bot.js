@@ -4,16 +4,16 @@
 // and nudged by code) and the arm whack (her one-armed pose with the loose arm drawn on top). The loose arm is cut from her standing picture (tools/build_russianbot_art.py).
 // Her moves: ARM THROW (yellow: duck or dodge), REPLY GUY (purple: comments pile up, smash them), CAPTCHA (purple: a race, js/bosses/russian-bot-captcha.js),
 // FAKE ACCOUNTS (purple: js/bosses/russian-bot-fakes.js, can be lifted out: see MOVES). Two extras are NOT confirmed by Scarlett: the arm crawling back, and the pink ARM WHACK.
-import { SH } from '../engine/shared.js?v=12240';
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12240';
-import { createCaptcha, preloadCaptcha } from './russian-bot-captcha.js?v=12240';
-import { createFakes } from './russian-bot-fakes.js?v=12240';
+import { SH } from '../engine/shared.js?v=12250';
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12250';
+import { createCaptcha, preloadCaptcha } from './russian-bot-captcha.js?v=12250';
+import { createFakes } from './russian-bot-fakes.js?v=12250';
 
 // Turn a move off here and she never uses it (nothing else needs changing).
 const MOVES = { throw: true, reply: true, captcha: true, fakes: true, whack: true };
 const ARM_CRAWLS = true;   // after the throw the arm walks back to her on its fingers. false = it just drops, and she picks it up
 
-const DIR = 'assets/characters/russianbot/', V = '?v=12240';
+const DIR = 'assets/characters/russianbot/', V = '?v=12250';
 const pics = {}, clips = {};   // clips: { frames: [x, y, w, h, offX, offY] measured from the middle of her boots, body: her height in the clip }
 const garden = new Image();   // PLACEHOLDER arena: Scarlett's garden picture, with the fountain behind them
 export function preloadRussianBot() {

@@ -4,9 +4,9 @@
 // Her moves: FALLING DAGGERS (purple, always first), BLIZZARD (yellow: duck), STOMP (red: jump the waves), ICE WALL (purple: get clear, then break it).
 // None of them is pink, so nothing here can be interrupted by a punch. Numbers marked PROVISIONAL are for Scarlett to tune.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12240';
-import { SH } from '../engine/shared.js?v=12240';
-const DIR = 'assets/characters/icegoth', V = '?v=12240';
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12250';
+import { SH } from '../engine/shared.js?v=12250';
+const DIR = 'assets/characters/icegoth', V = '?v=12250';
 const atlases = {}, pics = {};
 let requested = false;
 // To put new art in: replace the picture of the same name in assets/characters/icegoth/. The wall is two layers, one drawn behind her and one in front.

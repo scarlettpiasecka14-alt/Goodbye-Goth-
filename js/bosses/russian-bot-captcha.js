@@ -1,13 +1,13 @@
 // Goodbye Goth V12.24 - the Russian Bot Goth's CAPTCHA (Scarlett, 31 Dec): it pops up for both of them side by side. Whoever finishes first gets free hits on the other.
 // Two pages each. Olly's is on the left, hers on the right. The fight waits while it is up. Nothing here is Scarlett's art except the little pictures in the squares, which are already in the game.
 // Controls: move = the usual move keys or stick, pick a square = Punch, VERIFY = Jump (Enter also works), or just use the mouse.
-import { actionForKey, actionHint } from '../controls.js?v=12240';
+import { actionForKey, actionHint } from '../controls.js?v=12250';
 
 const C = 'assets/characters/', P = 'assets/environment/level5/pieces/';
 const FILES = { zombie: C + 'zombie-goth.webp', chain: C + 'chain-goth-clean.webp', fire: C + 'firegoth/firegoth-pose.webp', ice: C + 'icegoth/icegoth-pose.webp', soul: C + 'soulzombie/soul-zombie-pose.webp', sophia: C + 'chaosfairy/chaosfairy-idle.webp',
     olly: C + 'olly.webp', ollyFace: C + 'olly-portrait.webp', tom: C + 'tom/tom-front.webp', bust: P + 'bust.webp', plant: P + 'plant.webp', candles: P + 'candelabra.webp', stand: P + 'candle-stand.webp', lamp: P + 'floor-lamp.webp', sofa: P + 'armchair.webp', chair: P + 'gaming-chair.webp', angel: P + 'garden-fountain.webp' };
 const imgs = {};
-export function preloadCaptcha() { for (const k in FILES) if (!imgs[k]) { imgs[k] = new Image(); imgs[k].src = FILES[k] + '?v=12240'; } }
+export function preloadCaptcha() { for (const k in FILES) if (!imgs[k]) { imgs[k] = new Image(); imgs[k].src = FILES[k] + '?v=12250'; } }
 // Each square is a piece of a picture: [picture, left, top, width, height] as fractions of it.
 const GOTHS = [['zombie', .16, 0, .66, .3], ['chain', .3, 0, .5, .28], ['fire', .2, .06, .56, .28], ['ice', 0, 0, .72, .32], ['soul', .12, 0, .6, .4], ['sophia', .36, 0, .36, .3]];
 const FACES = [['ollyFace', .06, 0, .88, 1], ['olly', .28, 0, .5, .36], ['tom', .1, 0, .8, 1], ['bust', 0, 0, 1, .42], ['angel', .38, 0, .36, .36], ['plant', 0, 0, 1, .7], ['lamp', 0, 0, 1, .42]];
