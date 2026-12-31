@@ -8,8 +8,9 @@
      6. silence. A little too long after, she turns once more by herself (LATE_*)
    Close it with Esc / Enter / Space / the CLOSE button (controller: A or B). It can be opened again as often as you like.
 
-   Scarlett's art, cut into layers by tools/build_last_waltz_art.py and never redrawn; she and the box stay separate pictures. There are
-   four drawings of her (front, side, back, other side), so the turn narrows each one as it swings away and swaps to the next at its thinnest.
+   Scarlett's art, cut into layers by tools/build_last_waltz_art.py and never redrawn; she and the box stay separate pictures. Her turn
+   is Scarlett's Vidu clip, made into one seamless full turn of 144 pictures by tools/build_last_waltz_spin.py. When she stands still we show the
+   original drawing, which is sharper. If the clip is missing, the four drawings (front, side, back, other side) are narrowed and swapped instead.
    The tune is assets/audio/music/last-waltz.mp3 (tools/build_last_waltz_music.py). All the timing lives in the block below.
    level1.js owns the saving ('curio:lastWaltz') and the journal entry. */
 
@@ -18,6 +19,7 @@ import { getVolumes } from '../audio.js?v=12200';
 
 const DIR = 'assets/items/last-waltz/', V = '?v=12200';
 const PICS = { closed: 'box-closed', body: 'box-body', lidIn: 'lid-inside', lidOut: 'lid-outside', key: 'key', views: 'princess-views', stand: 'stand' };
+const SPIN = { files: ['princess-spin-1', 'princess-spin-2'], n: 144, cols: 12, w: 300, h: 374, toe: 371, scale: 1.013 };   // her turn: two sheets of 72 pictures
 const ICON_W = 58;          // how wide the box is drawn on the map (world px)
 const NOTICE_R = 150;       // how close Olly must stand to inspect it
 
@@ -71,11 +73,12 @@ function addStyle() {
 
 export function createLastWaltz({ x, y, onOpen, onClose, onDiscover, onHush }) {
     const icon = new Image(); icon.src = DIR + 'music-box.webp' + V;
-    const img = {};             // the big layers load the first time Olly comes near, not with the level
+    const img = {}, spin = [];             // the big layers load the first time Olly comes near, not with the level
     let el = null, cv = null, foot = null, raf = 0, counted = false, openedAt = 0, clock = 0, last = 0, tune = null, wind = null, tuneOn = false;
     function load() {
         if (img.closed) return;
         for (const k in PICS) { img[k] = new Image(); img[k].src = DIR + PICS[k] + '.webp' + V; }
+        SPIN.files.forEach((f, i) => { spin[i] = new Image(); spin[i].src = DIR + f + '.webp' + V; });
         tune = new Audio('assets/audio/music/last-waltz.mp3' + V); wind = new Audio('assets/audio/sfx/last-waltz-wind.mp3' + V);
         tune.preload = wind.preload = 'auto';
     }
@@ -123,6 +126,17 @@ export function createLastWaltz({ x, y, onOpen, onClose, onDiscover, onHush }) {
         g.save(); g.beginPath(); [[454, 537], [474, 551], [488, 560], [512, 573], [512, 600], [396, 600], [396, 573], [420, 560], [434, 551]].forEach(p => g.lineTo(p[0], p[1])); g.closePath(); g.clip();
         g.drawImage(img.body, 0, 0); g.restore();
     }
+    // Her turn from the Vidu clip. Two neighbouring pictures are blended, so it stays smooth even when the spring has nearly run down.
+    function drawSpin(g, turns, speed) {
+        if (!spin.length || !spin.every(ready)) return false;
+        const a0 = g.globalAlpha, at = (((turns % 1) + 1) % 1) * SPIN.n, i = Math.floor(at), f = at - i, s = SPIN.scale;
+        const one = (k, alpha) => { k %= SPIN.n; const c = k % 72; g.globalAlpha = a0 * alpha; g.drawImage(spin[k < 72 ? 0 : 1], (c % SPIN.cols) * SPIN.w, Math.floor(c / SPIN.cols) * SPIN.h, SPIN.w, SPIN.h, FEET.x - SPIN.w / 2 * s, FEET.y - SPIN.toe * s, SPIN.w * s, SPIN.h * s); };
+        one(i, 1); if (f > .02) one(i + 1, f);
+        const still = Math.max(0, 1 - Math.abs(speed) * 12) * Math.max(0, 1 - Math.min(at, SPIN.n - at) / 1.5);
+        if (still > 0) { g.globalAlpha = a0 * still; g.drawImage(img.views, 0, 0, CELL, CELL_H, FEET.x + (10 - CELL / 2) * DOLL, FEET.y - TOE * DOLL, CELL * DOLL, CELL_H * DOLL); }
+        g.globalAlpha = a0;
+        return true;
+    }
     function compose(g, t) {
         g.setTransform(PX, 0, 0, PX, 0, 0); g.clearRect(0, 0, BW, BH);
         if (Object.keys(PICS).some(k => !ready(img[k]))) return standIn(g);
@@ -143,7 +157,7 @@ export function createLastWaltz({ x, y, onOpen, onClose, onDiscover, onHush }) {
             const sd = g.createRadialGradient(0, 0, 8, 0, 0, 100); sd.addColorStop(0, 'rgba(30,6,14,.6)'); sd.addColorStop(.7, 'rgba(30,6,14,.4)'); sd.addColorStop(1, 'rgba(30,6,14,0)');
             g.save(); g.translate(FEET.x, sy + sh - 13); g.scale(1, .24); g.fillStyle = sd; g.fillRect(-110, -110, 220, 220); g.restore();
             g.drawImage(img.stand, sx, sy, sw, sh);
-            drawDoll(g, turns, speed, t);
+            if (!drawSpin(g, turns, speed)) drawDoll(g, turns, speed, t);
             g.restore();
             clasp(g);
         } else { drawLid(g, lid); clasp(g); }
