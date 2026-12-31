@@ -13,8 +13,8 @@ const TALL = 465;            // Ginger from hair to sole, in px. Olly is 300
 const FLOOR_DOWN = 102;      // how much lower than the usual Level 4 line both of them stand
 const OLLY_DOWN = 9;         // and Olly a touch more, so his soles meet the same line
 
-// ---- HER HALF-HEALTH LINE (Scarlett's own words, 31 Dec). voice = the sound file's name in assets/audio/sfx (without .mp3) once it is recorded, ms = how long she talks.
-const HALF_LINE = { text: 'Bow before your princess, peasant.', voice: null, ms: 2300 };
+// ---- HER HALF-HEALTH LINE. PLACEHOLDER: Scarlett is choosing between four. voice = the sound file's name in assets/audio/sfx (without .mp3) once it is recorded, ms = how long she talks.
+const HALF_LINE = { text: '(PLACEHOLDER: her half-health line goes here)', voice: null, ms: 2300 };
 
 const DIR = 'assets/characters/ginger', V = '?v=12130';
 const CLIPS = ['walk', 'setoff', 'idle', 'bare', 'hurt', 'swing', 'slam', 'tea', 'kiss', 'throw', 'half'];
