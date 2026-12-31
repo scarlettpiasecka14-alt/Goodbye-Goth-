@@ -13,7 +13,7 @@
    There are no fights, relationship challenge or boss yet, and the arcade has no games yet. Those things sit in a room called NOWHERE.
 
         FAIRGROUND --(arcade doors)--> ARCADE --(behind the puppet stage curtains)--> BACK ROOM = the gate: the giant cabinet that needs its joystick */
-import { LEVEL6_WALK_FAIRGROUND, LEVEL6_WALK_TUNNEL, LEVEL6_WALK_CLOWNS, LEVEL6_WALK_MIRRORS, LEVEL6_WALK_SEESAW, LEVEL6_WALK_ARCADE, LEVEL6_WALK_GATE } from './level6-walk.js?v=12140';
+import { LEVEL6_WALK_FAIRGROUND, LEVEL6_WALK_TUNNEL, LEVEL6_WALK_CLOWNS, LEVEL6_WALK_MIRRORS, LEVEL6_WALK_SEESAW, LEVEL6_WALK_ARCADE, LEVEL6_WALK_GATE } from './level6-walk.js?v=12170';
 
 const IMG = 'assets/environment/level6/';
 const NOWHERE = { x: -9999, y: -9999, room: 'nowhere' };
@@ -69,14 +69,14 @@ export const LEVEL6 = {
     startRoom: 'fairground',
     vignette: .35,
     bigOlly: true,   // his feet stay on his spot and Tom keeps his distance when Olly is drawn bigger or smaller than normal
-    mapBg: IMG + 'fairground.webp?v=12140',
+    mapBg: IMG + 'fairground.webp?v=12170',
     walkRle: LEVEL6_WALK_FAIRGROUND,
     start: { x: 1290, y: 925 },
 
     // zoom .1 = the whole room always fits the screen. worldH = this room's picture height. walkSpeed = 1 is normal.
     rooms: {
         fairground: {
-            name: 'The Fairground', img: IMG + 'fairground.webp?v=12140', walk: LEVEL6_WALK_FAIRGROUND, worldH: 1024, zoom: 2.2, sizes: [[150, .3], [480, .52], [925, .7]], walkSpeed: .8,   // sized against the clown's mouth, the arcade door and the benches
+            name: 'The Fairground', img: IMG + 'fairground.webp?v=12170', walk: LEVEL6_WALK_FAIRGROUND, worldH: 1024, zoom: 2.2, sizes: [[150, .3], [480, .52], [925, .7]], walkSpeed: .8,   // sized against the clown's mouth, the arcade door and the benches
            
             entries: { start: { x: 1290, y: 925 }, fromFunhouse: { x: 742, y: 528 }, fromArcade: { x: 1215, y: 745 } },
             doors: [{ id: 'funhouse', kind: 'passage', x: 737, y: 470, r: 26, pad: 80, to: 'tunnel', entry: 'fromFairground' },
@@ -85,7 +85,7 @@ export const LEVEL6 = {
         // THE ARCADE HALL. No games to play yet (Scarlett has not picked them), and the puppet show has no story yet.
         // To move the way through to the back room, change `x, y, rect` on the 'toGate' door.
         arcade: {
-            name: 'The Arcade', img: IMG + 'arcade.webp?v=12140', walk: LEVEL6_WALK_ARCADE, zoom: .1, sizes: [[240, .92], [300, 1.12], [450, 1.42], [710, 1.8]],
+            name: 'The Arcade', img: IMG + 'arcade.webp?v=12170', walk: LEVEL6_WALK_ARCADE, zoom: .1, sizes: [[240, .92], [300, 1.12], [450, 1.42], [710, 1.8]],
             entries: { fromFairground: { x: 170, y: 335 }, fromGate: { x: 1333, y: 463 } },
             doors: [{ ...TO_PIER, id: 'pier', x: 135, y: 290, rect: [60, 270, 200, 306] }, TO_PIER,
                 { id: 'toGate', kind: 'passage', x: 1392, y: 345, rect: [1350, 330, 1430, 358], to: 'gate', entry: 'fromArcade' }],   // the red curtains on the puppet stage
@@ -93,34 +93,34 @@ export const LEVEL6 = {
         },
         // THE BACK ROOM = this level's GATE: the giant cabinet with no joystick.
         gate: {
-            name: 'The Back Room', img: IMG + 'gate.webp?v=12140', walk: LEVEL6_WALK_GATE, zoom: .1, sizes: SIZES,
+            name: 'The Back Room', img: IMG + 'gate.webp?v=12170', walk: LEVEL6_WALK_GATE, zoom: .1, sizes: SIZES,
             entries: { fromArcade: { x: 768, y: 740 } },
             doors: [{ ...WAY_OUT, to: 'arcade', entry: 'fromGate' }, { id: 'cabinet', kind: 'gate', x: 768, y: 256, pad: 330 }],
             covers: [[612, 655, 612, 672, 470, 657, 440, 680, 380, 690, 205, 660, 182, 658, 108, 735, 58, 836, 40, 935, 58, 1014, 108, 1012, 182, 984, 205, 992, 380, 1015, 440, 1000, 470, 1010, 612]]
         },
         tunnel: {
-            name: 'The Funhouse', img: IMG + 'tunnel.webp?v=12140', walk: LEVEL6_WALK_TUNNEL, zoom: .1, sizes: [[295, .98], [365, 1.05], [460, 1.5], [800, 1.95]],
+            name: 'The Funhouse', img: IMG + 'tunnel.webp?v=12170', walk: LEVEL6_WALK_TUNNEL, zoom: .1, sizes: [[295, .98], [365, 1.05], [460, 1.5], [800, 1.95]],
             entries: { fromFairground: { x: 768, y: 760 }, fromClowns: { x: 1391, y: 480 } },
             doors: [WAY_OUT,
                 { id: 'joke', kind: 'passage', x: 145, y: 300, rect: [90, 280, 200, 316] },
                 { id: 'toClowns', kind: 'passage', x: 1391, y: 300, rect: [1336, 280, 1446, 316], to: 'clowns', entry: 'fromTunnel', needs: 0 }]
         },
         clowns: {
-            name: 'The Funhouse', img: IMG + 'clowns.webp?v=12140', walk: LEVEL6_WALK_CLOWNS, zoom: .1, sizes: SIZES,
+            name: 'The Funhouse', img: IMG + 'clowns.webp?v=12170', walk: LEVEL6_WALK_CLOWNS, zoom: .1, sizes: SIZES,
             entries: { fromTunnel: { x: 172, y: 470 }, fromMirrors: { x: 1345, y: 490 } },
             doors: [WAY_OUT,
                 { id: 'toTunnel', kind: 'passage', x: 172, y: 385, rect: [110, 360, 235, 400], to: 'tunnel', entry: 'fromClowns' },
                 { id: 'toMirrors', kind: 'passage', x: 1375, y: 375, rect: [1280, 330, 1480, 398], to: 'mirrors', entry: 'fromClowns', needs: 1 }]
         },
         mirrors: {
-            name: 'The Funhouse', img: IMG + 'mirrors.webp?v=12140', walk: LEVEL6_WALK_MIRRORS, zoom: .1, sizes: SIZES,
+            name: 'The Funhouse', img: IMG + 'mirrors.webp?v=12170', walk: LEVEL6_WALK_MIRRORS, zoom: .1, sizes: SIZES,
             entries: { fromClowns: { x: 1375, y: 510 }, fromSeesaw: { x: 150, y: 480 } },
             doors: [WAY_OUT,
                 { id: 'toClowns', kind: 'passage', x: 1470, y: 390, rect: [1430, 340, 1536, 410], to: 'clowns', entry: 'fromMirrors' },
                 { id: 'toSeesaw', kind: 'passage', x: 150, y: 385, rect: [90, 360, 210, 400], to: 'seesaw', entry: 'fromMirrors', needs: 2 }]
         },
         seesaw: {
-            name: 'The Funhouse', img: IMG + 'seesaw.webp?v=12140', walk: LEVEL6_WALK_SEESAW, zoom: .1, sizes: SIZES,
+            name: 'The Funhouse', img: IMG + 'seesaw.webp?v=12170', walk: LEVEL6_WALK_SEESAW, zoom: .1, sizes: SIZES,
             entries: { fromMirrors: { x: 1394, y: 460 } },
             doors: [WAY_OUT,
                 { id: 'toMirrors', kind: 'passage', x: 1394, y: 385, rect: [1335, 360, 1455, 396], to: 'mirrors', entry: 'fromSeesaw' },
@@ -149,11 +149,11 @@ export const LEVEL6 = {
             image: 'assets/encounters/level1/princess-question-encounter.webp',
             text: 'Are you ready?'
         },
-        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: IMG + 'gate.webp?v=12140', text: 'A very large arcade machine. Part of it is missing.' }   // PLACEHOLDER wording
+        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: IMG + 'gate.webp?v=12170', text: 'A very large arcade machine. Part of it is missing.' }   // PLACEHOLDER wording
     },
     // Scarlett's question and answers (28 Dec). shuffle: the four answers change places each time it opens.
     princessQuestionData: {
-        image: 'assets/encounters/level1/princess-question-art.webp?v=12140',
+        image: 'assets/encounters/level1/princess-question-art.webp?v=12170',
         shuffle: true,
         question: 'Which date would a goth girl actually enjoy?',
         answers: [
