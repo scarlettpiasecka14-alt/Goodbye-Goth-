@@ -6,17 +6,32 @@
 // Joint moves: FREEZE AND FRY (Ice freezes his boots, Fire throws her bomb: mash Punch, then jump), STEAM CLOUD (they vanish in steam and come out on
 // both sides of him), TORNADO (back to back, spinning across the arena: roll through it).
 // SLINGSHOT (Fire swings Ice round by the hands and lets go: jump over her, or roll).
-// PLACEHOLDER: the Slingshot is drawn by code from their own frames too, until its clip exists (drawSling).
-// PLACEHOLDER: the Tornado is drawn by code from their own frames until its clip exists (see TORNADO_CLIP). All numbers are PROVISIONAL.
-import { createFireGoth } from './fire-goth.js?v=12110';
-import { createIceGoth } from './ice-goth.js?v=12110';
+// The Slingshot and the Tornado are drawn from Scarlett's two joint clips (31 Dec), cut out by tools/build_fireice_clips.py into assets/characters/fireice/.
+// If those pictures are missing or still loading, both moves fall back to stand-ins made from the goths' own frames. All numbers are PROVISIONAL.
+import { createFireGoth } from './fire-goth.js?v=12120';
+import { createIceGoth } from './ice-goth.js?v=12120';
 
 export const DUO_HP = 60;                             // each. On their own they have 100.
-const TORNADO_CLIP = null;                            // PLACEHOLDER: when the joint clip is cut into a sheet: { src, cols, w, h, n, fps } (w, h = size of one frame)
 const clamp01 = v => Math.max(0, Math.min(1, v)), ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
-const tornadoImg = new Image(); if (TORNADO_CLIP) tornadoImg.src = TORNADO_CLIP.src;
+// ---- the joint clips
+const DIR = 'assets/characters/fireice', V = new URL(import.meta.url).search, RS = .66, clips = {};
+let loading = false;
+function loadClips() {
+    if (loading) return; loading = true;
+    fetch(`${DIR}/atlas_data.json${V}`).then(r => r.json()).then(d => { for (const n in d) { const img = new Image(); img.src = `${DIR}/atlas/${n}.webp${V}`; clips[n] = { ...d[n], img }; } }).catch(() => { loading = false; });
+}
+const have = (...names) => names.every(n => clips[n]?.img.complete && clips[n].img.naturalWidth);
+function put(c, name, i, x, floorY, flip, sx = 1) {   // one frame, boots on the floor at x. flip = mirrored
+    const d = clips[name], [ax, ay, w, h, ox, oy] = d.frames[Math.max(0, Math.min(d.frames.length - 1, Math.floor(i)))], k = RS / d.scale;
+    c.save(); c.translate(x, floorY); c.scale(flip ? -sx : sx, 1); c.drawImage(d.img, ax, ay, w, h, ox * RS, oy * RS, w * k, h * k); c.restore();
+}
+const along = (u, keys) => { for (let i = 1; i < keys.length; i++) if (u <= keys[i][0]) { const [a, p] = keys[i - 1], [b, q] = keys[i]; return p + (q - p) * (u - a) / (b - a); } return keys.at(-1)[1]; };
+const nearest = (name, src) => { const f = clips[name].src; let b = 0; for (let i = 1; i < f.length; i++) if (Math.abs(f[i] - src) < Math.abs(f[b] - src)) b = i; return b; };
+// how far through the Slingshot clip she is (clip frame numbers): hands, lean back, round behind, flung out low
+const SLING_KEYS = [[0, 1], [.08, 7], [.2, 16], [.5, 34], [.72, 50], [1, 76]], HALF_FROM = .5;
 
 export function createFireIceGoth(api) {
+    loadClips();
     // ---- turns
     const GAP_MS = 700, GAP_TIRED = 350, STUCK_MS = 5000, SHOULDER = 275;   // SHOULDER = how far apart they stand, so you can always see both of them (Scarlett, 30 Dec)
     // ---- Freeze and Fry
@@ -25,9 +40,10 @@ export function createFireIceGoth(api) {
     // ---- Steam Cloud
     const MIX_MS = sp(1400), SCALD_R = 260, SCALD_DMG = 10, CLOUD_MS = 1700, CLEAR_MS = 650, SIDE = 340, SECOND_MS = 950;
     // ---- Tornado
-    const WIND_MS = 1500, SPIN_SPEED = 640, SPIN_R = 155, SPIN_DMG = 15, DIZZY_MS = 2400;
+    const WIND_MS = 1500, SPIN_SPEED = 640, SPIN_R = 155, SPIN_DMG = 15, DIZZY_MS = 2400, HOLD = 63, LIFT_MS = 1050, TURN = 14;   // HOLD = half the space between them, LIFT_MS = how much of the wind-up is the clip, TURN = how fast they whirl
     // ---- Human Slingshot
-    const SWING_MS = 1700, SWING_TURNS = 2, HALF_MS = 260, SWING_R = 150, SLIDE_SPEED = 900, SLIDE_R = 120, SLIDE_DMG = 14, CRASH_MS = 2300;
+    const SWING_MS = 1900, SWING_TURNS = 2, HALF_MS = 700, SWING_R = 353, SLIDE_SPEED = 900, SLIDE_FRONT = 210, SLIDE_BACK = 110, SLIDE_DMG = 14, CRASH_MS = 2300;   // FRONT / BACK = how far her boots and her dress reach
+    const STEP_BACK = 330;                            // if Olly slips round behind Fire she turns, steps this far towards the middle and lets go that way instead
     const LO = 200, HI = api.W - 200, inArena = v => Math.max(LO, Math.min(HI, v));
 
     const mk = (id, name, x) => ({ id, name, x, hp: DUO_HP, dead: false, foe: null, alpha: 1 });
@@ -184,7 +200,7 @@ export function createFireIceGoth(api) {
             const J = joint, px = api.playerX();
             if (J.phase === 'place') {   // back to back at the side of the arena furthest from him
                 J.side ??= px < api.W / 2 ? 1 : -1;
-                const x = J.side > 0 ? HI - 40 : LO + 40, a = goTo(fire, x + 38 * J.side, 420, dt, now), b = goTo(ice, x - 38 * J.side, 420, dt, now);
+                const x = J.side > 0 ? HI - 70 : LO + 70, a = goTo(fire, x + HOLD * J.side, 420, dt, now), b = goTo(ice, x - HOLD * J.side, 420, dt, now);
                 if (a && b || e > 2600) { J.x = x; for (const g of both) g.walking = false; phase('wind', now); teach('red'); api.olly.expectHit(WIND_MS + Math.abs(px - x) / SPIN_SPEED * 1000); api.warnSfx?.('windup', .8); for (const g of both) g.foe.act(() => null, now); }
                 return;
             }
@@ -204,27 +220,32 @@ export function createFireIceGoth(api) {
             const J = joint, px = api.playerX();
             if (J.phase === 'place') {   // Fire at the side furthest from him, Ice between them
                 J.side ??= px < api.W / 2 ? 1 : -1;
-                const x = J.side > 0 ? HI - 100 : LO + 100, a = goTo(fire, x, 420, dt, now), b = goTo(ice, x - SWING_R * J.side, 420, dt, now);
+                const x = J.side > 0 ? HI - 20 : LO + 20, a = goTo(fire, x, 420, dt, now), b = goTo(ice, x - 383 * J.side, 420, dt, now);
                 if (a && b || e > 2600) {
                     J.x = fire.x; J.a = 0; for (const g of both) { g.walking = false; g.foe.act(() => null, now); }
-                    phase('swing', now); teach('red'); api.olly.expectHit(SWING_MS + Math.abs(px - J.x) / SLIDE_SPEED * 1000); api.warnSfx?.('windup', .8);
+                    phase('swing', now); teach('red'); api.olly.expectHit(SWING_MS + Math.max(0, Math.abs(px - J.x) - SWING_R - SLIDE_FRONT) / SLIDE_SPEED * 1000); api.warnSfx?.('windup', .8);
                 }
                 return;
             }
             if (J.phase === 'swing') {   // round she goes, faster and faster, and always lets go on the side Olly is on
-                J.a = SWING_TURNS * 2 * Math.PI * Math.pow(clamp01(e / SWING_MS), 1.6) + Math.PI * clamp01((e - SWING_MS) / HALF_MS); ice.x = J.x - J.side * Math.cos(J.a) * SWING_R; flying = ice;
-                if (e < SWING_MS) return;
-                if (!J.half && (J.x - px) * J.side < 0) J.half = true;      // he has slipped round behind her: half a turn more, so there is no safe side to stand on
-                if (J.half) { if (e < SWING_MS + HALF_MS) return; J.side = -J.side; }
-                ice.x = J.x - J.side * SWING_R; phase('slide', now); api.shake?.(.3); api.sfx('olly-arrow-whoosh', .9, .6); api.status('She let go. JUMP!');
-                fire.foe.look(J.side > 0 ? 'left' : 'right'); fire.foe.act(() => ({ name: 'claw', index: 5 }), now); return;
+                J.a = SWING_TURNS * 2 * Math.PI * Math.pow(clamp01(e / SWING_MS), 1.6) + Math.PI * clamp01((e - SWING_MS) / HALF_MS); flying = ice;
+                if (e < SWING_MS) { ice.x = J.x - J.side * SWING_R; return; }
+                if (!J.half && (J.x - px) * J.side < 0) { J.half = true; J.from = J.x; J.side = -J.side; }      // he has slipped round behind her: she swings Ice round once more, so there is no safe side to stand on
+                if (J.half) {
+                    const u = clamp01((e - SWING_MS) / HALF_MS); J.x = fire.x = J.from + J.side * STEP_BACK * ease(u); ice.x = J.x - J.side * SWING_R * u;
+                    if (!J.hit && u > .6 && (J.x - px) * J.side > 0 && Math.abs(px - J.x) < SWING_R + SLIDE_FRONT && !safe(now)) { J.hit = true; as({ x: ice.x }, () => api.hurtDirect(SLIDE_DMG, 'FLYING GOTH')); }
+                    if (u < 1) return;
+                }
+                ice.x = J.x - J.side * SWING_R; if (!J.hit && (J.x - px) * J.side > 0 && (px - ice.x) * J.side > 0 && !safe(now)) { J.hit = true; as({ x: ice.x }, () => api.hurtDirect(SLIDE_DMG, 'FLYING GOTH')); }   // standing in between them is not a way out either
+                phase('slide', now); api.shake?.(.3); api.sfx('olly-arrow-whoosh', .9, .6); api.status('She let go. JUMP!');
+                fire.foe.look(J.side > 0 ? 'left' : 'right'); fire.foe.act(() => have('sling-fire') ? null : { name: 'claw', index: 5 }, now); return;
             }
             if (J.phase === 'slide') {
                 ice.x -= J.side * SLIDE_SPEED * dt;
                 if (Math.random() < dt * 40) ice.foe.chips(ice.x + J.side * 90, api.floorY - 6, 1, 170, now);
-                if (!J.hit && Math.abs(px - ice.x) < SLIDE_R && !safe(now)) { J.hit = true; as({ x: ice.x }, () => api.hurtDirect(SLIDE_DMG, 'FLYING GOTH')); }
-                if (J.side > 0 ? ice.x > LO : ice.x < HI) return;
-                ice.x = J.side > 0 ? LO : HI; flying = null; face(ice, fire.x); ice.foe.chips(ice.x, api.floorY - 40, 12, 380, now); api.shake?.(.6); api.warnSfx?.('slam', .9);
+                const ahead = (ice.x - px) * J.side; if (!J.hit && ahead < SLIDE_FRONT && ahead > -SLIDE_BACK && !safe(now)) { J.hit = true; as({ x: ice.x }, () => api.hurtDirect(SLIDE_DMG, 'FLYING GOTH')); }
+                if (J.side > 0 ? ice.x > LO + 60 : ice.x < HI - 60) return;
+                ice.x = J.side > 0 ? LO + 60 : HI - 60; flying = null; face(ice, fire.x); ice.foe.chips(ice.x, api.floorY - 40, 12, 380, now); api.shake?.(.6); api.warnSfx?.('slam', .9);
                 ice.foe.act(t => ({ name: 'hurt', index: t < sp(1400) ? t / sp(1400) * 24 : 24 + 4 * Math.sin((t - sp(1400)) / sp(240)) }), now);   // she has hit the wall: this is the opening
                 fire.foe.rest(now, 900, 1400); api.status('Ice Goth has met the wall. Go and say hello.'); phase('crash', now); return;
             }
@@ -286,11 +307,18 @@ export function createFireIceGoth(api) {
         c.save(); c.fillStyle = 'rgba(12,8,18,.8)'; c.fillRect(bx - 3, by - 3, w + 6, 16); c.fillStyle = '#9fdcff'; c.fillRect(bx, by, w * left, 10); c.strokeStyle = '#efb7c9'; c.lineWidth = 1.5; c.strokeRect(bx - 3, by - 3, w + 6, 16); c.restore();
     }
     // ------------------------------------------------------------------ the tornado
-    function drawTornado(c, now, x, grow, speed) {
-        const fy = api.floorY, H = 520, clip = TORNADO_CLIP;
+    function drawTornado(c, now, J, grow, speed) {
+        const fy = api.floorY, H = 520, x = J.x, e = now - J.at, flip = J.side > 0;
         c.save(); c.fillStyle = `rgba(0,0,0,${.3 * grow})`; c.beginPath(); c.ellipse(x, fy + 4, 130, 16, 0, 0, 6.29); c.fill(); c.restore();
-        if (clip && tornadoImg.complete && tornadoImg.naturalWidth) { const i = Math.floor(now / 1000 * clip.fps) % clip.n, h = 480, w = h * clip.w / clip.h; c.drawImage(tornadoImg, i % clip.cols * clip.w, Math.floor(i / clip.cols) * clip.h, clip.w, clip.h, x - w / 2, fy - h + 10, w, h); }
-        else {   // PLACEHOLDER: their own standing frames turning on the spot, whichever is in front drawn last
+        if (have('torn', 'torn-fire', 'torn-ice')) {
+            if (J.phase === 'wind' && e < LIFT_MS) put(c, 'torn', e / LIFT_MS * clips.torn.frames.length, x, fy, flip);      // the clip: back to back, a grin, round to face each other, hair lifting
+            else {   // then each goth's own half of the clip, hair and skirts flying, is carried round in a circle: the clip itself never makes the full turn
+                const w = (WIND_MS - LIFT_MS) / 1000, t = J.phase === 'wind' ? (e - LIFT_MS) / 1000 : w + e / 1000, a = t < w ? TURN * t * t / w / 2 : TURN * (t - w / 2), co = Math.cos(a), sx = .62 + .38 * Math.abs(co);
+                const n = clips['torn-fire'].frames.length, i = t * 30 % n, half = (name, k) => { const at = k * co * (flip ? -1 : 1); put(c, name, i, x + at * HOLD, fy, (at > 0) !== (k > 0), sx); };
+                const list = [['torn-fire', -1], ['torn-ice', 1]]; if (Math.sin(a) > 0) list.reverse(); for (const [name, k] of list) half(name, k);
+            }
+        }
+        else {   // STAND-IN if the clip is missing: their own standing frames turning on the spot, whichever is in front drawn last
             const a = now / 1000 * speed, s = Math.sin(a), co = Math.cos(a);
             const one = (g, k) => { const sx = .62 + .38 * Math.abs(co), name = g === fire ? 'ring' : 'hurt', idx = g === fire ? 10 : 27; g.foe.pose(c, name, idx, x + k * co * 62, co * k > 0 ? 'right' : 'left', 1, sx, 1); };
             const list = s > 0 ? [[ice, -1], [fire, 1]] : [[fire, 1], [ice, -1]]; for (const [g, k] of list) one(g, k);
@@ -309,16 +337,23 @@ export function createFireIceGoth(api) {
         c.restore();
     }
 
-    // ------------------------------------------------------------------ the slingshot. PLACEHOLDER: their own standing frames
+    // ------------------------------------------------------------------ the slingshot
     function drawSling(c, now, J) {
-        const fy = api.floorY;
+        const fy = api.floorY, flip = J.side > 0;
+        if (have('sling', 'sling-fire', 'sling-ice')) {
+            const e = now - J.at, shade = (x, w) => { c.save(); c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(x, fy + 3, w, 13, 0, 0, 6.29); c.fill(); c.restore(); };
+            if (J.phase === 'swing') { const u = J.half ? HALF_FROM + (1 - HALF_FROM) * clamp01((e - SWING_MS) / HALF_MS) : clamp01(e / SWING_MS); shade(J.x, 100); put(c, 'sling', nearest('sling', along(u, SLING_KEYS)), J.x, fy, flip); return; }
+            shade(J.x, 100); put(c, 'sling-fire', 0, J.x, fy, flip);
+            shade(ice.x, 190); put(c, 'sling-ice', [0, 1, 2, 3, 2, 1][Math.floor(e / 90) % 6], ice.x, fy, flip); return;
+        }
+        // STAND-IN if the clip is missing: their own standing frames
         const flat = (x, lift, lean, way, sx) => {   // Ice Goth held out (or sliding) feet first
             c.save(); c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(x, fy + 3, 130, 14, 0, 0, 6.29); c.fill();
             c.translate(x, fy - lift); c.scale(sx, 1); c.rotate(way * lean); c.translate(-x, -fy + 200); ice.foe.pose(c, 'hurt', 27, x, way > 0 ? 'left' : 'right', 1, 1, 1); c.restore();
         };
         if (J.phase === 'swing') {
-            const turned = Math.cos(J.a), out = ease((now - J.at) / 500), behind = Math.sin(J.a) > 0, way = ice.x < J.x ? 1 : -1;
-            const her = () => flat(ice.x, 200 + 12 * Math.sin(J.a), out * 1.05, way, .7 + .3 * Math.abs(turned));
+            const turned = Math.cos(J.a), out = ease((now - J.at) / 500), behind = Math.sin(J.a) > 0, at = J.x - J.side * turned * 150, way = at < J.x ? 1 : -1;
+            const her = () => flat(at, 200 + 12 * Math.sin(J.a), out * 1.05, way, .7 + .3 * Math.abs(turned));
             if (behind) her();
             fire.foe.pose(c, 'claw', 4 + 3 * Math.sin(J.a), J.x, turned * J.side > 0 ? 'left' : 'right', 1, .82 + .18 * Math.abs(turned), 1);
             if (!behind) her();
@@ -390,7 +425,7 @@ export function createFireIceGoth(api) {
                 if (g.alpha <= 0) continue;
                 c.save(); c.globalAlpha *= g.alpha; g.foe.draw(c, now); c.restore();
             }
-            if (J?.id === 'tornado' && (J.phase === 'wind' || J.phase === 'spin')) { const w = J.phase === 'wind' ? ease(e / WIND_MS) : 1; drawTornado(c, now, J.x, w, 5 + 9 * w); }
+            if (J?.id === 'tornado' && (J.phase === 'wind' || J.phase === 'spin')) { const w = J.phase === 'wind' ? ease(e / WIND_MS) : 1; drawTornado(c, now, J, w, 5 + 9 * w); }
             if (J?.id === 'slingshot' && J.phase === 'swing') api.ring(c, api.playerX(), 130, 'red', e / SWING_MS, false, now, SWING_MS);
             if (J?.id === 'slingshot' && (J.phase === 'swing' || J.phase === 'slide')) drawSling(c, now, J);
             drawFrost(c, now); drawPuffs(c, now);
