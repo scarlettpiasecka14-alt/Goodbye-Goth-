@@ -83,9 +83,10 @@ export const LEVEL5 = {
     },
 
     enemies: () => [
-        // The Russian Bot Goth (Scarlett, 31 Dec): on the map with her card; her FIGHT IS NOT BUILT YET (`noFight`), so I'M READY shows a stand-in card. Take noFight out when it exists.
+        // The Russian Bot Goth (Scarlett, 31 Dec): her fight is js/bosses/russian-bot.js.
+        // 31 Dec: moved in front of the garden gate (Scarlett: too much going on by the glasshouse). The dark gate frames her, and the fountain is nearer than she is.
         // Her feet are at y + 27, like Olly's. She is drawn 150 px tall times Olly's size at that spot (`size`), so they match. hitUp / hitR = where clicking her works (her middle, and how wide).
-        { x: 400, y: 455, type: 'russianbot', name: 'RUSSIAN BOT GOTH', hp: 100, maxHp: 100, dead: false, pattern: '', foe: 'russianbot', room: 'garden', size: 1.53, hitUp: 70, hitR: 110, noFight: true }
+        { x: 762, y: 317, type: 'russianbot', name: 'RUSSIAN BOT GOTH', hp: 120, maxHp: 120, dead: false, pattern: 'Arm Throw • Reply Guy • CAPTCHA • Fake Accounts', foe: 'russianbot', arena: 'assets/environment/level5/garden.webp?v=12250', room: 'garden', size: 1.26, hitUp: 70, hitR: 110 }
     ],
     relationshipChallenge: { x: 1070, y: 735, room: 'filming' },   // The Perfect Photo (js/levels/perfect-photo.js), on the right of the rug
     princessQuestion: { x: 1050, y: 470, room: 'garden' },   // by the steps up to the candlelit table
@@ -134,7 +135,9 @@ export const LEVEL5 = {
     relationshipFailed: {
         image: 'assets/encounters/level1/relationship-challenge-encounter.webp', title: 'NOT THIS TIME', copy: 'She has taken her phone back.'
     },
-    defeat: {},
+    defeat: {
+        russianbot: { image: 'assets/characters/russianbot/russian-bot-defeated.webp?v=12250', title: 'RUSSIAN BOT GOTH DEFEATED!', copy: '(Placeholder wording.)' }   // PLACEHOLDER card: the end of her death clip in the garden
+    },
     // The Lens of Desire (curiosity): x, y = the floor in front of its flight case, shelf = the top of the case, rests = where the two photos land
     // (Olly's, then Tom's), noticeR = how near Olly comes before it wakes, reach = how near he must be to pick up a photo,
     // tomMinX = Tom never sits further left than this in here, so he is not on top of the photos.

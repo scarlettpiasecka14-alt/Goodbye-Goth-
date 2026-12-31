@@ -18,6 +18,7 @@ import { createSoulZombie } from '../bosses/soul-zombie.js?v=12250';   // V11.69
 import { createFireGoth } from '../bosses/fire-goth.js?v=12250';
 import { createIceGoth } from '../bosses/ice-goth.js?v=12250';   // Level 4's Ice Goth
 import { createFireIceGoth } from '../bosses/fire-ice-goth.js?v=12250';   // Level 4: the two of them together
+import { createRussianBot } from '../bosses/russian-bot.js?v=12250';   // Level 5's first regular enemy
 import { createGinger } from '../bosses/ginger.js?v=12250';   // Level 4's boss
 import { createTiktokGoth } from '../bosses/tiktok-goth.js?v=12250';   // Level 5's boss
 import { createArabella } from '../bosses/arabella.js?v=12250';   // V11.84: Level 3's boss   // V11.42: Level 3's Fire Goth
@@ -78,7 +79,7 @@ function drawAtlas(c, name, index, x, floorY, face, nativeFace, rs, alpha = 1, f
 
 export function createFoe(type, api) {
     preloadLevel2Foes();
-    return type === 'cfg' ? createChaosFairy(api) : type === 'firegoth' ? createFireGoth(api) : type === 'icegoth' ? createIceGoth(api) : type === 'fireice' ? createFireIceGoth(api) : type === 'arabella' ? createArabella(api) : type === 'ginger' ? createGinger(api) : type === 'tiktok' ? createTiktokGoth(api) : type === 'soulzombie' ? createSoulZombie(api) : createDevilsFingers(api);
+    return type === 'cfg' ? createChaosFairy(api) : type === 'firegoth' ? createFireGoth(api) : type === 'icegoth' ? createIceGoth(api) : type === 'fireice' ? createFireIceGoth(api) : type === 'russianbot' ? createRussianBot(api) : type === 'arabella' ? createArabella(api) : type === 'ginger' ? createGinger(api) : type === 'tiktok' ? createTiktokGoth(api) : type === 'soulzombie' ? createSoulZombie(api) : createDevilsFingers(api);
 }
 
 // Devil's Fingers lives in js/bosses/devils-fingers.js (V10.71).

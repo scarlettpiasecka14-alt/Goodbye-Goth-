@@ -6,7 +6,7 @@ The backdrop is every pale grey pixel joined to the picture's edge, plus the clo
 Pixels between backdrop and black outline become part see-through black, so no pale rim is left."""
 import os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw
 from scipy import ndimage as nd
 
 GAPS = [(787, 520), (779, 634)]   # (x, y) inside each closed-in gap: both between her hair strands on the right
@@ -41,6 +41,14 @@ def cut(src):
     alpha[~np.isin(l2, [int(np.argmax(size)) + 1])] = 0
     return Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype('uint8'), 'RGBA'), lab, bg
 
+# Her raised arm, cut off at the shoulder joint (points on the 899 x 1522 cut-out). The arm flies about on its own in the fight; the body without it is a STAND-IN until her throw clip exists
+# (the hair that was hidden behind the arm is simply missing). HAIR = the scrap of hair the arm's spikes leave behind, tidied off the body only.
+ARM = [(0,440),(110,380),(180,396),(256,401),(264,410),(279,424),(300,428),(303,412),(311,408),(311,382),(318,380),(336,392),(352,362),(362,362),(374,390),(395,404),(405,399),(410,404),(408,416),(419,445),(420,462),(406,495),(391,515),(378,525),(367,527),(364,545),(372,590),(386,626),(372,662),(345,705),(150,745),(0,740)]
+HAIR = [(236,408),(262,392),(300,374),(345,356),(400,366),(420,410),(300,440)]
+def mask(size, pts):
+    m = Image.new('L', (size[0] * 4, size[1] * 4)); ImageDraw.Draw(m).polygon([(x * 4, y * 4) for x, y in pts], fill=255)
+    return m.resize(size, Image.LANCZOS)
+
 if __name__ == '__main__':
     src, out = sys.argv[1], sys.argv[2].rstrip('/')
     im, lab, bg = cut(src)
@@ -48,6 +56,12 @@ if __name__ == '__main__':
     im.save(out + '/russian-bot-goth-cutout.png')
     game = 'assets/characters/russianbot/'
     os.makedirs(game, exist_ok=True)
+    a, m, hair = im.getchannel('A'), mask(im.size, ARM), mask(im.size, HAIR)
+    K = .5   # the fight pieces are saved at half size (she is about 465 px tall in a fight, and they are 761)
+    for name, alpha in [('body', a), ('body-no-arm', ImageChops.multiply(a, ImageChops.invert(ImageChops.lighter(m, hair)))), ('arm', ImageChops.multiply(a, m))]:
+        part = im.copy(); part.putalpha(alpha)
+        if name == 'arm': part = part.crop((0, 350, 430, 750))
+        part.resize((round(part.width * K), round(part.height * K)), Image.LANCZOS).save(game + name + '.webp', quality=94, method=6)
     size = lambda h: im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
     size(900).save(game + 'russian-bot-pose.webp', quality=92, method=6)
     card = Image.open('assets/environment/level5/garden.webp').convert('RGBA').resize((1672, 941), Image.LANCZOS)

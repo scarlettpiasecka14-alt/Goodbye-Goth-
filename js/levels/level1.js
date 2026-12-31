@@ -27,6 +27,7 @@ import { createFoe, preloadLevel2Foes } from './level2-foes.js?v=12250';
 import { drawAcidEyes, acidSway } from '../engine/olly-acid-eyes.js?v=12250';   // V11.65: spiral eyes + sway while Devil's Fingers' acid has him
 import { preloadFireGoth } from '../bosses/fire-goth.js?v=12250';
 import { preloadIceGoth } from '../bosses/ice-goth.js?v=12250';   // Level 4's Ice Goth
+import { preloadRussianBot } from '../bosses/russian-bot.js?v=12250';   // Level 5's Russian Bot Goth
 import { tuning } from '../fight-tuning.js?v=12250';
 import { preloadGinger } from '../bosses/ginger.js?v=12250';
 import { preloadTiktokGoth } from '../bosses/tiktok-goth.js?v=12250';
@@ -2141,6 +2142,7 @@ export function createLevel1(ui, opts = {}) {
         if (L4) drawL4Seam(t / 1000);
         if (L6 && currentRoom === 'gate' && !cabinetOver()) drawCabinet(t / 1000);
         if (fun) fun.drawBack(ctx);   // Level 6: everything in a funhouse room that is behind Olly
+        if (L5) enemies.forEach(e => { if (e.type === 'russianbot' && !e.dead && here(e.room) && y >= e.y) drawRussianBotMapMarker(ctx, e, t / 1000); });   // she stands behind the fountain, so before the furniture
         if (L5) drawRoomPieces(ctx, false);   // Level 5: separate furniture that is further back than Olly
         if (decor && mode === 'map' && fxOn()) decor.drawGround(ctx, t / 1000);   // V11.85: cobwebs, ivy, wax, mist wisps, broken stones
         if (L3) drawRoomDressing(t / 1000);   // V11.40: code-drawn glows over the room picture (souls, DJ, the star)
@@ -2152,7 +2154,7 @@ export function createLevel1(ui, opts = {}) {
         // V9.94: drawn per enemy type so Level 2 (Chain Goth + Devil's Fingers) uses the same code.
         enemies.forEach(e => {
             if (e.dead || !here(e.room)) return;
-            if (e.type === 'russianbot') { if (y >= e.y) drawRussianBotMapMarker(ctx, e, t / 1000); return; }   // Level 5: she is as tall as Olly there, so if he is behind her she is drawn after him instead (below)
+            if (e.type === 'russianbot') return;   // Level 5: drawn with the room's furniture (above, or below if Olly is behind her)
             ctx.save(); ctx.globalAlpha = mistAlpha(e);
             if (e.type === 'devilsfingers') drawDevilsFingersMapMarker(ctx, e.x, e.y, t / 1000);
             else if (e.type === 'firegoth') drawFireGothMapMarker(ctx, e.x, e.y, t / 1000);
@@ -2282,7 +2284,7 @@ export function createLevel1(ui, opts = {}) {
     }
     // The Russian Bot Goth's map marker (Level 5): her picture in a pulse of cold blue-violet glow, like the other goths, but sized to the room
     const russianBotIcon = new Image();
-    if (L5) russianBotIcon.src = 'assets/characters/russianbot/russian-bot-pose.webp?v=12250';
+    if (L5) { russianBotIcon.src = 'assets/characters/russianbot/russian-bot-pose.webp?v=12250'; mapArrived.then(preloadRussianBot); }
     function drawRussianBotMapMarker(c, e, t) {
         const k = e.size, h = 150 * k;
         c.save(); c.translate(e.x, e.y + 27);
@@ -2538,17 +2540,13 @@ export function createLevel1(ui, opts = {}) {
             return;
         ui.encounter.classList.add('hidden');
         pendingInteraction = null;
-        if (p.enemy?.noFight) {   // her fight is not built yet: a stand-in card (same words as the Satanist Goth's old one), then back to the map. She stays where she is.
-            showCompletionScreen((LV.encounters[p.kind] || {}).image, p.enemy.name, `THE ${p.enemy.name} IS STILL GETTING READY`, '', 'KEEP EXPLORING');
-            return;
-        }
         if (p.kind === 'zombieGoth' || p.kind === 'chainGoth') {
             target = p.enemy;
             mode = 'map';
             startCombat(false);
             return;
         }
-        if (p.kind === 'devilsFingers' || p.kind === 'fireGoth' || p.kind === 'iceGoth' || p.kind === 'fireIceGoth' || p.kind === 'soulZombie') { target = p.enemy; mode = 'map'; startCustomFight(p.enemy); return; }   // V9.94
+        if (p.kind === 'devilsFingers' || p.kind === 'fireGoth' || p.kind === 'iceGoth' || p.kind === 'fireIceGoth' || p.kind === 'russianBotGoth' || p.kind === 'soulZombie') { target = p.enemy; mode = 'map'; startCustomFight(p.enemy); return; }   // V9.94
         if (p.kind === 'vaultQuest') { mode = 'map'; playSfx('click'); changeRoom(p.enemy.to, p.enemy.entry); return; }   // V11.78: BEGIN QUEST walks through the door
         if (p.kind === 'tomJournal') { mode = 'map'; playTomCutscene(); return; }   // V9.94
         if (p.kind === 'djBooth') { mode = 'map'; djStartTalking(); return; }   // V11.62
@@ -4175,6 +4173,7 @@ export function createLevel1(ui, opts = {}) {
         W: COMBAT_W, H: COMBAT_H, floorY: CHAIN_FLOOR_Y,
         getX: () => zombieCombatX,
         setX: v => { zombieCombatX = v; },
+        nudgePlayer: v => { player.x = v; },   // V12.24: something solid is in his way (the Russian Bot Goth's comment piles)
         playerX: () => player.x,
         isDodging: () => player.invuln > gnow(),   // Olly's roll is timed on the game clock, not the enemy's own (which fairy dust and the tuning panel can shift)
         olly: ollyReader,   // V11.99: his recent habits (see js/engine/olly-reader.js)
@@ -4593,7 +4592,7 @@ export function createLevel1(ui, opts = {}) {
         if (zoomed) cctx.restore();
         {   // V11.30: effects on top of the finished arena
             const nowFx = gnow(), fy = CHAIN_FLOOR_Y + (isBoss ? PAT_FLOOR_SHIFT : foe?.floorShift || 0);
-            fx.combat(cctx, { noPetals: isPatriciaFight(), now: nowFx, floorY: fy, reflect: !LV, hurtUntil: playerHurtUntil, lights: [[player.x, fy - 130, 420, 1], [zombieCombatX, fy - 130, 420, 1]] });
+            fx.combat(cctx, { noPetals: isPatriciaFight(), now: nowFx, floorY: fy, reflect: !LV, hurtUntil: playerHurtUntil, lights: [[player.x, fy - 130, 420, 1], [foe?.lightX?.() ?? zombieCombatX, fy - 130, 420, 1]] });
         }
     }
     function drawCombatInner() {
@@ -5007,7 +5006,7 @@ export function createLevel1(ui, opts = {}) {
         const free = foe?.freePunch?.(fnow(nowMs));   // true, or 'left' / 'right' when he punches something other than her
         if (free) {   // V12.13: Ginger's hammer rally: a real punch that never uses up his combo and cannot reach her
             if (nowMs - lastAttackAt < 334) return;
-            combatFacing = typeof free === 'string' ? free : zombieCombatX < player.x ? 'left' : 'right'; lastAttackAt = nowMs; attackAnimUntil = nowMs + 334;
+            combatFacing = typeof free === 'string' ? free : foe.punchFace?.() ?? (zombieCombatX < player.x ? 'left' : 'right'); lastAttackAt = nowMs; attackAnimUntil = nowMs + 334;   // V12.24: punchFace = he punches the way he is already facing
             combatAnimationState = 'punch'; combatAnimationStart = nowMs; combatAnimationUntil = nowMs + 334;
             foe.onPunch?.(fnow(nowMs));
             return;
@@ -5112,7 +5111,8 @@ export function createLevel1(ui, opts = {}) {
             return;
         if (foe?.blocks?.('heavy', fnow(nowMs))) return;
 
-        const enemyX = zombieCombatX,
+        foe?.onHeavyStart?.(fnow(nowMs));   // V12.24
+        const enemyX = foe?.aimX?.() ?? zombieCombatX,   // V12.24: aimX = the copy he is squaring up to, when there are several of her
             playerMinX = 140,
             playerMaxX = COMBAT_W - 140,
             dx = enemyX - player.x;
@@ -5142,6 +5142,7 @@ export function createLevel1(ui, opts = {}) {
             return;
 
         heavyStrikeApplied = true;
+        if (foe?.heavyOn?.(fnow(nowMs))) { playSfx('punch-2', 1); kickShake(12, 300); return; }   // V12.24: it landed on something that is not her
         const enemyX = zombieCombatX,
             enemyY = COMBAT_GROUND_Y,
             distance = Math.hypot(enemyX - player.x, enemyY - player.y);
@@ -5210,7 +5211,7 @@ export function createLevel1(ui, opts = {}) {
         if (room < 110 && Math.abs(enemyX - player.x) <= 340) { direction = -direction; distance = Math.abs(enemyX - player.x) + 170; }   // cornered next to her: roll through to the other side
         combatDodgeDirection = direction;
         player.x = Math.max(playerMinX, Math.min(playerMaxX, player.x + direction * distance));
-        combatFacing = enemyX >= player.x ? 'right' : 'left';   // keep facing her
+        combatFacing = foe?.neutralFacing?.() ? (direction < 0 ? 'left' : 'right') : enemyX >= player.x ? 'right' : 'left';   // keep facing her (V12.24: unless that would give away which one is real)
         player.y = COMBAT_GROUND_Y;
         player.invuln = nowMs + 600;
         dodgeUntil = nowMs + 600;
@@ -6289,7 +6290,7 @@ export function createLevel1(ui, opts = {}) {
             else if (kind === 'patricia' || kind === 'sophia') { if (!!LV !== (kind === 'sophia')) return false; startBoss(); }
             else {
                 // V9.94: find the enemy by type (Level 2 has no Zombie Goth, and has Devil's Fingers)
-                const want = kind === 'zombie' ? 'shambler' : kind === 'df' ? 'devilsfingers' : (L3 && kind === 'chain') || kind === 'firegoth' ? 'firegoth' : kind === 'icegoth' ? 'icegoth' : kind === 'fireice' ? 'fireice' : kind === 'soulzombie' ? 'soulzombie' : 'chain';
+                const want = kind === 'zombie' ? 'shambler' : kind === 'df' ? 'devilsfingers' : (L3 && kind === 'chain') || kind === 'firegoth' ? 'firegoth' : kind === 'icegoth' ? 'icegoth' : kind === 'fireice' ? 'fireice' : kind === 'russianbot' ? 'russianbot' : kind === 'soulzombie' ? 'soulzombie' : 'chain';
                 const found = enemies.find(e => e.type === want);
                 if (!found) return false;
                 target = found;
@@ -6337,7 +6338,7 @@ export function createLevel1(ui, opts = {}) {
             if (!L5 || mode !== 'map' || l3Busy) return false;
             const e = enemies.find(z => z.type === 'russianbot');
             applyRoom('garden', 'fromLibrary');
-            x = e.x + 140; y = e.y + 15; cameraX = x; cameraY = y - CAM_LEAD_Y; tomX = x; tomY = y; revealAround(x, y, true);
+            x = e.x - 100; y = e.y + 53; cameraX = x; cameraY = y - CAM_LEAD_Y; tomX = x; tomY = y; revealAround(x, y, true);
             return true;
         },
         level4Dock: boss => {   // Level 4: everything done, syrup in the bag, standing on the dock (boss = straight to her card)
