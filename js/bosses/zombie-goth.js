@@ -1,7 +1,7 @@
 // Goodbye Goth - the Zombie Goth fight (Level 1): her art, timings, AI and drawing.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx } from '../audio.js?v=11760';
+import { playSfx, playZombieSound } from '../audio.js?v=11760';
 import { BITE_WINDUP_MS, kickShake, drawZombieSprite } from '../engine/shared.js?v=11760';
 
 // v7.6: Zombie Goth combat walk cycle uses the new 12-frame strict side-profile animation pass.
@@ -377,6 +377,7 @@ export function createZombieGothFight(S) {
         S.zombieCombatState = 'windup';
         S.zombieCombatStateStart = nowMs;
         S.enemyAttackPhase = 'windup';
+        playZombieSound(isHeavy ? 'biteWindup' : 'clawWindup');   // 31 Dec: code-made wind-up sound that matches the ring colour
         queueRingTutorial(isHeavy ? 'red' : 'pink');
         ui.combatStatus.textContent = isHeavy
             ? '⚠️ The Zombie Goth is charging a HEAVY ATTACK.'
@@ -500,6 +501,7 @@ export function createZombieGothFight(S) {
                 S.zombieCombatStateStart = nowMs;
                 S.zombieCombatAttackHit = false;
                 S.enemyAttackPhase = 'active';
+                if (S.zombieCombatAttackType === 'claw') playZombieSound('clawSwipe');   // the swipe whoosh as the claw comes out (the hit lands ~0.3 s later)
             }
             return;
         }
@@ -542,6 +544,7 @@ export function createZombieGothFight(S) {
                         S.zombieBiteHoldX = S.player.x;
                         S.zombieBiteHoldUntil = nowMs + 1000;
                         S.zombieCombatAttackHit = true;
+                        playZombieSound('biteSnap');   // the bite connects
                         applyZombieDamage(10, 220, 0, nowMs, 'HEAVY ATTACK', true);
                         // Keep the hold anchor aligned if arena-edge handling nudges Olly inward.
                         S.zombieBiteHoldX = S.player.x;
