@@ -5,8 +5,8 @@
 //
 // ART: her walk and her dance are Scarlett's finished clips. Every other clip is looked for by name (CLIPS below); until it exists a STAND-IN plays instead:
 // her standing picture with empty hands, plus her hammer as a separate picture, both moved by code. To put a clip in, run tools/build_ginger_art.py: nothing in this file has to change.
-import { SH } from '../engine/shared.js?v=12170';
-import { actionHint } from '../controls.js?v=12170';
+import { SH } from '../engine/shared.js?v=12190';
+import { actionHint } from '../controls.js?v=12190';
 
 // ---- SIZE AND PLACE (version 2 of the test picture, 31 Dec; Scarlett has not said yes yet, so change them here and nowhere else)
 const TALL = 465;            // Ginger from hair to sole, in px. Olly is 300
@@ -16,7 +16,7 @@ const OLLY_DOWN = 9;         // and Olly a touch more, so his soles meet the sam
 // ---- HER HALF-HEALTH LINE. PLACEHOLDER: Scarlett is choosing between four. voice = the sound file's name in assets/audio/sfx (without .mp3) once it is recorded, ms = how long she talks.
 const HALF_LINE = { text: '(PLACEHOLDER: her half-health line goes here)', voice: null, ms: 2300 };
 
-const DIR = 'assets/characters/ginger', V = '?v=12170';
+const DIR = 'assets/characters/ginger', V = '?v=12190';
 const CLIPS = ['walk', 'setoff', 'idle', 'bare', 'hurt', 'swing', 'slam', 'tea', 'kiss', 'throw', 'half'];
 const atlases = {}, hammer = { img: new Image(), hand: [106.4, 72.6], scale: .9 }, arena = new Image(), glow = new Image();
 let requested = false;
