@@ -8,8 +8,8 @@
 // SLINGSHOT (Fire swings Ice round by the hands and lets go: jump over her, or roll).
 // The Slingshot and the Tornado are drawn from Scarlett's two joint clips (31 Dec), cut out by tools/build_fireice_clips.py into assets/characters/fireice/.
 // If those pictures are missing or still loading, both moves fall back to stand-ins made from the goths' own frames. All numbers are PROVISIONAL.
-import { createFireGoth } from './fire-goth.js?v=12130';
-import { createIceGoth } from './ice-goth.js?v=12130';
+import { createFireGoth } from './fire-goth.js?v=12210';
+import { createIceGoth } from './ice-goth.js?v=12210';
 
 export const DUO_HP = 60;                             // each. On their own they have 100.
 const clamp01 = v => Math.max(0, Math.min(1, v)), ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
@@ -17,9 +17,11 @@ const clamp01 = v => Math.max(0, Math.min(1, v)), ease = v => { v = clamp01(v); 
 const DIR = 'assets/characters/fireice', V = new URL(import.meta.url).search, RS = .66, clips = {};
 let loading = false;
 function loadClips() {
-    if (loading) return; loading = true;
+    if (loading) return; loading = true; funnelImg.src = `${DIR}/tornado.webp${V}`;
     fetch(`${DIR}/atlas_data.json${V}`).then(r => r.json()).then(d => { for (const n in d) { const img = new Image(); img.src = `${DIR}/atlas/${n}.webp${V}`; clips[n] = { ...d[n], img }; } }).catch(() => { loading = false; });
 }
+// ---- the tornado itself: Scarlett's flat fire and ice picture (31 Dec), wrapped into a turning funnel by tools/build_fireice_tornado.py. n pictures of the near side, then n of the far side
+const FUNNEL = { n: 24, cols: 9, w: 448, h: 570, floor: 40, turns: 1.35 }, funnelImg = new Image();   // turns = times round per second
 const have = (...names) => names.every(n => clips[n]?.img.complete && clips[n].img.naturalWidth);
 function put(c, name, i, x, floorY, flip, sx = 1) {   // one frame, boots on the floor at x. flip = mirrored
     const d = clips[name], [ax, ay, w, h, ox, oy] = d.frames[Math.max(0, Math.min(d.frames.length - 1, Math.floor(i)))], k = RS / d.scale;
@@ -48,7 +50,7 @@ export function createFireIceGoth(api) {
 
     const mk = (id, name, x) => ({ id, name, x, hp: DUO_HP, dead: false, foe: null, alpha: 1 });
     const fire = mk('fire', 'FIRE GOTH', api.W - 500), ice = mk('ice', 'ICE GOTH', api.W - 200), both = [fire, ice];
-    let focus = ice, turn = 'ice', turnAt = 0, began = false, last = null, nextJoint = 0, joint = null, lastT = 0, total = DUO_HP * 2;
+    let focus = ice, turn = 'ice', turnAt = 0, began = false, last = null, planned = null, sinceJoint = {}, joint = null, lastT = 0, total = DUO_HP * 2;
     let frozen = null, crossing = null, flying = null, countAt = -1e9, crowdedAt = 0, puffs = [], frost = null;
     const JOINTS = ['freeze', 'steam', 'tornado', 'slingshot'], asked = {};
     const other = g => g === fire ? ice : fire, alive = () => both.filter(g => !g.dead);
@@ -86,7 +88,26 @@ export function createFireIceGoth(api) {
     bars();
 
     function teach(kind) { if (!asked[kind]) { asked[kind] = true; api.queueRingTutorial(kind); } }
-    function pass(now, gap) { last = turn; turn = turn === 'ice' ? 'fire' : turn === 'fire' ? 'joint' : 'ice'; began = false; turnAt = now + (gap ?? (api.olly.tired() ? GAP_TIRED : GAP_MS)); }
+    // V12.16: THEY COVER FOR EACH OTHER. Still one at a time, and still one move each before a move together. But whichever goth he has been picking on is not the one who
+    // starts: her friend does. If he starts punching the one whose go it is before she has begun, they swap. And the move they do together is picked to suit him, not taken from a list.
+    let first = 'ice';
+    function chooseJoint() {
+        const o = api.olly, w = {};
+        for (const id of JOINTS) w[id] = 1 + (sinceJoint[id] ?? 2);              // the longer since they last did it, the likelier, so all four still turn up
+        if (o.stillFor() > 1000) { w.freeze *= 1.8; w.steam *= 1.4; }           // rooted to the spot: freeze his boots
+        if (o.nearFor() > 1800 || o.punches(4000) >= 2) w.steam *= 2;           // in their faces: they close in from both sides
+        if (o.jumps(7000) >= 3) w.tornado *= 2;                                 // always jumping: the one he has to roll through
+        if (o.dodges(7000) >= 2 || o.farFor() > 1200) w.slingshot *= 1.8;       // rolling about or keeping away: they throw her at him
+        if (ice.foe.daggersOut()) w.freeze = 0;
+        for (const id of JOINTS) if (sinceJoint[id] === 0) w[id] = 0;            // never the same one twice running
+        return o.choose(w);
+    }
+    function swapTurn(now) { const g = turn === 'ice' ? ice : fire, m = other(g); if (joint || began || crossing || last === m.id || !m.foe.free(now)) return; turn = first = m.id; turnAt = Math.min(turnAt, now + 300); }
+    function pass(now, gap) {
+        last = turn;
+        if (turn === 'joint') turn = first = focus === ice ? 'fire' : 'ice'; else turn = turn === first ? other(turn === 'ice' ? ice : fire).id : 'joint';
+        began = false; turnAt = now + (gap ?? (api.olly.tired() ? GAP_TIRED : GAP_MS));
+    }
     // Olly hits the goth he is facing if she is in reach, otherwise the nearer one
     function aim() {
         const a = alive(); if (a.length < 2) { if (a[0]) focus = a[0]; return; }
@@ -107,8 +128,9 @@ export function createFireIceGoth(api) {
 
     // ------------------------------------------------------------------ joint moves
     function startJoint(now) {
-        const id = JOINTS[nextJoint++ % JOINTS.length];
-        if (id === 'freeze' && ice.foe.daggersOut()) { nextJoint--; return; }   // frozen next to one of her daggers would not be fair: wait for them to melt
+        const id = planned || chooseJoint();
+        if (id === 'freeze' && ice.foe.daggersOut()) return;   // frozen next to one of her daggers would not be fair: wait for them to melt
+        planned = null; for (const j of JOINTS) sinceJoint[j] = j === id ? 0 : (sinceJoint[j] ?? 2) + 1;
         joint = { id, phase: 'place', at: now, began: now }; crossing = null;
         for (const g of both) { g.walking = false; g.foe.act(stand(g), now); }
         // PLACEHOLDER wording (the small line under the fight), like every line in this file: Scarlett has not approved these.
@@ -260,7 +282,7 @@ export function createFireIceGoth(api) {
         if (J?.id === 'tornado' && (J.phase === 'wind' || J.phase === 'spin')) { { const m = Math.max(LO + 140, Math.min(HI - 140, J.x)); fire.x = m + 140; ice.x = m - 140; } }
         g.foe.die(now);
         joint = flying = null;
-        if (!mate.dead) { mate.alpha = 1; mate.walking = false; if (mate.foe.state() === 'act') mate.foe.rest(now, 900, 1300); api.status(`${g === fire ? 'Fire' : 'Ice'} Goth is out. ${mate === fire ? 'Fire' : 'Ice'} Goth is furious.`); }
+        if (!mate.dead) { mate.alpha = 1; mate.walking = false; if (mate.foe.state() === 'act') mate.foe.rest(now, 900, 1300); mate.foe.rile?.(); api.status(`${g === fire ? 'Fire' : 'Ice'} Goth is out. ${mate === fire ? 'Fire' : 'Ice'} Goth is furious.`); }
         aim(); api.setX(focus.x); bars();
     }
 
@@ -307,9 +329,16 @@ export function createFireIceGoth(api) {
         c.save(); c.fillStyle = 'rgba(12,8,18,.8)'; c.fillRect(bx - 3, by - 3, w + 6, 16); c.fillStyle = '#9fdcff'; c.fillRect(bx, by, w * left, 10); c.strokeStyle = '#efb7c9'; c.lineWidth = 1.5; c.strokeRect(bx - 3, by - 3, w + 6, 16); c.restore();
     }
     // ------------------------------------------------------------------ the tornado
+    function drawFunnel(c, now, x, fy, far, flip, grow, fade = 0) {   // far = the half behind them. grow 0 to 1 = it rises out of the floor. fade 0 to 1 = it blows apart
+        const F = FUNNEL, i = Math.floor(now / 1000 * F.turns * F.n) % F.n + (far ? F.n : 0), wide = (.55 + .45 * grow) * (1 + .5 * fade), tall = 1.2 * (.15 + .85 * grow);   // 1.2 = tall enough for the thick flames to pass over their heads, not across their faces
+        c.save(); c.globalAlpha *= Math.min(1, grow * 2) * (1 - fade); c.translate(x, fy + 6); c.scale(flip ? -wide : wide, tall);
+        c.drawImage(funnelImg, i % F.cols * F.w, Math.floor(i / F.cols) * F.h, F.w, F.h, -F.w / 2, F.floor - F.h, F.w, F.h); c.restore();
+    }
     function drawTornado(c, now, J, grow, speed) {
+        const swirl = funnelImg.complete && funnelImg.naturalWidth > 0;
         const fy = api.floorY, H = 520, x = J.x, e = now - J.at, flip = J.side > 0;
         c.save(); c.fillStyle = `rgba(0,0,0,${.3 * grow})`; c.beginPath(); c.ellipse(x, fy + 4, 130, 16, 0, 0, 6.29); c.fill(); c.restore();
+        if (swirl) drawFunnel(c, now, x, fy, true, flip, grow);
         if (have('torn', 'torn-fire', 'torn-ice')) {
             if (J.phase === 'wind' && e < LIFT_MS) put(c, 'torn', e / LIFT_MS * clips.torn.frames.length, x, fy, flip);      // the clip: back to back, a grin, round to face each other, hair lifting
             else {   // then each goth's own half of the clip, hair and skirts flying, is carried round in a circle: the clip itself never makes the full turn
@@ -323,7 +352,8 @@ export function createFireIceGoth(api) {
             const one = (g, k) => { const sx = .62 + .38 * Math.abs(co), name = g === fire ? 'ring' : 'hurt', idx = g === fire ? 10 : 27; g.foe.pose(c, name, idx, x + k * co * 62, co * k > 0 ? 'right' : 'left', 1, sx, 1); };
             const list = s > 0 ? [[ice, -1], [fire, 1]] : [[fire, 1], [ice, -1]]; for (const [g, k] of list) one(g, k);
         }
-        // ribbons of fire and ice winding up round them, front halves only so the goths stay visible
+        if (swirl) { drawFunnel(c, now, x, fy, false, flip, grow); return; }
+        // STAND-IN if the picture is missing: ribbons of fire and ice winding up round them, front halves only so the goths stay visible
         c.save(); c.lineCap = 'round';
         for (let i = 0; i < 12; i++) {
             const u = (i / 12 + now / 2600) % 1, y = fy - 8 - u * H, w = (70 + 125 * u) * grow, a0 = now / 1000 * (speed * .8) + i * 2.4, hot = i % 2;
@@ -386,11 +416,11 @@ export function createFireIceGoth(api) {
         onDodge(now) { for (const g of alive()) g.foe.onDodge(now); },
         onHit(now, heavy) {                               // level1.js has just taken the damage off the total: take it off the goth he hit
             const dmg = total - api.hp(); total = api.hp(); focus.hp = Math.max(0, focus.hp - dmg);
-            if (focus.hp <= 0) kill(focus, now); else focus.foe.onHit(now, heavy);
+            if (focus.hp <= 0) kill(focus, now); else { focus.foe.onHit(now, heavy); if (alive().length === 2 && turn === focus.id) swapTurn(now); }
             bars();
         },
         start(now) { lastT = now; for (const g of both) g.foe.start(now); fire.x = HI - 365; ice.x = HI; focus = fire; api.setX(fire.x); },
-        ready(now) { lastT = now; turn = 'ice'; began = false; turnAt = now; for (const g of both) g.foe.ready(now); },   // Ice Goth opens with her dagger shower, as she does on her own
+        ready(now) { lastT = now; turn = first = 'ice'; last = null; began = false; turnAt = now; for (const g of both) g.foe.ready(now); },   // Ice Goth opens with her dagger shower, as she does on her own
         countdownTick(now, ms) { countAt = now; for (const g of both) g.foe.countdownTick(now, ms); },
         die(now) {                                        // the last one (or both, with the win cheat)
             let ms = 0; thaw(now, false); joint = flying = null; frost = null;
@@ -426,6 +456,7 @@ export function createFireIceGoth(api) {
                 c.save(); c.globalAlpha *= g.alpha; g.foe.draw(c, now); c.restore();
             }
             if (J?.id === 'tornado' && (J.phase === 'wind' || J.phase === 'spin')) { const w = J.phase === 'wind' ? ease(e / WIND_MS) : 1; drawTornado(c, now, J, w, 5 + 9 * w); }
+            if (J?.id === 'tornado' && J.phase === 'dizzy' && e < 420 && funnelImg.naturalWidth) for (const far of [true, false]) drawFunnel(c, now, J.x, api.floorY, far, J.side > 0, 1, e / 420);   // it blows itself out
             if (J?.id === 'slingshot' && J.phase === 'swing') api.ring(c, api.playerX(), 130, 'red', e / SWING_MS, false, now, SWING_MS);
             if (J?.id === 'slingshot' && (J.phase === 'swing' || J.phase === 'slide')) drawSling(c, now, J);
             drawFrost(c, now); drawPuffs(c, now);
@@ -433,7 +464,7 @@ export function createFireIceGoth(api) {
         drawOver(c, now) { drawIceBoots(c, now); for (const g of alive()) g.foe.drawOver(c, now); },
         playerSpeedMul: () => 1,
         debug: () => ({ turn, joint: joint && { id: joint.id, phase: joint.phase }, frozen: !!frozen, focus: focus.id, crossing: crossing?.id || null, alpha: both.map(g => g.alpha), x: both.map(g => Math.round(g.x)), hp: both.map(g => g.hp), state: both.map(g => g.foe.state()) }),
-        force(id) { const i = JOINTS.indexOf(id); if (i < 0) return false; nextJoint = i; turn = 'joint'; began = false; turnAt = lastT; return true; }   // testing: play this joint move next
+        force(id) { if (!JOINTS.includes(id)) return false; planned = id; turn = 'joint'; began = false; turnAt = lastT; return true; }   // testing: play this joint move next
     };
 
     // If there is no room behind the front goth (Olly has backed them against a wall) the two would stand inside each other, so the one who is waiting walks round to his other side.

@@ -12,14 +12,14 @@
 
 // ---------------------------------------------------------------------------------------
 // Art (loaded the first time each fight starts)
-import { playSophiaMagic } from '../audio.js?v=12130';
-import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=12130';
-import { createSoulZombie } from '../bosses/soul-zombie.js?v=12130';   // V11.69: Level 3's Soul Vault Zombie Goth
-import { createFireGoth } from '../bosses/fire-goth.js?v=12130';
-import { createIceGoth } from '../bosses/ice-goth.js?v=12130';   // Level 4's Ice Goth
-import { createFireIceGoth } from '../bosses/fire-ice-goth.js?v=12130';   // Level 4: the two of them together
-import { createGinger } from '../bosses/ginger.js?v=12130';   // Level 4's boss
-import { createArabella } from '../bosses/arabella.js?v=12130';   // V11.84: Level 3's boss   // V11.42: Level 3's Fire Goth
+import { playSophiaMagic } from '../audio.js?v=12210';
+import { createDevilsFingers, preloadDevilsFingers } from '../bosses/devils-fingers.js?v=12210';
+import { createSoulZombie } from '../bosses/soul-zombie.js?v=12210';   // V11.69: Level 3's Soul Vault Zombie Goth
+import { createFireGoth } from '../bosses/fire-goth.js?v=12210';
+import { createIceGoth } from '../bosses/ice-goth.js?v=12210';   // Level 4's Ice Goth
+import { createFireIceGoth } from '../bosses/fire-ice-goth.js?v=12210';   // Level 4: the two of them together
+import { createGinger } from '../bosses/ginger.js?v=12210';   // Level 4's boss
+import { createArabella } from '../bosses/arabella.js?v=12210';   // V11.84: Level 3's boss   // V11.42: Level 3's Fire Goth
 // V11.31: cfg_heavy and cfg_electric are retired - every arrow now uses the cfg_shot windup. cfg_hurt is OPTIONAL: when Scarlett's hurt clip is packed
 // into atlas_data.json under that name it plays automatically when Sophia is staggered (see tools/build_chaosfairy_assets.py).
 // V11.70: her draw clip, Flutter idle and mist-hover intro are retired (not loaded any more). cfg_fly (CFfly.mp4) is now her idle, her 3-2-1 and her flying; cfg_321 (sophia321fight.mp4) is her intro line.
@@ -29,12 +29,12 @@ const requested = {};
 function loadAtlasSet(dir, names) {
     if (requested[dir]) return;
     requested[dir] = true;
-    fetch(`${dir}/atlas_data.json?v=12130`).then(r => r.json()).then(data => {
+    fetch(`${dir}/atlas_data.json?v=12210`).then(r => r.json()).then(data => {
         for (const name of names) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${dir}/atlas/${name}.webp?v=12130`;
+            img.src = `${dir}/atlas/${name}.webp?v=12210`;
             atlases[name] = { img, frames: d.frames, scale: d.scale };
         }
     }).catch(() => {});
@@ -45,7 +45,7 @@ function loadSophiaStills() {   // her arena, her standing picture and her arrow
     cfgIdleStill.src = 'assets/characters/chaosfairy/chaosfairy-idle.webp';
     lightningImg.src = 'assets/items/sophia-arrow-lightning.webp';
     dartImg.src = 'assets/items/sophia-dart.webp';
-    glowArrowImg.src = 'assets/items/sophia-arrow-glowing.webp?v=12130';
+    glowArrowImg.src = 'assets/items/sophia-arrow-glowing.webp?v=12210';
     arrowImg.src = 'assets/items/sophia-arrow.webp';
 }
 export function preloadLevel2Foes() {
@@ -223,8 +223,26 @@ function createChaosFairy(api) {
         laneRun = l === lane ? laneRun + 1 : 1; lane = l;
         return l;
     }
+    // V12.16: SHE CHEATS. (1) If he ducks or jumps as soon as he sees the plain arrow's marker, she sometimes changes her mind and aims at the other height: the glowing
+    // marker moves with her, early in the draw, so whoever waits and watches it is never caught. (2) She picks where to reappear at the last moment, usually behind the
+    // way he is looking. (3) In the second half, if he rushes her as she reappears she can vanish a second time.
+    let switched = false, twice = false;
+    function maybeSwitch(now, e) {
+        if (switched || e < 250 || e > 560) return;
+        if (!(lane === 'high' ? api.isCrouching?.() : api.isAirborne?.())) return;
+        switched = true;
+        if (Math.random() > .6) return;
+        lane = lane === 'high' ? 'low' : 'high'; laneRun = 1;
+        api.status(`She draws her bow... ${lane === 'high' ? 'aimed HIGH - crouch under it!' : 'aimed LOW - jump over it!'}`);
+    }
+    function pickReturn(px) {
+        const look = api.facing?.() === 'left' ? -1 : 1, side = Math.random() < .75 ? -look : look;
+        const cand = [side, -side].map(sd => Math.max(170, Math.min(api.W - 170, px + sd * (300 + Math.random() * 120))));
+        blinkTo = cand.find(v => Math.abs(v - px) >= 260) ?? cand[0];
+        blinkFrom = Math.sign(api.getX() - blinkTo) || 1;
+    }
     function begin(id, now) {
-        set(id, now); last = id;
+        set(id, now); last = id; switched = false;
         api.witness?.('sophia', id === 'vanish' ? 'twirl' : id);   // Tom's Journal notes each attack the first time
         const x = api.getX(), px = api.playerX();
         if (ATTACKS[id]) {
@@ -640,7 +658,10 @@ function createChaosFairy(api) {
                 }
             }
             if (state === 'idle') {
-                if (now >= nextAt && now >= flinchUntil) { const f = forceNext; forceNext = null; begin(f || pick(now), now); }
+                if (forceNext === 'shot' && half && !twice && Math.abs(px - x) < 270 && now - start > 120) {   // V12.16: he ran straight at her: gone again (only once in a row)
+                    twice = true; if (Math.random() < .55) { forceNext = null; begin('vanish', now); return; }
+                }
+                if (now >= nextAt && now >= flinchUntil) { twice = false; const f = forceNext; forceNext = null; begin(f || pick(now), now); }
                 return;
             }
             if (state === 'stun') {
@@ -663,6 +684,7 @@ function createChaosFairy(api) {
             }
             if (state === 'gone') {
                 if (elapsed >= GONE_MS) {
+                    pickReturn(px);   // V12.16: decided now, not before she left
                     const crossed = Math.sign(x - px) !== Math.sign(blinkTo - px);   // she came back on Olly's other side
                     api.setX(blinkTo); set('appear', now); glitter(blinkTo, api.floorY - 170, 24, now, 70); sfx('sophia-appear', .8);
                     if (crossed) say(behindCount++ === 0 ? 'behind' : (behindCount % 2 ? 'behind' : 'behindAgain'), now, true);
@@ -705,6 +727,7 @@ function createChaosFairy(api) {
             }
             const a = ATTACKS[state];
             if (a) {
+                if (state === 'shot') maybeSwitch(now, elapsed);   // V12.16
                 if ((state === 'shot' || state === 'heavy') && !bowSfx && !fired && elapsed >= Math.max(0, a.fireAt - BOW_RELEASE_AT / BOW_RATE)) { bowSfx = true; sfx('sophia-bow-draw', .85, BOW_RATE); }   // V11.78: the windup is shorter than the sound, so it plays a touch faster to keep the release on the shot
                 if (state === 'electric' && !chargeSfx && !fired && elapsed >= a.fireAt - ZAP_AT) { chargeSfx = true; sfx('sophia-lightning-charge', .9); }
                 if (!fired && elapsed >= a.fireAt) { fired = true; fireArrow(a, now); if (state === 'electric') boltFlash = now + 140; }

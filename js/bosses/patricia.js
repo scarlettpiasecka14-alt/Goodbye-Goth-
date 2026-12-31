@@ -2,11 +2,11 @@
 // drawing, death cutscene and reward chest.
 // V10.67: moved here unchanged from js/levels/level1.js. Values shared with the
 // rest of the fight screen are read and written through S (see level1.js).
-import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=12130';
-import { actionHint, unlockControl } from '../controls.js?v=12130';
-import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=12130';
-import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=12130';
-import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=12130';
+import { playSfx, playVoiceLine, playMagicZap, playSprayHiss, playThunder, playMusic, playMusicFrom, preloadSfx } from '../audio.js?v=12210';
+import { actionHint, unlockControl } from '../controls.js?v=12210';
+import { gnow, drawAttackRing, drawPulseRing, SH, OLLY_DRAW_FOOT_OFFSET } from '../engine/shared.js?v=12210';
+import { ZOMBIE_INTRO_TOTAL_MS } from './zombie-goth.js?v=12210';
+import { clearChainLastGood, drawChainAtlasFrame } from './chain-goth.js?v=12210';
 
 /* V9.1: Chain Goth combat animation packs.
    Each pack is ONE small image holding the chosen frames of an animation (built from the
@@ -188,8 +188,8 @@ function patDespillCanvas(img, keepBrightEdges = false) {
 }
 let patAssetsRequested = false;
 function loadChestArt() {   // her reward chest and the vines over it
-    if (!chestPack.img.src) chestPack.img.src = 'assets/environment/chest-open.webp?v=12130';
-    if (!chestVinesImg.src) chestVinesImg.src = 'assets/environment/chest-vines.webp?v=12130';
+    if (!chestPack.img.src) chestPack.img.src = 'assets/environment/chest-open.webp?v=12210';
+    if (!chestVinesImg.src) chestVinesImg.src = 'assets/environment/chest-vines.webp?v=12210';
 }
 // V9.95: start downloading the two images the fight needs on frame 1 (intro + jab) as early as
 // possible — when the level loads — without decoding them into bitmaps (which is what eats memory).
@@ -468,7 +468,7 @@ export function createPatriciaFight(S) {
         'grunt-1': 290, 'grunt-3': 620, 'grunt-4': 240, 'grunt-5': 890, 'grunt-6': 310, 'grunt-7': 410, 'grunt-8': 430, 'grunt-9': 1010 };
     const PAT_GRUNTS = ['grunt-1', 'grunt-3', 'grunt-4', 'grunt-5', 'grunt-6', 'grunt-7', 'grunt-8', 'grunt-9'];
     let patVoiceUntil = 0, patVoiceLast = {}, patVoiceOnce = {}, patLastGrunt = '', patVoiceIsGrunt = false, patLastAnyLine = 0, patStage2At = -1e9;
-    function patVoiceReset() { patPunchLog = []; S.patEvadeLog = []; patJumpLog = []; patLastKind = ''; patCounter = false; patVoiceUntil = 0; patVoiceLast = {}; patVoiceOnce = {}; patLastGrunt = ''; patVoiceIsGrunt = false; patLastAnyLine = gnow(); patStage2At = -1e9; preloadSfx(Object.keys(PAT_VOICE_MS).map(n => 'patricia-' + n)); }
+    function patVoiceReset() { patScore = {}; patHpBefore = null; patPunchLog = []; S.patEvadeLog = []; patJumpLog = []; patLastKind = ''; patCounter = false; patVoiceUntil = 0; patVoiceLast = {}; patVoiceOnce = {}; patLastGrunt = ''; patVoiceIsGrunt = false; patLastAnyLine = gnow(); patStage2At = -1e9; preloadSfx(Object.keys(PAT_VOICE_MS).map(n => 'patricia-' + n)); }
     // opts: cd = min ms before the SAME line repeats, chance = 0..1, once = key (only ever plays once per fight), gap = quiet ms needed after the previous voice
     function patSay(name, opts = {}) {
         if (!isPatriciaFight() || S.zombieDeathStarted || S.playerDeathTriggered || S.patSpeech || (typeof S.prefight !== 'undefined' && S.prefight && !S.prefight.ready)) return false;
@@ -566,6 +566,15 @@ export function createPatriciaFight(S) {
     //  - he slips the sword in the second half of the fight: she can vanish again at once, one time only.
     // While he is out of breath she also gives him less of a rest.
     let patReappearMs = PAT_SMOKE_REAPPEAR_AT_MS, patAgain = false;
+    // V12.16: SHE LEARNS WHAT WORKS ON HIM. After every attack she notes whether it hurt him. What keeps landing she uses more, what he has solved she drops
+    // (never completely), so each fight goes the way Olly's own weak spots send it. And if he swings at nothing in front of her, she takes her turn at once.
+    let patScore = {}, patHpBefore = null;
+    const patTrust = k => [.4, .65, 1, 1.6, 2.3][(patScore[k] || 0) + 2];
+    function patJudge() {
+        if (patHpBefore === null) return;
+        const hurt = S.hp < patHpBefore; patHpBefore = null;
+        patScore[patLastKind] = Math.max(-2, Math.min(2, (patScore[patLastKind] || 0) + (hurt ? 1 : -1)));
+    }
     const patRest = ms => ms * (S.olly.tired() ? .6 : patStage === 2 ? .8 : 1);
     let patPunchLog = [], patJumpLog = [], patLastKind = '', patWasAir = false, patCounter = false;
     function patNote(arr, nowMs) { arr.push(nowMs); while (arr.length > 8) arr.shift(); }
@@ -606,6 +615,7 @@ export function createPatriciaFight(S) {
         if (S.olly.ducks(12000) >= 2) { w.jab *= .6; w.vanish += 2; }   // V11.99: he has the spray worked out
         if (w.lightning && S.olly.nearFor() > 2500) w.lightning += 2;   // V11.99: he is camping next to her, where the lightning is worst
         if (evades >= 2) w.vanish += 4;                                // he keeps dodging: go around him
+        for (const k in w) w[k] *= patTrust(k);                        // V12.16: what has worked on him so far
         if (w[patLastKind]) w[patLastKind] *= .2;                       // never the same move twice in a row
         let next = forced;
         if (!next) {
@@ -613,10 +623,11 @@ export function createPatriciaFight(S) {
             let r = Math.random() * tot; next = 'jab';
             for (const k in w) { const v = Math.max(0, w[k]); if (r < v) { next = k; break; } r -= v; }
         }
-        patLastKind = next; patStep++;
+        patLastKind = next; patStep++; patHpBefore = S.hp;
         patBeginAttack(next, nowMs);
     }
     function patToRecover(nowMs, ms) {
+        patJudge();
         S.zombieCombatState = 'recover';
         S.zombieCombatStateStart = nowMs;
         S.zombieRecoveryDuration = ms;
@@ -821,6 +832,8 @@ export function createPatriciaFight(S) {
                 S.enemyAttackPhase = null;
             } else if (patCounter && elapsed > 200 && gap < PAT_STAND_OFF + 110) {
                 patCounter = false; patPunchLog = []; patChooseAttack(nowMs, 'jab');   // he spammed punches: she answers at once
+            } else if (st === 'chase' && elapsed > 150 && gap < 430 && S.olly.punches(200) > 0) {   // V12.16: he has just punched thin air: her turn
+                patChooseAttack(nowMs);
             } else if (st === 'chase' && nowMs >= S.zombieCombatNextDecision && (gap < PAT_STAND_OFF + 80 || nowMs > S.zombieCombatNextDecision + 900)) {   // V9.82: forced decision window shortened (was 1400) so she never stands idle for long
                 patChooseAttack(nowMs);
             }
@@ -1194,7 +1207,7 @@ export function createPatriciaFight(S) {
         // V11.89: 'me' is THIS copy of the video. Every listener below checks it, so a copy left over from an earlier attempt (Try Again makes a new one each time) can never act on the current one.
         const me = patVid = { ov, v, skip, ready: false, failed: false, started: false, done: false };
         let i = 0;
-        const next = () => { if (patVid !== me) return; if (i >= PAT_CUTSCENE_FILES.length) { me.failed = true; return; } v.src = PAT_CUTSCENE_FILES[i++] + '?v=12130'; v.load(); };
+        const next = () => { if (patVid !== me) return; if (i >= PAT_CUTSCENE_FILES.length) { me.failed = true; return; } v.src = PAT_CUTSCENE_FILES[i++] + '?v=12210'; v.load(); };
         v.addEventListener('error', next);
         v.addEventListener('canplaythrough', () => { me.ready = true; });
         v.addEventListener('loadeddata', () => { me.ready = true; });
@@ -1263,7 +1276,7 @@ export function createPatriciaFight(S) {
         PAT_REWARDS.forEach(r => {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'inventory-slot inventory-filled gg-reward';
-            b.innerHTML = `<img src="${r.img}?v=12130" alt="${r.name}" draggable="false" style="width:112px;height:112px;object-fit:contain;display:block;margin:0 auto"><span style="font-size:.95rem!important;max-width:100%">${r.name}</span>`;
+            b.innerHTML = `<img src="${r.img}?v=12210" alt="${r.name}" draggable="false" style="width:112px;height:112px;object-fit:contain;display:block;margin:0 auto"><span style="font-size:.95rem!important;max-width:100%">${r.name}</span>`;
             b.style.aspectRatio = 'auto'; b.style.padding = '14px 8px'; b.style.cursor = 'default';
             b.addEventListener('mouseenter', () => { note.textContent = r.desc; });
             b.addEventListener('click', () => {   // V11.79: only TAKE ALL takes things; clicking an item just reads it

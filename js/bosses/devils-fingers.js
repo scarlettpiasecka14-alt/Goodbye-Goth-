@@ -3,7 +3,7 @@
 // and the grab + burrow rebuilt. She runs on Level 1's fight screen: level1.js hands her `api`
 // (positions, damage, rings, sounds) and she does the rest.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12130';   // V11.85: the shared countdown beat
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12210';   // V11.85: the shared countdown beat
 
 const DIR = 'assets/characters/devilsfingers';
 const TK_REF = 76.5;   // V11.54: the size her pale trunk should have on screen in every frame of every clip (sqrt of its pixel area; measured in tools/build_df_anchors.py)
@@ -17,15 +17,15 @@ let requested = false;
 export function preloadDevilsFingers() {
     if (requested) return;
     requested = true;
-    for (const n in ACID_ART) ACID_ART[n].src = `${DIR}/acid/${n}.webp?v=12130`;
+    for (const n in ACID_ART) ACID_ART[n].src = `${DIR}/acid/${n}.webp?v=12210`;
     // V11.22: anchors.json says where her mossy base sits in every frame (tools/build_df_anchors.py), so each clip can be
     // slid back onto her real position. Without it she still draws (just with the old drift), so a failed load isn't fatal.
-    Promise.all([fetch(`${DIR}/atlas_data.json?v=12130`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=12130`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
+    Promise.all([fetch(`${DIR}/atlas_data.json?v=12210`).then(r => r.json()), fetch(`${DIR}/anchors.json?v=12210`).then(r => r.json()).catch(() => ({}))]).then(([data, anchors]) => {
         for (const name of CLIPS) {
             const d = data[name];
             if (!d) continue;
             const img = new Image();
-            img.src = `${DIR}/atlas/${name}.webp?v=12130`;   // V11.51: new one-piece grab + hurt clips
+            img.src = `${DIR}/atlas/${name}.webp?v=12210`;   // V11.51: new one-piece grab + hurt clips
             atlases[name] = { img, frames: d.frames, scale: d.scale, anchor: anchors[name]?.cx, tk: anchors[name]?.tk };
         }
     }).catch(() => {});
@@ -157,6 +157,14 @@ export function createDevilsFingers(api) {
         const want = px + (x >= px ? 1 : -1) * GRAB_DIST;
         return want >= 200 && want <= api.W - 200;
     }
+    // V12.16: SHE LEARNS WHICH WAY HE ROLLS. Most people always roll the same way. She counts his last few rolls, and once he has a favourite side she
+    // surfaces there, and drops an acid bomb where that roll would end (its yellow ring shows it, so rolling the other way beats her).
+    let rolls = [], lastPx = null, tripping = false, wasHidden = false;
+    const rollSide = () => { const s = rolls.reduce((a, b) => a + b, 0); return rolls.length >= 3 && Math.abs(s) >= 2 ? Math.sign(s) : 0; };
+    function watchRolls(px) {
+        const d = lastPx === null ? 0 : px - lastPx, hiddenBefore = wasHidden; lastPx = px; wasHidden = !!grabStates[state];
+        if (Math.abs(d) > 100 && Math.abs(d) < 260 && !grabStates[state] && !hiddenBefore) { rolls.push(Math.sign(d)); if (rolls.length > 5) rolls.shift(); }
+    }
     function pick() {
         // V11.99: HER BRAIN. This was a blind draw. Every attack can still come up, but what Olly is doing changes the odds:
         //  - he stands still, or hangs about in her face punching: the grab (purple: roll, jump or run);
@@ -171,6 +179,8 @@ export function createDevilsFingers(api) {
             acidtrip: 1.5 + (gap > 420 ? 1.5 : 0) + (o.dodges(6000) >= 2 ? 2 : 0),
             grab: sinceGrab < 2 || !grabFits() ? 0 : 1 + (o.stillFor() > 1300 ? 2.5 : 0) + (o.punches(3000) >= 2 ? 2 : 0)
         };
+        if (rollSide()) { w.disappear += 1.2; w.acidtrip += .8; }                              // V12.16: she knows where he will roll
+        if (tripping) { w.creepycrawl += 2.5; w.disappear += 1; w.acidtrip *= .3; }   // V12.16: he is slow and wobbly from the acid: she comes for him
         delete w[last];
         const id = o.choose(w);
         last = id; sinceGrab = id === 'grab' ? 0 : sinceGrab + 1;
@@ -220,6 +230,7 @@ export function createDevilsFingers(api) {
             let tx;
             if (i === 0) tx = px + (Math.random() - .5) * 90;                     // aimed at where he is now (he can still run)
             else if (i === 1 || (i === 2 && angry())) tx = px + Math.max(-420, Math.min(420, api.olly.speed() * .8)) + (Math.random() - .5) * 120 * i;   // V11.99: ...and where he is running TO, so he has to change direction
+            else if (i === 3 && rollSide()) tx = px + rollSide() * 180;   // V12.16: where his usual roll would end
             else tx = x + (Math.random() < .75 ? toward : -toward) * (260 + Math.random() * (BOMB_REACH - 260));   // the rest land much further out
             tx = Math.max(110, Math.min(api.W - 110, tx));
             bombs.push({ sx: x + (face === 'left' ? -20 : 20), sy: api.floorY - 250, tx, born: now + i * 90, dur: BOMB_FLIGHT_MS * (.85 + Math.random() * .3), art: Math.random() < .5 ? 'bomb1' : 'bomb2', spin: Math.random() * 6, done: false });
@@ -287,6 +298,7 @@ export function createDevilsFingers(api) {
         die(now) { set('death', now); deathStart = now; api.status("Devil's Fingers thrashes, droops and turns to stone."); return DEATH_MS + 600; },   // V11.52: Scarlett's death clip (thrash, droop, turn to grey stone); the last frame is held for 0.6s
         update(dt, now) {
             const x = api.getX(), px = api.playerX(), elapsed = now - start;
+            watchRolls(px); tripping = acidUntil > now;   // V12.16
             if (!introSfxDone && introAt && now - introAt >= INTRO_LEAD) { introSfxDone = true; api.sfx('devils-fingers-321', .9); }   // V11.85: her 3-2-1 sound starts with the clip, so the roar lands on FIGHT!
             // V11.22: she only turns to face Olly while she's idle (and only if he's clearly on the other side, after a short pause).
             // Before, she re-aimed every frame, so if Olly ran past her mid-attack the whole picture mirrored in place - a jump of up
@@ -354,7 +366,7 @@ export function createDevilsFingers(api) {
                 if (elapsed >= GONE_AT && elapsed < LOCK_AT) {
                     // V11.22: the side she'll pop up on is chosen ONCE (it used to be re-chosen every frame, so when Olly crossed the middle of the
                     // arena her target flipped ~500px and the dirt mound jumped across the screen)
-                    if (!burrowSide) { const v = api.olly.speed(), ahead = Math.sign(v); burrowSide = Math.abs(v) > 220 && px + ahead * 250 > 200 && px + ahead * 250 < api.W - 200 ? ahead : px < api.W / 2 ? 1 : -1; }   // V11.99: if he is running, she comes up in front of him instead of behind
+                    if (!burrowSide) { const v = api.olly.speed(), ahead = Math.abs(v) > 220 ? Math.sign(v) : rollSide(); burrowSide = ahead && px + ahead * 250 > 200 && px + ahead * 250 < api.W - 200 ? ahead : px < api.W / 2 ? 1 : -1; }   // V11.99: if he is running, she comes up in front of him instead of behind
                     burrowTo = clampX(px + burrowSide * 250);   // pops up right next to him, still in reach
                     const t = (elapsed - GONE_AT) / (LOCK_AT - GONE_AT);
                     const k = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;

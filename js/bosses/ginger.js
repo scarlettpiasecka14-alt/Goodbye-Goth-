@@ -1,13 +1,13 @@
-// Goodbye Goth V12.13 - Ginger, The Pink Princess Goth, Level 4's boss (moves agreed with Scarlett, 31 Dec).
+// Goodbye Goth V12.21 - Ginger, The Pink Princess Goth, Level 4's boss (moves agreed with Scarlett, 31 Dec).
 // She runs on Level 1's fight screen like Arabella: level1.js hands her `api` (positions, damage, rings, sounds) and she does the rest.
 // Moves: HAMMER SWING (pink: punch her to stop it, or dodge), HAMMER SLAM (red: get out of the ring, then hit her while the hammer is stuck), BUBBLE TEA (yellow: duck the high pearls,
 // low ones leave sticky puddles), BLOWN KISS (purple: if the heart lands, left and right swap), and after half health the HAMMER RALLY (purple: punch the hammer back until one of them misses).
 //
-// ART: her walk and her dance are Scarlett's finished clips. Every other clip is looked for by name (CLIPS below); until it exists a STAND-IN plays instead:
-// her standing picture with empty hands, plus her hammer as a separate picture, both moved by code. To put a clip in, run tools/build_ginger_art.py: nothing in this file has to change.
-import { SH } from '../engine/shared.js?v=12130';
-import { preloadSfx } from '../audio.js?v=12130';
-import { actionHint } from '../controls.js?v=12130';
+// ART: every move is one of Scarlett's clips (31 Dec), built by tools/build_ginger_clips.py with one clean hammer in all of them. A clip is looked for by name (CLIPS below); if its sheet is missing a STAND-IN plays instead:
+// her standing picture with empty hands, plus her hammer as a separate picture, both moved by code. The numbers in pose() are [ms, picture number in that sheet].
+import { SH } from '../engine/shared.js?v=12210';
+import { preloadSfx } from '../audio.js?v=12210';
+import { actionHint } from '../controls.js?v=12210';
 
 // ---- SIZE AND PLACE (version 2 of the test picture, 31 Dec; Scarlett has not said yes yet, so change them here and nowhere else)
 const TALL = 465;            // Ginger from hair to sole, in px. Olly is 300
@@ -25,8 +25,8 @@ function findVoice(line) {
     a.src = `assets/audio/sfx/${line.voice}.mp3${V}`;
 }
 
-const DIR = 'assets/characters/ginger', V = '?v=12130';
-const CLIPS = ['walk', 'setoff', 'idle', 'bare', 'hurt', 'swing', 'slam', 'tea', 'kiss', 'throw', 'half'];
+const DIR = 'assets/characters/ginger', V = '?v=12210';
+const CLIPS = ['walk', 'setoff', 'idle', 'bare', 'hurt', 'heavy', 'swing', 'slam', 'tea', 'kiss', 'throw', 'rally', 'half'];
 const atlases = {}, hammer = { img: new Image(), hand: [106.4, 72.6], scale: .9 }, arena = new Image(), glow = new Image();
 let requested = false;
 export function preloadGinger() {
@@ -98,15 +98,16 @@ export function createGinger(api) {
     const WALK_FPS = 10.5, WALK_SPEED = 23.6 * WALK_FPS * RS / .806, SETOFF_FROM = 3, SETOFF_TO = 15, SETOFF_MS = 500, WALK_JOIN = 8, TURN_MS = 460, FADE_MS = 110;   // 23.6 px = how far one frame of her walk really carries her
     const NEAR = 330, FAR = 560;                                                                       // she likes to stand about this far from him
     const SWING_WIND = 800, SWING_HIT = 170, SWING_AFTER = 620, SWING_REACH = 400, SWING_DMG = 11;
-    const SLAM_WIND = 1250, SLAM_DROP = 130, SLAM_LOCK = .68, SLAM_AT = 225, SLAM_R = 135, SLAM_DMG = 16, STUCK_MS = 2500, STUCK_HALF = 1900, PULL_MS = 420;
+    const SLAM_WIND = 1250, SLAM_DROP = 130, SLAM_LOCK = .68, SLAM_AT = 196, SLAM_R = 135, SLAM_DMG = 16, STUCK_MS = 2500, STUCK_HALF = 1900, PULL_MS = 420;
     const SIP_MS = 950, SHOT_GAP = 880, SHOT_WARN = 720, PEARL_SPEED = 760, PEARL_Y = 268, PEARL_DMG = 8, LOB_MS = 620, LOB_R = 78, PUDDLE_R = 95, PUDDLE_MS = 8000, PUDDLE_SLOW = .42;
     const KISS_WIND = 950, KISS_AFTER = 500, HEART_SPEED = 205, HEART_LIFE = 6500, HEART_DMG = 4, SMITTEN_MS = 3000;
     const THROW_WIND = 1150, FLIGHT_MS = 900, FLIGHT_FASTER = .84, FLIGHT_MIN = 400, RALLY_DMG = 14, BONK_DMG = 22, DAZE_MS = 2900, RALLY_REST = 14000;
-    const H_TANTRUM = 1700, H_SILENCE = 850, H_TALK = HALF_LINE.ms, H_MS = H_TANTRUM + H_SILENCE + H_TALK + 450;
+    const H_TANTRUM = 1000, H_SILENCE = 540, H_TALK = Math.max(2050, HALF_LINE.ms), H_MS = Math.max(5000, H_TANTRUM + H_SILENCE + H_TALK + 300), STOMPS = [380, 900];   // the clip runs at its own speed: her lips move from 1.54 s to 3.6 s, then she giggles
+    const LIGHT_MS = 560, HEAVY_MS = 1050;                                                             // how long her two hurt reactions last
 
     let introAt = -1e9, introSaid = true;
     let state = 'idle', start = 0, nextAt = Infinity, last = null, face = 'left', enraged = false, darkAt = -1;   // darkAt = when the arena turned (-1 = not yet)
-    let walk = null, turn = null, idleAt = 0, hurtAt = -1e9, hitAt = -1e9, deathAt = 0;
+    let walk = null, turn = null, idleAt = 0, hurtAt = -1e9, hurtBad = false, hitAt = -1e9, deathAt = 0;
     let wind = 0, laneX = 0, fromX = 0, toX = 0, struck = false, stuckEnd = 0, drags = 0;
     let shots = [], pearls = [], puddles = [], splats = [], shotNo = 0;
     let heart = null, smittenUntil = 0, puffs = [];
@@ -114,6 +115,7 @@ export function createGinger(api) {
     let prev = null, prevAt = 0, cur = null;
     const asked = {};
     const dir = () => face === 'right' ? 1 : -1, clampX = v => Math.max(190, Math.min(api.W - 190, v)), quick = () => enraged ? .84 : 1;
+    const hurtMs = () => hurtBad ? HEAVY_MS : LIGHT_MS;
     const smitten = now => now < smittenUntil;
     function set(s, now) { state = s; start = now; idleAt = now; walk = turn = null; struck = false; }
     function rest(now, wait) { set('idle', now); nextAt = now + wait * (enraged ? .68 : 1); }
@@ -154,7 +156,7 @@ export function createGinger(api) {
     // ---- the rally
     function throwIt(now) { last = 'rally'; look(); set('throw', now); rally = null; rallyAt = now; teach('purple'); api.status(`She is going to throw it. ${actionHint('attack')} to punch it back.`); api.warnSfx?.('windup', .7); }
     function fly(phase, now, dur, x0, y0) { rally.phase = phase; rally.t0 = now; rally.dur = dur; rally.x0 = x0; rally.y0 = y0; }
-    function serve(now) { const n = rally.n; fly('out', now, Math.max(FLIGHT_MIN, FLIGHT_MS * Math.pow(FLIGHT_FASTER, n * 2)), api.getX() + dir() * 90, api.floorY - 350); rally.batAt = now; api.sfx('olly-arrow-whoosh', .8, .55 + n * .07); }
+    function serve(now) { const n = rally.n; fly('out', now, Math.max(FLIGHT_MIN, FLIGHT_MS * Math.pow(FLIGHT_FASTER, n * 2)), api.getX() + dir() * 170, api.floorY - 355); rally.batAt = now; api.sfx('olly-arrow-whoosh', .8, .55 + n * .07); }
     function endRally(now, wait) { rally = null; rallyAt = now; rest(now, wait); }
     function bonk(now) {
         rally = null; rallyAt = now; look(); set('daze', now); loose = { x: api.getX() - dir() * 165, at: now, from: [api.getX(), api.floorY - TALL - 10] };
@@ -209,7 +211,7 @@ export function createGinger(api) {
     // ---- standing about: walk up to him the way she faces, turn round on the spot, then attack
     function updateIdle(dt, now) {
         const x = api.getX(), d = api.playerX() - x, dist = Math.abs(d), to = d >= 0 ? 1 : -1, due = now >= nextAt;
-        if (now - hurtAt < 420) return;
+        if (now - hurtAt < hurtMs()) { if (hurtBad && now - hurtAt < 280) api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 420 * dt)); return; }   // a heavy hit sends her sliding back, so her flying boot clears him
         if (turn) { if (now - turn.at >= TURN_MS / 2 && !turn.done) { face = turn.to; turn.done = true; } if (now - turn.at >= TURN_MS) { turn = null; idleAt = now; } return; }
         if (walk) {
             const t = now - walk.at;
@@ -226,26 +228,26 @@ export function createGinger(api) {
         if (dist > (due ? FAR : NEAR + 130)) walk = { at: now, f: WALK_JOIN };
     }
     // ---- the picture she is on: a real clip if it has arrived (marks = [ms, how far through the clip]), otherwise her stand-in pose
-    const real = (name, t, marks) => has(name) ? { clip: name, index: along(t, marks.map(([ms, f]) => [ms, f * (atlases[name].frames.length - 1)])) } : null;
+    const real = (name, t, marks, more) => has(name) ? { clip: name, index: along(t, marks), ...more } : null;
     const PLANT = [-128, -258];                                   // where the hammer stands, head down, while her hands are busy
     function pose(now, e) {
         const doll = o => ({ tilt: 0, sq: 0, lift: 0, ham: REST, ...o }), breathe = Math.sin(now / 420) * .35;
         if (deathAt) return doll({ tilt: 9 * ease((now - deathAt) / 700), sq: 1.4 * ease((now - deathAt) / 700) });
-        if (state === 'swing') return real('swing', e, [[0, 0], [wind, .5], [wind + SWING_HIT, .62], [wind + SWING_HIT + SWING_AFTER, 1]]) || doll({
+        if (state === 'swing') return real('swing', e, [[0, 0], [wind * .6, 9], [wind - 70, 14], [wind + SWING_HIT * .55, 18], [wind + SWING_HIT, 20], [wind + SWING_HIT + SWING_AFTER * .4, 23], [wind + SWING_HIT + SWING_AFTER * .75, 28], [wind + SWING_HIT + SWING_AFTER, 32]]) || doll({
             tilt: along(e, [[0, 0], [wind * .55, -9], [wind, -11], [wind + SWING_HIT, 15, 1], [wind + SWING_HIT + 180, 12], [wind + SWING_HIT + SWING_AFTER, 0]]),
             ham: along(e, [[0, REST], [wind * .6, 226], [wind, 232], [wind + SWING_HIT, -14, 1], [wind + SWING_HIT + 170, -26], [wind + SWING_HIT + SWING_AFTER, REST - 360]]), sq: along(e, [[wind * .5, 0], [wind, .7], [wind + SWING_HIT, 0]]) });
-        if (state === 'slam') return real('slam', e, [[0, 0], [wind - SLAM_DROP, .4], [wind, .48], [stuckEnd || wind + 1, .85], [(stuckEnd || wind + 1) + PULL_MS, 1]]) || slamDoll(e, doll);
-        if (state === 'tea') { const end = SIP_MS + shots.length * SHOT_GAP; return real('tea', e, [[0, 0], [SIP_MS, .45], [end, .7], [end + 500, 1]]) || doll({ ham: null, plant: ease(e / 320) * (1 - ease((e - end - 120) / 320)), cup: ease((e - 200) / 260) * (1 - ease((e - end) / 220)), tilt: teaLean(e), sq: teaLean(e) * -.06 }); }
-        if (state === 'kiss') return real('kiss', e, [[0, 0], [KISS_WIND, .55], [KISS_WIND + KISS_AFTER, 1]]) || doll({ tilt: along(e, [[0, 0], [KISS_WIND * .6, -6], [KISS_WIND, 9], [KISS_WIND + KISS_AFTER, 0]]), sq: along(e, [[0, 0], [KISS_WIND * .6, .5], [KISS_WIND, -.3], [KISS_WIND + KISS_AFTER, 0]]) });
-        if (state === 'throw') return real('throw', e, [[0, 0], [THROW_WIND * quick(), 1]]) || doll({ tilt: along(e, [[0, 0], [700, -13], [THROW_WIND * quick() - 130, -15], [THROW_WIND * quick(), 14, 1]]), ham: along(e, [[0, REST], [700, 262], [THROW_WIND * quick() - 130, 268], [THROW_WIND * quick(), 385, 1]]) });
-        if (state === 'rally') { const b = rally ? now - rally.batAt : 1e9; return doll({ ham: null, tilt: along(b, [[0, 12], [260, 4], [520, 0]]) + (rally?.phase === 'back' ? -6 * clamp01((now - rally.t0) / rally.dur) : 0), sq: breathe }); }
+        if (state === 'slam') { const se = stuckEnd || wind + 1, hop = clamp01(Math.abs(toX - fromX) / 90); return real('slam', e, [[0, 0], [wind * .4, 5], [wind - SLAM_DROP, 10], [wind, 14], [se, 52], [se + PULL_MS, 64]], { lift: hop * along(e, [[wind * .3, 0], [wind * .58, 46], [wind - SLAM_DROP, 24], [wind, 0, 1]]) }) || slamDoll(e, doll); }
+        if (state === 'tea') { const end = SIP_MS + shots.length * SHOT_GAP; return real('tea', e, [[0, 3], [SIP_MS * .75, 15], [SIP_MS, 17], [end, 30], [end + 500, 42]], e < SIP_MS ? {} : { rock: teaLean(e) * .55 }) || doll({ ham: null, plant: ease(e / 320) * (1 - ease((e - end - 120) / 320)), cup: ease((e - 200) / 260) * (1 - ease((e - end) / 220)), tilt: teaLean(e), sq: teaLean(e) * -.06 }); }
+        if (state === 'kiss') return real('kiss', e, [[0, 1], [KISS_WIND, 12], [KISS_WIND + KISS_AFTER, 22]]) || doll({ tilt: along(e, [[0, 0], [KISS_WIND * .6, -6], [KISS_WIND, 9], [KISS_WIND + KISS_AFTER, 0]]), sq: along(e, [[0, 0], [KISS_WIND * .6, .5], [KISS_WIND, -.3], [KISS_WIND + KISS_AFTER, 0]]) });
+        if (state === 'throw') return real('throw', e, [[0, 0], [THROW_WIND * quick() * .55, 8], [THROW_WIND * quick() - 60, 13], [THROW_WIND * quick(), 14]]) || doll({ tilt: along(e, [[0, 0], [700, -13], [THROW_WIND * quick() - 130, -15], [THROW_WIND * quick(), 14, 1]]), ham: along(e, [[0, REST], [700, 262], [THROW_WIND * quick() - 130, 268], [THROW_WIND * quick(), 385, 1]]) });
+        if (state === 'rally') { const b = rally ? now - rally.batAt : 1e9, near = rally?.phase === 'back' ? clamp01(((now - rally.t0) / rally.dur - .65) / .3) : 0; return real('rally', b, [[0, 0], [420, 8], [1000, 13]], near ? { index: 13 - 11 * near } : {}) || doll({ ham: null, tilt: along(b, [[0, 12], [260, 4], [520, 0]]) + (rally?.phase === 'back' ? -6 * clamp01((now - rally.t0) / rally.dur) : 0), sq: breathe }); }
         if (state === 'daze') { const back = ease((e - DAZE_MS + 300) / 300); return doll({ ham: null, pickUp: back, tilt: (Math.sin(e / 260) * 7 - 3) * (1 - back), sq: along(e, [[0, 2.2], [260, .4], [DAZE_MS, 0]]) }); }
         if (state === 'half') {
-            const r = real('half', e, [[0, 0], [H_TANTRUM, .4], [H_TANTRUM + H_SILENCE, .55], [H_MS - 300, .92], [H_MS, 1]]); if (r) return r;
+            const r = real('half', e, [[0, 0], [1500, 18], [1542, 19], [3583, 68], [3625, 69], [5000, 85]]); if (r) return r;
             if (e < H_TANTRUM) { const k = e / 283 * Math.PI, up = Math.abs(Math.sin(k)); return doll({ lift: up * 26, sq: up < .25 ? 1.1 : -.3, tilt: Math.sin(k) * 5, ham: REST + Math.sin(k) * 14 }); }
             const t = e - H_TANTRUM - H_SILENCE; return doll({ tilt: t > 0 && t < H_TALK ? Math.sin(t / 150) * 1.5 + 2 : 0, sq: t > 0 && t < H_TALK ? .3 * Math.abs(Math.sin(t / 118)) : breathe * .4 });
         }
-        const hu = now - hurtAt; if (hu < 420) return real('hurt', hu, [[0, 0], [420, 1]]) || doll({ tilt: -11 * Math.pow(1 - hu / 420, 1.4), sq: Math.sin(Math.PI * clamp01(hu / 260)) });
+        const hu = now - hurtAt; if (hu < hurtMs()) return (hurtBad ? real('heavy', hu, [[0, 0], [130, 6], [470, 13], [700, 21], [HEAVY_MS, 29]]) : real('hurt', hu, [[0, 0], [130, 5], [330, 8], [LIGHT_MS, 13]])) || doll({ tilt: -11 * Math.pow(1 - hu / hurtMs(), 1.4), sq: Math.sin(Math.PI * clamp01(hu / 260)) });
         if (walk) {
             const span = SETOFF_TO - SETOFF_FROM;
             if (walk.stop) return { clip: 'setoff', index: SETOFF_TO - (now - walk.stop) / (SETOFF_MS * .8) * span };
@@ -272,7 +274,7 @@ export function createGinger(api) {
     }
     function drawPose(c, p, x, fy, f, alpha) {
         c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-        c.translate(x, fy - (p.lift || 0)); c.scale((f === 'right' ? 1 : -1) * (p.thin || 1), 1);
+        c.translate(x, fy - (p.lift || 0)); c.scale((f === 'right' ? 1 : -1) * (p.thin || 1), 1); if (p.rock) c.rotate(p.rock * Math.PI / 180);
         let ok;
         if (p.clip) ok = drawFrame(c, p.clip, p.index);
         else {
@@ -323,10 +325,10 @@ export function createGinger(api) {
             r.n++; fly('back', now, Math.max(FLIGHT_MIN * .9, r.dur * FLIGHT_FASTER), r.x, r.y); puff(r.x, r.y, 6, 260, now, 'heart'); api.shake?.(.18); api.sfx('chain-impact', .5, 1.2 + r.n * .1);
             api.status(['Back at her!', 'And again!', 'Faster!', 'She looks worried.', 'Very worried.'][Math.min(4, r.n - 1)]);
         },
-        onHit(now) {
+        onHit(now, heavy) {
             hitAt = now;
-            if (state === 'swing' && !struck) { hurtAt = now; rest(now, 1150); hurtAt = now; api.status('Interrupted!'); return; }
-            if (state === 'idle' && !turn) { hurtAt = now; walk = null; idleAt = now + 420; nextAt = Math.max(nextAt, now + 480); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 20)); }
+            if (state === 'swing' && !struck) { hurtBad = !!heavy; hurtAt = now; rest(now, heavy ? 1500 : 1150); api.status('Interrupted!'); return; }
+            if (state === 'idle' && !turn) { if (!(hurtBad && now - hurtAt < 500)) { hurtBad = !!heavy; hurtAt = now; } walk = null; idleAt = hurtAt + hurtMs(); nextAt = Math.max(nextAt, hurtAt + hurtMs() + 60); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 20)); }
         },
         onHalf(now) { enraged = true; cleanUp(); hold = true; spoke = false; stomps = 0; look(); set('half', now); api.status(''); },
         resumeHalf(now) { enraged = true; darkAt = now - 5000; },
@@ -369,7 +371,7 @@ export function createGinger(api) {
             else if (state === 'daze') { if (e >= DAZE_MS) { loose = null; rest(now, 500); } }
             else if (state === 'half') {
                 look();
-                if (e < H_TANTRUM && Math.floor(e / 283) > stomps) { stomps = Math.floor(e / 283); api.shake?.(.35); api.warnSfx?.('slam', .5); puff(x, api.floorY, 5, 240, now, 'dust'); }
+                if (e >= STOMPS[stomps]) { stomps++; api.shake?.(.35); api.warnSfx?.('slam', .5); puff(x, api.floorY, 5, 240, now, 'dust'); }
                 if (e >= H_TANTRUM * .7) goDark(now);
                 if (!spoke && e >= H_TANTRUM + H_SILENCE) { spoke = true; if (HALF_LINE.ready) api.voice?.(HALF_LINE.voice, 1); }
                 if (e >= H_MS) { hold = false; throwIt(now); }
