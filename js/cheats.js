@@ -1,7 +1,7 @@
 /* Goodbye Goth - test cheats. Tap the Option key (Alt on Windows), or press Cmd+S (Ctrl+S), to open the panel, then type a code and press Enter. Meant for testing, not for the story.
    The level hands us its hooks through level.cheat. */
-import { resetTutorials } from './saves.js?v=12220';   // tutorials are remembered per save slot
-import { toggleTuning } from './fight-tuning.js?v=12220';
+import { resetTutorials } from './saves.js?v=12230';   // tutorials are remembered per save slot
+import { toggleTuning } from './fight-tuning.js?v=12230';
 let panel, hooks = null, badge, godOn = false;
 const CSS = `
 .gg-cheat{position:fixed;right:14px;bottom:14px;z-index:20000;width:300px;background:#17101c;border:1px solid #e787ad;border-radius:14px;padding:12px 14px;
@@ -48,7 +48,7 @@ export const CHEAT_MENU = [
     { title: 'Level 4 (jumps there first)', items: [
         { label: 'Play 100 Kisses', code: 'kisses' }, { label: 'Princess Question', code: 'candyland question' }, { label: 'The Last Waltz (music box)', code: 'last waltz' },
         { label: 'Everything done + syrup, on the dock', code: 'syrup' }, { label: 'Boss card', code: 'pink princess' } ] },
-    { title: 'Level 5 (jumps there first)', items: [ { label: 'The Lens of Desire (magic camera)', code: 'lens of desire' }, { label: 'Play The Perfect Photo', code: 'perfect photo' }, { label: 'Princess Question', code: 'ring question' } ] },
+    { title: 'Level 5 (jumps there first)', items: [ { label: 'The Lens of Desire (magic camera)', code: 'lens of desire' }, { label: 'Play The Perfect Photo', code: 'perfect photo' }, { label: 'Princess Question', code: 'ring question' }, { label: 'Russian Bot Goth (garden)', code: 'russian bot' } ] },
     { title: 'Level 6 (jumps there first)', items: [ { label: 'Fairground', code: 'room fairground' }, { label: 'Arcade', code: 'room arcade' }, { label: 'Back room (gate)', code: 'room gate' }, { label: 'Joystick in the bag, at the gate', code: 'joystick' }, { label: 'Princess Question', code: 'date question' }, { label: 'Spinning tunnel', code: 'room tunnel' }, { label: 'Clown room', code: 'room clowns' }, { label: 'Hall of mirrors', code: 'room mirrors' }, { label: 'See-saw room', code: 'room seesaw' }, { label: 'Finish this funhouse room', code: 'finish room' }, { label: 'Give me the extra life rune', code: 'clown rune' } ] },
     { title: 'Tutorials and intros', items: [
         { label: 'Show combat tutorial again', code: 'tutorial' }, { label: 'ZG 3-2-1: new', code: 'intro new' }, { label: 'ZG 3-2-1: old', code: 'intro old' }, { label: 'ZG 3-2-1: random', code: 'intro random' } ] },
@@ -157,6 +157,11 @@ function runCode(raw) {
         if (hooks.level?.() !== 5) hooks.goToLevel5?.();
         if (c === 'ring question') return hooks.openPrincessQuestion?.() ? 'Level 5: Princess Question.' : 'Could not do that right now.';
         return hooks.playFindPrincess?.() ? 'The Perfect Photo started.' : 'Could not do that right now.';
+    }
+    if (c === 'russian bot') {   // Level 5: hop there if we are somewhere else, then stand beside her (no fight yet)
+        if (hooks.mode?.() !== 'map') return 'Go back to the map first.';
+        if (hooks.level?.() !== 5) hooks.goToLevel5?.();
+        return hooks.russianBot?.() ? 'Level 5: the Russian Bot Goth.' : 'Could not do that right now.';
     }
     if (c === 'lens of desire') {   // Level 5: hop there if we are somewhere else, then stand near the camera
         if (hooks.mode?.() !== 'map') return 'Go back to the map first.';
