@@ -8,8 +8,8 @@
 // SLINGSHOT (Fire swings Ice round by the hands and lets go: jump over her, or roll).
 // The Slingshot and the Tornado are drawn from Scarlett's two joint clips (31 Dec), cut out by tools/build_fireice_clips.py into assets/characters/fireice/.
 // If those pictures are missing or still loading, both moves fall back to stand-ins made from the goths' own frames. All numbers are PROVISIONAL.
-import { createFireGoth } from './fire-goth.js?v=12120';
-import { createIceGoth } from './ice-goth.js?v=12120';
+import { createFireGoth } from './fire-goth.js?v=12170';
+import { createIceGoth } from './ice-goth.js?v=12170';
 
 export const DUO_HP = 60;                             // each. On their own they have 100.
 const clamp01 = v => Math.max(0, Math.min(1, v)), ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
