@@ -136,7 +136,7 @@ export const LEVEL5 = {
         image: 'assets/encounters/level1/relationship-challenge-encounter.webp', title: 'NOT THIS TIME', copy: 'She has taken her phone back.'
     },
     defeat: {
-        russianbot: { image: 'assets/characters/russianbot/russian-bot-defeated.webp?v=12240', title: 'RUSSIAN BOT GOTH DEFEATED!', copy: '(Placeholder wording.)' }   // PLACEHOLDER card: her picture on its side in the garden
+        russianbot: { image: 'assets/characters/russianbot/russian-bot-defeated.webp?v=12240', title: 'RUSSIAN BOT GOTH DEFEATED!', copy: '(Placeholder wording.)' }   // PLACEHOLDER card: the end of her death clip in the garden
     },
     // The Lens of Desire (curiosity): x, y = the floor in front of its flight case, shelf = the top of the case, rests = where the two photos land
     // (Olly's, then Tom's), noticeR = how near Olly comes before it wakes, reach = how near he must be to pick up a photo,

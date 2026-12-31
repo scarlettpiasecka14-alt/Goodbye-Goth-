@@ -68,11 +68,6 @@ if __name__ == '__main__':
     her = size(850)
     card.alpha_composite(her, (836 - her.width // 2, 941 - 24 - 850))
     card.convert('RGB').save(game + 'russian-bot-encounter.webp', quality=90, method=6)
-    # PLACEHOLDER defeated card: her lying on the garden path
-    card = Image.open('assets/environment/level5/garden.webp').convert('RGBA').resize((1672, 941), Image.LANCZOS)
-    down = size(760).rotate(-90, expand=True, resample=Image.BICUBIC)
-    card.alpha_composite(down, (836 - down.width // 2, 941 - 30 - down.height))
-    card.convert('RGB').save(game + 'russian-bot-defeated.webp', quality=90, method=6)
     green = Image.new('RGBA', (1920, 1080), (0, 177, 64, 255))
     her = size(648)
     green.alpha_composite(her, (960 - her.width // 2, 216))

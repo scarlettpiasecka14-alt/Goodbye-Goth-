@@ -1,6 +1,7 @@
 // Goodbye Goth V12.24 - the Russian Bot Goth, Level 5's first regular enemy (Scarlett's moves, 31 Dec).
 // She runs on Level 1's fight screen like Ice Goth: level1.js hands her `api` (positions, damage, rings, sounds) and she does the rest.
-// ART IS A STAND-IN: every pose is Scarlett's one standing picture, tilted and nudged by code, with her arm cut off it (tools/build_russianbot_art.py), until the five Vidu clips exist.
+// ART: Scarlett's Vidu clips for the arm throw, the walk and her death (tools/build_russianbot_clips.py). STAND-INS until their clips exist: hurt, typing and crashing (her standing picture, tilted
+// and nudged by code) and the arm whack (her one-armed pose with the loose arm drawn on top). The loose arm is cut from her standing picture (tools/build_russianbot_art.py).
 // Her moves: ARM THROW (yellow: duck or dodge), REPLY GUY (purple: comments pile up, smash them), CAPTCHA (purple: a race, js/bosses/russian-bot-captcha.js),
 // FAKE ACCOUNTS (purple: js/bosses/russian-bot-fakes.js, can be lifted out: see MOVES). Two extras are NOT confirmed by Scarlett: the arm crawling back, and the pink ARM WHACK.
 import { SH } from '../engine/shared.js?v=12240';
@@ -13,11 +14,12 @@ const MOVES = { throw: true, reply: true, captcha: true, fakes: true, whack: tru
 const ARM_CRAWLS = true;   // after the throw the arm walks back to her on its fingers. false = it just drops, and she picks it up
 
 const DIR = 'assets/characters/russianbot/', V = '?v=12240';
-const pics = {};
+const pics = {}, clips = {};   // clips: { frames: [x, y, w, h, offX, offY] measured from the middle of her boots, body: her height in the clip }
 const garden = new Image();   // PLACEHOLDER arena: Scarlett's garden picture, with the fountain behind them
 export function preloadRussianBot() {
     if (pics.body) return;
     for (const n of ['body', 'body-no-arm', 'arm']) { pics[n] = new Image(); pics[n].src = DIR + n + '.webp' + V; }
+    fetch(DIR + 'atlas_data.json' + V).then(r => r.json()).then(d => { for (const n in d) { const img = new Image(); img.src = DIR + 'atlas/' + n + '.webp' + V; clips[n] = { ...d[n], img }; } }).catch(() => {});
     garden.src = 'assets/environment/level5/garden.webp' + V;
     preloadCaptcha();
 }
@@ -36,7 +38,7 @@ export function createRussianBot(api) {
     const W_HIT = 620, W_REACH = 270, W_DMG = 9, W_AFTER = 520;
     const R_TYPE = 700, R_GAP = 430, R_WARN = 1050, R_FALL = 320, R_DMG = 9, R_NEAR = 92, BOX_W = 176, BOX_H = 92, BOX_HALF = 100, MAX_BOXES = 8;
     const C_WARN = 1200, CRASH_MS = 3600, GLOAT_MS = 2300, FREE_DMG = 9, C_FIRST = 15000, C_EVERY = 24000;
-    const HURT_MS = 620, HEAVY_MS = 1200, DEATH_MS = 2100;
+    const HURT_MS = 620, HEAVY_MS = 1200, DEATH_MS = 3000;
 
     let state = 'idle', start = 0, nextAt = 0, holdUntil = 0, last = null, face = 'left', walking = 0, walkT = 0, born = 0;
     let hurtAt = 0, hurtHeavy = false, hits = [], cdSeen = -1e9, cdElapsed = 0, prevX = null, reachAt = 0;
@@ -45,7 +47,7 @@ export function createRussianBot(api) {
     let drops = [], boxes = [], bits = [], toDrop = 0, dropped = 0, said = 0;
     let ploughUntil = 0, captchaAt = 0, losses = 0, captcha = null, asked = {};
     const words = [...COMMENTS].sort(() => Math.random() - .5);
-    const dir = () => face === 'right' ? 1 : -1, clampX = v => Math.max(200, Math.min(api.W - 200, v));
+    const has = n => ready(clips[n]?.img), dir = () => face === 'right' ? 1 : -1, clampX = v => Math.max(200, Math.min(api.W - 200, v));
     const half = () => api.hpFrac() < .5, safe = now => api.isDodging(now);
     const teach = k => { if (!asked[k]) { asked[k] = true; api.queueRingTutorial(k); } };
     function set(s, now) { state = s; start = now; walking = 0; hitDone = false; }
@@ -82,7 +84,7 @@ export function createRussianBot(api) {
     // ---- the arm
     const shoulder = () => ({ x: api.getX() + dir() * (FOOT - SHOULDER[0]) * RS, y: api.floorY - (1522 - SHOULDER[1]) * RS });
     function throwArm(now) {
-        const s = shoulder(), to = Math.sign(api.playerX() - api.getX()) || dir(), px = api.playerX();
+        const to = Math.sign(api.playerX() - api.getX()) || dir(), px = api.playerX(), s = { x: api.getX() + to * 140, y: api.floorY - 440 };   // up in front of her, where her clip lets go of it
         arm = { mode: 'fly', x: s.x, y: s.y, x0: s.x, y0: s.y, dir: to, vx: (Math.abs(px - s.x) + 1) / T_FLY, born: now, end: Math.max(110, Math.min(api.W - 110, px + to * 230)), spin: 0, off: now };
         api.sfx('olly-arrow-whoosh', .9, .7);
     }
@@ -201,15 +203,15 @@ export function createRussianBot(api) {
         ready(now) { set('idle', now); born = now; nextAt = now + 700; captchaAt = now + C_FIRST; },
         countdownTick(now, ms) { cdSeen = now; cdElapsed = ms; },
         stop() { captcha?.stop(); captcha = null; },
-        die(now) { set('death', now); captcha?.stop(); captcha = null; fakes.clear(now); drops = []; arm = arm && arm.mode !== 'back' ? arm : null; api.status('She has stopped responding.'); api.sfx('chain-drop', .8, .7); return DEATH_MS + 700; },
+        die(now) { set('death', now); captcha?.stop(); captcha = null; fakes.clear(now); drops = []; arm = null; api.status('She has stopped responding.'); api.sfx('chain-drop', .8, .7); return DEATH_MS + 700; },
         // test shortcuts (used by the scripted checks only)
-        force(id, now) { captchaAt = id === 'captcha' ? 0 : now + 1e6; begin(id, now); }, peek: () => ({ state, boxes: boxes.length, arm: arm?.mode, captcha: captcha?.peek(), fakes: fakes.peek() }),
+        force(id, now) { captchaAt = id === 'captcha' ? 0 : now + 1e6; begin(id, now); }, peek: () => ({ state, boxes: boxes.length, arm: arm?.mode, armX: arm?.x, captcha: captcha?.peek(), fakes: fakes.peek() }),
         update(dt, now) {
             const x = api.getX(), px = api.playerX(), e = now - start, dist = Math.abs(px - x);
             hits = hits.filter(t => now - t < 4000);
             for (const b of bits) { b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.w * dt; if (b.y > api.floorY + 8) { b.y = api.floorY + 8; b.vy *= -.3; b.vx *= .5; } }
             bits = bits.filter(b => now - b.born < b.life);
-            if (state === 'death') return;
+            if (state === 'death') { if (e < 1500 && dist < 330) api.setX(clampX(x - (Math.sign(px - x) || 1) * 200 * dt)); return; }   // she staggers back a little, so she does not land on him
             updateArm(dt, now); updateDrops(now); block(now);
             if (state === 'idle') {
                 const hurtFor = hurtHeavy ? HEAVY_MS : HURT_MS;
@@ -218,9 +220,9 @@ export function createRussianBot(api) {
                 look();
                 if (now >= nextAt && !arm && !drops.length) return void begin(pick(now), now);
                 // she keeps her distance to type, and comes in now and then. She will not walk through her own comments.
-                const want = arm ? (dist < 420 ? -1 : 0) : dist > 520 ? 1 : dist < 250 ? -1 : 0, step = (Math.sign(px - x) || 1) * want, nx = clampX(x + step * (arm ? 150 : 175) * dt);
+                const want = arm ? 0 : dist > 520 ? 1 : dist < 250 ? -1 : 0, step = (Math.sign(px - x) || 1) * want, nx = clampX(x + step * 175 * dt);
                 walking = step && nx !== x && !boxes.some(b => Math.abs(b.x - nx) < 175 && Math.abs(b.x - nx) < Math.abs(b.x - x)) ? step : 0;
-                if (walking) { api.setX(nx); walkT += dt; }
+                if (walking) { api.setX(nx); walkT += dt * want; }   // the clip runs backwards when she backs away
                 return;
             }
             if (e > 250) teach(state === 'throw' ? 'yellow' : state === 'whack' ? 'pink' : 'purple');
@@ -276,17 +278,20 @@ export function createRussianBot(api) {
         const tick = Math.floor(now / 110), jerk = ((tick * 7919) % 11) / 11 - .5;   // she moves in small steps, like a machine
         p.sy = 1 + .008 * Math.sin(Math.floor(now / 90) * .09 * 3);
         if (now - cdSeen < 150) { const t = cdElapsed % ZOMBIE_COUNTDOWN_PHASE_MS; p.arm = -.18 * (1 - clamp01(t / 160)); p.dx = t < 120 ? jerk * 8 : 0; return p; }   // 3-2-1: her claw clicks up a notch on every number
-        if (state === 'death') { const t = e / DEATH_MS; p.dx = t < .35 ? jerk * 26 : 0; p.lean = t < .35 ? jerk * .12 : -ease((t - .35) / .4) * 1.5; p.dy = t > .35 ? ease((t - .35) / .4) * -14 : 0; return p; }
+        if (state === 'death') { if (has('death')) { p.clip = ['death', e / DEATH_MS * clips.death.frames.length]; return p; } const t = e / DEATH_MS; p.dx = t < .35 ? jerk * 26 : 0; p.lean = t < .35 ? jerk * .12 : -ease((t - .35) / .4) * 1.5; p.dy = t > .35 ? ease((t - .35) / .4) * -14 : 0; return p; }
         if (hurtAt && now - hurtAt < (hurtHeavy ? HEAVY_MS : HURT_MS) && state === 'idle') { const q = (now - hurtAt) / (hurtHeavy ? HEAVY_MS : HURT_MS), k = Math.pow(1 - q, 1.6) * (hurtHeavy ? 1 : .5); p.lean = -.42 * k; p.dx = -46 * k + jerk * 14 * k; p.sy = 1 - .08 * k; p.arm = -.9 * k; return p; }
-        if (state === 'throw') {
+        if (state === 'throw' && has('throw')) {   // up to the 20th picture the arm is in her hand; on the 21st it has just left
+            p.clip = e < tGo ? ['throw', e < T_OFF ? e / T_OFF * 13 : e < tGo - 330 ? 13 : 13.5 + (e - tGo + 330) / 330 * 6.5] : ['throw', 20 + (e - tGo) / 55];
+            if (e > tGo + 150) p.clip = ['one', now / 160, true];
+        } else if (state === 'throw') {
             if (e < T_OFF) { p.lean = -.05; p.arm = Math.sin(e / 45) * .1 * clamp01(e / 200); } else if (e < tGo) { p.noArm = true; p.held = 'up'; p.lean = -.16 * ease((e - T_OFF) / 300); } else { p.noArm = true; p.lean = .2 * (1 - clamp01((e - tGo) / 450)); }
         } else if (state === 'whack') {
             p.noArm = true; p.held = 'swing'; p.swing = e < whackHit ? -ease(e / (whackHit * .7)) : mix(-1, 1, ease((e - whackHit) / 130)); p.lean = e < whackHit ? -.12 * ease(e / whackHit) : .2 * (1 - clamp01((e - whackHit - 160) / 340));
         } else if (state === 'reply' || state === 'captcha') { p.arm = -.35 + .13 * Math.sin(now / 38); p.dx = jerk * 3; p.lean = .04; }
         else if (state === 'crash') { const t = clamp01(e / 260); p.lean = .2 * t; p.sy = 1 - .06 * t; p.arm = .75 * t; p.dx = e < 500 ? jerk * 18 : reachAt && now - reachAt < 220 ? -12 * (1 - (now - reachAt) / 220) : 0; p.off = t; }
         else if (state === 'gloat') { const q = e < 800 ? e / 800 : ((e - 800) % 600) / 600; p.noArm = true; p.held = 'swing'; p.swing = e < 800 ? -ease(q) : e < 2000 ? (q < .2 ? mix(-1, 1, q / .2) : mix(1, -1, (q - .2) / .8)) : 0; p.lean = .08; }
+        else if (walking && has('walk')) p.clip = ['walk', walkT * 24 * 1.15, true];
         else if (walking) { const s = Math.floor(walkT * 14) / 14 * Math.PI * 3.4; p.dy = -Math.abs(Math.sin(s)) * 9; p.lean = Math.sin(s) * .035 + .03 * walking * dir(); }
-        if (arm?.mode === 'back') p.arm = 0;
         return p;
     }
     function drawBody(c, x, f, now, p = {}) {
@@ -294,7 +299,14 @@ export function createRussianBot(api) {
         if (!p.noShadow) { c.save(); c.globalAlpha *= p.alpha ?? 1; c.fillStyle = SH(.32); c.beginPath(); c.ellipse(x, fy - 6, 112, 14, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
         c.save(); c.globalAlpha *= p.alpha ?? 1; c.translate(Math.round(x + (p.dx || 0) * (f === 'right' ? 1 : -1)), fy + (p.dy || 0)); c.scale(f === 'left' ? 1 : -1, 1); c.rotate(-(p.lean || 0)); c.scale(1, p.sy || 1);
         c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.scale(RS, RS); c.translate(-FOOT, -1522);   // from here on: pixels of her own picture
-        const pic = plain ? whole : im;
+        const pic = plain ? whole : im, clip = p.clip || (p.noArm && has('one') ? ['one', now / 160, true] : null);
+        if (clip) {
+            if (p.held === 'swing' && p.swing < 0) heldArm(c, p);
+            const a = clips[clip[0]], n = a.frames.length, i = Math.floor(clip[1]), [sx, sy, w, h, ox, oy] = a.frames[clip[2] ? (i % n + n) % n : Math.max(0, Math.min(n - 1, i))], k = 1522 / a.body;
+            c.drawImage(a.img, sx, sy, w, h, FOOT + ox * k, 1522 + oy * k, w * k, h * k);
+            if (p.held === 'up' || p.held === 'swing' && p.swing >= 0) heldArm(c, p);
+            c.restore(); return;
+        }
         if (!ready(pic)) { c.fillStyle = 'rgba(140,150,255,.4)'; c.beginPath(); c.ellipse(FOOT, 800, 260, 700, 0, 0, Math.PI * 2); c.fill(); c.restore(); return; }
         if (p.held === 'swing' && p.swing < 0) heldArm(c, p);
         c.drawImage(pic, 0, 0, 899, 1522);
@@ -311,9 +323,9 @@ export function createRussianBot(api) {
     }
     function drawLooseArm(c, now) {
         if (!ready(pics.arm)) return;
-        const w = 430 * RS, h = 400 * RS; let x = arm.x, y = arm.y, r = arm.spin, sx = 1;
+        const w = 430 * RS * 1.12, h = 400 * RS * 1.12; let x = arm.x, y = arm.y, r = arm.spin, sx = -arm.dir;   // the picture points left
         if (arm.mode === 'floor') {
-            const t = clamp01((now - arm.fell) / 220), walk = arm.crawl && now >= (arm.stun || 0); y = mix(arm.y0, api.floorY - h * .42, t * t); r = arm.spin * (1 - t); sx = arm.crawl === 1 ? -1 : 1;
+            const t = clamp01((now - arm.fell) / 220), walk = arm.crawl && now >= (arm.stun || 0); y = mix(arm.y0, api.floorY - h * .42, t * t); r = arm.spin * (1 - t); sx = arm.crawl ? -arm.crawl : sx;
             if (walk) { y -= Math.abs(Math.sin(arm.t * 15)) * 9; r += Math.sin(arm.t * 15) * .1; }
             if (arm.hop && now - arm.hop < 300) y -= Math.sin((now - arm.hop) / 300 * Math.PI) * 60;
             c.save(); c.fillStyle = SH(.28); c.beginPath(); c.ellipse(x, api.floorY + 4, 62, 9, 0, 0, Math.PI * 2); c.fill(); c.restore();
