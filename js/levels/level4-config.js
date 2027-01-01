@@ -128,7 +128,7 @@ export const LEVEL4 = {
     },
 
     defeat: {
-        icegoth: { image: 'assets/characters/icegoth/ice-goth-defeated.webp?v=12330', title: 'ICE GOTH DEFEATED!', copy: '(Placeholder wording.)' },   // PLACEHOLDER card: the last frame of her death clip over the arena
+        icegoth: { image: 'assets/encounters/level4/ice-goth-defeated.webp?v=12330', title: 'ICE GOTH DEFEATED!', copy: '(Placeholder wording.)' },   // Scarlett's card (picture 3); the wording is still to come
         fireice: { image: 'assets/characters/firegoth/fire-ice-defeated.webp?v=12330', title: 'FIRE GOTH AND ICE GOTH DEFEATED!', copy: '(Placeholder wording.)' }   // PLACEHOLDER card: the last frames of their death clips
     },
 
