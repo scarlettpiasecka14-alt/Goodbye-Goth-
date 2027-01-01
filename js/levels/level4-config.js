@@ -81,7 +81,7 @@ export const LEVEL4 = {
         },
         fireIceGoth: {
             role: 'fireIceGoth', name: 'FIRE GOTH & ICE GOTH', species: '(Placeholder name)',
-            image: 'assets/characters/firegoth/fire-ice-encounter.webp?v=12330',   // PLACEHOLDER card: their own frames over the corrupted arena
+            image: 'assets/encounters/level4/fire-ice-encounter.webp?v=12330',   // Scarlett's card (picture 4); a version with a speech bubble may follow: replace the file
             text: '(Placeholder wording for the two of them together.) Are you ready?'
         },
         relationshipChallenge: {
