@@ -1,7 +1,7 @@
 /* Goodbye Goth - test cheats. Tap the Option key (Alt on Windows), or press Cmd+S (Ctrl+S), to open the panel, then type a code and press Enter. Meant for testing, not for the story.
    The level hands us its hooks through level.cheat. */
-import { resetTutorials } from './saves.js?v=12280';   // tutorials are remembered per save slot
-import { toggleTuning } from './fight-tuning.js?v=12280';
+import { resetTutorials } from './saves.js?v=12290';   // tutorials are remembered per save slot
+import { toggleTuning } from './fight-tuning.js?v=12290';
 let panel, hooks = null, badge, godOn = false;
 const CSS = `
 .gg-cheat{position:fixed;right:14px;bottom:14px;z-index:20000;width:300px;background:#17101c;border:1px solid #e787ad;border-radius:14px;padding:12px 14px;
@@ -48,13 +48,13 @@ export const CHEAT_MENU = [
     { title: 'Level 4 (jumps there first)', items: [
         { label: 'Play 100 Kisses', code: 'kisses' }, { label: 'Princess Question', code: 'candyland question' }, { label: 'The Last Waltz (music box)', code: 'last waltz' },
         { label: 'Everything done + syrup, on the dock', code: 'syrup' }, { label: 'Boss card', code: 'pink princess' } ] },
-    { title: 'Level 5 (jumps there first)', items: [ { label: 'The Lens of Desire (magic camera)', code: 'lens of desire' }, { label: 'Play The Perfect Photo', code: 'perfect photo' }, { label: 'Princess Question', code: 'ring question' }, { label: 'Russian Bot Goth (garden)', code: 'russian bot' }, { label: 'Russian Bot Goth: straight to her fight', code: 'russian fight' } ] },
+    { title: 'Level 5 (jumps there first)', items: [ { label: 'The Lens of Desire (magic camera)', code: 'lens of desire' }, { label: 'Play The Perfect Photo', code: 'perfect photo' }, { label: 'Princess Question', code: 'ring question' }, { label: 'Russian Bot Goth (garden)', code: 'russian bot' }, { label: 'Russian Bot Goth: straight to her fight', code: 'russian fight' }, { label: 'iPhone Zombie Goth (filming room)', code: 'phone zombie' }, { label: 'iPhone Zombie Goth: straight to her fight', code: 'phone fight' } ] },
     { title: 'Level 6 (jumps there first)', items: [ { label: 'Fairground', code: 'room fairground' }, { label: 'Arcade', code: 'room arcade' }, { label: 'Back room (gate)', code: 'room gate' }, { label: 'Joystick in the bag, at the gate', code: 'joystick' }, { label: 'Princess Question', code: 'date question' }, { label: 'Spinning tunnel', code: 'room tunnel' }, { label: 'Clown room', code: 'room clowns' }, { label: 'Hall of mirrors', code: 'room mirrors' }, { label: 'See-saw room', code: 'room seesaw' }, { label: 'Finish this funhouse room', code: 'finish room' }, { label: 'Give me the extra life rune', code: 'clown rune' } ] },
     { title: 'Tutorials and intros', items: [
         { label: 'Show combat tutorial again', code: 'tutorial' }, { label: 'ZG 3-2-1: new', code: 'intro new' }, { label: 'ZG 3-2-1: old', code: 'intro old' }, { label: 'ZG 3-2-1: random', code: 'intro random' } ] },
 ];
 // Which level's map each fight lives on (first number = where we jump if you are somewhere else).
-const FIGHT_LEVELS = { zombie: [1], chain: [1, 2], patricia: [1], df: [2], sophia: [2], firegoth: [3], icegoth: [4], fireice: [4], soulzombie: [3], arabella: [3], ginger: [4], russianbot: [5], tiktok: [5] };
+const FIGHT_LEVELS = { zombie: [1], chain: [1, 2], patricia: [1], df: [2], sophia: [2], firegoth: [3], icegoth: [4], fireice: [4], soulzombie: [3], arabella: [3], ginger: [4], russianbot: [5], phonezombie: [5], tiktok: [5] };
 export function runCheat(code) { return runCode(code); }
 export function cheatGodState() { return !!hooks?.isGod?.(); }
 export function setCheatGod(v) { hooks?.setGod?.(!!v); sync?.(); return cheatGodState(); }
@@ -163,6 +163,11 @@ function runCode(raw) {
         if (hooks.level?.() !== 5) hooks.goToLevel5?.();
         return hooks.russianBot?.() ? 'Level 5: the Russian Bot Goth.' : 'Could not do that right now.';
     }
+    if (c === 'phone zombie') {   // Level 5: hop there if we are somewhere else, then stand beside her
+        if (hooks.mode?.() !== 'map') return 'Go back to the map first.';
+        if (hooks.level?.() !== 5) hooks.goToLevel5?.();
+        return hooks.phoneZombie?.() ? 'Level 5: the iPhone Zombie Goth.' : 'Could not do that right now.';
+    }
     if (c === 'lens of desire') {   // Level 5: hop there if we are somewhere else, then stand near the camera
         if (hooks.mode?.() !== 'map') return 'Go back to the map first.';
         if (hooks.level?.() !== 5) hooks.goToLevel5?.();
@@ -197,7 +202,7 @@ function runCode(raw) {
     if (c === 'pendant' || c === 'key') return hooks.givePendant?.() ? 'Everything done + key/pendant in your backpack. Go to the gate/doorway and USE it.' : 'Go back to the map first.';
     if (c === 'find princess' || c === 'find the princess') return hooks.winFindPrincess?.() ? 'Find the Princess marked as done.' : 'Only in Level 2, on the map.';   // V9.94
     // V9.94: Level 2 codes. "devil's fingers" arrives here as "devil s fingers" (the apostrophe is stripped).
-    const m = c.match(/^(russian fight|arabella|ginger|tiktok goth|tiktok|fire and ice|fire ice|soul zombie|vault zombie|fire goth|firegoth|ice goth|icegoth|patricia|queen goth|chain goth|chain|zombie goth|zombie|devil s fingers|devils fingers|devil|df|sophia|chaos fairy|fairy)(?: (skip|fight|start|win|loss|lose|lost))?$|^(win|loss|lose|lost)$/);
+    const m = c.match(/^(russian fight|phone fight|arabella|ginger|tiktok goth|tiktok|fire and ice|fire ice|soul zombie|vault zombie|fire goth|firegoth|ice goth|icegoth|patricia|queen goth|chain goth|chain|zombie goth|zombie|devil s fingers|devils fingers|devil|df|sophia|chaos fairy|fairy)(?: (skip|fight|start|win|loss|lose|lost))?$|^(win|loss|lose|lost)$/);
     if (!m) return 'Unknown code. Type help.';
     // V10.55: "sophia"/"chaos fairy"/"fairy" used to fall through to 'patricia' here (none of them
     // start with 'chain', 'zombie' or 'devil', and none is 'df', so the old ternary's only
@@ -205,7 +210,7 @@ function runCode(raw) {
     // actually on the Level 2 map, since startBoss() itself branches on LV, but it printed
     // "patricia fight started" while doing it, and would start the wrong boss outright from
     // anywhere that isn't the Level 2 map. Gets its own real 'sophia' kind now.
-    const who = m[1] ? (m[1] === 'russian fight' ? 'russianbot' : m[1] === 'arabella' ? 'arabella' : m[1] === 'ginger' ? 'ginger' : m[1].startsWith('tiktok') ? 'tiktok' : m[1] === 'soul zombie' || m[1] === 'vault zombie' ? 'soulzombie' : m[1] === 'fire and ice' || m[1] === 'fire ice' ? 'fireice' : m[1] === 'fire goth' || m[1] === 'firegoth' ? 'firegoth' : m[1] === 'ice goth' || m[1] === 'icegoth' ? 'icegoth' : m[1].startsWith('chain') ? 'chain' : m[1].startsWith('zombie') ? 'zombie' : (m[1].startsWith('devil') || m[1] === 'df') ? 'df' : (m[1] === 'sophia' || m[1] === 'chaos fairy' || m[1] === 'fairy') ? 'sophia' : 'patricia') : null;
+    const who = m[1] ? (m[1] === 'russian fight' ? 'russianbot' : m[1] === 'phone fight' ? 'phonezombie' : m[1] === 'arabella' ? 'arabella' : m[1] === 'ginger' ? 'ginger' : m[1].startsWith('tiktok') ? 'tiktok' : m[1] === 'soul zombie' || m[1] === 'vault zombie' ? 'soulzombie' : m[1] === 'fire and ice' || m[1] === 'fire ice' ? 'fireice' : m[1] === 'fire goth' || m[1] === 'firegoth' ? 'firegoth' : m[1] === 'ice goth' || m[1] === 'icegoth' ? 'icegoth' : m[1].startsWith('chain') ? 'chain' : m[1].startsWith('zombie') ? 'zombie' : (m[1].startsWith('devil') || m[1] === 'df') ? 'df' : (m[1] === 'sophia' || m[1] === 'chaos fairy' || m[1] === 'fairy') ? 'sophia' : 'patricia') : null;
     const act = m[2] || m[3] || 'start';
     const result = act === 'win' ? 'win' : (act === 'loss' || act === 'lose' || act === 'lost') ? 'loss' : null;
     const end = () => result === 'win' ? hooks.winFight() : hooks.loseFight();
