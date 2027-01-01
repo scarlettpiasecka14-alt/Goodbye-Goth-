@@ -86,7 +86,7 @@ export const LEVEL4 = {
         },
         relationshipChallenge: {
             role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
-            image: ENC1 + 'relationship-challenge-encounter.webp',   // PLACEHOLDER: the standard card until 100 Kisses has its own
+            image: ENC4 + 'kisses-start.webp',   // Scarlett's 100 Kisses card (picture 6)
             text: '100 Kisses: ten kisses in each place, in the right order. Count them yourself. Lose all five hearts and she storms off. Are you ready?'
         },
         princessQuestion: {
@@ -122,7 +122,7 @@ export const LEVEL4 = {
         copy: '100 kisses, every one of them in the right place.'
     },
     relationshipFailed: {
-        image: ENC1 + 'relationship-challenge-encounter.webp',
+        image: ENC4 + 'kisses-start.webp',
         title: 'NOT THIS TIME',
         copy: 'She has stormed off.'
     },
