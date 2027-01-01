@@ -166,8 +166,8 @@ export const LEVEL5 = {
         text: '(Placeholder: her encounter card is still to come.)',
         fight: 'tiktok', music: 'boss', deathCutscene: null, aftermath: null, combatName: 'THE TIKTOK GOTH', maxHp: 340
     },
-    complete: {   // PLACEHOLDER until her defeat cutscene and the Level 5 Complete picture exist
-        image: 'assets/encounters/level5/boss-card-placeholder.webp?v=12330', big: 'Congratulations', sub: '(Placeholder.)', ask: 'Ready for Level 6?'
+    complete: {   // Scarlett's picture 20; her defeat cutscene and the wording are still to come
+        image: 'assets/encounters/level5/level5-complete.webp?v=12330', big: 'Congratulations', sub: '(Placeholder.)', ask: 'Ready for Level 6?'
     },
 
     // PLACEHOLDER wording, kept plain on purpose.
