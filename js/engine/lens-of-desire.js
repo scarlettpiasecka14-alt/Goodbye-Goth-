@@ -9,12 +9,12 @@
    The camera, the lens glow, the two photos and the sparks are separate things with their own movement. All the timing is in T.
    Scarlett's pictures are in assets/items/lens-of-desire/ (tools/build_lens_art.py). If one is missing, a plain stand-in is drawn.
    level1.js owns the saving ('curio:lensOfDesire'), the talking and the journal entry. */
-import { drawInspectPill } from './cemetery-bat.js?v=12250';
-import { drawCuriosityGlow } from './curiosity-glow.js?v=12250';
-import { playLensSound } from '../audio.js?v=12250';
-import { actionForKey } from '../controls.js?v=12250';
+import { drawInspectPill } from './cemetery-bat.js?v=12260';
+import { drawCuriosityGlow } from './curiosity-glow.js?v=12260';
+import { playLensSound } from '../audio.js?v=12260';
+import { actionForKey } from '../controls.js?v=12260';
 
-const DIR = 'assets/items/lens-of-desire/', V = '.webp?v=12250';
+const DIR = 'assets/items/lens-of-desire/', V = '.webp?v=12260';
 const CW = 768, CH = 512;                  // the camera picture's size, and where things are on it
 const LENS = { x: 407, y: 277 }, SLOT = { x: 387, y: 436 }, FOOT = { x: 382, y: 478 };
 const GLOW = { x: .489, y: .509, k: .85 };  // the middle of the lens on the glow picture, and its size next to the camera's

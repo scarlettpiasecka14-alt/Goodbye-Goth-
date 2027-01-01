@@ -1,19 +1,19 @@
 // Goodbye Goth V12.24 - the Russian Bot Goth, Level 5's first regular enemy (Scarlett's moves, 31 Dec).
 // She runs on Level 1's fight screen like Ice Goth: level1.js hands her `api` (positions, damage, rings, sounds) and she does the rest.
-// ART: Scarlett's Vidu clips for the arm throw, the walk and her death (tools/build_russianbot_clips.py). STAND-INS until their clips exist: hurt, typing and crashing (her standing picture, tilted
-// and nudged by code) and the arm whack (her one-armed pose with the loose arm drawn on top). The loose arm is cut from her standing picture (tools/build_russianbot_art.py).
+// ART: Scarlett's Vidu clips for the arm throw, the walk, typing, crashing, hurt and her death (tools/build_russianbot_clips.py).
+// STAND-IN: the arm whack (her one-armed pose with the loose arm drawn on top). The loose arm is cut from her standing picture (tools/build_russianbot_art.py).
 // Her moves: ARM THROW (yellow: duck or dodge), REPLY GUY (purple: comments pile up, smash them), CAPTCHA (purple: a race, js/bosses/russian-bot-captcha.js),
 // FAKE ACCOUNTS (purple: js/bosses/russian-bot-fakes.js, can be lifted out: see MOVES). Two extras are NOT confirmed by Scarlett: the arm crawling back, and the pink ARM WHACK.
-import { SH } from '../engine/shared.js?v=12250';
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12250';
-import { createCaptcha, preloadCaptcha } from './russian-bot-captcha.js?v=12250';
-import { createFakes } from './russian-bot-fakes.js?v=12250';
+import { SH } from '../engine/shared.js?v=12260';
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12260';
+import { createCaptcha, preloadCaptcha } from './russian-bot-captcha.js?v=12260';
+import { createFakes } from './russian-bot-fakes.js?v=12260';
 
 // Turn a move off here and she never uses it (nothing else needs changing).
 const MOVES = { throw: true, reply: true, captcha: true, fakes: true, whack: true };
 const ARM_CRAWLS = true;   // after the throw the arm walks back to her on its fingers. false = it just drops, and she picks it up
 
-const DIR = 'assets/characters/russianbot/', V = '?v=12250';
+const DIR = 'assets/characters/russianbot/', V = '?v=12260';
 const pics = {}, clips = {};   // clips: { frames: [x, y, w, h, offX, offY] measured from the middle of her boots, body: her height in the clip }
 const garden = new Image();   // PLACEHOLDER arena: Scarlett's garden picture, with the fountain behind them
 export function preloadRussianBot() {
@@ -40,6 +40,7 @@ export function createRussianBot(api) {
     const C_WARN = 1200, CRASH_MS = 3600, GLOAT_MS = 2300, FREE_DMG = 9, C_FIRST = 15000, C_EVERY = 24000;
     const HURT_MS = 620, HEAVY_MS = 1200, DEATH_MS = 3000;
 
+    const LIGHT_AT = [0, 60, 280, 380, 480], HEAVY_AT = [0, 50, 90, 130, 170, 210, 250, 290, 330, 390, 480, 570, 660, 860, 950, 1040, 1120];   // ms at which each picture of her hurt clips comes up
     let state = 'idle', start = 0, nextAt = 0, holdUntil = 0, last = null, face = 'left', walking = 0, walkT = 0, born = 0;
     let hurtAt = 0, hurtHeavy = false, hits = [], cdSeen = -1e9, cdElapsed = 0, prevX = null, reachAt = 0;
     let arm = null;                                       // { mode: 'held' | 'fly' | 'floor' | 'back', x, y, ... } while it is off her shoulder; null = attached
@@ -197,6 +198,7 @@ export function createRussianBot(api) {
             if (state === 'fakes') { fakes.found(now); hurtAt = now; hurtHeavy = true; rest(now, 1700, 2300); api.status('That one was her.'); return; }
             if (state === 'crash') { reachAt = now; return; }            // she is switched off: she only rocks
             if (state === 'whack' && now - start < whackHit) { rest(now, 700, 1300); hurtAt = now; hurtHeavy = heavy; api.status('Interrupted.'); }   // pink
+            else if (state === 'reply') { if (heavy || now - hurtAt > 900) { hurtAt = now; hurtHeavy = heavy; } }   // she winces but never stops posting (purple)
             else if (state === 'idle' && (heavy || now - hurtAt > 900)) { hurtAt = now; hurtHeavy = heavy; walking = 0; nextAt = Math.max(nextAt, now + (heavy ? HEAVY_MS : HURT_MS) + 150); api.setX(clampX(api.getX() - (Math.sign(api.playerX() - api.getX()) || 1) * (heavy ? 60 : 22))); }
         },
         start(now) { set('idle', now); nextAt = Infinity; api.setX(api.W - 320); face = 'left'; prevX = null; },
@@ -205,7 +207,7 @@ export function createRussianBot(api) {
         stop() { captcha?.stop(); captcha = null; },
         die(now) { set('death', now); captcha?.stop(); captcha = null; fakes.clear(now); drops = []; arm = null; api.status('She has stopped responding.'); api.sfx('chain-drop', .8, .7); return DEATH_MS + 700; },
         // test shortcuts (used by the scripted checks only)
-        force(id, now) { captchaAt = id === 'captcha' ? 0 : now + 1e6; begin(id, now); }, peek: () => ({ state, boxes: boxes.length, arm: arm?.mode, armX: arm?.x, captcha: captcha?.peek(), fakes: fakes.peek() }),
+        force(id, now) { if (id === 'rest') return rest(now, 9000, 9000); captchaAt = id === 'captcha' ? 0 : now + 1e6; begin(id, now); }, peek: () => ({ state, boxes: boxes.length, arm: arm?.mode, armX: arm?.x, captcha: captcha?.peek(), fakes: fakes.peek() }),
         update(dt, now) {
             const x = api.getX(), px = api.playerX(), e = now - start, dist = Math.abs(px - x);
             hits = hits.filter(t => now - t < 4000);
@@ -279,7 +281,10 @@ export function createRussianBot(api) {
         p.sy = 1 + .008 * Math.sin(Math.floor(now / 90) * .09 * 3);
         if (now - cdSeen < 150) { const t = cdElapsed % ZOMBIE_COUNTDOWN_PHASE_MS; p.arm = -.18 * (1 - clamp01(t / 160)); p.dx = t < 120 ? jerk * 8 : 0; return p; }   // 3-2-1: her claw clicks up a notch on every number
         if (state === 'death') { if (has('death')) { p.clip = ['death', e / DEATH_MS * clips.death.frames.length]; return p; } const t = e / DEATH_MS; p.dx = t < .35 ? jerk * 26 : 0; p.lean = t < .35 ? jerk * .12 : -ease((t - .35) / .4) * 1.5; p.dy = t > .35 ? ease((t - .35) / .4) * -14 : 0; return p; }
-        if (hurtAt && now - hurtAt < (hurtHeavy ? HEAVY_MS : HURT_MS) && state === 'idle') { const q = (now - hurtAt) / (hurtHeavy ? HEAVY_MS : HURT_MS), k = Math.pow(1 - q, 1.6) * (hurtHeavy ? 1 : .5); p.lean = -.42 * k; p.dx = -46 * k + jerk * 14 * k; p.sy = 1 - .08 * k; p.arm = -.9 * k; return p; }
+        if (hurtAt && now - hurtAt < (hurtHeavy ? HEAVY_MS : HURT_MS) && (state === 'idle' || state === 'reply')) {
+            const sheet = hurtHeavy ? 'heavy' : 'hurt';
+            if (!p.noArm && has(sheet)) { const ms = now - hurtAt; p.clip = [sheet, (hurtHeavy ? HEAVY_AT : LIGHT_AT).filter(t => ms >= t).length - 1]; return p; }
+            const q = (now - hurtAt) / (hurtHeavy ? HEAVY_MS : HURT_MS), k = Math.pow(1 - q, 1.6) * (hurtHeavy ? 1 : .5); p.lean = -.42 * k; p.dx = -46 * k + jerk * 14 * k; p.sy = 1 - .08 * k; p.arm = -.9 * k; return p; }
         if (state === 'throw' && has('throw')) {   // up to the 20th picture the arm is in her hand; on the 21st it has just left
             p.clip = e < tGo ? ['throw', e < T_OFF ? e / T_OFF * 13 : e < tGo - 330 ? 13 : 13.5 + (e - tGo + 330) / 330 * 6.5] : ['throw', 20 + (e - tGo) / 55];
             if (e > tGo + 150) p.clip = ['one', now / 160, true];
@@ -287,6 +292,10 @@ export function createRussianBot(api) {
             if (e < T_OFF) { p.lean = -.05; p.arm = Math.sin(e / 45) * .1 * clamp01(e / 200); } else if (e < tGo) { p.noArm = true; p.held = 'up'; p.lean = -.16 * ease((e - T_OFF) / 300); } else { p.noArm = true; p.lean = .2 * (1 - clamp01((e - tGo) / 450)); }
         } else if (state === 'whack') {
             p.noArm = true; p.held = 'swing'; p.swing = e < whackHit ? -ease(e / (whackHit * .7)) : mix(-1, 1, ease((e - whackHit) / 130)); p.lean = e < whackHit ? -.12 * ease(e / whackHit) : .2 * (1 - clamp01((e - whackHit - 160) / 340));
+        } else if ((state === 'reply' || state === 'captcha') && has('type')) { const a = clips.type, i = e / 1000 * 24, n = a.frames.length - a.loop; p.clip = ['type', i < a.loop ? i : a.loop + (i - a.loop) % n]; }
+        else if (state === 'idle' && last === 'reply' && e < 380 && has('type')) p.clip = ['type', clips.type.loop * (1 - e / 380)];   // hands back down
+        else if (state === 'crash' && has('crash')) {   // blank eyes, then she slumps and stays there; the slump runs backwards as she reboots
+            const left = CRASH_MS - e; p.clip = ['crash', left < 420 ? 15 * left / 420 : e < 650 ? e / 650 * 7 : 7 + (e - 650) / 45]; p.dx = reachAt && now - reachAt < 220 ? -12 * (1 - (now - reachAt) / 220) : 0;
         } else if (state === 'reply' || state === 'captcha') { p.arm = -.35 + .13 * Math.sin(now / 38); p.dx = jerk * 3; p.lean = .04; }
         else if (state === 'crash') { const t = clamp01(e / 260); p.lean = .2 * t; p.sy = 1 - .06 * t; p.arm = .75 * t; p.dx = e < 500 ? jerk * 18 : reachAt && now - reachAt < 220 ? -12 * (1 - (now - reachAt) / 220) : 0; p.off = t; }
         else if (state === 'gloat') { const q = e < 800 ? e / 800 : ((e - 800) % 600) / 600; p.noArm = true; p.held = 'swing'; p.swing = e < 800 ? -ease(q) : e < 2000 ? (q < .2 ? mix(-1, 1, q / .2) : mix(1, -1, (q - .2) / .8)) : 0; p.lean = .08; }
