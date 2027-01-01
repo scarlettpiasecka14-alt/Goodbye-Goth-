@@ -76,7 +76,7 @@ export const LEVEL4 = {
     encounters: {
         iceGoth: {
             role: 'iceGoth', name: 'ICE GOTH', species: 'Gothica Glacialis (placeholder name)',
-            image: 'assets/characters/icegoth/ice-goth-encounter.webp?v=12330',   // PLACEHOLDER card: her own picture over the Level 4 arena
+            image: 'assets/encounters/level4/ice-goth-encounter.webp?v=12330',   // Scarlett's card (picture 2); she may send a redraw: replace the file
             text: '(Placeholder wording for Ice Goth.) Are you ready?'
         },
         fireIceGoth: {
