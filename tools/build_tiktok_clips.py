@@ -1,5 +1,5 @@
 # TikTok Goth (Level 5 boss): Scarlett's green-screen Vidu clips -> the game's sheets (assets/characters/tiktok). Every clip is scaled to the same height as her standing picture, and the watermark is dropped with the green.
-# Run: python3 tools/build_tiktok_clips.py hurt|smack|scroll|walk|plug frames_dir assets/characters/tiktok      (frames_dir/f001.png ...: ffmpeg -i clip.mp4 f%03d.png)
+# Run: python3 tools/build_tiktok_clips.py hurt|smack|scroll|walk|plug|count frames_dir assets/characters/tiktok      (frames_dir/f001.png ...: ffmpeg -i clip.mp4 f%03d.png)
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, cv2
@@ -53,6 +53,17 @@ def plug(src, folder, o=1.25):
     # floating: full length again by the end, a little nearer than her standing picture. Forwards and then backwards, so it never jumps
     ns = list(range(149, 169, 2)); f = [key(f'{src}/f{n:03d}.png') for n in ns]; at = [light(c, (430, 120, 620, 300))[:2] for c in f]; pack('charge', f, FLOAT[0], FLOAT[1], TALL / FLOAT[2], folder, phones=at)
 FLOAT = (648, 682, 605)      # her feet, her soles and how tall she would be standing up straight, in the floating pictures
+# ---- the 3-2-1: three selfies. Vidu grows her from 431 to 612 px over the first 17 pictures: every one is put back to the same size, feet on the same spot
+def count(src, folder, full=612):
+    f = []
+    for n in COUNT:
+        c = key(f'{src}/f{n:03d}.png').astype(np.float32); a = c[..., 3] > 128; ys = np.where(a.any(1))[0]; top, sole = ys.min(), ys.max(); h = full if n >= 17 else sole - top + 1
+        xs = np.where(a[int(sole - .06 * h):sole + 1].any(0))[0]; fx, z = (xs.min() + xs.max()) / 2, full / h; c[..., :3] *= c[..., 3:] / 255
+        c = cv2.warpAffine(c, np.float32([[z, 0, 649 - z * fx], [0, z, 717 - z * sole]]), (1280, 760), flags=cv2.INTER_CUBIC).clip(0, 255) if z != 1 or abs(fx - 649) > .6 else c
+        t = c[..., 3:]; f.append(np.dstack([c[..., :3] * 255 / np.maximum(t, 1), t]).clip(0, 255).astype(np.uint8))
+    pack('count', f, 649, 717, TALL / full, folder)
+COUNT = [1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 15, 16] + list(range(17, 92))      # 2, 6 and 10 are the picture before or after them again
+if __name__ == '__main__' and sys.argv[1] == 'count': sys.exit(count(*sys.argv[2:4]))
 if __name__ == '__main__' and sys.argv[1] == 'plug': sys.exit(plug(*sys.argv[2:4]))
 if __name__ == '__main__':
     clip, src, folder = sys.argv[1:4]; stand, sheets = CLIPS[clip]

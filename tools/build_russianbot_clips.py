@@ -24,8 +24,15 @@ def frame(job):
     if k > 1: s = ndi.sum(a[..., 3] > 40, lab, range(1, k + 1)); a[~ndi.binary_dilation(lab == 1 + int(np.argmax(s)), iterations=3), 3] = 0
     return a
 bottom = lambda a: int(np.where((a[..., 3] > 128).sum(1) > 3)[0].max())
+def count(src, out):   # the 3-2-1: her claw spins at the wrist. Run: python3 tools/build_russianbot_clips.py count frames_dir assets/characters/russianbot   (only adds this sheet, the others are left alone)
+    fs = []
+    for i in range(1, 62):
+        a = frame((src, '.', i)); r, g, b = [a[..., k].astype(np.float32) for k in range(3)]; a[..., 1] = np.minimum(g, np.maximum(r, r * .3 + b * .7)); fs.append(a)   # green seen through the blur of the spinning claw comes out too
+    xs = np.where((fs[0][545:576, :, 3] > 128).any(0))[0]; ax = (xs.min() + xs.max()) / 2; j = out + '/atlas_data.json'; d = json.load(open(j))
+    d['count'] = {**B.pack(out, 'count', [B.place(a, 1, ax, 575) for a in fs]), 'body': 432}; json.dump(d, open(j, 'w'))
+if __name__ == '__main__' and sys.argv[1] == 'count': sys.exit(count(*sys.argv[2:4]))
 if __name__ == '__main__':
-    base, out = sys.argv[1:3]; os.makedirs(out + '/atlas', exist_ok=True); data = {}
+    base, out = sys.argv[1:3]; os.makedirs(out + '/atlas', exist_ok=True); j = out + '/atlas_data.json'; data = {k: v for k, v in (json.load(open(j)) if os.path.exists(j) else {}).items() if k == 'count'}
     with Pool(4) as pool:
         w = pool.map(frame, [(base, 'walk', i) for i in range(1, 97)]); small = [np.asarray(Image.fromarray(B.premul(a).clip(0, 255).astype(np.uint8)).resize((320, 180), Image.BOX)).astype(float) for a in w]
         # the walk: the stretch of whole steps whose end runs most smoothly into its start

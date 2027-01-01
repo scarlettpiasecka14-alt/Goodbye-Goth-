@@ -7,13 +7,13 @@
 //   DUVET BURRITO (purple): punches bounce off and she gets some health back. A heavy attack knocks her out of it, and wrapping up makes his heavy ready again.
 //   POP-UP ADS (purple): js/bosses/phone-zombie-ads.js.
 // ART: her hurt reactions are Scarlett's clip (tools/build_phonezombie_clips.py). The rest is a STAND-IN until her other clips arrive: her one standing picture, tilted and moved by code (tools/build_phonezombie_art.py). The duvet roll is drawn by code.
-import { SH } from '../engine/shared.js?v=12290';
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12290';
-import { createAds } from './phone-zombie-ads.js?v=12290';
+import { SH } from '../engine/shared.js?v=12300';
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12300';
+import { createAds } from './phone-zombie-ads.js?v=12300';
 
 // Turn a move off here and she never uses it (nothing else needs changing).
 const MOVES = { scroll: true, slipper: true, duvet: true, ads: true };
-const DIR = 'assets/characters/phonezombie/', V = '?v=12290';
+const DIR = 'assets/characters/phonezombie/', V = '?v=12300';
 const pics = {}, clips = {}, arena = new Image();
 export function preloadPhoneZombie() {
     if (pics.body) return;
@@ -34,6 +34,7 @@ export function createPhoneZombie(api) {
     const B_WRAP = 900, B_MS = 7500, B_HEAL = 2, B_EVERY = 1000, B_UNWRAP = 500, DAZE_MS = 3400, B_FIRST = .75, B_COOL = 26000;
     const A_MS = 950, A_COOL = 15000, HURT_MS = 620, HEAVY_MS = 1250, DEATH_MS = 2300;
 
+    const COUNT_AT = [[0, 1], [450, 7], [1750, 27], [3650, 34], [5100, 53], [7200, 60.9]];   // the countdown: [ms, picture of her yawn clip]. The numbers come up at 0, 1800, 3600 and 5400 (FIGHT)
     let state = 'idle', start = 0, nextAt = 0, last = null, sinceSnort = 0, face = 'left', walking = 0, walkT = 0;
     let hurtAt = -1e9, hurtHeavy = false, leanAt = -1e9, bumpAt = -1e9, missed = 0, cdSeen = -1e9, cdElapsed = 0;
     let floor = 0, posts = [], postAt = 0, tickAt = 0, slip = null, duvetAt = 0, healAt = 0, adsAt = 0, asked = {}, told = false;
@@ -192,8 +193,8 @@ export function createPhoneZombie(api) {
         if (state === 'death') { const t = ease(e / 1500); p.lean = -1.42 * t; p.sy = 1 - .05 * t; p.dy = -20 * t; p.glow = 1 - clamp01((e - 1500) / 300); return p; }
         if (now - hurtAt < (hurtHeavy ? HEAVY_MS : HURT_MS)) { const sheet = hurtHeavy ? 'heavy' : 'hurt'; if (has(sheet)) { p.clip = [sheet, (now - hurtAt) / (hurtHeavy ? HEAVY_MS : HURT_MS) * clips[sheet].frames.length]; return p; } const q = (now - hurtAt) / (hurtHeavy ? HEAVY_MS : HURT_MS), k = Math.pow(1 - q, 1.6) * (hurtHeavy ? 1 : .6); p.lean = -.46 * k; p.dx = -44 * k; p.sy = 1 - .08 * k; return p; }
         if (now - leanAt < LEAN_MS * 2) { const k = Math.sin(clamp01((now - leanAt) / (LEAN_MS * 2)) * Math.PI); p.lean = -.34 * Math.pow(k, .7); p.dx = -22 * k; }
-        // 3-2-1-FIGHT: her yawn clip plays once across the whole countdown as soon as a sheet called 'count' exists. Until then another video starts on every number.
-        if (now - cdSeen < 150 && has('count')) { p.clip = ['count', clamp01(cdElapsed / (ZOMBIE_COUNTDOWN_PHASE_MS * 4)) * (clips.count.frames.length - 1)]; return p; }
+        // 3-2-1-FIGHT: one huge yawn. It starts on 3, her arm is right up all through 2, and she is back on her phone by FIGHT.
+        if (now - cdSeen < 150 && has('count')) { const k = COUNT_AT, t = cdElapsed, i = Math.max(1, k.findIndex(q => t < q[0])), [a, b] = t >= k[k.length - 1][0] ? [k[k.length - 1], k[k.length - 1]] : [k[i - 1], k[i]]; p.clip = ['count', mix(a[1], b[1], clamp01((t - a[0]) / (b[0] - a[0] || 1)))]; return p; }
         if (now - cdSeen < 150) { const t = cdElapsed % ZOMBIE_COUNTDOWN_PHASE_MS; p.glow = 1 + .8 * (1 - clamp01(t / 300)); return p; }   // 3-2-1: another video on every number
         if (state === 'snort') { const j = Math.max(0, Math.sin(e / 62)) * (e < SNORT_MS - 300 ? 1 : 0); p.dy = -7 * j; p.sy += .018 * j; p.lean += .06; p.glow = 1.5; }
         else if (state === 'dazed') { p.lean = .09 * Math.sin(e / 260); p.sy = .97; }

@@ -10,7 +10,7 @@
 // No white or coloured flashes on a hit (project rule): a hit is shown by her hurt clip, a small push back and a squash only.
 // Numbers marked PROVISIONAL are for Scarlett to tune after playing.
 
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12290';   // V11.95: the shared countdown beat
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12300';   // V11.95: the shared countdown beat
 const DIR = 'assets/level3/arabella';
 const atlases = {};
 const arena = new Image();
@@ -18,18 +18,18 @@ const chainTile = new Image();
 const tomImg = new Image();   // Tom rides the goat (Scarlett, 24 Dec)
 const goatImg = new Image();   // her goat, side-on and facing RIGHT (Scarlett to supply assets/level3/arabella/goat.png); a code-drawn goat stands in until then
 let requested = false;
-import { createRunes } from './arabella-runes.js?v=12290';
+import { createRunes } from './arabella-runes.js?v=12300';
 export function preloadArabella() {
     if (requested) return;
     requested = true;
     arena.src = 'assets/level3/arabella-arena.png';
-    goatImg.src = `${DIR}/goat.png?v=12290`;
+    goatImg.src = `${DIR}/goat.png?v=12300`;
     tomImg.src = 'assets/characters/tom/tom-front.webp';
-    chainTile.src = `${DIR}/chain-tile.png?v=12290`;   // 29 Dec: Scarlett's own chain picture (one repeating stretch of worn iron links)
-    fetch(`${DIR}/atlas_data.json?v=12290`).then(r => r.json()).then(data => {
+    chainTile.src = `${DIR}/chain-tile.png?v=12300`;   // 29 Dec: Scarlett's own chain picture (one repeating stretch of worn iron links)
+    fetch(`${DIR}/atlas_data.json?v=12300`).then(r => r.json()).then(data => {
         for (const name of ['intro', 'hurt', 'walk', 'whip', 'omen', 'evil', 'trap', 'goatride', 'mutter']) {
             const d = data[name]; if (!d) continue;
-            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=12290`; return img; });
+            const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=12300`; return img; });
             atlases[name] = { sheets, frames: d.frames, ground: d.groundY || null };
         }
     }).catch(() => {});

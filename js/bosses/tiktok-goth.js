@@ -7,15 +7,15 @@
 // ART: Scarlett's clips so far are standing, hurt (light hits), heavy (heavy hits, and when she is unplugged), walk, scroll (followers, blocked, chat decides) and smack (first version, 1 Jan: the code adds the lunge,
 // the lean and the three hits, because in the clip she only flicks her wrist once; a three-smack clip is on its way). Everything else is a STAND-IN: the standing picture leaning, jumping and floating. A real clip is used by itself as soon as its sheet is in atlas_data.json
 // under one of the names in CLIPS (pose() below says which move looks for which name). Build the sheets with tools/build_tiktok_clips.py. All her sheets face LEFT.
-import { actionHint } from '../controls.js?v=12290';
+import { actionHint } from '../controls.js?v=12300';
 
 // ---- SIZE AND PLACE (PROVISIONAL: Scarlett has not seen her in the game yet)
 const TALL = 440;            // hair to sole, in px. Olly is 300
 const FLOOR_DOWN = 102, OLLY_DOWN = 9;                            // how much lower than the usual line they both stand, the same as in Ginger's fight
 const HALF_LINE = { text: 'Don\u2019t worry, gothies, I\u2019ll be back. I just need to charge my phone.', ms: 3000 };   // Scarlett's line (31 Dec), working version. Her followers are called the gothies
 
-const DIR = 'assets/characters/tiktok', V = '?v=12290';
-const CLIPS = ['idle', 'walk', 'hurt', 'heavy', 'smack', 'flash', 'scroll', 'walkdead', 'plug', 'charge'];   // walkdead = the walk with her phone switched off; plug = shock, plugging in, her half-health line; charge = floating
+const DIR = 'assets/characters/tiktok', V = '?v=12300';
+const CLIPS = ['idle', 'walk', 'hurt', 'heavy', 'smack', 'flash', 'scroll', 'walkdead', 'plug', 'charge', 'count'];   // walkdead = the walk with her phone switched off; plug = shock, plugging in, her half-health line; charge = floating
 const atlases = {}, followerArt = [new Image(), new Image(), new Image()], arena = new Image(), faces = [2, 3, 4].map(n => ({ n, img: new Image() }));
 const FOLLOWER_FACES = [1, -1, -1];                              // which way each follower's phone points in their picture (1 = right)
 const FACE_CROP = { 2: [118, 0, 196], 3: [138, 18, 194], 4: [132, 18, 206] };   // Olly's face in his own hurt pictures: x, y, size
@@ -88,6 +88,8 @@ export function createTiktokGoth(api) {
     const DIE_MS = 1000, PLUG_MS = 1500, CLIMB = .023, CHARGER_HP = 10, CHARGER_HEAVY = 4, CHARGER_REACH = 200, GUARD_EVERY = 2100, GUARD_MAX = 3, DROP_MS = 1700, JACK_MS = 300, PLUGGED_MS = 1250;   // CLIMB = share of her whole health per second while she charges
     const HURT_MS = 520, HEAVY_MS = 1050, FADE_MS = 110;
 
+    const COUNT_AT = [[0, 0], [620, 14], [1500, 22], [2050, 31], [3300, 40], [3850, 48], [5350, 68], [6250, 78], [7200, 87]];   // the countdown: [ms, picture of her selfies clip]. One selfie on each number (0, 1800, 3600), arm down on FIGHT (5400)
+    let cdSeen = -1e9, cdElapsed = 0;
     let state = 'idle', start = 0, nextAt = Infinity, last = null, face = 'left', enraged = false, deathAt = 0;
     let turn = null, walking = 0, hurtAt = -1e9, hurtBad = false, hitAt = -1e9, wind = 0, struck = false, fromX = 0, toX = 0, smacks = 3, landed = 0;
     let followers = [], likes = [], puffs = [], post = null, flashAt = -1e9, dazzled = false, blindUntil = 0;
@@ -198,6 +200,7 @@ export function createTiktokGoth(api) {
     function pose(now, e) {
         const doll = o => { const n = 10, t = now / 95 % (n * 2 - 2); return { tilt: 0, lift: 0, sq: Math.sin(now / 430) * .3, index: t < n ? t : n * 2 - 2 - t, ...o }; };
         if (deathAt) { const q = ease((now - deathAt) / 700); return doll({ tilt: 13 * q, sq: 1.6 * q }); }
+        if (now - cdSeen < 150 && has('count')) return marks('count', cdElapsed, COUNT_AT);   // 3-2-1: peace sign, hand behind her head, tongue out with a hand on her hip
         if (state === 'smack') {                                  // wind up by her cheek, then the phone goes across and back, across and back, with her whole body behind it
             const t0 = smackAt(0), end = smackAt(smacks - 1) + SMACK_HIT + SMACK_AFTER, pic = [[0, 0], [wind * .55, 7], [wind * .9, 10.5], [wind, 11]], lean = [[0, 0], [wind * .5, -8], [wind * .88, -14]];
             for (let i = 0; i < smacks; i++) { const t = smackAt(i), out = i % 2 === 0; pic.push([t - 70, out ? 13 : 19], [t, out ? 16 : 14], [t + 130, out ? 20 : 10]); lean.push(...(out ? [[t, 29, 1], [t + 130, 25]] : [[t, 23], [t + 130, 13]])); }
@@ -310,6 +313,7 @@ export function createTiktokGoth(api) {
         },
         onHalf(now) { enraged = true; look(); plugIn(now, true); },
         resumeHalf() { enraged = true; },
+        countdownTick(now, ms) { cdSeen = now; cdElapsed = ms; },
         start(now) { cleanUp(); set('idle', now); nextAt = Infinity; api.setX(api.W - 330); face = 'left'; },
         ready(now) { nextAt = now + 700; if (enraged) plugIn(now, false); },   // Try Again after half health starts from the moment she plugs in
         die(now) { cleanUp(); deathAt = now; api.status(''); return 1500; },   // a boss has no death clip: her defeat cutscene (still to come) takes over here

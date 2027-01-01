@@ -2,7 +2,7 @@
 // Every ad has one tiny real X. Some also have a big friendly FAKE X: shooting that opens another ad. Hitting the advert anywhere else does nothing.
 // They never cover the floor, so the warning rings can always be seen, there is a limit on how many can be up, and each one gives up by itself in the end.
 // Controls (the same as Arabella's runes): mouse = hold left-click, aim, let go. Keyboard = hold F, move keys pick which X, let go. Controller = hold LT or RT, the stick picks, let go.
-import { actionForKey } from '../controls.js?v=12290';
+import { actionForKey } from '../controls.js?v=12300';
 
 // Approved by Scarlett, 1 Jan. Each is [headline, small print, button, colours]
 const ADS = [

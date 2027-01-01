@@ -4,16 +4,16 @@
 // STAND-IN: the arm whack (her one-armed pose with the loose arm drawn on top). The loose arm is cut from her standing picture (tools/build_russianbot_art.py).
 // Her moves: ARM THROW (yellow: duck or dodge), REPLY GUY (purple: comments pile up, smash them), CAPTCHA (purple: a race, js/bosses/russian-bot-captcha.js),
 // FAKE ACCOUNTS (purple: js/bosses/russian-bot-fakes.js, can be lifted out: see MOVES). Two extras are NOT confirmed by Scarlett: the arm crawling back, and the pink ARM WHACK.
-import { SH } from '../engine/shared.js?v=12290';
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12290';
-import { createCaptcha, preloadCaptcha } from './russian-bot-captcha.js?v=12290';
-import { createFakes } from './russian-bot-fakes.js?v=12290';
+import { SH } from '../engine/shared.js?v=12300';
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12300';
+import { createCaptcha, preloadCaptcha } from './russian-bot-captcha.js?v=12300';
+import { createFakes } from './russian-bot-fakes.js?v=12300';
 
 // Turn a move off here and she never uses it (nothing else needs changing).
 const MOVES = { throw: true, reply: true, captcha: true, fakes: true, whack: true };
 const ARM_CRAWLS = true;   // after the throw the arm walks back to her on its fingers. false = it just drops, and she picks it up
 
-const DIR = 'assets/characters/russianbot/', V = '?v=12290';
+const DIR = 'assets/characters/russianbot/', V = '?v=12300';
 const pics = {}, clips = {};   // clips: { frames: [x, y, w, h, offX, offY] measured from the middle of her boots, body: her height in the clip }
 const garden = new Image();   // her arena: the rose courtyard (Scarlett's picture, 1 Jan)
 export function preloadRussianBot() {
@@ -41,6 +41,7 @@ export function createRussianBot(api) {
     const HURT_MS = 620, HEAVY_MS = 1200, DEATH_MS = 3000;
 
     const LIGHT_AT = [0, 60, 280, 380, 480], HEAVY_AT = [0, 50, 90, 130, 170, 210, 250, 290, 330, 390, 480, 570, 660, 860, 950, 1040, 1120];   // ms at which each picture of her hurt clips comes up
+    const COUNT_AT = [[0, 1], [800, 21], [2600, 50.9], [4100, 21], [5350, 50.9], [5750, 60], [7200, 60.9]];   // the countdown: [ms, picture of her claw clip]. The numbers come up at 0, 1800, 3600 and 5400 (FIGHT)
     let state = 'idle', start = 0, nextAt = 0, holdUntil = 0, last = null, face = 'left', walking = 0, walkT = 0, born = 0;
     let hurtAt = 0, hurtHeavy = false, hits = [], cdSeen = -1e9, cdElapsed = 0, prevX = null, reachAt = 0;
     let arm = null;                                       // { mode: 'held' | 'fly' | 'floor' | 'back', x, y, ... } while it is off her shoulder; null = attached
@@ -279,7 +280,9 @@ export function createRussianBot(api) {
         const p = { lean: 0, sy: 1, dx: 0, dy: 0, arm: 0, noArm: !!arm };
         const tick = Math.floor(now / 110), jerk = ((tick * 7919) % 11) / 11 - .5;   // she moves in small steps, like a machine
         p.sy = 1 + .008 * Math.sin(Math.floor(now / 90) * .09 * 3);
-        if (now - cdSeen < 150) { const t = cdElapsed % ZOMBIE_COUNTDOWN_PHASE_MS; p.arm = -.18 * (1 - clamp01(t / 160)); p.dx = t < 120 ? jerk * 8 : 0; return p; }   // 3-2-1: her claw clicks up a notch on every number
+        if (now - cdSeen < 150 && has('count')) {   // 3-2-1: she lifts her claw on 3, it spins at the wrist, faster with every number, and snaps back into place on FIGHT
+            const k = COUNT_AT, i = k.findIndex(q => cdElapsed < q[0]); p.sy = 1; p.clip = ['count', i < 1 ? k[i < 0 ? k.length - 1 : 0][1] : mix(k[i - 1][1], k[i][1], (cdElapsed - k[i - 1][0]) / (k[i][0] - k[i - 1][0]))]; return p; }
+        if (now - cdSeen < 150) { const t = cdElapsed % ZOMBIE_COUNTDOWN_PHASE_MS; p.arm = -.18 * (1 - clamp01(t / 160)); p.dx = t < 120 ? jerk * 8 : 0; return p; }   // (only if the clip is missing)
         if (state === 'death') { if (has('death')) { p.clip = ['death', e / DEATH_MS * clips.death.frames.length]; return p; } const t = e / DEATH_MS; p.dx = t < .35 ? jerk * 26 : 0; p.lean = t < .35 ? jerk * .12 : -ease((t - .35) / .4) * 1.5; p.dy = t > .35 ? ease((t - .35) / .4) * -14 : 0; return p; }
         if (hurtAt && now - hurtAt < (hurtHeavy ? HEAVY_MS : HURT_MS) && (state === 'idle' || state === 'reply')) {
             const sheet = hurtHeavy ? 'heavy' : 'hurt';

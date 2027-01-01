@@ -13,6 +13,7 @@ def clean(path):   # the shared green-screen key, then the last of the green tak
     c[..., 1] = np.minimum(g, np.maximum(r, r * .3 + b * .7)).astype(np.uint8); return c
 CLIPS = {
     # light hits: thrown back, then straight to upright again, without the big swing forward towards Olly. Heavy hits: the whole thing.
+    'count': {'count': list(range(1, 62))},   # the 3-2-1: a huge yawn. After 61 she stands still
     'hurt': {'hurt': [9, 10, 12, 13, 14, 15, 16, 40, 42, 44, 47], 'heavy': [9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 24, 26, 27, 28, 29, 30, 32, 34, 36, 38, 40, 42, 44, 47]},
 }
 def pack(name, frames, wide=2400):
