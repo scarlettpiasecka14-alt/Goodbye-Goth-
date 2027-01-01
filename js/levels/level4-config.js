@@ -7,7 +7,7 @@
    All coordinates are world pixels on that joined map. Walkable paths come from tools/build_level4_walk.py (see them with ?level=4&walk=1).
 
    PLACEHOLDER marks everything waiting for Scarlett's art or wording. */
-import { LEVEL4_WALK_RLE } from './level4-walk.js?v=12250';
+import { LEVEL4_WALK_RLE } from './level4-walk.js?v=12270';
 
 const ENC1 = 'assets/encounters/level1/', ENC4 = 'assets/encounters/level4/';
 
@@ -15,19 +15,19 @@ export const LEVEL4 = {
     number: 4,
     name: 'CANDYLAND',   // PLACEHOLDER name
     loadingText: 'Loading...',
-    mapBg: 'assets/environment/level4-map-bg.webp?v=12250',
+    mapBg: 'assets/environment/level4-map-bg.webp?v=12270',
     walkRle: LEVEL4_WALK_RLE,
     worldW: 3072,
     seamX: 1536,          // where the bright picture meets the corrupted one (a soft code mist hides the join)
     mapZoom: 1.5,         // same framing as Level 1
     start: { x: 410, y: 580 },
-    combatBackground: 'assets/arenas/level4-arena-bright.webp?v=12250',
+    combatBackground: 'assets/arenas/level4-arena-bright.webp?v=12270',
 
     // Each enemy names its own arena: the bright one on the left half of the map, the corrupted one on the right.
     enemies: () => [
-        { x: 1390, y: 860, type: 'icegoth', name: 'ICE GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Falling Daggers • Blizzard • Stomp • Ice Wall', foe: 'icegoth', arena: 'assets/arenas/level4-arena-bright.webp?v=12250' },
+        { x: 1390, y: 860, type: 'icegoth', name: 'ICE GOTH', hp: 100, maxHp: 100, dead: false, pattern: 'Falling Daggers • Blizzard • Stomp • Ice Wall', foe: 'icegoth', arena: 'assets/arenas/level4-arena-bright.webp?v=12270' },
         // The second fight: both of them at once, in the corrupted arena (js/bosses/fire-ice-goth.js). hp = 60 each; the fight keeps a bar for each goth.
-        { x: 2155, y: 740, type: 'fireice', name: 'FIRE GOTH & ICE GOTH', hp: 120, maxHp: 120, dead: false, pattern: 'Freeze and Fry • Steam Cloud • Tornado • Human Slingshot', foe: 'fireice', arena: 'assets/arenas/level4-arena-corrupted.webp?v=12250' }
+        { x: 2155, y: 740, type: 'fireice', name: 'FIRE GOTH & ICE GOTH', hp: 120, maxHp: 120, dead: false, pattern: 'Freeze and Fry • Steam Cloud • Tornado • Human Slingshot', foe: 'fireice', arena: 'assets/arenas/level4-arena-corrupted.webp?v=12270' }
     ],
     chainHard: null,
     relationshipChallenge: { x: 1175, y: 425 },
@@ -35,7 +35,7 @@ export const LEVEL4 = {
     key: { x: 2560, y: 325 },                      // the syrup, in front of the factory
     gate: { x: 2745, y: 800 },                     // the boat (its icon is drawn 58 px above this, like the Level 1 lock)
     gateNear: { x: 2650, y: 765, r: 130 },         // where Olly has to stand to use the syrup: on the dock
-    gateIcon: ENC4 + 'boat-gate-icon-placeholder.svg?v=12250',   // PLACEHOLDER
+    gateIcon: ENC4 + 'boat-gate-icon-placeholder.svg?v=12270',   // PLACEHOLDER
 
     fogPatches: [
         // one bank over each thing to find
@@ -76,12 +76,12 @@ export const LEVEL4 = {
     encounters: {
         iceGoth: {
             role: 'iceGoth', name: 'ICE GOTH', species: 'Gothica Glacialis (placeholder name)',
-            image: 'assets/characters/icegoth/ice-goth-encounter.webp?v=12250',   // PLACEHOLDER card: her own picture over the Level 4 arena
+            image: 'assets/characters/icegoth/ice-goth-encounter.webp?v=12270',   // PLACEHOLDER card: her own picture over the Level 4 arena
             text: '(Placeholder wording for Ice Goth.) Are you ready?'
         },
         fireIceGoth: {
             role: 'fireIceGoth', name: 'FIRE GOTH & ICE GOTH', species: '(Placeholder name)',
-            image: 'assets/characters/firegoth/fire-ice-encounter.webp?v=12250',   // PLACEHOLDER card: their own frames over the corrupted arena
+            image: 'assets/characters/firegoth/fire-ice-encounter.webp?v=12270',   // PLACEHOLDER card: their own frames over the corrupted arena
             text: '(Placeholder wording for the two of them together.) Are you ready?'
         },
         relationshipChallenge: {
@@ -96,14 +96,14 @@ export const LEVEL4 = {
         },
         lockedGate: {
             role: 'lockedGate', name: 'THE GATE',
-            image: ENC4 + 'boat-gate-placeholder.webp?v=12250',   // PLACEHOLDER: Scarlett's own map, cropped to the boat
+            image: ENC4 + 'boat-gate-placeholder.webp?v=12270',   // PLACEHOLDER: Scarlett's own map, cropped to the boat
             text: 'A boat, tied to the dock. It will not start.'
         }
     },
 
     // Scarlett's question and answers (23 Dec). shuffle: the four answers change places each time it opens.
     princessQuestionData: {
-        image: ENC1 + 'princess-question-art.webp?v=12250',
+        image: ENC1 + 'princess-question-art.webp?v=12270',
         shuffle: true,
         question: "What's the best way to flirt with a goth? (Not that you should be, you scandalous rake. You've got a missus, you know.)",
         answers: [
@@ -128,29 +128,29 @@ export const LEVEL4 = {
     },
 
     defeat: {
-        icegoth: { image: 'assets/characters/icegoth/ice-goth-defeated.webp?v=12250', title: 'ICE GOTH DEFEATED!', copy: '(Placeholder wording.)' },   // PLACEHOLDER card: the last frame of her death clip over the arena
-        fireice: { image: 'assets/characters/firegoth/fire-ice-defeated.webp?v=12250', title: 'FIRE GOTH AND ICE GOTH DEFEATED!', copy: '(Placeholder wording.)' }   // PLACEHOLDER card: the last frames of their death clips
+        icegoth: { image: 'assets/characters/icegoth/ice-goth-defeated.webp?v=12270', title: 'ICE GOTH DEFEATED!', copy: '(Placeholder wording.)' },   // PLACEHOLDER card: the last frame of her death clip over the arena
+        fireice: { image: 'assets/characters/firegoth/fire-ice-defeated.webp?v=12270', title: 'FIRE GOTH AND ICE GOTH DEFEATED!', copy: '(Placeholder wording.)' }   // PLACEHOLDER card: the last frames of their death clips
     },
 
     // USE on the syrup, standing on the dock. PLACEHOLDER until the boat cutscene exists: put its path in gateCutsceneVideo and it plays instead of this still.
     gateCutsceneVideo: null,
-    gateCutsceneStill: ENC4 + 'boat-gate-placeholder.webp?v=12250',
+    gateCutsceneStill: ENC4 + 'boat-gate-placeholder.webp?v=12270',
     gateCutsceneBeats: ['(Placeholder: the boat cutscene goes here.)'],
 
     boss: {
         name: 'The Pink Princess Goth', species: 'Gothica Pastellus',
-        image: ENC4 + 'boss-card-placeholder.webp?v=12250',   // PLACEHOLDER: Scarlett's concept picture over her corrupted arena
+        image: ENC4 + 'boss-card-placeholder.webp?v=12270',   // PLACEHOLDER: Scarlett's concept picture over her corrupted arena
         text: '(Placeholder: her encounter card is still to come.)',
         fight: 'ginger', music: 'boss', deathCutscene: null, aftermath: null, combatName: 'THE PINK PRINCESS GOTH', maxHp: 380
     },
     bossPreview: {   // her two finished animations. Only shown if fight above is set back to null
-        backdrop: 'assets/arenas/level4-arena-corrupted.webp?v=12250',
+        backdrop: 'assets/arenas/level4-arena-corrupted.webp?v=12270',
         clips: [
-            { src: 'assets/characters/pinkprincess/preview/walk.webp?v=12250', w: 413, h: 560, cols: 8, n: 61, fps: 12, moves: true },
-            { src: 'assets/characters/pinkprincess/preview/dance.webp?v=12250', w: 411, h: 560, cols: 8, n: 61, fps: 12, moves: false }
+            { src: 'assets/characters/pinkprincess/preview/walk.webp?v=12270', w: 413, h: 560, cols: 8, n: 61, fps: 12, moves: true },
+            { src: 'assets/characters/pinkprincess/preview/dance.webp?v=12270', w: 411, h: 560, cols: 8, n: 61, fps: 12, moves: false }
         ]
     },
     complete: {   // PLACEHOLDER until her defeat cutscene and the Level 4 Complete picture exist
-        image: ENC4 + 'boss-card-placeholder.webp?v=12250', big: 'Congratulations', sub: '(Placeholder.)', ask: 'Ready for Level 5?'
+        image: ENC4 + 'boss-card-placeholder.webp?v=12270', big: 'Congratulations', sub: '(Placeholder.)', ask: 'Ready for Level 5?'
     }
 };

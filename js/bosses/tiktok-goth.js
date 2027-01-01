@@ -1,20 +1,21 @@
 // Goodbye Goth - The TikTok Goth (the E-Girl), Level 5's boss (moves agreed with Scarlett, 31 Dec).
 // She runs on Level 1's fight screen like Ginger: level1.js hands her `api` (positions, damage, rings, sounds) and she does the rest.
-// Moves: PHONE SMACK (pink: punch her to stop it, or dodge; if it lands his face is posted), FLASH (purple: turn his back or be blinded), THE GOTHIES (purple: her followers. They film him and their likes heal her; one punch each),
+// Moves: PHONE SMACK (pink: left, right, left. Punch her to stop it at any point, or roll away; if the last one lands his face is posted), FLASH (purple: turn his back or be blinded), THE GOTHIES (purple: her followers. They film him and their likes heal her; one punch each),
 // BLOCKED (purple: one of his buttons stops working), and after half health CHAT DECIDES (purple: a poll picks her next move).
 // HALF HEALTH, once: her phone dies, she plugs it in and floats while her health climbs. Olly breaks the charger, and the number it reached is the health she carries on with.
 //
-// ART: she only has one clip so far (standing with her phone up). Every other move is a STAND-IN: that picture leaning, jumping and floating. A real clip is used by itself as soon as its sheet is in
-// atlas_data.json under one of the names in CLIPS (pose() below says which move looks for which name). All her sheets face LEFT.
-import { actionHint } from '../controls.js?v=12250';
+// ART: Scarlett's clips so far are standing, hurt (light hits), heavy (heavy hits, and when she is unplugged), walk, scroll (followers, blocked, chat decides) and smack (first version, 1 Jan: the code adds the lunge,
+// the lean and the three hits, because in the clip she only flicks her wrist once; a three-smack clip is on its way). Everything else is a STAND-IN: the standing picture leaning, jumping and floating. A real clip is used by itself as soon as its sheet is in atlas_data.json
+// under one of the names in CLIPS (pose() below says which move looks for which name). Build the sheets with tools/build_tiktok_clips.py. All her sheets face LEFT.
+import { actionHint } from '../controls.js?v=12270';
 
 // ---- SIZE AND PLACE (PROVISIONAL: Scarlett has not seen her in the game yet)
 const TALL = 440;            // hair to sole, in px. Olly is 300
 const FLOOR_DOWN = 102, OLLY_DOWN = 9;                            // how much lower than the usual line they both stand, the same as in Ginger's fight
 const HALF_LINE = { text: 'Don\u2019t worry, gothies, I\u2019ll be back. I just need to charge my phone.', ms: 3000 };   // Scarlett's line (31 Dec), working version. Her followers are called the gothies
 
-const DIR = 'assets/characters/tiktok', V = '?v=12250';
-const CLIPS = ['idle', 'walk', 'hurt', 'heavy', 'smack', 'flash', 'scroll', 'charge'];
+const DIR = 'assets/characters/tiktok', V = '?v=12270';
+const CLIPS = ['idle', 'walk', 'hurt', 'heavy', 'smack', 'flash', 'scroll', 'walkdead', 'plug', 'charge'];   // walkdead = the walk with her phone switched off; plug = shock, plugging in, her half-health line; charge = floating
 const atlases = {}, followerArt = [new Image(), new Image(), new Image()], arena = new Image(), faces = [2, 3, 4].map(n => ({ n, img: new Image() }));
 const FOLLOWER_FACES = [1, -1, -1];                              // which way each follower's phone points in their picture (1 = right)
 const FACE_CROP = { 2: [118, 0, 196], 3: [138, 18, 194], 4: [132, 18, 206] };   // Olly's face in his own hurt pictures: x, y, size
@@ -58,9 +59,9 @@ function bend(x, y, tilt) {
     if (h > BEND_HI) { cx += Math.sin(t) * (h - BEND_HI); cy -= Math.cos(t) * (h - BEND_HI); }
     return [cx + x * Math.cos(a), cy + x * Math.sin(a), a];
 }
-function drawBent(c, index, t) {
-    const pack = atlases.idle; if (!has('idle')) return false;
-    if (Math.abs(t) < .3) return drawFrame(c, 'idle', index);
+function drawBent(c, name, index, t) {
+    const pack = atlases[name]; if (!has(name)) return false;
+    if (Math.abs(t) < .3) return drawFrame(c, name, index);
     const f = pack.frames[Math.max(0, Math.min(pack.frames.length - 1, Math.floor(index)))], k = RS / pack.scale, top = f[5] * RS, bot = top + f[3] * k;
     const slice = (y0, y1, over) => { const [x, y, a] = bend(0, y0, t), s0 = (y0 - top) / k, sh = Math.min((y1 - y0 + over) / k, f[3] - s0); c.save(); c.translate(x, y); c.rotate(a); c.drawImage(pack.img, f[0], f[1] + s0, f[2], sh, f[4] * RS, 0, f[2] * k, sh * k); c.restore(); };
     slice(-BEND_LO, bot, 0);
@@ -74,24 +75,24 @@ function label(c, text, x, y, size, color) { c.save(); c.textAlign = 'center'; c
 const count = n => n >= 1000 ? (n / 1000).toFixed(1) + 'K' : String(Math.floor(n));
 // ALL PLACEHOLDER wording from here down: Scarlett has not approved any of it.
 const BUTTONS = { punch: 'Punch', dodge: 'Dodge', jump: 'Jump', heavy: 'Heavy' };
-const POLL = { smack2: 'Smack him twice', flash: 'Flash him', summon: 'Send in the gothies', block: 'Block him' };
+const POLL = { smack2: 'Smack him silly', flash: 'Flash him', summon: 'Send in the gothies', block: 'Block him' };
 
 export function createTiktokGoth(api) {
     preloadTiktokGoth();
     // ---- numbers. All PROVISIONAL, for Scarlett to tune
-    const WALK_SPEED = 215, TURN_MS = 260, NEAR = 300, FAR = 520;
-    const SMACK_WIND = 820, SMACK_HIT = 150, SMACK_AFTER = 520, SMACK_REACH = 300, SMACK_LUNGE = 170, SMACK_DMG = 16, SECOND_WIND = 560;
+    const WALK_SPEED = 215, WALK_FPS = 23.3, WALK_JOIN = 11, TURN_MS = 260, NEAR = 300, FAR = 520;
+    const SMACK_WIND = 820, SMACK_HIT = 150, SMACK_GAP = 370, SMACK_AFTER = 520, SMACK_REACH = 300, SMACK_LUNGE = 170, SMACK_STEP = 60, SMACK_DMG = 4, LAST_DMG = 8;   // GAP = time from one smack to the next, STEP = how far she follows him between them
     const FLASH_WIND = 1500, FLASH_AFTER = 420, FLASH_DMG = 5, BLIND_MS = 3400, HUFF_MS = 1500;
     const SUMMON_WIND = 950, LIKE_EVERY = 1500, LIKE_HEAL = 2, FILM_MS = 10000, RUN_SPEED = 560, FOLLOWER_H = 268, FOLLOWER_REACH = 185;
     const BLOCK_WIND = 950, BLOCK_MS = 5000, BLOCK_DMG = 3, POLL_MS = 2700;
-    const DIE_MS = 1000, PLUG_MS = 1500, CLIMB = .023, CHARGER_HP = 10, CHARGER_HEAVY = 4, CHARGER_REACH = 200, GUARD_EVERY = 2100, GUARD_MAX = 3, DROP_MS = 1700;   // CLIMB = share of her whole health per second while she charges
-    const HURT_MS = 520, HEAVY_MS = 900;
+    const DIE_MS = 1000, PLUG_MS = 1500, CLIMB = .023, CHARGER_HP = 10, CHARGER_HEAVY = 4, CHARGER_REACH = 200, GUARD_EVERY = 2100, GUARD_MAX = 3, DROP_MS = 1700, JACK_MS = 300, PLUGGED_MS = 1250;   // CLIMB = share of her whole health per second while she charges
+    const HURT_MS = 520, HEAVY_MS = 1050, FADE_MS = 110;
 
     let state = 'idle', start = 0, nextAt = Infinity, last = null, face = 'left', enraged = false, deathAt = 0;
-    let turn = null, walking = 0, hurtAt = -1e9, hurtBad = false, hitAt = -1e9, wind = 0, struck = false, fromX = 0, toX = 0, combo = 0;
+    let turn = null, walking = 0, hurtAt = -1e9, hurtBad = false, hitAt = -1e9, wind = 0, struck = false, fromX = 0, toX = 0, smacks = 3, landed = 0;
     let followers = [], likes = [], puffs = [], post = null, flashAt = -1e9, dazzled = false, blindUntil = 0;
     let blocked = null, blockEnd = 0, denied = -1e9, poll = null, polledAt = -1e9, summonedAt = -1e9;
-    let hold = false, spoke = 0, charger = null, guardAt = 0, frac = 0, low = null, cur = null, flashFrom = null;
+    let hold = false, spoke = 0, charger = null, guardAt = 0, frac = 0, low = null, cur = null, prev = null, prevAt = 0, flashFrom = null;
     const asked = {};
     const dir = () => face === 'right' ? 1 : -1, clampX = v => Math.max(180, Math.min(api.W - 180, v)), quick = () => enraged ? .86 : 1;
     const hurtMs = () => hurtBad ? HEAVY_MS : HURT_MS, blind = now => now < blindUntil, blockOn = now => blocked && now < blockEnd ? blocked : null;
@@ -118,8 +119,8 @@ export function createTiktokGoth(api) {
     function begin(id, now) {
         last = id; look();
         if (id === 'smack' || id === 'smack2') {
-            const again = combo > 0; if (!again) combo = id === 'smack2' ? 2 : 1; last = 'smack'; set('smack', now); wind = (again ? SECOND_WIND : SMACK_WIND * quick()) + api.olly.hold(240); fromX = toX = api.getX();
-            api.olly.expectHit(wind); teach('pink'); api.status(again ? 'And again, for the people at the back.' : 'She poses. This selfie is going to hurt.');
+            last = 'smack'; set('smack', now); smacks = id === 'smack2' ? 5 : 3; landed = 0; wind = SMACK_WIND * quick() + api.olly.hold(240); fromX = toX = api.getX();
+            api.olly.expectHit(wind); teach('pink'); api.status('She poses. This selfie is going to hurt.');
         }
         else if (id === 'flash') { set('flash', now); wind = FLASH_WIND * quick(); teach('purple'); api.status('Flash on. Turn your back on her.'); }
         else if (id === 'summon') { set('summon', now); wind = SUMMON_WIND; teach('purple'); api.status('She has told the gothies where he is.'); }
@@ -171,7 +172,7 @@ export function createTiktokGoth(api) {
     }
     // ---- half health: her phone dies, she plugs it in
     function plugIn(now, fresh) {
-        followers.forEach(f => { if (standing(f)) { f.st = 'out'; f.at = now; } }); likes = []; blocked = poll = null; blindUntil = 0; combo = 0;
+        followers.forEach(f => { if (standing(f)) { f.st = 'out'; f.at = now; } }); likes = []; blocked = poll = null; blindUntil = 0;
         const side = api.playerX() < api.W / 2 ? 1 : -1; set('dying', now); if (!fresh) start = now - DIE_MS; hold = true; spoke = 0; fromX = api.getX(); toX = side > 0 ? api.W - 210 : 210;
         charger = { x: toX - side * 175, hp: CHARGER_HP, hit: -1e9, at: now, broken: false }; frac = .5; api.setHpFrac(.5); api.status('');
     }
@@ -180,7 +181,7 @@ export function createTiktokGoth(api) {
         if (broken) { set('drop', now); puff(charger.x, api.floorY - 110, 18, 460, now, 'spark'); api.shake?.(.7); api.warnSfx?.('slam', .8); api.status(`Unplugged at ${Math.round(frac * 100)} percent. HIT HER!`); }
         else { charger.left = now; api.status('Fully charged. That is not ideal.'); rest(now, 900); }
     }
-    function cleanUp() { followers = []; likes = []; blocked = poll = post = charger = null; blindUntil = 0; flashAt = -1e9; hold = false; combo = 0; }
+    function cleanUp() { followers = []; likes = []; blocked = poll = post = charger = null; blindUntil = 0; flashAt = -1e9; hold = false; }
     // ---- standing about
     function updateIdle(dt, now) {
         const x = api.getX(), d = api.playerX() - x, dist = Math.abs(d), to = d >= 0 ? 'right' : 'left', due = now >= nextAt;
@@ -188,27 +189,45 @@ export function createTiktokGoth(api) {
         if (turn) { if (now - turn.at >= TURN_MS / 2) face = turn.to; if (now - turn.at >= TURN_MS) turn = null; return; }
         if (face !== to) { turn = { at: now, to }; walking = 0; return; }
         if (due && dist < 900) { begin(pick(dist, now), now); return; }
-        const go = dist > (walking ? NEAR + 40 : FAR); if (go) { if (!walking) walking = now; api.setX(clampX(x + dir() * WALK_SPEED * Math.min(1, (now - walking) / 200) * dt)); } else walking = 0;
+        const step = walking ? ((now - walking) / 1000 * WALK_FPS) % 15 : 0, go = dist > (walking ? NEAR + 40 : FAR) || has('walk') && step > 1.5 && dist > NEAR - 60; if (go) { if (!walking) walking = now; api.setX(clampX(x + dir() * WALK_SPEED * Math.min(1, (now - walking) / 200) * dt)); } else walking = 0;
     }
     // ---- the picture she is on: a real clip if it has arrived (played through over ms), otherwise her stand-in pose
     const real = (name, t, ms, more) => has(name) ? { clip: name, index: clamp01(t / ms) * (atlases[name].frames.length - .01), ...more } : null;
+    const marks = (name, t, k, more) => has(name) ? { clip: name, index: along(t, k), ...more } : null;   // k = [[ms, picture number in that sheet], ...]
     const loop = (name, t, fps, more) => has(name) ? { clip: name, index: t / 1000 * fps % atlases[name].frames.length, ...more } : null;
     function pose(now, e) {
         const doll = o => { const n = 10, t = now / 95 % (n * 2 - 2); return { tilt: 0, lift: 0, sq: Math.sin(now / 430) * .3, index: t < n ? t : n * 2 - 2 - t, ...o }; };
         if (deathAt) { const q = ease((now - deathAt) / 700); return doll({ tilt: 13 * q, sq: 1.6 * q }); }
-        if (state === 'smack') { const end = wind + SMACK_HIT + SMACK_AFTER; return real('smack', e, end) || doll({ tilt: along(e, [[0, 0], [wind * .4, -9], [wind * .82, -13], [wind + SMACK_HIT * .5, 34, 1], [wind + SMACK_HIT + 160, 30], [end, 0]]), lift: along(e, [[wind * .7, 0], [wind * .9, 26], [wind + SMACK_HIT * .5, 0, 1]]) }); }
+        if (state === 'smack') {                                  // wind up by her cheek, then the phone goes across and back, across and back, with her whole body behind it
+            const t0 = smackAt(0), end = smackAt(smacks - 1) + SMACK_HIT + SMACK_AFTER, pic = [[0, 0], [wind * .55, 7], [wind * .9, 10.5], [wind, 11]], lean = [[0, 0], [wind * .5, -8], [wind * .88, -14]];
+            for (let i = 0; i < smacks; i++) { const t = smackAt(i), out = i % 2 === 0; pic.push([t - 70, out ? 13 : 19], [t, out ? 16 : 14], [t + 130, out ? 20 : 10]); lean.push(...(out ? [[t, 29, 1], [t + 130, 25]] : [[t, 23], [t + 130, 13]])); }
+            pic.push([end, 28]); lean.push([end, 0]); const more = { tilt: along(e, lean), lift: along(e, [[wind * .7, 0], [wind * .9, 26], [t0, 0, 1]]) }; return marks('smack', e, pic, more) || doll(more);
+        }
         if (state === 'flash') return real('flash', e, wind + FLASH_AFTER) || doll({ tilt: along(e, [[0, 0], [wind * .7, 7], [wind, 9], [wind + 80, 4], [wind + FLASH_AFTER, 0]]) });
-        if (state === 'huff') return doll({ tilt: -5 + Math.sin(e / 70) * 1.6 * (1 - clamp01(e / 500)), sq: .5 });
-        if (state === 'summon' || state === 'block' || state === 'poll') return real('scroll', e, state === 'poll' ? POLL_MS : wind + 350) || doll({ tilt: -4 + Math.sin(now / 120) * 1.2 });
+        if (state === 'huff') return marks('hurt', e, [[0, 15], [HUFF_MS * .7, 10], [HUFF_MS, 15]], { rock: Math.sin(e / 70) * .8 * (1 - clamp01(e / 600)) }) || doll({ tilt: -5 + Math.sin(e / 70) * 1.6 * (1 - clamp01(e / 500)), sq: .5 });
+        if (state === 'summon' || state === 'block' || state === 'poll') return scrolling(e, state === 'poll' ? POLL_MS : wind + 350) || doll({ tilt: -4 + Math.sin(now / 120) * 1.2 });
+        if (state === 'dying' && has('plug')) {
+            if (e >= DIE_MS && has('walkdead')) { const q = clamp01((e - DIE_MS) / PLUG_MS); return { clip: 'walkdead', index: (5.5 + Math.round(Math.abs(toX - fromX) / 138) * 7.5 * ease(q)) % 15 }; }   // she scurries to the socket, feet keeping up with the floor
+            return marks('plug', e, [[0, 0], [420, 5]], { rock: e > 300 ? Math.sin(e / 38) * .5 * (1 - clamp01((e - 300) / 500)) : 0 });
+        }
+        if (state === 'line' && has('plug')) return e < PLUGGED_MS ? marks('plug', e, [[0, 5], [JACK_MS, 10.6], [JACK_MS + 1, 11], [850, 16], [PLUGGED_MS, 23]]) : { clip: 'plug', index: 23 + there((e - PLUGGED_MS) / 125, 19) };
+        if (state === 'charge' && has('charge')) { const up = ease(e / 900); return { clip: 'charge', index: there(e / 120, atlases.charge.frames.length), lift: 78 * up + Math.sin(e / 520) * 9 * up }; }
         if (state === 'dying') { const q = e - DIE_MS; return doll({ dead: true, tilt: q < 0 ? along(e, [[0, 0], [250, 12], [DIE_MS, 9]]) + (e < 600 ? Math.sin(e / 40) * 2 : 0) : 12 * Math.sin(clamp01(q / PLUG_MS) * Math.PI), lift: q > 0 ? Math.abs(Math.sin(q / 150)) * 12 * (1 - clamp01(q / PLUG_MS)) : 0 }); }
-        if (state === 'line' || state === 'charge') { const up = ease(e / 700) * (state === 'line' ? .35 : 1) + (state === 'charge' ? .35 * (1 - ease(e / 700)) : 0), o = { lift: 78 * up + Math.sin(now / 520) * 9 * up, tilt: -5 * up + Math.sin(now / 700) * 2 }; return loop('charge', e, 12, o) || doll(o); }
-        if (state === 'drop') return doll({ lift: along(e, [[0, 78], [260, 0, 1]]), tilt: along(e, [[0, -5], [260, 22], [600, 17], [DROP_MS - 300, 15], [DROP_MS, 0]]) + Math.sin(e / 180) * 2, sq: along(e, [[240, 0], [300, 2.4], [560, .6]]) });
-        const hu = now - hurtAt; if (hu < hurtMs()) return real(hurtBad ? 'heavy' : 'hurt', hu, hurtMs()) || doll({ tilt: (hurtBad ? -27 : -15) * Math.pow(1 - hu / hurtMs(), 1.3), lift: hurtBad ? 34 * Math.sin(clamp01(hu / 380) * Math.PI) : 0, sq: 1.1 * Math.sin(Math.PI * clamp01(hu / 260)) });
+        if (state === 'line' || state === 'charge') { const up = ease(e / 700) * (state === 'line' ? .35 : 1) + (state === 'charge' ? .35 * (1 - ease(e / 700)) : 0), o = { lift: 78 * up + Math.sin(now / 520) * 9 * up, tilt: -5 * up + Math.sin(now / 700) * 2 }; return doll(o); }
+        if (state === 'drop') return e < 200 && has('heavy') && has('charge') ? { clip: 'charge', index: 5, lift: 78 * (1 - (e / 200) * (e / 200)) } : marks('heavy', e, [[200, 0], [290, 1.5], [900, 7], [1250, 12], [DROP_MS, 14.9]], { sq: 0 }) || doll({ lift: along(e, [[0, 78], [260, 0, 1]]), tilt: along(e, [[0, -5], [260, 22], [600, 17], [DROP_MS - 300, 15], [DROP_MS, 0]]) + Math.sin(e / 180) * 2, sq: along(e, [[240, 0], [300, 2.4], [560, .6]]) });
+        const hu = now - hurtAt; if (hu < hurtMs()) return (hurtBad ? marks('heavy', hu, [[0, 0], [110, 2], [480, 7], [800, 11.5], [HEAVY_MS, 14.9]]) : marks('hurt', hu, [[0, 0], [90, 3], [260, 6], [HURT_MS, 15]])) || doll({ tilt: (hurtBad ? -27 : -15) * Math.pow(1 - hu / hurtMs(), 1.3), lift: hurtBad ? 34 * Math.sin(clamp01(hu / 380) * Math.PI) : 0, sq: 1.1 * Math.sin(Math.PI * clamp01(hu / 260)) });
         if (turn) return doll({ thin: Math.max(.45, Math.abs(1 - 2 * clamp01((now - turn.at) / TURN_MS))) });
-        if (walking) return loop('walk', now - walking, 12) || doll({ tilt: 6 + Math.sin((now - walking) / 105) * 2, lift: Math.abs(Math.sin((now - walking) / 210)) * 11 });
+        if (walking) return loop('walk', now - walking + WALK_JOIN / WALK_FPS * 1000, WALK_FPS) || doll({ tilt: 6 + Math.sin((now - walking) / 105) * 2, lift: Math.abs(Math.sin((now - walking) / 210)) * 11 });
         return doll({});
     }
-    const phoneAt = p => { const [x, y] = p?.clip ? PHONE : bend(PHONE[0], PHONE[1], p?.tilt || 0); return [api.getX() + x * -dir(), api.floorY + y - (p?.lift || 0)]; };
+    function scrolling(t, ms) {                                    // phone closer, finger up, tap tap tap, then a glance at Olly as it takes effect
+        if (!has('scroll')) return null;
+        const a = 300, b = ms - 330; return { clip: 'scroll', phone: t > 200 && t < b + 100, index: t < a ? t / a * 9 : t < b ? 10 + (t - a) / 1000 * 14 % 17 : 27 + clamp01((t - b) / 330) * 6.9 };
+    }
+    const lineAt = () => has('plug') ? PLUGGED_MS : 0;             // she plugs in first (the cable goes in at JACK_MS), then says her line
+    const there = (t, n) => { t %= n * 2 - 2; return t < n ? t : n * 2 - 2 - t; };   // forwards then backwards through n pictures, so a loop never jumps
+    const smackAt = i => wind + SMACK_HIT * .5 + i * SMACK_GAP;   // when smack number i lands
+    const phoneAt = p => { const f = p?.clip && atlases[p.clip]?.frames[Math.floor(p.index)], [x, y] = f?.length > 6 ? [f[6] * RS, f[7] * RS] : p?.clip ? [PHONE[0] - (p.phone ? 16 * RS : 0), PHONE[1] + (p.phone ? 47 * RS : 0)] : bend(PHONE[0], PHONE[1], p?.tilt || 0); return [api.getX() + x * -dir(), api.floorY + y - (p?.lift || 0)]; };
     // ---- drawing
     function ring(c, ...a) { c.save(); c.translate(0, -18); api.ring(c, ...a); api.ring(c, ...a); c.restore(); }   // drawn twice: her carpet is purple and pink too
     function shadowAt(c, x, y, w, a) { c.save(); c.translate(x, y); c.scale(1, .17); const g = c.createRadialGradient(0, 0, w * .3, 0, 0, w); g.addColorStop(0, `rgba(10,3,20,${.85 * a})`); g.addColorStop(.55, `rgba(10,3,20,${.5 * a})`); g.addColorStop(1, 'rgba(10,3,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, w, 0, 7); c.fill(); c.restore(); }
@@ -246,7 +265,7 @@ export function createTiktokGoth(api) {
     }
     function drawCable(c, now, p) {
         if (!charger || charger.broken || charger.left || (state !== 'line' && state !== 'charge')) return;
-        const [x1, y1] = phoneAt(p), x0 = charger.x, y0 = api.floorY - 178, mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 90, at = t => [(1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * mx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * my + t * t * y1];
+        const inn = state === 'line' && has('plug') ? ease((now - start) / JACK_MS) : 1, [fx, fy] = phoneAt(p), x0 = charger.x, y0 = api.floorY - 178, x1 = x0 + (fx - x0) * inn, y1 = y0 + (fy + 62 * RS - y0) * inn, mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 90, at = t => [(1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * mx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * my + t * t * y1];
         c.save(); c.lineCap = 'round'; for (const [w, col] of [[11, '#150a1c'], [6, '#ff7cc0']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); c.stroke(); }
         if (state === 'charge') for (let i = 0; i < 3; i++) { const [x, y] = at((now / 900 + i / 3) % 1); c.fillStyle = '#b6ffcd'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); } c.restore();
     }
@@ -286,7 +305,7 @@ export function createTiktokGoth(api) {
         shieldHit(now, heavy) { if (state !== 'charge' || !charger || !heavy) return false; followers.filter(f => standing(f) && Math.abs(f.x - api.playerX()) < FOLLOWER_REACH).forEach(f => pop(f, now)); hitCharger(CHARGER_HEAVY, now); return true; },   // a heavy hit clears the followers in front of it too
         onHit(now, heavy) {
             hitAt = now;
-            if (state === 'smack' && !struck) { hurtBad = !!heavy; hurtAt = now; combo = 0; rest(now, heavy ? 1300 : 950); api.status('Interrupted! Terrible angle anyway.'); return; }
+            if (state === 'smack' && landed < smacks) { hurtBad = !!heavy; hurtAt = now; rest(now, heavy ? 1300 : 950); api.status('Interrupted! Terrible angle anyway.'); return; }
             if (state === 'idle') { if (!(hurtBad && now - hurtAt < 500)) { hurtBad = !!heavy; hurtAt = now; } turn = null; nextAt = Math.max(nextAt, hurtAt + hurtMs() + 40); api.setX(clampX(api.getX() + (api.getX() >= api.playerX() ? 1 : -1) * 16)); }
         },
         onHalf(now) { enraged = true; look(); plugIn(now, true); },
@@ -304,13 +323,16 @@ export function createTiktokGoth(api) {
             if (blocked && now >= blockEnd) { blocked = null; api.status('Unblocked.'); }
             if (state === 'idle') return updateIdle(dt, now);
             if (state === 'smack') {
-                if (!struck && e < wind * .75) { look(); const gap = Math.abs(px - x); toX = clampX(x + dir() * Math.max(0, Math.min(SMACK_LUNGE, gap - 190))); fromX = x; }   // she steps in as she swings
+                if (!landed && e < wind * .75) { look(); const gap = Math.abs(px - x); toX = clampX(x + dir() * Math.max(0, Math.min(SMACK_LUNGE, gap - 190))); fromX = x; }   // she steps in as she swings
                 else if (e < wind) api.setX(fromX + (toX - fromX) * ease((e / wind - .75) / .25));
-                if (!struck && e >= wind + SMACK_HIT * .5) {
-                    struck = true; api.sfx('olly-heavy-attack', .6, 1.3);
-                    if (api.hurt(SMACK_DMG, SMACK_REACH, 'PHONE SMACK', { push: 70 })) { post = { at: now, f: Math.floor(Math.random() * 3), likes: 9000 + Math.random() * 80000, side: x > px ? -1 : 1 }; api.shake?.(.3); api.status('Smile. It is already online.'); }
+                else if (landed && landed < smacks && Math.abs(px - x) > 190) api.setX(clampX(x + dir() * SMACK_STEP / SMACK_GAP * 1000 * dt));   // and keeps coming a little between them, so walking backwards is not enough on its own but a roll is
+                if (landed < smacks && e >= smackAt(landed)) {
+                    const n = ++landed, final = n === smacks, was = api.getX(); struck = true; api.sfx('olly-heavy-attack', .6, n % 2 ? 1.3 : 1.5);
+                    const inFront = (px - was) * dir() > -40, hit = inFront && api.hurt(final ? LAST_DMG : SMACK_DMG, SMACK_REACH, 'PHONE SMACK', { push: final ? 70 : 12 });   // rolled behind her = the rest miss
+                    if (hit) { api.shake?.(final ? .35 : .15); api.status(final ? 'Smile. It is already online.' : n % 2 ? 'Left.' : 'Right.'); }
+                    if (hit && final) post = { at: now, f: Math.floor(Math.random() * 3), likes: 9000 + Math.random() * 80000, side: x > px ? -1 : 1 };
                 }
-                if (e >= wind + SMACK_HIT + SMACK_AFTER * (combo > 1 ? .45 : 1)) { if (combo > 1) { combo--; begin('smack2', now); } else { combo = 0; rest(now, 800); } }
+                if (e >= smackAt(smacks - 1) + SMACK_HIT + SMACK_AFTER) rest(now, 800);
             } else if (state === 'flash') {
                 if (!struck) look();
                 if (!struck && e >= wind) {
@@ -332,7 +354,7 @@ export function createTiktokGoth(api) {
             } else if (state === 'poll') { look(); if (e >= POLL_MS) { const id = poll.opts[poll.win]; poll = null; begin(id, now); } }
             else if (state === 'dying') {
                 if (e >= DIE_MS) { const q = clamp01((e - DIE_MS) / PLUG_MS); if (spoke === 0) { spoke = 1; face = toX > fromX ? 'right' : 'left'; } api.setX(fromX + (toX - fromX) * ease(q)); if (q >= 1) { look(); set('line', now); } }
-            } else if (state === 'line') { look(); if (e >= HALF_LINE.ms + 250) { hold = false; set('charge', now); api.hudClass('charging', true); teach('purple'); guardAt = now + 1100; api.status(`She is charging. Break the charger (${actionHint('attack')}).`); [-1, 1].forEach(s => guard(now, s)); } }
+            } else if (state === 'line') { look(); if (!struck && e >= JACK_MS && has('plug')) { struck = true; const [fx, fy] = phoneAt(cur); puff(fx, fy + 40, 8, 260, now, 'spark'); } if (e >= lineAt() + HALF_LINE.ms + 250) { hold = false; set('charge', now); api.hudClass('charging', true); teach('purple'); guardAt = now + 1100; api.status(`She is charging. Break the charger (${actionHint('attack')}).`); [-1, 1].forEach(s => guard(now, s)); } }
             else if (state === 'charge') {
                 look(); frac = Math.min(1, frac + CLIMB * dt); api.setHpFrac(frac);
                 if (now >= guardAt) { guardAt = now + GUARD_EVERY; if (followers.filter(standing).length < GUARD_MAX) guard(now, 0); }
@@ -349,20 +371,22 @@ export function createTiktokGoth(api) {
         },
         draw(c, now) {
             const e = now - start, x = api.getX(), fy = api.floorY, px = api.playerX();
-            if (state === 'smack' && !struck) ring(c, px, 125, 'pink', e / (wind + SMACK_HIT * .5), false, now, wind);
+            if (state === 'smack' && !struck) ring(c, px, 125, 'pink', e / smackAt(0), false, now, wind);
             if (['flash', 'summon', 'block'].includes(state) && !struck) ring(c, state === 'summon' ? x : px, 120, 'purple', e / wind, false, now, wind);
             if (state === 'poll') ring(c, x, 120, 'purple', e / POLL_MS, false, now, POLL_MS);
-            const p = pose(now, e), h = clamp01((now - hitAt) / 300), jolt = h < 1 && !deathAt ? (x >= px ? 1 : -1) * 13 * Math.pow(1 - h, 2) : 0; cur = p;
-            c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.translate(x + jolt, fy - (p.lift || 0)); c.scale((face === 'left' ? 1 : -1) * (p.thin || 1), 1);
-            if (state === 'charge') { c.shadowColor = 'rgba(125,255,168,.85)'; c.shadowBlur = 20 + 8 * Math.sin(now / 330); }
-            let ok; if (p.clip) ok = drawFrame(c, p.clip, p.index); else { c.scale(1 + .045 * p.sq, 1 - .05 * p.sq); ok = drawBent(c, p.index, p.tilt); }
-            if (!ok) { c.fillStyle = 'rgba(190,120,255,.4)'; c.beginPath(); c.ellipse(0, -TALL / 2, 70, TALL / 2, 0, 0, 7); c.fill(); }   // her art has not arrived yet
-            c.restore();
-            drawCable(c, now, p);
+            const p = pose(now, e), h = clamp01((now - hitAt) / 300), jolt = h < 1 && !deathAt ? (x >= px ? 1 : -1) * 13 * Math.pow(1 - h, 2) : 0, was = cur; cur = { ...p, face };
+            const at = (q, f, alpha) => {
+                c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.translate(x + jolt, fy - (q.lift || 0)); c.scale((f === 'left' ? 1 : -1) * (q.thin || 1), 1); if (q.rock) c.rotate(q.rock * Math.PI / 180);
+                if (state === 'charge') { c.shadowColor = 'rgba(125,255,168,.85)'; c.shadowBlur = 20 + 8 * Math.sin(now / 330); }
+                if (q.sq) c.scale(1 + .045 * q.sq, 1 - .05 * q.sq); const ok = drawBent(c, q.clip || 'idle', q.index, q.tilt || 0); c.restore(); return ok;
+            };
+            if (was && was.clip !== p.clip && was.face === face && !p.thin && p.clip !== 'hurt' && p.clip !== 'heavy') { prev = was; prevAt = now; } const mix = prev ? (now - prevAt) / FADE_MS : 1; if (mix >= 1 || mix < 0) prev = null;
+            drawCable(c, now, p); const ok = at(p, face, 1); if (prev) at(prev, prev.face, 1 - mix);   // one clip melts into the next
+            if (!ok) { c.save(); c.translate(x, fy); c.fillStyle = 'rgba(190,120,255,.4)'; c.beginPath(); c.ellipse(0, -TALL / 2, 70, TALL / 2, 0, 0, 7); c.fill(); c.restore(); }   // her art has not arrived yet
             for (const f of followers) if (f.guard) drawFollower(c, f, now);
             const [fx, fy2] = phoneAt(p);
             if (['flash', 'summon', 'block', 'poll'].includes(state) && !(struck && e > wind + 150)) drawIcon(c, state, fx - dir() * -34, fy2 - 62 - Math.sin(now / 200) * 4, ease(e / 200));
-            if (state === 'dying' && e > 200) drawIcon(c, 'dead', fx + dir() * 34, fy2 - 62, ease((e - 200) / 200));   // her battery is empty
+            if (state === 'dying' && e > 200 || state === 'line' && has('plug') && e < JACK_MS) drawIcon(c, 'dead', fx + dir() * 34, fy2 - 62, ease((e - 200) / 200));   // her battery is empty
             if (state === 'flash' && !struck) { const q = clamp01(e / wind), r = 14 + 46 * q * q; const g = c.createRadialGradient(fx, fy2, 0, fx, fy2, r); g.addColorStop(0, `rgba(255,236,250,${.35 + .45 * q})`); g.addColorStop(1, 'rgba(226,170,240,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.beginPath(); c.arc(fx, fy2, r, 0, 7); c.fill(); c.restore(); }   // it only ever grows: nothing flickers
             for (const l of likes) drawHeart(c, l.x, l.y, 13);
             for (const q of puffs) { const t = (now - q.born) / q.life; if (q.kind === 'heart') drawHeart(c, q.x, q.y, q.r * 1.2, 1 - t); else { c.save(); c.globalAlpha = 1 - t; c.strokeStyle = '#a8ffc4'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(q.x - q.vx * .035, q.y - q.vy * .035); c.stroke(); c.restore(); } }
@@ -375,7 +399,7 @@ export function createTiktokGoth(api) {
                 const [ax, ay] = flashFrom || (flashFrom = phoneAt(cur)), top = dazzled ? .84 : .2, a = top * ease(t / 250) * (dazzled ? 1 - ease((t - 1700) / (BLIND_MS - 1700)) : 1 - ease((t - 250) / 550));
                 if (a > .004) { const g = c.createRadialGradient(ax, ay, 0, ax, ay, 1500); g.addColorStop(0, `rgba(236,214,238,${a})`); g.addColorStop(1, `rgba(196,160,212,${a * .93})`); c.fillStyle = g; c.fillRect(-40, -FLOOR_DOWN - 40, api.W + 80, api.H + 80); }
             } else flashFrom = null;
-            if (state === 'line' && e < HALF_LINE.ms) drawBubble(c, x, fy - TALL - 96, HALF_LINE.text);
+            if (state === 'line' && e >= lineAt() && e < lineAt() + HALF_LINE.ms) drawBubble(c, x, fy - TALL - 96, HALF_LINE.text);
             if (state === 'charge') {
                 label(c, `${Math.floor(frac * 100)}%`, x, fy - TALL - 112, 46, '#a6ffc3');
                 if (e < 6000) label(c, `${actionHint('attack')}: BREAK THE CHARGER`, Math.max(230, Math.min(api.W - 230, charger.x)), fy - 300, 22, '#ffd1ea');
