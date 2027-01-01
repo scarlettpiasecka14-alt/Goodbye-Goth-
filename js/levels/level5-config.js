@@ -162,7 +162,7 @@ export const LEVEL5 = {
     journalPlaces: [],
     boss: {   // Reached by the cheat 'tiktok' for now: the key and the gate (the lift) still need Scarlett's decisions
         name: 'The TikTok Goth', species: 'Gothica TikTokica',
-        image: 'assets/encounters/level5/boss-card-placeholder.webp?v=12330',   // PLACEHOLDER: her picture over the Filming Room
+        image: 'assets/encounters/level5/tiktok-goth-encounter.webp?v=12330',   // Scarlett's card (1 Jan)
         text: '(Placeholder: her encounter card is still to come.)',
         fight: 'tiktok', music: 'boss', deathCutscene: null, aftermath: null, combatName: 'THE TIKTOK GOTH', maxHp: 340
     },
