@@ -102,26 +102,26 @@ export const LEVEL5 = {
     encounters: {
         russianBotGoth: {
             role: 'russianBotGoth', name: 'RUSSIAN BOT GOTH', species: 'Placeholder name',
-            image: 'assets/characters/russianbot/russian-bot-encounter.webp?v=12310',   // PLACEHOLDER card: her own picture over the garden
+            image: 'assets/encounters/level5/russian-bot-encounter.webp?v=12310',   // Scarlett's card (1 Jan)
             text: '(Placeholder wording for the Russian Bot Goth.) Are you ready?'
         },
         phoneZombieGoth: {
             role: 'phoneZombieGoth', name: 'IPHONE ZOMBIE GOTH', species: 'Placeholder name',
-            image: 'assets/characters/phonezombie/encounter.webp?v=12310',   // PLACEHOLDER card: her own picture over her arena
+            image: 'assets/encounters/level5/phone-zombie-encounter.webp?v=12310',   // Scarlett's card (1 Jan)
             text: '(Placeholder wording for the iPhone Zombie Goth.) Are you ready?'
         },
         relationshipChallenge: {
             role: 'relationshipChallenge', name: 'RELATIONSHIP CHALLENGE',
-            image: 'assets/encounters/level1/relationship-challenge-encounter.webp',   // PLACEHOLDER picture (the standard card) and wording
+            image: 'assets/encounters/level5/perfect-photo-start.webp?v=12310',   // Scarlett's card (1 Jan). PLACEHOLDER wording
             text: 'The Perfect Photo: she poses, you take the picture. Fit her in the frame and snap before she moves. Every photo gets posted, so three bad ones and she takes her phone back. Are you ready?'
         },
-        // PLACEHOLDER picture (Scarlett's lift room) and wording. Shown until Olly has this level's item, which is not decided yet.
         princessQuestion: {
             role: 'princessQuestion', name: 'PRINCESS QUESTION',
             image: 'assets/encounters/level1/princess-question-encounter.webp',
             text: 'Are you ready?'
         },
-        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: IMG + 'lift-room.webp?v=12310', text: 'A lift. The doors are shut.' }
+        // Scarlett's card (1 Jan), PLACEHOLDER wording. Shown until Olly has this level's item, which is not decided yet.
+        lockedGate: { role: 'lockedGate', name: 'THE GATE', image: 'assets/encounters/level5/lift-gate.webp?v=12310', text: 'A lift. The doors are shut.' }
     },
     // Scarlett's question and answers (28 Dec). shuffle: the four answers change places each time it opens.
     princessQuestionData: {
@@ -137,15 +137,15 @@ export const LEVEL5 = {
         completedTitle: 'CONGRATULATIONS!',
         completedCopy: 'Correct.'   // PLACEHOLDER wording
     },
-    relationshipCompleted: {   // PLACEHOLDER picture and wording
-        image: 'assets/encounters/level1/relationship-challenge-completed.webp', title: 'CHALLENGE COMPLETE!', copy: 'Six photos, all of them postable.'
+    relationshipCompleted: {   // Scarlett's picture (1 Jan), PLACEHOLDER wording
+        image: 'assets/encounters/level5/perfect-photo-complete.webp?v=12310', title: 'CHALLENGE COMPLETE!', copy: 'Six photos, all of them postable.'
     },
     relationshipFailed: {
-        image: 'assets/encounters/level1/relationship-challenge-encounter.webp', title: 'NOT THIS TIME', copy: 'She has taken her phone back.'
+        image: 'assets/encounters/level5/perfect-photo-start.webp?v=12310', title: 'NOT THIS TIME', copy: 'She has taken her phone back.'
     },
     defeat: {
-        phonezombie: { image: 'assets/characters/phonezombie/defeated.webp?v=12310', title: 'IPHONE ZOMBIE GOTH DEFEATED!', copy: '(Placeholder wording.)' },   // PLACEHOLDER card: her picture, lying down in her arena
-        russianbot: { image: 'assets/characters/russianbot/russian-bot-defeated.webp?v=12310', title: 'RUSSIAN BOT GOTH DEFEATED!', copy: '(Placeholder wording.)' }   // PLACEHOLDER card: the end of her death clip in the garden
+        phonezombie: { image: 'assets/encounters/level5/phone-zombie-defeated.webp?v=12310', title: 'IPHONE ZOMBIE GOTH DEFEATED!', copy: '(Placeholder wording.)' },   // Scarlett's card (1 Jan)
+        russianbot: { image: 'assets/encounters/level5/russian-bot-defeated.webp?v=12310', title: 'RUSSIAN BOT GOTH DEFEATED!', copy: '(Placeholder wording.)' }   // Scarlett's card (1 Jan)
     },
     // The Lens of Desire (curiosity): x, y = the floor in front of its flight case, shelf = the top of the case, rests = where the two photos land
     // (Olly's, then Tom's), noticeR = how near Olly comes before it wakes, reach = how near he must be to pick up a photo,

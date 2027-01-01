@@ -379,6 +379,18 @@ function showLevel3Intro(carryOver){
   );
 }
 
+// Level 5's title card (Scarlett's art, 1 Jan). To use her gold version instead, change this to 'assets/story/level5-entrance-gold.webp'.
+const LEVEL5_TITLE_CARD = 'assets/story/level5-entrance.webp';
+function showLevel5Intro(carryOver){
+  playMusic('');
+  showImageTransitionScreen(
+    LEVEL5_TITLE_CARD,
+    'Level 5: The Content House. Enter if you dare.',
+    () => { playMusic('map'); mountLevel1(false, 5, carryOver); },
+    'Level 5 entrance'
+  );
+}
+
 // Level 4's title card. There is no picture yet, so the plain text card shows; save the art as assets/story/level4-entrance.webp and it is used.
 function showLevel4Intro(carryOver){
   playMusic('');
@@ -577,7 +589,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   document.getElementById('win-ready')?.addEventListener('click',()=>{
     if(L2 && L2.number === 2){ const carryOver = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 3, carryOver); return; }   // Level 2's Ready goes on to Level 3 (same hand-over as the 'club' cheat)
     if(L2 && L2.number === 3){ const carryOver = level.carryState?.(); level.stop(); showLevel4Intro(carryOver); return; }   // Level 3's Ready goes on to Level 4, through its title card
-    if(L2 && L2.number === 4){ const carryOver = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 5, carryOver); return; }   // V12.17: Level 4's Ready goes on to Level 5 (map only for now), like the Level 5 cheat
+    if(L2 && L2.number === 4){ const carryOver = level.carryState?.(); level.stop(); showLevel5Intro(carryOver); return; }   // Level 4's Ready goes on to Level 5, through its title card
     if(L2 && L2.number === 5){ const carryOver = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 6, carryOver); return; }   // V12.25: Level 5's Ready goes on to Level 6, the same way
     if(L2){ const a = document.querySelector('#win .lc-ask'); if(a) a.textContent = `Level ${L2.number + 1} is still being built. Save and Quit for now - your progress is kept.`; return; }
     const carryOver = level.carryState?.();
@@ -724,6 +736,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   if(levelNum !== 4) level.cheat.goToLevel4 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 4, c); return true; };
   if(levelNum !== 5) level.cheat.goToLevel5 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 5, c); return true; };
   if(levelNum !== 6) level.cheat.goToLevel6 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 6, c); return true; };
+  if(levelNum !== 5) level.cheat.titleLevel5 = () => { const c = level.carryState?.(); level.stop(); showLevel5Intro(c); return true; };   // "go level 5" shows the title card first; the other Level 5 cheats still jump straight in
   registerCheats(level.cheat);
   level.start();
   if(loadSaved){

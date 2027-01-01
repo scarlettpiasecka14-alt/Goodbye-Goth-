@@ -131,7 +131,7 @@ function toggle(force) {
 const HELP = 'Codes: tune (fight sliders: speed, damage, warning time) | club (Level 3) | patricia | patricia skip | patricia win | patricia loss | chain goth | soul zombie (Level 3: the harder Soul Vault Zombie Goth) | chain win | chain loss | zombie goth | zombie win | zombie loss | win | loss | god | god off | heal | heavy | map | tutorial (show the combat tutorial and ring pop-ups again) | intro new | intro old | intro random (Zombie Goth 3-2-1 version) | level2 (jump to the end-of-Level-1 screen) | Level 2: devils fingers / df (+ win, loss) | sophia / sophia skip (works from Level 1 too: jumps to Level 2 first) (+ win, loss) | find princess (mark the mushroom game done) | mushrooms (play it) | tom | question | pendant (finish everything, get the key/pendant)';
 function goLevel(n) {
     if (hooks.level?.() === n) return 'Already in Level ' + n + '.';
-    const fn = hooks['goToLevel' + n];
+    const fn = hooks['titleLevel' + n] || hooks['goToLevel' + n];   // a level with a titleLevel hook shows its title card first
     return fn?.() ? 'Jumped to Level ' + n + '.' : 'Go back to the map first.';
 }
 function runCode(raw) {
