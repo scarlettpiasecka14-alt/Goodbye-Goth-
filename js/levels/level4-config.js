@@ -116,8 +116,8 @@ export const LEVEL4 = {
         completedCopy: 'Correct.'   // PLACEHOLDER wording
     },
 
-    relationshipCompleted: {   // PLACEHOLDER picture and wording
-        image: ENC1 + 'relationship-challenge-completed.webp',
+    relationshipCompleted: {   // Scarlett's picture 7; wording is a PLACEHOLDER
+        image: ENC4 + 'kisses-complete.webp',
         title: 'CHALLENGE COMPLETE!',
         copy: '100 kisses, every one of them in the right place.'
     },
