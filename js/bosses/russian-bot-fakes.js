@@ -62,7 +62,7 @@ export function createFakes(api, h) {
 let cut = null, src = null;
 function starPic() {   // a round patch of her hat with the star in it, cut out of her own picture once
     if (cut) return cut;
-    if (!src) { src = new Image(); src.src = 'assets/characters/russianbot/body.webp?v=12300'; }
+    if (!src) { src = new Image(); src.src = 'assets/characters/russianbot/body.webp?v=12310'; }
     if (!src.complete || !src.naturalWidth) return null;
     const k = src.naturalWidth / 899; cut = document.createElement('canvas'); cut.width = cut.height = 112;
     const g = cut.getContext('2d'); g.beginPath(); g.arc(56, 56, 52, 0, Math.PI * 2); g.clip(); g.drawImage(src, (582 - 56) * k, (142 - 56) * k, 112 * k, 112 * k, 0, 0, 112, 112);

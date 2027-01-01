@@ -6,18 +6,17 @@
 //   BAT SLIPPER (yellow): out at one height, back at the other. Duck the high one, jump the low one, or roll.
 //   DUVET BURRITO (purple): punches bounce off and she gets some health back. A heavy attack knocks her out of it, and wrapping up makes his heavy ready again.
 //   POP-UP ADS (purple): js/bosses/phone-zombie-ads.js.
-// ART: her hurt reactions are Scarlett's clip (tools/build_phonezombie_clips.py). The rest is a STAND-IN until her other clips arrive: her one standing picture, tilted and moved by code (tools/build_phonezombie_art.py). The duvet roll is drawn by code.
-import { SH } from '../engine/shared.js?v=12300';
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12300';
-import { createAds } from './phone-zombie-ads.js?v=12300';
+// ART: everything she does is one of Scarlett's clips (tools/build_phonezombie_clips.py). Standing still, swaying out of the way and the slipper in the air are her own picture, moved by code (tools/build_phonezombie_art.py).
+import { SH } from '../engine/shared.js?v=12310';
+import { createAds } from './phone-zombie-ads.js?v=12310';
 
 // Turn a move off here and she never uses it (nothing else needs changing).
 const MOVES = { scroll: true, slipper: true, duvet: true, ads: true };
-const DIR = 'assets/characters/phonezombie/', V = '?v=12300';
+const DIR = 'assets/characters/phonezombie/', V = '?v=12310';
 const pics = {}, clips = {}, arena = new Image();
 export function preloadPhoneZombie() {
     if (pics.body) return;
-    for (const n of ['body', 'body-one-slipper', 'slipper']) { pics[n] = new Image(); pics[n].src = DIR + n + '.webp' + V; }
+    for (const n of ['body', 'slipper']) { pics[n] = new Image(); pics[n].src = DIR + n + '.webp' + V; }
     fetch(DIR + 'atlas_data.json' + V).then(r => r.json()).then(d => { for (const n in d) { const img = new Image(); img.src = DIR + 'atlas/' + n + '.webp' + V; clips[n] = { ...d[n], img }; } }).catch(() => {});
     arena.src = 'assets/arenas/haunted-studio.webp' + V;
 }
@@ -28,13 +27,17 @@ export function createPhoneZombie(api) {
     preloadPhoneZombie();
     const H = 455, PW = 734, PH = 1485, RS = H / PH, FOOT = 352, PHONE = [115, 461];   // her height in the fight (Olly is 300), her picture's size (it faces LEFT), the middle of her feet and her phone in it
     // All numbers are PROVISIONAL: first guesses for Scarlett to tune. ms, px and damage.
-    const SNORT_MS = 2900, LEAN_MS = 330, SHUFFLE = 95;
+    const SNORT_MS = 2900, LEAN_MS = 330, SHUFFLE = 140, STEP = 7.5;   // STEP = how far the floor passes under her in each picture of her walk, so her feet do not slide
     const D_WARN = 1300, D_RUN = 4600, D_SPEED = 300, D_FAST = 350, D_NEAR = 205, D_DMG = 6, D_TICK = 700, P_GAP = 1250, P_DMG = 8, P_HALF = 62, P_H = 84;
     const S_WARN = 1050, S_SPEED = 900, S_TURN = 700, S_DMG = 11, S_HIGH = 232, S_LOW = 48, S_CATCH = 420;
-    const B_WRAP = 900, B_MS = 7500, B_HEAL = 2, B_EVERY = 1000, B_UNWRAP = 500, DAZE_MS = 3400, B_FIRST = .75, B_COOL = 26000;
-    const A_MS = 950, A_COOL = 15000, HURT_MS = 620, HEAVY_MS = 1250, DEATH_MS = 2300;
+    const B_WRAP = 1200, B_MS = 7500, B_HEAL = 2, B_EVERY = 1000, B_UNWRAP = 800, DAZE_MS = 3400, B_FIRST = .75, B_COOL = 26000;
+    const A_MS = 950, A_COOL = 15000, HURT_MS = 620, HEAVY_MS = 1250, DEATH_MS = 2700, MELT_MS = 160;   // MELT = how long one clip takes to melt into the next
 
     const COUNT_AT = [[0, 1], [450, 7], [1750, 27], [3650, 34], [5100, 53], [7200, 60.9]];   // the countdown: [ms, picture of her yawn clip]. The numbers come up at 0, 1800, 3600 and 5400 (FIGHT)
+    // which picture of a clip to show when: [[ms, picture], ...]
+    const SWIPE = { in: 800, loop: 19, n: 12, out: 400 }, SNORT = [[0, 0], [380, 9], [SNORT_MS - 400, 17], [SNORT_MS, 25.9]], DEATH = [[0, 0], [850, 15], [1500, 30], [1900, 32], [2300, 33], [2450, 34]];
+    const KICKED = 21, BARE = 34, WRAPPED = 24;             // kick: from picture 21 the slipper is gone, 34 = standing barefoot. duvet: from 24 on she is in it
+    let was = 'idle', shown = null, melt = null;
     let state = 'idle', start = 0, nextAt = 0, last = null, sinceSnort = 0, face = 'left', walking = 0, walkT = 0;
     let hurtAt = -1e9, hurtHeavy = false, leanAt = -1e9, bumpAt = -1e9, missed = 0, cdSeen = -1e9, cdElapsed = 0;
     let floor = 0, posts = [], postAt = 0, tickAt = 0, slip = null, duvetAt = 0, healAt = 0, adsAt = 0, asked = {}, told = false;
@@ -43,7 +46,7 @@ export function createPhoneZombie(api) {
     const dir = () => face === 'right' ? 1 : -1, half = () => api.hpFrac() < .5, safe = now => api.isDodging(now), clampX = v => Math.max(200, Math.min(api.W - 200, v));
     const teach = k => { if (!asked[k]) { asked[k] = true; api.queueRingTutorial(k); } };
     const look = () => { face = api.playerX() >= api.getX() ? 'right' : 'left'; };
-    function set(s, now) { state = s; start = now; walking = 0; }
+    function set(s, now) { was = state; state = s; start = now; walking = 0; }
     function rest(now, wait) { set('idle', now); nextAt = now + wait; }
     const wide = () => state === 'snort' || state === 'dazed';                 // the only times a punch or an arrow reaches her
     const has = n => ready(clips[n]?.img);
@@ -99,7 +102,7 @@ export function createPhoneZombie(api) {
         const px = api.playerX(), s = slip;
         if (s.mode === 'warn') {
             look(); if (e < S_WARN) return;
-            s.to = dir(); s.x = api.getX() + s.to * 90; s.y = api.floorY - 40; s.mode = 'out'; s.at = now; s.end = s.to > 0 ? Math.min(api.W - 90, px + 330) : Math.max(90, px - 330); api.sfx('olly-arrow-whoosh', .8, .8);
+            s.to = dir(); s.x = api.getX() + s.to * 170; s.y = api.floorY - 62; s.mode = 'out'; s.at = s.off = now; s.end = s.to > 0 ? Math.min(api.W - 90, px + 330) : Math.max(90, px - 330); api.sfx('olly-arrow-whoosh', .8, .8);
             return;
         }
         if (s.mode === 'turn') {   // it hangs in the air flapping, then rises or drops to the other height. The ring shows he is next.
@@ -147,7 +150,9 @@ export function createPhoneZombie(api) {
         force(id, now) { if (id === 'rest') return rest(now, 1e6); begin(id, now); }, peek: () => ({ state, ads: ads.peek(), slip: slip && { ...slip }, posts: posts.map(p => p.x), wide: wide() }),
         update(dt, now) {
             const x = api.getX(), px = api.playerX(), e = now - start, dist = Math.abs(px - x);
-            if (state === 'death') return;
+            if (state === 'death') {   // she needs room to lie down: she staggers away from Olly, or off the wall, as she goes
+                const side = Math.sign(x - px) || -dir(), to = Math.max(310, Math.min(api.W - 310, px + side * 400)); if (e < 1500) api.setX(x + Math.max(-230 * dt, Math.min(230 * dt, to - x))); return;
+            }
             ads.update(dt, now);
             if (e > 250 && state !== 'idle' && !wide()) teach(state === 'slipper' ? 'yellow' : 'purple');
             if (state === 'idle') {
@@ -155,7 +160,7 @@ export function createPhoneZombie(api) {
                 look();
                 if (now >= nextAt) return void begin(pick(now), now);
                 const want = dist > 430 ? 1 : 0, nx = clampX(x + (Math.sign(px - x) || 1) * want * SHUFFLE * dt);
-                walking = want && nx !== x ? 1 : 0; if (walking) { api.setX(nx); walkT += dt; }
+                walking = want && nx !== x ? 1 : 0; if (walking) { api.setX(nx); walkT += SHUFFLE * dt / STEP; } else walkT = 0;
             } else if (state === 'snort') { if (e >= SNORT_MS) rest(now, 350); }
             else if (state === 'dazed') { if (e >= DAZE_MS) { rest(now, 500); api.status('Back to scrolling.'); } }
             else if (state === 'scroll') updateScroll(dt, now, e);
@@ -187,38 +192,52 @@ export function createPhoneZombie(api) {
         playerSpeedMul: () => 1,
         drawOver(c, now) { if (state !== 'death') ads.draw(c, now); }
     };
-    // ---- drawing. STAND-IN poses: one picture, tilted (lean, + = towards him), squashed and shifted. All of this goes when her clips arrive.
+    // ---- drawing. p.clip = [sheet, picture]; without one it is her standing picture. lean (+ = towards him), sy (squash), dx and dy move whichever it is.
+    function at(t, k) { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t < k[i][0]) return mix(k[i - 1][1], k[i][1], (t - k[i - 1][0]) / (k[i][0] - k[i - 1][0])); return k[k.length - 1][1]; }
+    function there(t, n) { t %= n * 2 - 2; return t < n ? t : n * 2 - 2 - t; }   // forwards then backwards through n pictures, so it never jumps
     function pose(now, e) {
-        const p = { lean: 0, sy: 1 + .007 * Math.sin(now / 620), dx: 0, dy: 0, glow: 1 };
-        if (state === 'death') { const t = ease(e / 1500); p.lean = -1.42 * t; p.sy = 1 - .05 * t; p.dy = -20 * t; p.glow = 1 - clamp01((e - 1500) / 300); return p; }
-        if (now - hurtAt < (hurtHeavy ? HEAVY_MS : HURT_MS)) { const sheet = hurtHeavy ? 'heavy' : 'hurt'; if (has(sheet)) { p.clip = [sheet, (now - hurtAt) / (hurtHeavy ? HEAVY_MS : HURT_MS) * clips[sheet].frames.length]; return p; } const q = (now - hurtAt) / (hurtHeavy ? HEAVY_MS : HURT_MS), k = Math.pow(1 - q, 1.6) * (hurtHeavy ? 1 : .6); p.lean = -.46 * k; p.dx = -44 * k; p.sy = 1 - .08 * k; return p; }
+        const p = { lean: 0, sy: 1 + .007 * Math.sin(now / 620), dx: 0, dy: 0, glow: 1 }, show = (n, i) => { if (has(n)) p.clip = [n, i]; return p; };
+        if (state === 'death') { p.sy = 1; return show('death', at(e, DEATH)); }   // her knees go, she lies down, and then her phone dies too
+        if (now - hurtAt < (hurtHeavy ? HEAVY_MS : HURT_MS)) { const n = hurtHeavy ? 'heavy' : 'hurt'; return show(n, (now - hurtAt) / (hurtHeavy ? HEAVY_MS : HURT_MS) * (clips[n]?.frames.length || 1)); }
         if (now - leanAt < LEAN_MS * 2) { const k = Math.sin(clamp01((now - leanAt) / (LEAN_MS * 2)) * Math.PI); p.lean = -.34 * Math.pow(k, .7); p.dx = -22 * k; }
-        // 3-2-1-FIGHT: one huge yawn. It starts on 3, her arm is right up all through 2, and she is back on her phone by FIGHT.
-        if (now - cdSeen < 150 && has('count')) { const k = COUNT_AT, t = cdElapsed, i = Math.max(1, k.findIndex(q => t < q[0])), [a, b] = t >= k[k.length - 1][0] ? [k[k.length - 1], k[k.length - 1]] : [k[i - 1], k[i]]; p.clip = ['count', mix(a[1], b[1], clamp01((t - a[0]) / (b[0] - a[0] || 1)))]; return p; }
-        if (now - cdSeen < 150) { const t = cdElapsed % ZOMBIE_COUNTDOWN_PHASE_MS; p.glow = 1 + .8 * (1 - clamp01(t / 300)); return p; }   // 3-2-1: another video on every number
-        if (state === 'snort') { const j = Math.max(0, Math.sin(e / 62)) * (e < SNORT_MS - 300 ? 1 : 0); p.dy = -7 * j; p.sy += .018 * j; p.lean += .06; p.glow = 1.5; }
-        else if (state === 'dazed') { p.lean = .09 * Math.sin(e / 260); p.sy = .97; }
-        else if (state === 'scroll') { const q = (e % 620) / 620; p.glow = 1 + .7 * (1 - q); p.lean = .05 * Math.sin(q * Math.PI); }
-        else if (state === 'slipper' && slip?.mode === 'warn') { const t = e / S_WARN; p.lean = t < .75 ? -.12 * ease(t / .75) : mix(-.12, .1, ease((t - .75) / .25)); }
-        else if (state === 'slipper' && slip?.mode === 'caught') p.dy = -8 * Math.sin(clamp01((now - slip.at) / 260) * Math.PI);
-        else if (state === 'ads') p.glow = 1 + 1.2 * ease(e / A_MS);
-        else if (walking) { const s = walkT * 5.2; p.dy = -Math.abs(Math.sin(s)) * 5; p.lean = Math.sin(s) * .035 + .03; }
+        if (now - cdSeen < 150) return show('count', at(cdElapsed, COUNT_AT));   // 3-2-1-FIGHT: one huge yawn. It starts on 3, her arm is right up all through 2, and she is back on her phone by FIGHT.
+        if (state === 'snort') { const hold = e > 380 && e < SNORT_MS - 400; if (hold) p.dy = -3 * Math.max(0, Math.sin(e / 62)); return show('snort', hold ? 9 + there((e - 380) / 85, 9) : at(e, SNORT)); }
+        if (state === 'dazed') { p.lean = .09 * Math.sin(e / 260); p.sy = .97; }
+        else if (state === 'scroll') {   // swipe after swipe after swipe, a whole number of them
+            const S = SWIPE, all = D_WARN + D_RUN, mid = all - S.in - S.out, one = mid / Math.round(mid / 580);
+            return show('swipe', e < S.in ? e / S.in * S.loop : e < all - S.out ? S.loop + (e - S.in) % one / one * S.n : S.loop + S.n + (e - all + S.out) / S.out * 9.9);
+        } else if (state === 'ads') return show('swipe', at(e, [[0, 0], [500, 14], [A_MS, 20]]));   // one tap on a link
+        else if (state === 'idle' && was === 'ads' && e < 380) return show('swipe', 31 + e / 380 * 9.9);
+        else if (state === 'slipper' && slip) {
+            if (slip.mode === 'warn') return show('kick', e / S_WARN * (KICKED - .1));
+            if (slip.mode === 'caught') return show('kick', (KICKED - .1) * (1 - clamp01((now - slip.at) / S_CATCH)));   // the kick backwards: her foot is out for it and comes down with the slipper on
+            const due = slip.mode === 'back' ? Math.abs(slip.x - api.getX()) / S_SPEED * 1000 : 1e9;
+            return show('kick', due < 420 ? KICKED + (BARE - KICKED) * clamp01((due - 120) / 300) : Math.min(BARE, KICKED + (now - slip.off) / 42));
+        } else if (state === 'duvet') {
+            const q = clamp01((now - bumpAt) / 260); p.sy = 1 + .006 * Math.sin(now / 620) + .03 * Math.sin(q * Math.PI * 2) * (1 - q); p.dx = -9 * Math.sin(q * Math.PI);
+            return show('duvet', e < B_WRAP ? e / B_WRAP * WRAPPED : e < B_MS ? WRAPPED + there((e - B_WRAP) / 260, 9) : (WRAPPED - .1) * (1 - clamp01((e - B_MS) / B_UNWRAP)));
+        } else if (walking) { p.sy = 1; return show('walk', walkT % 36); }
         return p;
     }
+    function figure(c, p, now) {
+        const R = 250, flick = p.glow * (.85 + .15 * Math.sin(Math.floor(now / 700) * 2.7));
+        if (p.clip) { const a = clips[p.clip[0]], [sx, sy, w, h, ox, oy] = a.frames[Math.max(0, Math.min(a.frames.length - 1, Math.floor(p.clip[1])))]; c.drawImage(a.img, sx, sy, w, h, FOOT + ox, PH + oy, w * a.k, h * a.k); return; }
+        const g = c.createRadialGradient(...PHONE, 10, ...PHONE, R); g.addColorStop(0, `rgba(150,225,255,${Math.min(.85, .5 * flick)})`); g.addColorStop(1, 'rgba(60,140,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(...PHONE, R, 0, 6.283); c.fill();
+        if (ready(pics.body)) c.drawImage(pics.body, 0, 0, PW, PH); else { c.fillStyle = 'rgba(140,110,255,.4)'; c.beginPath(); c.ellipse(FOOT, 780, 240, 690, 0, 0, 6.283); c.fill(); }
+    }
     function drawHer(c, x, now, e) {
-        const fy = api.floorY + 10, p = pose(now, e), im = pics[slip && slip.mode !== 'warn' && slip.mode !== 'caught' ? 'body-one-slipper' : 'body'], f = face === 'left' ? 1 : -1;
-        c.save(); c.fillStyle = SH(.34); c.beginPath(); c.ellipse(x, fy - 6, state === 'death' ? 112 + 90 * ease(e / 1500) : 112, 14, 0, 0, Math.PI * 2); c.fill(); c.restore();
+        const fy = api.floorY + 10, p = pose(now, e), f = face === 'left' ? 1 : -1, kind = p.clip?.[0] || 'body', down = state === 'death' ? ease((e - 700) / 700) : 0;
+        if (shown && shown.kind !== kind) melt = { p: shown.p, at: now };
+        shown = { kind, p };
+        c.save(); c.fillStyle = SH(.34); c.beginPath(); c.ellipse(x, fy - 6, 112 + 170 * down, 14, 0, 0, Math.PI * 2); c.fill(); c.restore();
         c.save(); c.translate(Math.round(x - p.dx * f), fy + p.dy); c.scale(f, 1); c.rotate(-p.lean); c.scale(1, p.sy); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.scale(RS, RS); c.translate(-FOOT, -PH);   // from here on: pixels of her own picture
-        const flick = p.glow * (.85 + .15 * Math.sin(Math.floor(now / 700) * 2.7)), R = 250;
-        if (flick > .02 && !p.clip) { const g = c.createRadialGradient(...PHONE, 10, ...PHONE, R); g.addColorStop(0, `rgba(150,225,255,${Math.min(.85, .5 * flick)})`); g.addColorStop(1, 'rgba(60,140,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(...PHONE, R, 0, 6.283); c.fill(); }
-        if (p.clip) { const a = clips[p.clip[0]], [sx, sy, w, h, ox, oy] = a.frames[Math.max(0, Math.min(a.frames.length - 1, Math.floor(p.clip[1])))]; c.drawImage(a.img, sx, sy, w, h, FOOT + ox, PH + oy, w * a.k, h * a.k); }
-        else if (ready(im)) c.drawImage(im, 0, 0, PW, PH); else { c.fillStyle = 'rgba(140,110,255,.4)'; c.beginPath(); c.ellipse(FOOT, 780, 240, 690, 0, 0, 6.283); c.fill(); }
-        const wrap = state === 'duvet' ? Math.min(ease(e / B_WRAP), ease((B_MS + B_UNWRAP - e) / B_UNWRAP)) : 0;
-        if (wrap > 0) drawDuvet(c, now, wrap);
+        figure(c, p, now);
+        const left = melt ? 1 - (now - melt.at) / MELT_MS : 0;
+        if (left > 0 && left <= 1) { c.globalAlpha *= left; figure(c, melt.p, now); } else melt = null;   // one clip melts into the next
         c.restore();
         const top = fy - H - 6;
         if (state === 'duvet' && e > B_WRAP && e < B_MS) words(c, x + 70 * f, top + 60, now, 'z', '#cfe0ff', 900);
-        if (state === 'snort' && e < SNORT_MS - 200) words(c, x - 60 * f, top + 50, now, 'ha', '#ffd9f4', 520);
+        if (state === 'snort' && e > 300 && e < SNORT_MS - 200) words(c, x - 60 * f, top + 50, now, 'ha', '#ffd9f4', 520);
         if (state === 'dazed') for (let i = 0; i < 4; i++) { const a = now / 330 + i * 1.571; c.save(); c.globalAlpha = .6 + .4 * Math.sin(a); c.fillStyle = '#ffe27a'; c.strokeStyle = '#140a1e'; c.lineWidth = 3; star(c, x - 50 * f + Math.cos(a) * 84, top + 46 + Math.sin(a) * 17, 11); c.restore(); }
     }
     // little words that drift up from her: Zs in bed, laughs at a video
@@ -226,19 +245,6 @@ export function createPhoneZombie(api) {
         for (let i = 0; i < 3; i++) { const t = (now / gap + i / 3 * 2) % 2 / 2; c.save(); c.globalAlpha = Math.sin(t * Math.PI); c.translate(x + Math.sin(t * 5 + i * 2) * 26 + (i - 1) * 24, y - t * 70); c.rotate(Math.sin(i * 3) * .2); c.font = `bold italic ${22 + t * 16}px Georgia, serif`; c.textAlign = 'center'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = '#140a1e'; c.strokeText(text, 0, 0); c.fillStyle = col; c.fillText(text, 0, 0); c.restore(); }
     }
     function star(c, x, y, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.571 + i * .6283, q = i % 2 ? r * .45 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.stroke(); c.fill(); }
-    // STAND-IN: the duvet pulled round her, in her picture's own pixels, dark outside with the blue lining showing. Her head, her phone and her feet stick out.
-    function drawDuvet(c, now, k) {
-        const q = now - bumpAt < 260 ? 1 - (now - bumpAt) / 260 : 0, puff = 1 + .012 * Math.sin(now / 500) + .05 * q, L = mix(330, 30, k), R = mix(520, 735, k), T = mix(900, 560, k), B = 1395;
-        c.save(); c.translate(380, B); c.scale(puff, 2 - puff); c.translate(-380, -B); c.lineJoin = 'round'; c.lineCap = 'round';
-        const shape = () => { c.beginPath(); c.moveTo(L + 90, T + 30); c.bezierCurveTo(L - 50, T + 260, L - 40, B - 260, L + 80, B - 20); c.quadraticCurveTo((L + R) / 2, B + 55, R - 70, B - 20); c.bezierCurveTo(R + 50, B - 280, R + 40, T + 120, R - 60, T - 120); c.bezierCurveTo(R - 150, T - 60, R - 240, T + 70, (L + R) / 2 - 20, T + 110); c.quadraticCurveTo(L + 160, T + 110, L + 90, T + 30); c.closePath(); };
-        shape(); c.fillStyle = '#262230'; c.fill(); c.save(); c.clip();
-        const folds = [[L - 10, T + 190, R - 120, T + 330, R + 30, T + 40], [L - 30, T + 420, L + 260, T + 560, R + 30, T + 210], [L - 30, T + 620, L + 330, T + 690, R + 40, T + 420], [L + 60, B, L + 420, B - 90, R + 40, B - 420], [R - 260, B + 30, R - 90, B - 60, R + 10, B - 220]];
-        c.fillStyle = '#2d3290'; c.beginPath(); c.moveTo(R - 190, B + 40); c.quadraticCurveTo(R - 130, B - 330, R + 60, B - 560); c.lineTo(R + 80, B + 40); c.closePath(); c.fill();   // where the lining shows at the overlap
-        for (const [col, lw, dy] of [['#3a3549', 34, -24], ['#0a0710', 9, 0]]) { c.strokeStyle = col; c.lineWidth = lw; for (const f of folds) { c.beginPath(); c.moveTo(f[0], f[1] + dy); c.quadraticCurveTo(f[2], f[3] + dy, f[4], f[5] + dy); c.stroke(); } }
-        c.restore();
-        c.strokeStyle = '#0a0710'; c.lineWidth = 72; c.beginPath(); c.moveTo(L + 95, T + 40); c.quadraticCurveTo(L + 165, T + 118, (L + R) / 2 - 20, T + 112); c.bezierCurveTo(R - 240, T + 75, R - 150, T - 50, R - 62, T - 108); c.stroke(); c.strokeStyle = '#2d3290'; c.lineWidth = 50; c.stroke();   // the lining, folded over like a collar
-        shape(); c.strokeStyle = '#0a0710'; c.lineWidth = 14; c.stroke(); c.restore();
-    }
     function drawFloor(c, now, e) {   // the floor turns into a feed: pale lines sliding towards her, so which way to run is obvious
         const a = e < D_WARN ? .35 * clamp01(e / 400) : Math.min(1, clamp01((D_WARN + D_RUN - e) / 400)), top = api.floorY - 42, bottom = api.H, to = Math.sign(api.getX() - api.playerX()) || 1, mid = api.W / 2;
         c.save(); c.beginPath(); c.rect(0, top, api.W, bottom - top); c.clip(); c.globalAlpha = a;

@@ -3,8 +3,8 @@
    and hands the result back through a callback. (The old stand-alone Level 2 preview and its first-draft fights, which used to live
    here too, were replaced by level2-config.js, level2-foes.js and bosses/devils-fingers.js.) */
 
-import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=12300';
-import { later, loadArt } from '../engine/lazy-art.js?v=12300';
+import { playSfx, playMushroomShuffle, playMushroomHop } from '../audio.js?v=12310';
+import { later, loadArt } from '../engine/lazy-art.js?v=12310';
 
 // --- Find the Princess minigame data -------------------------------------------------
 // "Find the Lady" with mushrooms (V9.94, Scarlett's rules; restructured V10.20): Princess
@@ -25,7 +25,7 @@ const MUSHROOM_TYPES = [
 ];
 MUSHROOM_TYPES.forEach(m => { m.img = later('findPrincess', new Image(), m.src); });   // downloaded when Level 2 opens
 const fpPrincessImg = later('findPrincess', new Image(), FP_DIR + 'princess-scarlett.webp');
-const fpFoundImg = later('findPrincess', new Image(), FP_DIR + 'princess-found-peek.webp?v=12300');   // V10.32: Scarlett's real "Challenge Complete!" art
+const fpFoundImg = later('findPrincess', new Image(), FP_DIR + 'princess-found-peek.webp?v=12310');   // V10.32: Scarlett's real "Challenge Complete!" art
 // V10.20, Scarlett's redesign: it felt like a pure gamble because you never actually
 // SAW which mushroom she'd swapped into (see the switch-reveal animation in
 // updateMushroom/drawMushroomGame below) - that's the real fix. This structure change is
@@ -96,7 +96,7 @@ const FP_END_ANIM_S = 1.6;    // end screen: other mushrooms fade, she pops out 
 // Find the Princess minigame background - V10.31: Scarlett's real art (a glowing fairy
 // ring surrounded by standing stones), replacing the old placeholder crop from the Level 2
 // map background.
-const shellGameBackground = later('findPrincess', new Image(), 'assets/environment/find-scarlett-bg.webp?v=12300');
+const shellGameBackground = later('findPrincess', new Image(), 'assets/environment/find-scarlett-bg.webp?v=12310');
 
 export function createLevel2(ui) {
     loadArt('findPrincess');

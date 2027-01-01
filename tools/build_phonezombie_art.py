@@ -2,9 +2,9 @@
 Usage (from the repo folder): python3 tools/build_phonezombie_art.py <original.png> <haunted studio.png> <folder for the Vidu pictures>
 The original already has a see-through background, except for a puff of pale light behind the phone. That puff is taken out here (it would turn
 green in Vidu and grey on the map) and the game draws the phone's light itself. She is flipped to face LEFT like the other enemies' pictures.
-Makes: assets/characters/phonezombie/ body, body-one-slipper and slipper (fight, flipped), pose (map), encounter and defeated (PLACEHOLDER cards), assets/arenas/haunted-studio.webp,
+Makes: assets/characters/phonezombie/ body and slipper (fight, flipped), pose (map), encounter and defeated (PLACEHOLDER cards), assets/arenas/haunted-studio.webp,
 and in the other folder the see-through cut-out and the green 1280 x 720 start picture (her at 60% of the height)."""
-import os, sys
+import os, sys, json
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 from scipy import ndimage as nd
@@ -15,17 +15,6 @@ SLIPPER = [(421, 1339), (500, 1339), (509, 1365), (521, 1368), (534, 1364), (544
 SLIP_BOX = (415, 1295, 734, 1485)
 # STAND-IN for the bare foot that was hidden in the slipper (no picture of it exists): a plain foot in her own skin colour.
 FOOT = [(556, 1330), (548, 1375), (530, 1425), (522, 1452), (532, 1470), (560, 1476), (600, 1477), (628, 1470), (641, 1448), (640, 1400), (634, 1340)]
-
-def barefoot(im):
-    k = 4; big = Image.new('RGBA', (734 * k, 200 * k), (0, 0, 0, 0)); d = ImageDraw.Draw(big)
-    pts = [(x * k, (y - 1290) * k) for x, y in FOOT]
-    d.polygon(pts, fill=(203, 193, 226, 255))
-    d.polygon([(x * k, (y - 1290) * k) for x, y in [(606, 1335), (612, 1400), (622, 1474), (641, 1448), (640, 1400), (634, 1340)]], fill=(150, 138, 186, 255))
-    d.line(pts + [pts[0]], fill=(6, 4, 12, 255), width=8 * k, joint='curve')
-    for x in (548, 568, 588, 607): d.line([(x * k, (1450 - 1290) * k), ((x - 2) * k, (1474 - 1290) * k)], fill=(6, 4, 12, 255), width=4 * k)
-    foot = big.resize((734, 200), Image.LANCZOS); out = Image.new('RGBA', im.size, (0, 0, 0, 0)); out.paste(foot, (0, 1290))
-    out.alpha_composite(part(im, SLIPPER, False))
-    return out
 
 def cut(src):
     a = np.asarray(Image.open(src).convert('RGBA')).astype(float)
@@ -62,7 +51,6 @@ if __name__ == '__main__':
     K = .5
     half = lambda p: p.resize((round(p.width * K), round(p.height * K)), Image.LANCZOS)
     half(im).save(game + 'body.webp', quality=94, method=6)
-    half(barefoot(im)).save(game + 'body-one-slipper.webp', quality=94, method=6)
     half(part(im, SLIPPER, True).crop(SLIP_BOX)).save(game + 'slipper.webp', quality=94, method=6)
     size = lambda h: im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
     size(1000).save(game + 'pose.webp', quality=92, method=6)
@@ -71,8 +59,9 @@ if __name__ == '__main__':
     card = room.convert('RGBA').resize((1672, 941), Image.LANCZOS); her = size(850)
     card.alpha_composite(her, (836 - her.width // 2, 941 - 24 - 850))
     card.convert('RGB').save(game + 'encounter.webp', quality=90, method=6)
-    down = size(800).rotate(-84, expand=True, resample=Image.BICUBIC); down = down.crop(down.getbbox())   # PLACEHOLDER: lying down
-    card = room.convert('RGBA').resize((1672, 941), Image.LANCZOS); card.alpha_composite(down, (836 - down.width // 2, 925 - down.height))
+    x, y, w, h, *_ = json.load(open(game + 'atlas_data.json'))['death']['frames'][-1]; down = Image.open(game + 'atlas/death.webp').convert('RGBA').crop((x, y, x + w, y + h))   # PLACEHOLDER: the end of her death clip (build that first)
+    down = down.resize((round(w * 1.75), round(h * 1.75)), Image.LANCZOS)
+    card = room.convert('RGBA').resize((1672, 941), Image.LANCZOS); card.alpha_composite(down, (836 - down.width // 2, 890 - down.height))
     card.convert('RGB').save(game + 'defeated.webp', quality=90, method=6)
     green = Image.new('RGBA', (1280, 720), GREEN + (255,)); her = size(432)
     green.alpha_composite(her, (640 - her.width // 2, 144))
