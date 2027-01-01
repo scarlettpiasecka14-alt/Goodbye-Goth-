@@ -96,7 +96,7 @@ export const LEVEL4 = {
         },
         lockedGate: {
             role: 'lockedGate', name: 'THE GATE',
-            image: ENC4 + 'boat-gate-placeholder.webp?v=12330',   // PLACEHOLDER: Scarlett's own map, cropped to the boat
+            image: ENC4 + 'boat-gate.webp?v=12330',   // Scarlett's boat card (picture 8)
             text: 'A boat, tied to the dock. It will not start.'
         }
     },
@@ -134,7 +134,7 @@ export const LEVEL4 = {
 
     // USE on the syrup, standing on the dock. PLACEHOLDER until the boat cutscene exists: put its path in gateCutsceneVideo and it plays instead of this still.
     gateCutsceneVideo: null,
-    gateCutsceneStill: ENC4 + 'boat-gate-placeholder.webp?v=12330',
+    gateCutsceneStill: ENC4 + 'boat-gate.webp?v=12330',
     gateCutsceneBeats: ['(Placeholder: the boat cutscene goes here.)'],
 
     boss: {
