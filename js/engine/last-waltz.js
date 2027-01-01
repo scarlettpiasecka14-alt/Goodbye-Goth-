@@ -14,10 +14,10 @@
    The tune is assets/audio/music/last-waltz.mp3 (tools/build_last_waltz_music.py). All the timing lives in the block below.
    level1.js owns the saving ('curio:lastWaltz') and the journal entry. */
 
-import { drawInspectPill } from './cemetery-bat.js?v=12270';
-import { getVolumes } from '../audio.js?v=12270';
+import { drawInspectPill } from './cemetery-bat.js?v=12280';
+import { getVolumes } from '../audio.js?v=12280';
 
-const DIR = 'assets/items/last-waltz/', V = '?v=12270';
+const DIR = 'assets/items/last-waltz/', V = '?v=12280';
 const PICS = { closed: 'box-closed', body: 'box-body', lidIn: 'lid-inside', lidOut: 'lid-outside', key: 'key', views: 'princess-views', stand: 'stand' };
 const SPIN = { files: ['princess-spin-1', 'princess-spin-2'], n: 144, cols: 12, w: 300, h: 374, toe: 371, scale: 1.013 };   // her turn: two sheets of 72 pictures
 const ICON_W = 58;          // how wide the box is drawn on the map (world px)

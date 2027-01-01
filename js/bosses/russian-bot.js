@@ -4,23 +4,23 @@
 // STAND-IN: the arm whack (her one-armed pose with the loose arm drawn on top). The loose arm is cut from her standing picture (tools/build_russianbot_art.py).
 // Her moves: ARM THROW (yellow: duck or dodge), REPLY GUY (purple: comments pile up, smash them), CAPTCHA (purple: a race, js/bosses/russian-bot-captcha.js),
 // FAKE ACCOUNTS (purple: js/bosses/russian-bot-fakes.js, can be lifted out: see MOVES). Two extras are NOT confirmed by Scarlett: the arm crawling back, and the pink ARM WHACK.
-import { SH } from '../engine/shared.js?v=12270';
-import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12270';
-import { createCaptcha, preloadCaptcha } from './russian-bot-captcha.js?v=12270';
-import { createFakes } from './russian-bot-fakes.js?v=12270';
+import { SH } from '../engine/shared.js?v=12280';
+import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12280';
+import { createCaptcha, preloadCaptcha } from './russian-bot-captcha.js?v=12280';
+import { createFakes } from './russian-bot-fakes.js?v=12280';
 
 // Turn a move off here and she never uses it (nothing else needs changing).
 const MOVES = { throw: true, reply: true, captcha: true, fakes: true, whack: true };
 const ARM_CRAWLS = true;   // after the throw the arm walks back to her on its fingers. false = it just drops, and she picks it up
 
-const DIR = 'assets/characters/russianbot/', V = '?v=12270';
+const DIR = 'assets/characters/russianbot/', V = '?v=12280';
 const pics = {}, clips = {};   // clips: { frames: [x, y, w, h, offX, offY] measured from the middle of her boots, body: her height in the clip }
-const garden = new Image();   // PLACEHOLDER arena: Scarlett's garden picture, with the fountain behind them
+const garden = new Image();   // her arena: the rose courtyard (Scarlett's picture, 1 Jan)
 export function preloadRussianBot() {
     if (pics.body) return;
     for (const n of ['body', 'body-no-arm', 'arm']) { pics[n] = new Image(); pics[n].src = DIR + n + '.webp' + V; }
     fetch(DIR + 'atlas_data.json' + V).then(r => r.json()).then(d => { for (const n in d) { const img = new Image(); img.src = DIR + 'atlas/' + n + '.webp' + V; clips[n] = { ...d[n], img }; } }).catch(() => {});
-    garden.src = 'assets/environment/level5/garden.webp' + V;
+    garden.src = 'assets/arenas/rose-courtyard.webp' + V;
     preloadCaptcha();
 }
 const ready = im => !!im && im.complete && im.naturalWidth > 0;
@@ -167,7 +167,7 @@ export function createRussianBot(api) {
         name: 'RUSSIAN BOT GOTH',
         hitRange: 290, bodyGap: 140, hurtRate: 1.25,
         get background() { return garden; },
-        backdropDim: .3,
+        backdropDim: 0,
         hidesOlly: () => false,
         solid: () => true,
         untargetable: () => state === 'death' || state === 'throw' || state === 'captcha' || fakes.hiding(),

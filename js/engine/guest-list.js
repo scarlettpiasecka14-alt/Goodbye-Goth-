@@ -12,11 +12,11 @@
    parchment stand-in is drawn by code, so nothing breaks. All the timing lives in the T block below.
    level1.js owns the saving ('curio:guestList') and the journal entry. */
 
-import { drawInspectPill } from './cemetery-bat.js?v=12270';
-import { getVolumes } from '../audio.js?v=12270';
+import { drawInspectPill } from './cemetery-bat.js?v=12280';
+import { getVolumes } from '../audio.js?v=12280';
 
 const DIR = 'assets/items/guest-list/';
-const SRC = { before: DIR + 'guest-list-before.webp?v=12270', during: DIR + 'guest-list-during.webp?v=12270', after: DIR + 'guest-list-after.webp?v=12270' };
+const SRC = { before: DIR + 'guest-list-before.webp?v=12280', during: DIR + 'guest-list-during.webp?v=12280', after: DIR + 'guest-list-after.webp?v=12280' };
 const ICON_H = 46;          // how tall the list is drawn on the club floor (world px)
 const NOTICE_R = 170;       // how close Olly must stand to inspect it
 const PW = 657, PH = 724;   // the pictures' size

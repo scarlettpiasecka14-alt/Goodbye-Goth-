@@ -11,10 +11,10 @@
    All pictures are Scarlett's (assets/environment/level6/). Drawn by code: the barrel's stripes, the glow in the clowns' eyes, the reflections, the shut curtains, the ropes, the shadows.
 
    level1.js owns Olly and calls: enter(room) - update(dt) - blocks(x, y) - open(door) - useDoor(door) - drawBack / drawFront (under / over Olly) - olly() / tomSpot() (how to draw them). */
-import { FUNHOUSE as F } from './level6-config.js?v=12270';
-import { playFunhouseSound as sound } from '../audio.js?v=12270';
+import { FUNHOUSE as F } from './level6-config.js?v=12280';
+import { playFunhouseSound as sound } from '../audio.js?v=12280';
 
-const DIR = 'assets/environment/level6/', V = '.webp?v=12270';
+const DIR = 'assets/environment/level6/', V = '.webp?v=12280';
 const S = 1536 / 1672, a = v => v * S;          // a(): from a pixel in Scarlett's room picture to a world pixel
 const FOOT = 27;                                 // his shoes are 27 px below his spot
 const ROOMS = ['tunnel', 'clowns', 'mirrors', 'seesaw'];

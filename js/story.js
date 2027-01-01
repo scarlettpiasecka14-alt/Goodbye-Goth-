@@ -1,4 +1,4 @@
-import { playSfx, setLoopSfx } from './audio.js?v=12270';
+import { playSfx, setLoopSfx } from './audio.js?v=12280';
 
 export class StoryController {
   constructor(root, onComplete){
