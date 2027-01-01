@@ -150,7 +150,7 @@ export const LEVEL4 = {
             { src: 'assets/characters/pinkprincess/preview/dance.webp?v=12330', w: 411, h: 560, cols: 8, n: 61, fps: 12, moves: false }
         ]
     },
-    complete: {   // PLACEHOLDER until her defeat cutscene and the Level 4 Complete picture exist
-        image: ENC4 + 'boss-card-placeholder.webp?v=12330', big: 'Congratulations', sub: '(Placeholder.)', ask: 'Ready for Level 5?'
+    complete: {   // Scarlett's picture 10; her defeat cutscene and the wording are still to come
+        image: ENC4 + 'level4-complete.webp?v=12330', big: 'Congratulations', sub: '(Placeholder.)', ask: 'Ready for Level 5?'
     }
 };
