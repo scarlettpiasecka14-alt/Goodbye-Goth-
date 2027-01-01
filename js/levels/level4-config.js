@@ -139,7 +139,7 @@ export const LEVEL4 = {
 
     boss: {
         name: 'The Pink Princess Goth', species: 'Gothica Pastellus',
-        image: ENC4 + 'boss-card-placeholder.webp?v=12330',   // PLACEHOLDER: Scarlett's concept picture over her corrupted arena
+        image: ENC4 + 'pink-princess-encounter.webp?v=12330',   // Scarlett's picture 9; she may redo it: replace the file
         text: '(Placeholder: her encounter card is still to come.)',
         fight: 'ginger', music: 'boss', deathCutscene: null, aftermath: null, combatName: 'THE PINK PRINCESS GOTH', maxHp: 380
     },
