@@ -391,7 +391,7 @@ function showLevel5Intro(carryOver){
   );
 }
 
-// Level 4's title card. There is no picture yet, so the plain text card shows; save the art as assets/story/level4-entrance.webp and it is used.
+// Level 4's title card (Scarlett's art, 1 Jan).
 function showLevel4Intro(carryOver){
   playMusic('');
   showImageTransitionScreen(
@@ -736,6 +736,7 @@ function mountLevel1(loadSaved=false, levelNum=1, carry=null){
   if(levelNum !== 4) level.cheat.goToLevel4 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 4, c); return true; };
   if(levelNum !== 5) level.cheat.goToLevel5 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 5, c); return true; };
   if(levelNum !== 6) level.cheat.goToLevel6 = () => { const c = level.carryState?.(); level.stop(); playMusic('map'); mountLevel1(false, 6, c); return true; };
+  if(levelNum !== 4) level.cheat.titleLevel4 = () => { const c = level.carryState?.(); level.stop(); showLevel4Intro(c); return true; };   // "go level 4" shows the title card first
   if(levelNum !== 5) level.cheat.titleLevel5 = () => { const c = level.carryState?.(); level.stop(); showLevel5Intro(c); return true; };   // "go level 5" shows the title card first; the other Level 5 cheats still jump straight in
   registerCheats(level.cheat);
   level.start();
