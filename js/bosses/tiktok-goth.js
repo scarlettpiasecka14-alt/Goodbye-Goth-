@@ -7,16 +7,16 @@
 // ART: Scarlett's clips so far are standing, hurt (light hits), heavy (heavy hits, and when she is unplugged), walk, scroll (followers, blocked, chat decides) and smack (first version, 1 Jan: the code adds the lunge,
 // the lean and the three hits, because in the clip she only flicks her wrist once; a three-smack clip is on its way). Everything else is a STAND-IN: the standing picture leaning, jumping and floating. A real clip is used by itself as soon as its sheet is in atlas_data.json
 // under one of the names in CLIPS (pose() below says which move looks for which name). Build the sheets with tools/build_tiktok_clips.py. All her sheets face LEFT.
-import { actionHint } from '../controls.js?v=12310';
+import { actionHint } from '../controls.js?v=12320';
 
 // ---- SIZE AND PLACE (PROVISIONAL: Scarlett has not seen her in the game yet)
 const TALL = 440;            // hair to sole, in px. Olly is 300
 const FLOOR_DOWN = 102, OLLY_DOWN = 9;                            // how much lower than the usual line they both stand, the same as in Ginger's fight
 const HALF_LINE = { text: 'Don\u2019t worry, gothies, I\u2019ll be back. I just need to charge my phone.', ms: 3000 };   // Scarlett's line (31 Dec), working version. Her followers are called the gothies
 
-const DIR = 'assets/characters/tiktok', V = '?v=12310';
+const DIR = 'assets/characters/tiktok', V = '?v=12320';
 const CLIPS = ['idle', 'walk', 'hurt', 'heavy', 'smack', 'flash', 'scroll', 'walkdead', 'plug', 'charge', 'count'];   // walkdead = the walk with her phone switched off; plug = shock, plugging in, her half-health line; charge = floating
-const atlases = {}, followerArt = [new Image(), new Image(), new Image()], arena = new Image(), faces = [2, 3, 4].map(n => ({ n, img: new Image() }));
+const atlases = {}, followerArt = [new Image(), new Image(), new Image()], arena = new Image(), dock = { on: new Image(), off: new Image(), broken: new Image() }, faces = [2, 3, 4].map(n => ({ n, img: new Image() }));
 const FOLLOWER_FACES = [1, -1, -1];                              // which way each follower's phone points in their picture (1 = right)
 const FACE_CROP = { 2: [118, 0, 196], 3: [138, 18, 194], 4: [132, 18, 206] };   // Olly's face in his own hurt pictures: x, y, size
 let requested = false;
@@ -24,6 +24,7 @@ export function preloadTiktokGoth() {
     if (requested) return;
     requested = true;
     arena.src = 'assets/arenas/vip-lounge.webp' + V;   // the VIP lounge at the top of the lift (Scarlett's picture, 1 Jan)
+    for (const k in dock) dock[k].src = `${DIR}/charger-${k}.webp${V}`;   // her charger (Scarlett's pictures, 1 Jan): lights on, lights off, smashed
     followerArt.forEach((im, i) => { im.src = `${DIR}/follower-${i + 1}.webp${V}`; });
     faces.forEach(f => { f.img.src = `assets/characters/combat/olly-hurt-${f.n}.webp${V}`; });
     fetch(`${DIR}/atlas_data.json${V}`).then(r => r.json()).then(data => {
@@ -254,21 +255,20 @@ export function createTiktokGoth(api) {
         c.save(); c.globalAlpha *= clamp01(1 - q); c.translate(f.x + (q ? Math.sign(f.x - api.playerX()) * 60 * q : 0), api.floorY + 6 - (run ? Math.abs(Math.sin((now + f.seed * 90) / 85)) * 16 : 0));
         c.rotate((run ? .09 * away : Math.sin(now / 300 + f.seed) * .018) + q * .7 * Math.sign(f.x - api.playerX())); c.scale(away * FOLLOWER_FACES[f.k], 1); c.drawImage(im, -w / 2, -h, w, h); c.restore();
     }
-    function drawCharger(c, now) {                                // STAND-IN charging dock, drawn by code, in the lounge's silver
-        const g = charger, on = state === 'charge' || state === 'line', rise = ease((now - g.at - 200) / 400), gone = g.left ? 1 - clamp01((now - g.left) / 500) : g.broken ? 1 - clamp01((now - g.broken - 2400) / 600) : 1; if (gone <= 0 || rise <= 0) return;
-        const j = Math.max(0, 1 - (now - g.hit) / 220), dmg = 1 - Math.max(0, g.hp) / CHARGER_HP;
-        c.save(); c.globalAlpha *= gone; c.translate(g.x + Math.sin(now / 14) * 7 * j, api.floorY + 6); c.rotate(g.broken ? .16 : dmg * .05); c.scale(rise, rise); c.lineJoin = 'round'; c.strokeStyle = '#150a1c'; c.lineWidth = 5;
-        c.fillStyle = '#5b6a92'; c.beginPath(); c.roundRect(-62, -26, 124, 28, 10); c.fill(); c.stroke();
-        c.fillStyle = '#8796bd'; c.beginPath(); c.roundRect(-44, -186, 88, 166, 18); c.fill(); c.stroke();
-        c.fillStyle = '#0b1230'; c.beginPath(); c.roundRect(-31, -172, 62, 92, 10); c.fill(); c.stroke();
-        const beat = on && !g.broken ? .75 + .25 * Math.sin(now / 260) : .22; c.save(); c.globalAlpha *= beat; c.fillStyle = '#7dffa8'; c.beginPath(); c.moveTo(7, -162); c.lineTo(-17, -123); c.lineTo(-2, -123); c.lineTo(-8, -90); c.lineTo(18, -132); c.lineTo(2, -132); c.closePath(); c.fill(); c.restore();
-        c.strokeStyle = on && !g.broken ? '#ff5fb4' : '#3c4768'; c.lineWidth = 5; c.beginPath(); c.moveTo(-30, -56); c.lineTo(30, -56); c.moveTo(-30, -42); c.lineTo(30, -42); c.stroke();
-        if (dmg > 0) { c.strokeStyle = '#0f0616'; c.lineWidth = 4; const cr = [[-40, -150, -12, -120, -24, -96], [40, -110, 14, -84, 26, -50], [-36, -60, -4, -72, 6, -30], [30, -180, 10, -140, 24, -124]]; for (let i = 0; i < Math.ceil(dmg * 4); i++) { const q = cr[i]; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.stroke(); } }
+    const DOCK = 320 / 616, SOCKET = 428 * DOCK;                  // the charger is 320 tall in the fight; SOCKET = how high up its socket is
+    const CRACKS = [[28, -272, 44, -300, 40, -330, 46, -352], [28, -272, -2, -290, -30, -296, -44, -306], [28, -272, 10, -236, -18, -220, -40, -214], [28, -272, 20, -320, -2, -348, -8, -384], [28, -272, 40, -240, 34, -214, 42, -196], [-2, -290, -14, -258, -40, -250], [-62, -330, -70, -300, -60, -262], [66, -210, 58, -176, 68, -140]];
+    function drawCharger(c, now) {
+        const g = charger, on = state === 'charge' || state === 'line' && (now - start >= JACK_MS || !has('plug')), rise = ease((now - g.at - 200) / 400), gone = g.left ? 1 - clamp01((now - g.left) / 500) : g.broken ? 1 - clamp01((now - g.broken - 2400) / 600) : 1; if (gone <= 0 || rise <= 0) return;
+        const j = Math.max(0, 1 - (now - g.hit) / 220), dmg = 1 - Math.max(0, g.hp) / CHARGER_HP, put = im => { if (ready(im)) c.drawImage(im, -150, -628, 300, 640); };
+        c.save(); c.globalAlpha *= gone; c.translate(g.x + Math.sin(now / 14) * 7 * j, api.floorY + 6); c.rotate(g.broken ? .04 : dmg * .03); c.scale(DOCK * rise, DOCK * rise); c.imageSmoothingQuality = 'high';
+        if (g.broken) { put(dock.broken); c.restore(); return; }
+        if (on) { c.shadowColor = `rgba(70,190,255,${.9 - dmg * .5})`; c.shadowBlur = 26; } put(dock.off); c.shadowBlur = 0; if (on) { c.save(); c.globalAlpha *= (.82 + .18 * Math.sin(now / 260)) * (1 - dmg * .35); put(dock.on); c.restore(); }   // the blue lights breathe slowly, and get weaker as it cracks
+        if (dmg > 0) { c.lineCap = c.lineJoin = 'round'; const n = Math.ceil(dmg * CRACKS.length); for (const [w, col] of [[9, 'rgba(8,10,24,.9)'], [3.5, '#dfe6ff']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); for (const q of CRACKS.slice(0, n)) for (let i = 0; i < q.length; i += 2) c[i ? 'lineTo' : 'moveTo'](q[i], q[i + 1]); c.stroke(); } }
         c.restore();
     }
     function drawCable(c, now, p) {
         if (!charger || charger.broken || charger.left || (state !== 'line' && state !== 'charge')) return;
-        const inn = state === 'line' && has('plug') ? ease((now - start) / JACK_MS) : 1, [fx, fy] = phoneAt(p), x0 = charger.x, y0 = api.floorY - 178, x1 = x0 + (fx - x0) * inn, y1 = y0 + (fy + 62 * RS - y0) * inn, mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 90, at = t => [(1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * mx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * my + t * t * y1];
+        const inn = state === 'line' && has('plug') ? ease((now - start) / JACK_MS) : 1, [fx, fy] = phoneAt(p), x0 = charger.x, y0 = api.floorY + 6 - SOCKET, x1 = x0 + (fx - x0) * inn, y1 = y0 + (fy + 62 * RS - y0) * inn, mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 90, at = t => [(1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * mx + t * t * x1, (1 - t) * (1 - t) * y0 + 2 * t * (1 - t) * my + t * t * y1];
         c.save(); c.lineCap = 'round'; for (const [w, col] of [[11, '#150a1c'], [6, '#ff7cc0']]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); c.stroke(); }
         if (state === 'charge') for (let i = 0; i < 3; i++) { const [x, y] = at((now / 900 + i / 3) % 1); c.fillStyle = '#b6ffcd'; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); } c.restore();
     }
@@ -406,7 +406,7 @@ export function createTiktokGoth(api) {
             if (state === 'line' && e >= lineAt() && e < lineAt() + HALF_LINE.ms) drawBubble(c, x, fy - TALL - 96, HALF_LINE.text);
             if (state === 'charge') {
                 label(c, `${Math.floor(frac * 100)}%`, x, fy - TALL - 112, 46, '#a6ffc3');
-                if (e < 6000) label(c, `${actionHint('attack')}: BREAK THE CHARGER`, Math.max(230, Math.min(api.W - 230, charger.x)), fy - 300, 22, '#ffd1ea');
+                if (e < 6000) label(c, `${actionHint('attack')}: BREAK THE CHARGER`, Math.max(230, Math.min(api.W - 230, charger.x)), fy - 345, 22, '#ffd1ea');
             }
             if (post) drawPost(c, now);
             if (poll) drawPoll(c, now);
