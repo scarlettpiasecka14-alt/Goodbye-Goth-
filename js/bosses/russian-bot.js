@@ -104,8 +104,9 @@ export function createRussianBot(api) {
         }
         const x = api.getX();
         if (arm.mode === 'floor') {
-            if (now - arm.fell < 700 || now < (arm.stun || 0)) return;
-            if (!ARM_CRAWLS || now - arm.off > ARMLESS_MAX) { arm.mode = 'back'; arm.at = now; arm.fx = arm.x; return; }
+            if (now - arm.fell < 700) return;
+            if (!ARM_CRAWLS || now - arm.off > ARMLESS_MAX) { arm.mode = 'back'; arm.at = now; arm.fx = arm.x; return; }   // before the stun, so punching it over and over cannot keep her armless (and harmless) for ever
+            if (now < (arm.stun || 0)) return;
             const to = Math.sign(x - arm.x) || 1; arm.crawl = to; arm.x += to * CRAWL * dt; arm.t = (arm.t || 0) + dt;
             if (!arm.grabbed && Math.abs(arm.x - px) < 52 && !api.isAirborne() && !safe(now)) {   // it has hold of his ankle
                 arm.grabbed = true; arm.stun = now + GRAB_HOLD;
