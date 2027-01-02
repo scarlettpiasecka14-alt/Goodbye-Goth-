@@ -5,6 +5,7 @@
 //
 // ART: every move is one of Scarlett's clips (31 Dec), built by tools/build_ginger_clips.py with one clean hammer in all of them. A clip is looked for by name (CLIPS below); if its sheet is missing a STAND-IN plays instead:
 // her standing picture with empty hands, plus her hammer as a separate picture, both moved by code. The numbers in pose() are [ms, picture number in that sheet].
+import { createPoseBlend } from '../engine/pose-blend.js?v=12330';
 import { SH } from '../engine/shared.js?v=12330';
 import { preloadSfx } from '../audio.js?v=12330';
 import { actionHint } from '../controls.js?v=12330';
@@ -95,7 +96,7 @@ function drawHeart(c, x, y, r, tilt = 0, alpha = 1) {
 export function createGinger(api) {
     preloadGinger();
     // ---- numbers. All PROVISIONAL, for Scarlett to tune
-    const WALK_FPS = 10.5, WALK_SPEED = 23.6 * WALK_FPS * RS / .806, SETOFF_FROM = 3, SETOFF_TO = 15, SETOFF_MS = 500, WALK_JOIN = 8, TURN_MS = 460, FADE_MS = 110;   // 23.6 px = how far one frame of her walk really carries her
+    const WALK_FPS = 10.5, WALK_SPEED = 23.6 * WALK_FPS * RS / .806, SETOFF_FROM = 3, SETOFF_TO = 15, SETOFF_MS = 500, WALK_JOIN = 8, TURN_MS = 460;   // 23.6 px = how far one frame of her walk really carries her
     const NEAR = 330, FAR = 560;                                                                       // she likes to stand about this far from him
     const SWING_WIND = 800, SWING_HIT = 170, SWING_AFTER = 620, SWING_REACH = 400, SWING_DMG = 11;
     const SLAM_WIND = 1250, SLAM_DROP = 130, SLAM_LOCK = .68, SLAM_AT = 196, SLAM_R = 135, SLAM_DMG = 16, STUCK_MS = 2500, STUCK_HALF = 1900, PULL_MS = 420;
@@ -112,7 +113,7 @@ export function createGinger(api) {
     let shots = [], pearls = [], puddles = [], splats = [], shotNo = 0;
     let heart = null, smittenUntil = 0, puffs = [];
     let rally = null, rallyAt = -1e9, rallies = 0, pick0 = 0, loose = null, hold = false, spoke = false, stomps = 0;   // loose = the hammer lying on the floor after it has hit her
-    let prev = null, prevAt = 0, cur = null;
+    let cur = null; const join = createPoseBlend();   // any change of clip: the old pose moves into the new one (js/engine/pose-blend.js)
     const asked = {};
     const dir = () => face === 'right' ? 1 : -1, clampX = v => Math.max(190, Math.min(api.W - 190, v)), quick = () => enraged ? .84 : 1;
     const hurtMs = () => hurtBad ? HEAVY_MS : LIGHT_MS;
@@ -412,12 +413,9 @@ export function createGinger(api) {
             if (state === 'throw') ring(c, px, 120, 'purple', e / (THROW_WIND * quick()), false, now, THROW_WIND);
             if (state === 'rally' && rally?.phase === 'out') ring(c, px, 120, 'purple', (now - rally.t0) / rally.dur, false, now, rally.dur);
             // ---- her
-            const p = pose(now, e), key = p.clip || 'doll', was = cur && (cur.clip || 'doll');
-            if (was && (was !== key && !(was === 'setoff' && key === 'walk') && !(was === 'walk' && key === 'setoff') || cur.face !== face && !p.thin)) { prev = cur; prevAt = now; }
-            cur = { ...p, face };
+            const p = pose(now, e), clip = p.clip || 'doll', key = (clip === 'setoff' ? 'walk' : clip) + (p.thin ? '' : face) + (clip === 'hurt' || clip === 'heavy' ? hurtAt : ''); cur = p;
             const hp_ = clamp01((now - hitAt) / 300), jolt = hp_ < 1 && !deathAt ? (x >= px ? 1 : -1) * 14 * Math.pow(1 - hp_, 2) : 0;
-            const ok = drawPose(c, p, x + jolt, fy, face, 1);
-            if (prev) { const q = (now - prevAt) / FADE_MS; if (q >= 1 || q < 0) prev = null; else drawPose(c, prev, x + jolt, fy, prev.face, 1 - q); }   // any change of picture melts, so she never jumps
+            const ok = join.draw(c, now, key, x, fy, k => drawPose(k, p, x + jolt, fy, face, 1));
             if (!ok) { c.fillStyle = 'rgba(255,120,190,.4)'; c.beginPath(); c.ellipse(x, fy - 190, 90, 190, 0, 0, 7); c.fill(); }   // her art has not arrived yet
             // ---- the hammer when nobody is holding it
             if (rally) drawHammer(c, rally.x, rally.y, (now / 1.15) * (rally.phase === 'out' ? dir() : -dir()) % 360, true);

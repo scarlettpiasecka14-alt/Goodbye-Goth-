@@ -10,6 +10,7 @@
 // No white or coloured flashes on a hit (project rule): a hit is shown by her hurt clip, a small push back and a squash only.
 // Numbers marked PROVISIONAL are for Scarlett to tune after playing.
 
+import { createPoseBlend } from '../engine/pose-blend.js?v=12330';
 import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12330';   // V11.95: the shared countdown beat
 const DIR = 'assets/level3/arabella';
 const atlases = {};
@@ -59,6 +60,7 @@ function drawClip(c, name, index, x, floorY, flip, alpha = 1, sx = 1, sy = 1) {
 
 export function createArabella(api) {
     preloadArabella();
+    const join = createPoseBlend();   // any change of clip: the old pose moves into the new one (js/engine/pose-blend.js)
     const runes = createRunes(api);
     // ---- Evil Olly (Scarlett, 23 Dec): she summons a red copy of Olly, built from Olly's own animations. His entrance is her possession clip.
     // He chases Olly and throws a pink-ring punch (interruptible: a punch from Olly interrupts it). Olly's punches hurt him (3 hits banish him), and if
@@ -462,20 +464,24 @@ export function createArabella(api) {
             let ok = true;
             const flipNativeRight = face === 'left';      // walk, hurt and omen are drawn facing RIGHT
             const bob = state === 'idle' && !walking && !hurtOn ? Math.sin(now / 420) * 3 : 0;
-            if (state === 'intro') ok = drawClip(c, 'intro', Math.min(1, Math.max(0, elapsed - (4 * ZOMBIE_COUNTDOWN_PHASE_MS - INTRO_MS)) / INTRO_MS) * 30.99, x, floorY, flipNativeRight);
-            else if (state === 'crack') ok = drawClip(c, 'whip', Math.min(CRACK_END, elapsed / 1000 * CRACK_FPS), x + jolt, floorY, face === 'right');   // the whip arcs to the LEFT in the clip
-            else if (state === 'spin') ok = drawClip(c, 'whip', Math.min(72, elapsed / 1000 * SPIN_FPS), x, floorY, face === 'right');
-            else if (state === 'goat') ok = drawClip(c, 'hurt', 0, x, floorY, flipNativeRight);   // standing and whistling (an existing pose until she makes a clip)
-            else if (state === 'summon') ok = drawClip(c, 'omen', RITUAL_FROM + Math.min(1, elapsed / SUMMON_CAST_MS) * (RITUAL_TO - RITUAL_FROM), x, floorY, flipNativeRight);
-            else if (state === 'ritual') ok = drawClip(c, 'omen', RITUAL_FROM + Math.min(1, elapsed / RITUAL_CAST_MS) * (RITUAL_TO - RITUAL_FROM), x, floorY, flipNativeRight);
-            else if (state === 'blast') ok = drawClip(c, 'omen', Math.min(72, OMEN_FROM + elapsed / 1000 * OMEN_FPS), x, floorY, flipNativeRight);
-            else if (state === 'death') {   // no death clip: she flinches, holds her pose and slowly fades while the defeat cutscene card is prepared
-                const q = (now - deathStart) / 2600;
-                ok = drawClip(c, 'hurt', Math.min(20, HURT_FROM + (now - deathStart) / 1000 * HURT_FPS), x, floorY + q * 18, flipNativeRight, 1 - Math.max(0, (q - .45) / .55));
-            } else if (hurtOn) ok = drawClip(c, 'hurt', Math.min(HURT_TO, HURT_FROM + (now - hurtAt) / 1000 * HURT_FPS), x + jolt, floorY, flipNativeRight, 1, sqx, sqy);
-            else if (walking) ok = drawClip(c, 'walk', (now / 1000 * WALK_FPS) % 29, x, floorY, flipNativeRight);
-            else if (shield && state === 'idle' && atlases.mutter) ok = drawClip(c, 'mutter', (now / 1000 * 12) % atlases.mutter.frames.length, x, floorY, flipNativeRight);   // 29 Dec: while her runes are up and she stands still, she mutters (Scarlett's clip, one sway looped)
-            else ok = drawClip(c, 'hurt', 0, x, floorY + bob, flipNativeRight);   // standing: the first frame of her hurt clip
+            const pic = state !== 'idle' ? state : hurtOn ? 'hurt' + hurtAt : walking ? 'walk' : shield && atlases.mutter ? 'mutter' : 'stand';
+            ok = join.draw(c, now, pic + face, x, floorY, c => {
+                if (state === 'intro') ok = drawClip(c, 'intro', Math.min(1, Math.max(0, elapsed - (4 * ZOMBIE_COUNTDOWN_PHASE_MS - INTRO_MS)) / INTRO_MS) * 30.99, x, floorY, flipNativeRight);
+                else if (state === 'crack') ok = drawClip(c, 'whip', Math.min(CRACK_END, elapsed / 1000 * CRACK_FPS), x + jolt, floorY, face === 'right');   // the whip arcs to the LEFT in the clip
+                else if (state === 'spin') ok = drawClip(c, 'whip', Math.min(72, elapsed / 1000 * SPIN_FPS), x, floorY, face === 'right');
+                else if (state === 'goat') ok = drawClip(c, 'hurt', 0, x, floorY, flipNativeRight);   // standing and whistling (an existing pose until she makes a clip)
+                else if (state === 'summon') ok = drawClip(c, 'omen', RITUAL_FROM + Math.min(1, elapsed / SUMMON_CAST_MS) * (RITUAL_TO - RITUAL_FROM), x, floorY, flipNativeRight);
+                else if (state === 'ritual') ok = drawClip(c, 'omen', RITUAL_FROM + Math.min(1, elapsed / RITUAL_CAST_MS) * (RITUAL_TO - RITUAL_FROM), x, floorY, flipNativeRight);
+                else if (state === 'blast') ok = drawClip(c, 'omen', Math.min(72, OMEN_FROM + elapsed / 1000 * OMEN_FPS), x, floorY, flipNativeRight);
+                else if (state === 'death') {   // no death clip: she flinches, holds her pose and slowly fades while the defeat cutscene card is prepared
+                    const q = (now - deathStart) / 2600;
+                    ok = drawClip(c, 'hurt', Math.min(20, HURT_FROM + (now - deathStart) / 1000 * HURT_FPS), x, floorY + q * 18, flipNativeRight, 1 - Math.max(0, (q - .45) / .55));
+                } else if (hurtOn) ok = drawClip(c, 'hurt', Math.min(HURT_TO, HURT_FROM + (now - hurtAt) / 1000 * HURT_FPS), x + jolt, floorY, flipNativeRight, 1, sqx, sqy);
+                else if (walking) ok = drawClip(c, 'walk', (now / 1000 * WALK_FPS) % 29, x, floorY, flipNativeRight);
+                else if (shield && state === 'idle' && atlases.mutter) ok = drawClip(c, 'mutter', (now / 1000 * 12) % atlases.mutter.frames.length, x, floorY, flipNativeRight);   // 29 Dec: while her runes are up and she stands still, she mutters (Scarlett's clip, one sway looped)
+                else ok = drawClip(c, 'hurt', 0, x, floorY + bob, flipNativeRight);   // standing: the first frame of her hurt clip
+                return ok;
+            });
             if (!ok) { c.fillStyle = 'rgba(150,20,50,.4)'; c.beginPath(); c.ellipse(x, floorY - 200, 100, 200, 0, 0, Math.PI * 2); c.fill(); }   // art still loading: a red stand-in, never a blank screen
             // the Star Blast beam (simple code effect on top of her clip): a red-purple bolt along the floor from her hand
             if (state === 'blast') {

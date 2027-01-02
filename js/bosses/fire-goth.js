@@ -3,6 +3,7 @@
 // Art (Scarlett, 17 Dec): her walk and Ring of Fire are green-screen videos turned into transparent frame sheets by tools/build_firegoth_assets.py
 // (assets/characters/firegoth/); the standing "claw" pose is her still picture (firegoth-pose.webp). Numbers marked PROVISIONAL are for Scarlett to tune.
 
+import { createPoseBlend } from '../engine/pose-blend.js?v=12330';
 import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12330';   // V11.95: the shared countdown beat
 const DIR = 'assets/characters/firegoth';
 const atlases = {};
@@ -80,6 +81,7 @@ export function createFireGoth(api) {
     // Hurt: 37 frames played over HURT_MS (1.8 s, slow enough to read) whenever she is hit while standing about; she staggers in place and cannot attack until it ends. Death: 61 frames, then she stays on the floor.
     // Count: the 3-2-1 clip (she lights a flame), 49 frames over the countdown.
     const CLAW_FRAMES = 37, CLAW_HIT_IDX = 20, HURT_MS = 1800, HURT_FRAMES = 37, DEATH_FRAME_MS = 65, DEATH_FRAMES = 61, COUNT_MS = 3300, COUNT_FRAMES = 49;
+    const join = createPoseBlend();       // any change of clip: the old pose moves into the new one (js/engine/pose-blend.js)
     let cdElapsed = -1, cdSeen = -1e9;
     const POOL = ['claw', 'ring', 'bomb'];
     let state = 'idle', start = 0, nextAt = 0, hitDone = false, last = null, face = 'left', walking = false;
@@ -240,36 +242,40 @@ export function createFireGoth(api) {
             const filter = '';
             let ok = true, alpha = 1;
             const bob = state === 'idle' && !walking ? Math.sin(now / 380) * 3 : 0;
-            if (state === 'act') { const p = act(elapsed, now); if (p) ok = drawAtlas(c, p.name, p.index, x + jolt, floorY, face, RS, 1, filter, sqx, sqy); }
-            else if (state === 'bomb') {
-                const idx = elapsed / BOMB_MS, ss = t => t * t * (3 - 2 * t);
-                const drop = BOMB_DROP * (idx < BEAM_ON ? ss(Math.max(0, Math.min(1, (idx - 22) / 8))) : ss(Math.max(0, Math.min(1, (BEAM_OFF + 8 - idx) / 8))));   // sinks over frames 22-30, holds through the jet, rises again by 46
-                ok = drawAtlasCrouch(c, 'bomb', idx, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, drop, 170, sqx, sqy);
-            }
-            else if (state === 'ring') ok = drawAtlas(c, 'ring', elapsed / RING_MS, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
-            else if (state === 'claw' && atlases.claw?.img?.complete && (() => {   // her claw clip: crouches back, swipes with flame claws on frame 20 (= CLAW_HIT), recovers
-                const t = elapsed, idx = t < clawHit ? t / clawHit * CLAW_HIT_IDX : CLAW_HIT_IDX + Math.min(1, (t - clawHit) / (CLAW_END - CLAW_HIT)) * (CLAW_FRAMES - 1 - CLAW_HIT_IDX);
-                return drawAtlas(c, 'claw', idx, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
-            })()) ok = true;
-            else if (state === 'claw') {   // her still picture (stand-in if the clip is missing): crouches back, then lunges
-                const t = elapsed - (clawHit - CLAW_HIT), lean = t < CLAW_WIND ? -Math.sin(Math.min(1, t / CLAW_WIND) * Math.PI / 2) * 26 : -26 + Math.min(1, (t - CLAW_WIND) / 160) * 70;
-                const dir = face === 'right' ? 1 : -1;
-                ok = drawPose(c, x + dir * lean + jolt, floorY, face, filter, sqx, sqy, 1);
-                if (t >= CLAW_HIT - 40 && t < CLAW_HIT + 240) {   // flame swipe arc
-                    const q = (t - CLAW_HIT + 40) / 280; c.save(); c.globalAlpha = Math.max(0, 1 - q);
-                    c.translate(x + dir * 200, floorY - 150); c.scale(dir, 1);
-                    const g = c.createRadialGradient(0, 0, 20, 0, 0, 170); g.addColorStop(0, 'rgba(255,230,140,.9)'); g.addColorStop(.5, 'rgba(255,110,30,.6)'); g.addColorStop(1, 'rgba(255,40,10,0)');
-                    c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 170, 120, -.5 + q, 0, Math.PI * 2); c.fill(); c.restore();
+            const pic = state !== 'idle' ? state + (state === 'claw' ? start : '') : countClip ? 'count' : hurtClip ? 'hurt' + hurtAt : walking ? 'walk' : 'stand';
+            ok = join.draw(c, now, pic + face, x, floorY, c => {
+                if (state === 'act') { const p = act(elapsed, now); if (p) ok = drawAtlas(c, p.name, p.index, x + jolt, floorY, face, RS, 1, filter, sqx, sqy); }
+                else if (state === 'bomb') {
+                    const idx = elapsed / BOMB_MS, ss = t => t * t * (3 - 2 * t);
+                    const drop = BOMB_DROP * (idx < BEAM_ON ? ss(Math.max(0, Math.min(1, (idx - 22) / 8))) : ss(Math.max(0, Math.min(1, (BEAM_OFF + 8 - idx) / 8))));   // sinks over frames 22-30, holds through the jet, rises again by 46
+                    ok = drawAtlasCrouch(c, 'bomb', idx, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, drop, 170, sqx, sqy);
                 }
-            } else if (state === 'death' && atlases.death?.img?.complete) {
-                ok = drawAtlas(c, 'death', Math.min(DEATH_FRAMES - 1, (now - deathStart) / DEATH_FRAME_MS), x, floorY, face === 'right' ? 'right' : 'left', RS);
-            } else if (state === 'death') {
-                alpha = 1 - Math.max(0, (now - deathStart - 500) / 1500);
-                ok = drawAtlas(c, 'ring', 0, x, floorY, face, RS, alpha, 'brightness(1.4) sepia(1) saturate(4) hue-rotate(-20deg)');
-            } else if (countClip) ok = drawAtlas(c, 'count', Math.min(COUNT_FRAMES - 1, Math.max(0, cdElapsed - (4 * ZOMBIE_COUNTDOWN_PHASE_MS - COUNT_MS)) / COUNT_MS * COUNT_FRAMES), x, floorY, face === 'right' ? 'right' : 'left', RS);
-            else if (hurtClip) ok = drawAtlas(c, 'hurt', Math.min(HURT_FRAMES - 1, (now - hurtAt) / HURT_MS * HURT_FRAMES), x, floorY, face === 'right' ? 'right' : 'left', RS);
-            else if (walking) ok = drawAtlas(c, 'walk', now / WALK_MS % WALK_FRAMES, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);
-            else ok = drawAtlas(c, 'ring', 0, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);   // standing: the first frame of her Ring of Fire clip
+                else if (state === 'ring') ok = drawAtlas(c, 'ring', elapsed / RING_MS, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
+                else if (state === 'claw' && atlases.claw?.img?.complete && (() => {   // her claw clip: crouches back, swipes with flame claws on frame 20 (= CLAW_HIT), recovers
+                    const t = elapsed, idx = t < clawHit ? t / clawHit * CLAW_HIT_IDX : CLAW_HIT_IDX + Math.min(1, (t - clawHit) / (CLAW_END - CLAW_HIT)) * (CLAW_FRAMES - 1 - CLAW_HIT_IDX);
+                    return drawAtlas(c, 'claw', idx, x + jolt, floorY, face === 'right' ? 'right' : 'left', RS, 1, filter, sqx, sqy);
+                })()) ok = true;
+                else if (state === 'claw') {   // her still picture (stand-in if the clip is missing): crouches back, then lunges
+                    const t = elapsed - (clawHit - CLAW_HIT), lean = t < CLAW_WIND ? -Math.sin(Math.min(1, t / CLAW_WIND) * Math.PI / 2) * 26 : -26 + Math.min(1, (t - CLAW_WIND) / 160) * 70;
+                    const dir = face === 'right' ? 1 : -1;
+                    ok = drawPose(c, x + dir * lean + jolt, floorY, face, filter, sqx, sqy, 1);
+                    if (t >= CLAW_HIT - 40 && t < CLAW_HIT + 240) {   // flame swipe arc
+                        const q = (t - CLAW_HIT + 40) / 280; c.save(); c.globalAlpha = Math.max(0, 1 - q);
+                        c.translate(x + dir * 200, floorY - 150); c.scale(dir, 1);
+                        const g = c.createRadialGradient(0, 0, 20, 0, 0, 170); g.addColorStop(0, 'rgba(255,230,140,.9)'); g.addColorStop(.5, 'rgba(255,110,30,.6)'); g.addColorStop(1, 'rgba(255,40,10,0)');
+                        c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 170, 120, -.5 + q, 0, Math.PI * 2); c.fill(); c.restore();
+                    }
+                } else if (state === 'death' && atlases.death?.img?.complete) {
+                    ok = drawAtlas(c, 'death', Math.min(DEATH_FRAMES - 1, (now - deathStart) / DEATH_FRAME_MS), x, floorY, face === 'right' ? 'right' : 'left', RS);
+                } else if (state === 'death') {
+                    alpha = 1 - Math.max(0, (now - deathStart - 500) / 1500);
+                    ok = drawAtlas(c, 'ring', 0, x, floorY, face, RS, alpha, 'brightness(1.4) sepia(1) saturate(4) hue-rotate(-20deg)');
+                } else if (countClip) ok = drawAtlas(c, 'count', Math.min(COUNT_FRAMES - 1, Math.max(0, cdElapsed - (4 * ZOMBIE_COUNTDOWN_PHASE_MS - COUNT_MS)) / COUNT_MS * COUNT_FRAMES), x, floorY, face === 'right' ? 'right' : 'left', RS);
+                else if (hurtClip) ok = drawAtlas(c, 'hurt', Math.min(HURT_FRAMES - 1, (now - hurtAt) / HURT_MS * HURT_FRAMES), x, floorY, face === 'right' ? 'right' : 'left', RS);
+                else if (walking) ok = drawAtlas(c, 'walk', now / WALK_MS % WALK_FRAMES, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);
+                else ok = drawAtlas(c, 'ring', 0, x + jolt, floorY + bob, face, RS, 1, filter, sqx, sqy);   // standing: the first frame of her Ring of Fire clip
+                return ok;
+            });
             if (!ok && state !== 'death') { c.fillStyle = 'rgba(255,110,40,.4)'; c.beginPath(); c.ellipse(x, floorY - 150, 90, 150, 0, 0, Math.PI * 2); c.fill(); }
             c.save(); c.globalCompositeOperation = 'lighter';
             for (const e of embers) { const t = Math.max(0, Math.min(1, (now - e.born) / e.life)); c.fillStyle = `rgba(255,${150 + 80 * (1 - t) | 0},60,${.9 * (1 - t)})`; c.beginPath(); c.arc(e.x, e.y, e.r * (1 - t * .5), 0, Math.PI * 2); c.fill(); }
