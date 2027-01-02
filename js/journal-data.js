@@ -292,7 +292,7 @@ export const JOURNAL = {
             },
             {
                 id: 'bow', name: "SOPHIA'S BOW", where: 'Sophia, reluctantly', key: 'item:bow', quip: "It's a trap. I've said it's a trap.",
-                image: null, unlock: seen('item:bow'),
+                image: 'assets/items/sophia-bow.webp', imageFit: 'contain', unlock: seen('item:bow'),
                 about: "Sophia left it behind when she lost. A fairy's hunting bow, light and very pretty, and it still smells faintly of mushrooms.",
                 tom: "She left it on purpose. Nobody leaves a weapon behind by accident. It feels like a trap. I've said so. Nobody listens."
             }
