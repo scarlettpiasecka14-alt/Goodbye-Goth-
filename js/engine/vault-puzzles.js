@@ -49,7 +49,7 @@ const CSS = `
 .ci-decoded{margin-top:10px;font:italic 700 17px Georgia,serif;color:#ffe9b8}
 .ci-decoded b{color:#ff9ac0;font-size:1.2em}
 /* the conduits */
-.cd-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:min(500px,76vw,58vh);aspect-ratio:1;margin:8px auto 0;padding:8px;border:3px solid #b9893a;border-radius:8px;background:#0d0612}
+.cd-grid{display:grid;gap:3px;width:min(560px,76vw,57vh);aspect-ratio:1;margin:8px auto 0;padding:8px;border:3px solid #b9893a;border-radius:8px;background:#0d0612}
 .cd-cell{appearance:none;padding:0;margin:0;cursor:pointer;border:1px solid rgba(185,137,58,.4);border-radius:6px;background:#1b0d22;position:relative;overflow:hidden}
 .cd-cell svg,.cd-fixed svg{width:100%;height:100%;display:block}
 .cd-cell:hover,.cd-cell:focus-visible,.cd-cell.gg-pad-focus{outline:3px solid #fff2d8;z-index:2}
@@ -106,9 +106,10 @@ export function keyToValue(e) {
    V11.84 (Scarlett, 22 Dec): the old version was a "sliding tile" puzzle, which always has one piece taken out to make a gap. With a mostly-black crest that gap was
    invisible, so it looked as if a piece was missing and the puzzle could not be finished. Now EVERY piece is on the board (nine of them, none missing): click one piece,
    then click another, and they swap places. The finished crest is no longer shown beside the board; there is NO free peek (Scarlett 23 Dec): the first hint is words only, and only the SECOND hint also shows the
-   finished crest for a few seconds, so the player has to remember it or be properly stuck. The "having trouble" easy round (after 3 fails) keeps the picture on screen and uses only 6 bigger pieces. */
+   finished crest for a few seconds, so the player has to remember it or be properly stuck. The "having trouble" easy round (after 3 fails) keeps the picture on screen and uses 9 bigger pieces.
+   V12.34 (Scarlett, 2 Jan: too easy): 25 smaller pieces instead of 9. 5 x 5 is the limit: at 6 x 6 the black corner pieces look identical and nobody could tell them apart. */
 export function crestPuzzle({ img, speak, onSolved, onClose }) {
-    let cols = 3, rows = 3, tiles = [], sel = -1, fails = 0, swaps = 0, solved = false, easy = false, dead = false, peekTimer = 0, revealWatch = 0;
+    let cols = 5, rows = 5, tiles = [], sel = -1, fails = 0, swaps = 0, solved = false, easy = false, dead = false, peekTimer = 0, revealWatch = 0;
     const hints = ['Start with the banner along the bottom. Once the lettering reads, the rest tends to behave.',
         'Very well, here is the finished crest. It will not stay long. The four corners are rather alike, being mostly black: look for the hourglass, the moon and the two roses.'];
     let hi = 0;
@@ -158,7 +159,7 @@ export function crestPuzzle({ img, speak, onSolved, onClose }) {
         if (sel < 0) { sel = pos; render(); board.children[pos]?.focus?.({ preventScroll: true }); return; }
         if (sel === pos) { sel = -1; render(); board.children[pos]?.focus?.({ preventScroll: true }); return; }
         [tiles[sel], tiles[pos]] = [tiles[pos], tiles[sel]]; sel = -1; swaps++;
-        if (swaps % 40 === 0) { fails++; checkTrouble(); }
+        if (swaps % 60 === 0) { fails++; checkTrouble(); }
         render(); board.children[pos]?.focus?.({ preventScroll: true });
         if (isSolved()) {
             solved = true; board.classList.add('vp-win'); F.clearTrouble();
@@ -166,7 +167,7 @@ export function crestPuzzle({ img, speak, onSolved, onClose }) {
         }
     }
     function checkTrouble() {
-        if (fails >= 3 && !easy && !solved) F.trouble('You seem to be having trouble. Want an easier version, with fewer, bigger pieces and the finished crest left on show?', 'EASIER VERSION', () => { easy = true; cols = 2; rows = 2; fails = 0; shuffle(); render(); });
+        if (fails >= 3 && !easy && !solved) F.trouble('You seem to be having trouble. Want an easier version, with fewer, bigger pieces and the finished crest left on show?', 'EASIER VERSION', () => { easy = true; cols = 3; rows = 3; fails = 0; shuffle(); render(); });
     }
     resetBtn.addEventListener('click', () => { if (solved) return; fails++; shuffle(); render(); checkTrouble(); });
     shuffle(); setGoalVisible(false); render();
@@ -230,41 +231,51 @@ export function cipherPuzzle({ speak, onSolved, onClose }) {
 const N = 1, E = 2, S = 4, W = 8;
 const DIRS = [[N, 0, -1, S], [E, 1, 0, W], [S, 0, 1, N], [W, -1, 0, E]];   // bit, dx, dy, the opposite bit
 const rotMask = (m, k) => { let r = m; for (let i = 0; i < ((k % 4) + 4) % 4; i++) r = ((r << 1) | (r >> 3)) & 15; return r; };   // 1 quarter-turn clockwise: N->E->S->W->N
-// The right answer: three chambers wired to the release in the middle. `want` = which sides the piece must open to.
-const PATH = [{ c: 1, r: 1, want: E | W }, { c: 2, r: 1, want: W | S }, { c: 1, r: 3, want: E | W }, { c: 2, r: 3, want: W | N }, { c: 3, r: 2, want: E | W }];
-const CHAMBERS = [{ c: 0, r: 1, m: E, tint: '#ff7ab8' }, { c: 0, r: 3, m: E, tint: '#6fa8ff' }, { c: 4, r: 2, m: W, tint: '#b46bff' }];
+// V12.34 (Scarlett, 2 Jan: too easy, and it finished with only two joined up): a new 7 x 7 board every time, with FIVE chambers round the edge and the power source in the
+// middle. It is finished only when every chamber is joined to the source, and none of them is joined when it opens. (Before, the third chamber often started already joined.)
+// c, r = where each chamber stands, m = the one side it opens to.
+const BOARDS = {
+    normal: { n: 7, turned: 0, chambers: [{ c: 0, r: 1, m: E, tint: '#ff7ab8' }, { c: 5, r: 0, m: S, tint: '#6fa8ff' }, { c: 6, r: 4, m: W, tint: '#b46bff' }, { c: 4, r: 6, m: N, tint: '#7fe0b0' }, { c: 0, r: 5, m: E, tint: '#ffb35c' }] },
+    easy: { n: 5, turned: .7, chambers: [{ c: 0, r: 1, m: E, tint: '#ff7ab8' }, { c: 4, r: 2, m: W, tint: '#b46bff' }, { c: 0, r: 3, m: E, tint: '#6fa8ff' }] }   // turned = the share of pipes that are already the right way round
+};
 export function conduitPuzzle({ speak, onSolved, onClose }) {
     let cells = [], fails = 0, rotations = 0, easy = false, solved = false, dead = false, hi = 0;
-    const hints = ['All three chambers need a route to the glowing centre. Start in the middle and work outwards.',
+    let B = BOARDS.normal;
+    const hints = ['Every chamber needs a route to the glowing centre. Start in the middle and work outwards.',
         'Straight pieces run in a line and corners turn. Click a piece to turn it, and watch where the glow stops.'];
-    const F = makeFrame({ title: 'THE SOUL CONDUITS', sub: 'The club drinks from the chambers. Turn the pipes so that the flow runs the other way.', speak, onClose, getHint: () => hints[Math.min(hi++, hints.length - 1)] });
+    const F = makeFrame({ title: 'THE SOUL CONDUITS', sub: 'The club drinks from the chambers. Turn the pipes until every chamber is joined to the power source in the middle.', speak, onClose, getHint: () => hints[Math.min(hi++, hints.length - 1)] });
     const grid = el('div', 'cd-grid'); F.body.appendChild(grid);
     const fedLabel = el('div', 'ci-decoded', ''); fedLabel.style.marginTop = '8px'; F.body.appendChild(fedLabel);
     const resetBtn = el('button', 'vp-btn', 'SCRAMBLE AGAIN'); resetBtn.type = 'button'; resetBtn.style.marginTop = '12px'; F.body.appendChild(resetBtn);
-    const at = (c, r) => (c >= 0 && c < 5 && r >= 0 && r < 5) ? cells[r * 5 + c] : null;
+    const at = (c, r) => (c >= 0 && c < B.n && r >= 0 && r < B.n) ? cells[r * B.n + c] : null;
     function build() {
-        cells = [];
-        for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-            const base = [5, 3, 7][Math.floor(Math.random() * 3)];
-            cells.push({ c, r, base, rot: Math.floor(Math.random() * 4), deg: 0, fixed: false });
-        }
-        const rel = at(2, 2); rel.fixed = 'release'; rel.base = 15; rel.rot = 0;
-        CHAMBERS.forEach((ch, i) => { const x = at(ch.c, ch.r); x.fixed = 'chamber'; x.base = ch.m; x.rot = 0; x.tint = ch.tint; x.idx = i; });
-        PATH.forEach(p => {
-            const x = at(p.c, p.r); x.want = p.want; x.base = (p.want === (E | W)) ? 5 : 3; x.fixed = false;
-            let right = 0; for (let k = 0; k < 4; k++) if (rotMask(x.base, k) === p.want) { right = k; break; }
-            x.right = right; x.rot = (right + 1 + Math.floor(Math.random() * 3)) % 4;   // always starts wrong
-        });
-        if (easy) {   // easier version: most pipes are already the right way round; three are left to turn
-            const path = PATH.map(p => at(p.c, p.r)); path.forEach(x => { x.rot = x.right; });
-            const wrong = path.slice().sort(() => Math.random() - .5).slice(0, 3); wrong.forEach(x => { x.rot = (x.right + 1) % 4; });
-        }
-        cells.forEach(x => { x.deg = x.rot * 90; });
+        do {
+            const mid = (B.n - 1) / 2;
+            cells = [];
+            for (let r = 0; r < B.n; r++) for (let c = 0; c < B.n; c++) cells.push({ c, r, base: 0, rot: 0, deg: 0, fixed: false });
+            at(mid, mid).fixed = 'release';
+            B.chambers.forEach(ch => Object.assign(at(ch.c, ch.r), { fixed: 'chamber', tint: ch.tint }));
+            // Grow one winding network of pipes out of the middle until it fills the board, so there is always an answer.
+            const join = (a, b, bit, opp) => { a.base |= bit; b.base |= opp; };
+            const grown = [at(mid, mid)], inNet = new Set(grown);
+            while (grown.length) {
+                const i = Math.random() < .7 ? grown.length - 1 : Math.floor(Math.random() * grown.length), a = grown[i];   // mostly the newest piece, which makes long routes
+                const ways = DIRS.map(([bit, dx, dy, opp]) => [at(a.c + dx, a.r + dy), bit, opp]).filter(([b]) => b && b.fixed !== 'chamber' && !inNet.has(b));
+                if (!ways.length || (a.fixed && grown.length > 1 && bits(a.base) >= 3)) { grown.splice(i, 1); continue; }
+                const [b, bit, opp] = ways[Math.floor(Math.random() * ways.length)];
+                join(a, b, bit, opp); inNet.add(b); grown.push(b);
+            }
+            B.chambers.forEach(ch => { const [bit, dx, dy, opp] = DIRS.find(d => d[0] === ch.m); join(at(ch.c, ch.r), at(ch.c + dx, ch.r + dy), bit, opp); });
+            cells.forEach(x => { if (!x.fixed && Math.random() >= B.turned) x.rot = Math.floor(Math.random() * 4); x.deg = x.rot * 90; });
+        } while (fedCount(lit()) > 0);   // never start with a chamber already joined
+        grid.style.gridTemplateColumns = `repeat(${B.n}, 1fr)`;
         solved = false; rotations = 0;
     }
+    const bits = m => [N, E, S, W].filter(b => m & b).length;
+    const fedCount = on => B.chambers.filter(ch => on.has(at(ch.c, ch.r))).length;
     const maskOf = x => rotMask(x.base, x.rot);
     function lit() {
-        const seen = new Set(), q = [at(2, 2)]; seen.add(q[0]);
+        const mid = (B.n - 1) / 2, seen = new Set(), q = [at(mid, mid)]; seen.add(q[0]);
         while (q.length) {
             const a = q.shift();
             for (const [bit, dx, dy, opp] of DIRS) {
@@ -282,12 +293,12 @@ export function conduitPuzzle({ speak, onSolved, onClose }) {
         return `<g class="cd-rot" style="transform:rotate(${x.deg}deg);${glow}"><g stroke="${col}" stroke-width="15" stroke-linecap="round" fill="none">${lines}</g><circle cx="50" cy="50" r="9" fill="${col}"/></g>`;
     }
     function fixedSvg(x, on) {
-        if (x.fixed === 'release') {
-            const c = on ? '#fff2a8' : '#c9993e';
-            return `<svg viewBox="0 0 100 100"><g stroke="#9a6a2c" stroke-width="15" stroke-linecap="round"><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/></g>
+        if (x.fixed === 'release') {   // the power source: always glowing, with an arm for each pipe that leaves it
+            const c = on ? '#fff2a8' : '#c9993e', arm = { 1: '50,50 50,0', 2: '50,50 100,50', 4: '50,50 50,100', 8: '50,50 0,50' };
+            return `<svg viewBox="0 0 100 100"><g stroke="#ffd9f2" stroke-width="15" stroke-linecap="round">${[1, 2, 4, 8].filter(b => x.base & b).map(b => `<polyline points="${arm[b]}"/>`).join('')}</g>
               <circle cx="50" cy="50" r="30" fill="#2b1236" stroke="${c}" stroke-width="5" style="${on ? 'filter:drop-shadow(0 0 8px #ffe27a)' : ''}"/><path d="M50 28 L56 44 L72 50 L56 56 L50 72 L44 56 L28 50 L44 44Z" fill="${c}"/></svg>`;
         }
-        const t = x.tint, seg = (x.base & E) ? '50,50 100,50' : '50,50 0,50';
+        const t = x.tint, seg = { 1: '50,50 50,0', 2: '50,50 100,50', 4: '50,50 50,100', 8: '50,50 0,50' }[x.base];
         return `<svg viewBox="0 0 100 100"><polyline points="${seg}" stroke="${on ? '#ffd9f2' : '#9a6a2c'}" stroke-width="15" stroke-linecap="round" fill="none"/>
           <circle cx="50" cy="50" r="30" fill="${on ? t : '#3a2744'}" opacity="${on ? .95 : .85}" stroke="#c9993e" stroke-width="4" style="${on ? `filter:drop-shadow(0 0 9px ${t})` : ''}"/>
           <circle cx="50" cy="42" r="7" fill="#f6e8f0" opacity=".85"/><path d="M38 66 Q50 44 62 66Z" fill="#f6e8f0" opacity=".85"/></svg>`;
@@ -301,11 +312,9 @@ export function conduitPuzzle({ speak, onSolved, onClose }) {
             b.addEventListener('click', () => turn(x, b));
             grid.appendChild(b);
         });
-        // V11.84: the counter under the board, and a STRICT finish: all three chambers fed AND every pipe of the three routes carrying the glow (not just two pieces joined up)
-        const fed = CHAMBERS.filter(ch => on.has(at(ch.c, ch.r))).length;
-        const routeDone = PATH.every(p => on.has(at(p.c, p.r)));
-        fedLabel.textContent = `Chambers fed: ${fed} of ${CHAMBERS.length}`;
-        if (!solved && fed === CHAMBERS.length && routeDone) {
+        const fed = fedCount(on);
+        fedLabel.textContent = `Chambers joined: ${fed} of ${B.chambers.length}`;
+        if (!solved && fed === B.chambers.length) {   // every single chamber, never fewer
             solved = true; grid.classList.add('vp-win'); F.clearTrouble();
             setTimeout(() => { if (!dead) onSolved(); }, 1200);
         }
@@ -313,12 +322,12 @@ export function conduitPuzzle({ speak, onSolved, onClose }) {
     function turn(x, btn) {
         if (solved || dead) return;
         x.rot = (x.rot + 1) % 4; x.deg += 90; rotations++;
-        if (rotations % 60 === 0) { fails++; checkTrouble(); }
+        if (rotations % 120 === 0) { fails++; checkTrouble(); }
         const idx = cells.indexOf(x); render();
         grid.children[idx]?.focus?.({ preventScroll: true });   // keep the highlight where the player was
     }
     function checkTrouble() {
-        if (fails >= 3 && !easy && !solved) F.trouble('You seem to be having trouble. Want an easier version, with most of the pipes already turned?', 'EASIER VERSION', () => { easy = true; fails = 0; build(); render(); });
+        if (fails >= 3 && !easy && !solved) F.trouble('You seem to be having trouble. Want an easier version, with most of the pipes already turned?', 'EASIER VERSION', () => { easy = true; B = BOARDS.easy; fails = 0; build(); render(); });
     }
     resetBtn.addEventListener('click', () => { if (solved) return; fails++; build(); render(); checkTrouble(); });
     build(); render();
@@ -331,8 +340,8 @@ export function conduitPuzzle({ speak, onSolved, onClose }) {
             const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
             if (!d) return false;
             const idxs = [...grid.children]; const here = idxs.indexOf(document.activeElement);
-            let pos = here >= 0 ? here : 6; let c = pos % 5 + d[0], r = Math.floor(pos / 5) + d[1];
-            while (c >= 0 && c < 5 && r >= 0 && r < 5) { const ch = idxs[r * 5 + c]; if (ch.classList.contains('cd-cell')) { ch.focus(); return true; } c += d[0]; r += d[1]; }
+            const n = B.n; let pos = here >= 0 ? here : n + 1; let c = pos % n + d[0], r = Math.floor(pos / n) + d[1];
+            while (c >= 0 && c < n && r >= 0 && r < n) { const ch = idxs[r * n + c]; if (ch.classList.contains('cd-cell')) { ch.focus(); return true; } c += d[0]; r += d[1]; }
             return true;
         }
     };

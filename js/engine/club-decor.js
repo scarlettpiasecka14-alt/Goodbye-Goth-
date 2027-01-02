@@ -34,19 +34,19 @@ const ROOMS = {
 
 export function createClubDecor() {
     const img = {};
-    ['smoke-wisp', 'candle-flame', 'gold-dust-rays', 'disco-ball', 'bat-large', 'bat-medium', 'bat-small', 'red-glitter'].forEach(n => { const im = new Image(); im.src = DIR + n + '.png?v=12330'; img[n] = im; });
+    ['smoke-wisp', 'candle-flame', 'gold-dust-rays', 'disco-ball', 'bat-large', 'bat-medium', 'bat-small', 'red-glitter'].forEach(n => { const im = new Image(); im.src = DIR + n + '.png?v=12340'; img[n] = im; });
     const rnd = (a, b) => a + Math.random() * (b - a);
     const put = (c, im, x, y, w, a) => { c.globalAlpha = a; c.drawImage(im, x, y, w, w * im.naturalHeight / im.naturalWidth); };
     const bat = { on: false, next: rnd(20, 40), x: 0, y: 0, y0: 0, dir: 1, t: 0, img: 'bat-small' };
 
-    function drawGround(c, t, room) {
+    function drawGround(c, t, room, haze = 1) {   // haze: 1 = the room's smoke is still there, 0 = Olly has cleared it
         const R = ROOMS[room]; if (!R) return;
         c.save();
         // soft smoke wisps rolling slowly across the floor
         (R.smoke || []).forEach(s => {
             const im = img['smoke-wisp']; if (!ok(im)) return;
             const span = W + s.w * 2, x = ((s.x0 + t * s.sp) % span) - s.w;
-            put(c, im, x, s.y + Math.sin(t * .2 + s.x0) * 12, s.w, s.a + .05 * Math.sin(t * .35 + s.y));
+            if (haze > 0) put(c, im, x, s.y + Math.sin(t * .2 + s.x0) * 12, s.w, (s.a + .05 * Math.sin(t * .35 + s.y)) * haze);
         });
         c.globalCompositeOperation = 'lighter';
         // gold dust and light rays

@@ -117,7 +117,7 @@ function drawField(c, f, t, k, noPetals = false) {   // k = how big a particle i
 // V11.85: Scarlett's own petals and leaves (assets/environment/level1-deco/). Each picture is centred in a square canvas (long side 64) so the tumble code can draw it
 // without stretching; the "back" of a petal or leaf is the same picture flipped and a touch darker. Until they have loaded, the old drawn petals are used and there are no leaves.
 function deco(names) {
-    const out = names.map(n => { const im = new Image(); im.src = `assets/environment/level1-deco/${n}.webp?v=12330`; return im; });
+    const out = names.map(n => { const im = new Image(); im.src = `assets/environment/level1-deco/${n}.webp?v=12340`; return im; });
     return { out, ok: () => out.every(im => im.complete && im.naturalWidth > 0) };
 }
 function squareSprites(ims) {
@@ -208,6 +208,7 @@ export function createFx(theme = 1, worldW = 1536, mapVignette = 1) {   // world
     return {
         // ---------------- MAP ----------------
         // c has the camera transform already applied (map pixels). Called after Olly is drawn, before the fog.
+        setMapVignette(v) { mapVignette = v; },   // Level 3: softer edges in the rooms where the camera shows nearly the whole room
         mapWorld(c, t, view) {
             if (!fxOn()) return;
             const dt = dtOf(t);
