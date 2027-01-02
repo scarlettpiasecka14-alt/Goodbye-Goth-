@@ -7,12 +7,12 @@
 //   DUVET BURRITO (purple): punches bounce off and she gets some health back. A heavy attack knocks her out of it, and wrapping up makes his heavy ready again.
 //   POP-UP ADS (purple): js/bosses/phone-zombie-ads.js.
 // ART: everything she does is one of Scarlett's clips (tools/build_phonezombie_clips.py). Standing still, swaying out of the way and the slipper in the air are her own picture, moved by code (tools/build_phonezombie_art.py).
-import { SH } from '../engine/shared.js?v=12340';
-import { createAds } from './phone-zombie-ads.js?v=12340';
+import { SH } from '../engine/shared.js?v=12350';
+import { createAds } from './phone-zombie-ads.js?v=12350';
 
 // Turn a move off here and she never uses it (nothing else needs changing).
 const MOVES = { scroll: true, slipper: true, duvet: true, ads: true };
-const DIR = 'assets/characters/phonezombie/', V = '?v=12340';
+const DIR = 'assets/characters/phonezombie/', V = '?v=12350';
 const pics = {}, clips = {}, arena = new Image();
 export function preloadPhoneZombie() {
     if (pics.body) return;
