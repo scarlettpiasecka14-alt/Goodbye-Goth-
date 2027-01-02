@@ -1138,7 +1138,7 @@ export function createLevel1(ui, opts = {}) {
         if (roomFogs[id]) return roomFogs[id];
         const c = Object.assign(document.createElement('canvas'), { width: Math.floor(WORLD_W * GROUND_SCALE), height: Math.floor(WORLD_H * GROUND_SCALE) });
         const grid = decodeWalkRle(LV.rooms[id].walk, WORLD_H / WALK_CELL), floor = [], step = GRID / WALK_CELL;   // which fog squares have floor in them
-        for (let row = 0; row * GRID < WORLD_H; row++) for (let col = 0; col < COLS; col++) if (grid[Math.min(WORLD_H / WALK_CELL - 1, row * step + step / 2)]?.[col * step + step / 2]) floor.push(row * COLS + col);
+        for (let row = 0; row * GRID < WORLD_H; row++) for (let col = 0; col < COLS; col++) if (grid[Math.min(WORLD_H / WALK_CELL - 1, row * step + step / 2) * WALK_COLS + col * step + step / 2]) floor.push(row * COLS + col);
         return roomFogs[id] = { cells: new Uint8Array(ROWS * COLS), ctx: c.getContext('2d'), canvas: c, floor, left: 1 };
     }
     const roomFogDone = f => f.floor.filter(i => f.cells[i]).length >= f.floor.length * (FC.roomClearAt || .7);
