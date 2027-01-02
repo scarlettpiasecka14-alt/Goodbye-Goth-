@@ -4385,6 +4385,7 @@ export function createLevel1(ui, opts = {}) {
     // the cauldron after Arabella: the three rewards, then the level-end screen, the same one Levels 1 and 2 finish on: I'M READY goes on to Level 4
     function arabellaComplete() { mode = 'map'; ui.win.classList.remove('hidden'); }
     function arabellaCauldron() {
+        if (document.getElementById('arabella-cauldron-scene')) return;   // already open: another E press must not stack a second rewards screen
         stats(); saveGame(true);
         showCauldronScene({
             autoOpen: true,   // V11.98: Olly already walked up to it, so it opens at once
