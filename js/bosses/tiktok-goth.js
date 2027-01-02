@@ -207,6 +207,7 @@ export function createTiktokGoth(api) {
             for (let i = 0; i < smacks; i++) { const t = smackAt(i), out = i % 2 === 0; pic.push([t - 70, out ? 13 : 19], [t, out ? 16 : 14], [t + 130, out ? 20 : 10]); lean.push(...(out ? [[t, 29, 1], [t + 130, 25]] : [[t, 23], [t + 130, 13]])); }
             pic.push([end, 28]); lean.push([end, 0]); const more = { tilt: along(e, lean), lift: along(e, [[wind * .7, 0], [wind * .9, 26], [t0, 0, 1]]) }; return marks('smack', e, pic, more) || doll(more);
         }
+        if (state === 'flash' && has('count')) return marks('count', e, [[0, 0], [420, 11], [wind, 19], [wind + 130, 19], [wind + FLASH_AFTER, 2]], { tilt: along(e, [[0, 0], [300, -5], [wind * .55, -6], [wind - 120, 12], [wind + 120, 12], [wind + FLASH_AFTER, 0]]) });   // TRIAL (2 Jan): the peace sign from her 3-2-1. She leans back to frame him, then pushes the phone at him as it goes off
         if (state === 'flash') return real('flash', e, wind + FLASH_AFTER) || doll({ tilt: along(e, [[0, 0], [wind * .7, 7], [wind, 9], [wind + 80, 4], [wind + FLASH_AFTER, 0]]) });
         if (state === 'huff') return marks('hurt', e, [[0, 15], [HUFF_MS * .7, 10], [HUFF_MS, 15]], { rock: Math.sin(e / 70) * .8 * (1 - clamp01(e / 600)) }) || doll({ tilt: -5 + Math.sin(e / 70) * 1.6 * (1 - clamp01(e / 500)), sq: .5 });
         if (state === 'summon' || state === 'block' || state === 'poll') return scrolling(e, state === 'poll' ? POLL_MS : wind + 350) || doll({ tilt: -4 + Math.sin(now / 120) * 1.2 });
@@ -231,7 +232,7 @@ export function createTiktokGoth(api) {
     const lineAt = () => has('plug') ? PLUGGED_MS : 0;             // she plugs in first (the cable goes in at JACK_MS), then says her line
     const there = (t, n) => { t %= n * 2 - 2; return t < n ? t : n * 2 - 2 - t; };   // forwards then backwards through n pictures, so a loop never jumps
     const smackAt = i => wind + SMACK_HIT * .5 + i * SMACK_GAP;   // when smack number i lands
-    const phoneAt = p => { const f = p?.clip && atlases[p.clip]?.frames[Math.floor(p.index)], [x, y] = f?.length > 6 ? [f[6] * RS, f[7] * RS] : p?.clip ? [PHONE[0] - (p.phone ? 16 * RS : 0), PHONE[1] + (p.phone ? 47 * RS : 0)] : bend(PHONE[0], PHONE[1], p?.tilt || 0); return [api.getX() + x * -dir(), api.floorY + y - (p?.lift || 0)]; };
+    const phoneAt = p => { const f = p?.clip && atlases[p.clip]?.frames[Math.floor(p.index)], [x, y] = f?.length > 6 ? [f[6] * RS, f[7] * RS] : p?.clip === 'count' ? bend(PHONE[0], PHONE[1], p.tilt || 0) : p?.clip ? [PHONE[0] - (p.phone ? 16 * RS : 0), PHONE[1] + (p.phone ? 47 * RS : 0)] : bend(PHONE[0], PHONE[1], p?.tilt || 0); return [api.getX() + x * -dir(), api.floorY + y - (p?.lift || 0)]; };
     // ---- drawing
     function ring(c, ...a) { c.save(); c.translate(0, -18); api.ring(c, ...a); api.ring(c, ...a); c.restore(); }   // drawn twice: her carpet is purple and pink too
     function shadowAt(c, x, y, w, a) { c.save(); c.translate(x, y); c.scale(1, .17); const g = c.createRadialGradient(0, 0, w * .3, 0, 0, w); g.addColorStop(0, `rgba(10,3,20,${.85 * a})`); g.addColorStop(.55, `rgba(10,3,20,${.5 * a})`); g.addColorStop(1, 'rgba(10,3,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, w, 0, 7); c.fill(); c.restore(); }
