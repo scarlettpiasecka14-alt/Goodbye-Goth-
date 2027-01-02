@@ -7,14 +7,14 @@
 // ART: Scarlett's clips so far are standing, hurt (light hits), heavy (heavy hits, and when she is unplugged), walk, scroll (followers, blocked, chat decides) and smack (first version, 1 Jan: the code adds the lunge,
 // the lean and the three hits, because in the clip she only flicks her wrist once; a three-smack clip is on its way). Everything else is a STAND-IN: the standing picture leaning, jumping and floating. A real clip is used by itself as soon as its sheet is in atlas_data.json
 // under one of the names in CLIPS (pose() below says which move looks for which name). Build the sheets with tools/build_tiktok_clips.py. All her sheets face LEFT.
-import { actionHint } from '../controls.js?v=12330';
+import { actionHint } from '../controls.js?v=12340';
 
 // ---- SIZE AND PLACE (PROVISIONAL: Scarlett has not seen her in the game yet)
 const TALL = 440;            // hair to sole, in px. Olly is 300
 const FLOOR_DOWN = 102, OLLY_DOWN = 9;                            // how much lower than the usual line they both stand, the same as in Ginger's fight
 const HALF_LINE = { text: 'Don\u2019t worry, gothies, I\u2019ll be back. I just need to charge my phone.', ms: 3000 };   // Scarlett's line (31 Dec), working version. Her followers are called the gothies
 
-const DIR = 'assets/characters/tiktok', V = '?v=12330';
+const DIR = 'assets/characters/tiktok', V = '?v=12340';
 const CLIPS = ['idle', 'walk', 'hurt', 'heavy', 'smack', 'flash', 'scroll', 'walkdead', 'plug', 'charge', 'count'];   // walkdead = the walk with her phone switched off; plug = shock, plugging in, her half-health line; charge = floating
 const atlases = {}, followerArt = [new Image(), new Image(), new Image()], arena = new Image(), dock = { on: new Image(), off: new Image(), broken: new Image() }, faces = [2, 3, 4].map(n => ({ n, img: new Image() }));
 const FOLLOWER_FACES = [1, -1, -1];                              // which way each follower's phone points in their picture (1 = right)
