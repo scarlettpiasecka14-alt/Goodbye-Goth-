@@ -77,8 +77,8 @@ export const FOG = {
     // ---- LEVEL 3: the Lost Souls Club (no hiding: a low purple-pink club haze that clears where Olly walks and stays gone) ----
     3: {
         cover: false,
-        roomClearRadius: 150,   // how far around Olly the haze melts (a bit further in the rooms where he is drawn bigger)
-        roomClearAt: 0.6,       // once he has been near this share of a room's floor, the rest of that room's haze fades away too (1 = he must visit every corner)
+        roomClearRadius: 110,   // how far around Olly the haze melts (a bit further in the rooms where he is drawn bigger)
+        roomClearAt: 0.75,      // once he has been near this share of a room's floor, the rest of that room's haze fades away too (1 = he must visit every corner)
         density: 1,
         motion: 1.1,
         pulse: 0.15,
