@@ -10,7 +10,7 @@
 // No white or coloured flashes on a hit (project rule): a hit is shown by her hurt clip, a small push back and a squash only.
 // Numbers marked PROVISIONAL are for Scarlett to tune after playing.
 
-import { createPoseBlend } from '../engine/pose-blend.js?v=12330';
+import { createStepIn } from '../engine/step-in.js?v=12330';
 import { ZOMBIE_COUNTDOWN_PHASE_MS } from './zombie-goth.js?v=12330';   // V11.95: the shared countdown beat
 const DIR = 'assets/level3/arabella';
 const atlases = {};
@@ -28,6 +28,7 @@ export function preloadArabella() {
     tomImg.src = 'assets/characters/tom/tom-front.webp';
     chainTile.src = `${DIR}/chain-tile.png?v=12330`;   // 29 Dec: Scarlett's own chain picture (one repeating stretch of worn iron links)
     fetch(`${DIR}/atlas_data.json?v=12330`).then(r => r.json()).then(data => {
+        boots.src = `${DIR}/boots.webp?v=12330`;
         for (const name of ['intro', 'hurt', 'walk', 'whip', 'omen', 'evil', 'trap', 'goatride', 'mutter']) {
             const d = data[name]; if (!d) continue;
             const sheets = d.sheets.map(s => { const img = new Image(); img.src = `${DIR}/${s.file}?v=12330`; return img; });
@@ -36,9 +37,12 @@ export function preloadArabella() {
     }).catch(() => {});
 }
 // Each clip was filmed at a different size, so each gets its own scale (RS) to make her the same height in every clip.
-// Her standing height on screen is about 440 px (Olly is 300). PROVISIONAL.
-const SZ = 1.2;   // V11.96: Scarlett 25 Dec: "she is too small" - everything about her drawn 20% bigger
+// Her standing height on screen is about 470 px to her horns (Olly is 300). PROVISIONAL.
+const SZ = 1.05;   // Scarlett 25 Dec: "she is too small" (was 1, became 1.2), 2 Jan: "too tall" (the tallest of all the bosses): now level with Ginger
 const RS = { hurt: .50, walk: .42, intro: .41, whip: .65, omen: .69, evil: .49, trap: .46 / SZ, goatride: .42 / SZ, mutter: .77 / SZ };   // trap = Olly in the chains (his own height, so SZ is divided out), goatride = the goat with Tom (29 Dec)   // the redone Star Blast clip is filmed smaller: .69 makes her as tall as in the hurt clip
+const SHIFT = { whip: 215 };   // the whip clip was filmed with her well off to one side: this puts her feet back where she stands (video pixels)
+const BOOT = [-62, 61], BOOT_W = 91, BOOT_H = 79;   // the Star Blast clip has no feet: her own boots from the flinch clip go under it (video pixels; tools/fix_arabella_feet.py)
+const boots = new Image();
 // rows are [sheet, x, y, w, h, offX, offY]: sheet pixels are HALF-size, offsets are original video pixels from her boots.
 function drawClip(c, name, index, x, floorY, flip, alpha = 1, sx = 1, sy = 1) {
     const pack = atlases[name];
@@ -53,14 +57,15 @@ function drawClip(c, name, index, x, floorY, flip, alpha = 1, sx = 1, sy = 1) {
     c.translate(Math.round(x), Math.round(floorY + lift));
     c.scale((flip ? -1 : 1) * sx, sy);
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.drawImage(img, f[1], f[2], f[3], f[4], Math.round(f[5] * rs), Math.round(f[6] * rs), Math.round(f[3] * k), Math.round(f[4] * k));
+    c.drawImage(img, f[1], f[2], f[3], f[4], Math.round((f[5] + (SHIFT[name] || 0)) * rs), Math.round(f[6] * rs), Math.round(f[3] * k), Math.round(f[4] * k));
+    if (name === 'omen' && boots.complete && boots.naturalWidth) BOOT.forEach((bx, j) => c.drawImage(boots, 60 * j, 0, 60, 52, (bx - BOOT_W / 2) * rs, -BOOT_H * rs, BOOT_W * rs, BOOT_H * rs));
     c.restore();
     return true;
 }
 
 export function createArabella(api) {
     preloadArabella();
-    const join = createPoseBlend();   // any change of clip: the old pose moves into the new one (js/engine/pose-blend.js)
+    const step = createStepIn(90), LUNGE = 145;   // LUNGE = how far she steps towards Olly as the whip comes round, so it still reaches him
     const runes = createRunes(api);
     // ---- Evil Olly (Scarlett, 23 Dec): she summons a red copy of Olly, built from Olly's own animations. His entrance is her possession clip.
     // He chases Olly and throws a pink-ring punch (interruptible: a punch from Olly interrupts it). Olly's punches hurt him (3 hits banish him), and if
@@ -140,7 +145,8 @@ export function createArabella(api) {
     let shield = false, ritualReadyAt = 0;   // shield = Protection Runes are up: she cannot be hurt until all three are broken
     // ---- timings (frame numbers are the packed 12 fps frames of each clip) ----
     const INTRO_MS = 3000;                                   // her intro clip is stretched over the 3-2-1
-    const WALK_FPS = 12, WALK_SPEED = 150;                   // she is a slow, deliberate walker. PROVISIONAL
+    const WALK_FPS = 12, WALK_FROM = 12, WALK_LOOP = 10, WALK_SPEED = 150;   // pictures 12-21 are one full stride. 0-4 show her getting up off the floor and must never be in the loop
+                      // she is a slow, deliberate walker. PROVISIONAL
     const HURT_FPS = 12, HURT_FROM = 2, HURT_TO = 20;        // the flinch: frames 2-20 of the hurt clip (about 0.9 s)
     // Whip Crack (pink, standard: a hit before the crack interrupts it): whip clip frames 0-33 at 24 fps
     const CRACK_FPS = 12, CRACK_END = 33, CRACK_HIT = 27, CRACK_DMG = 12, CRACK_REACH = 340;
@@ -163,7 +169,7 @@ export function createArabella(api) {
     const clampX = v => Math.max(200, Math.min(api.W - 200, v));
     const dirOf = () => face === 'right' ? 1 : -1;
     function set(s, now) { state = s; start = now; hitDone = false; tickAt = 0; }
-    function toIdle(now, wait = 900) { set('idle', now); nextAt = now + wait * (enraged ? .7 : 1); }
+    function toIdle(now, wait = 900) { set('idle', now); const gap = Math.abs(api.playerX() - api.getX()); walking = gap > 320 || gap < 230; nextAt = now + wait * (enraged ? .7 : 1); }
     let caught = false;   // V12.00: the chains have just caught him
     function pick(near) {
         // close up she prefers the whips; from afar the Star Blast and the goat. Never the same attack twice in a row.
@@ -462,26 +468,23 @@ export function createArabella(api) {
             const jolt = hurtOn ? hurtDir * 14 * Math.pow(1 - hp_, 2) : 0;
             const sq = hurtOn ? Math.sin(Math.PI * Math.min(1, hp_ * 1.6)) : 0, sqx = 1 + .07 * sq, sqy = 1 - .08 * sq;
             let ok = true;
+            const lunge = step.at(now, 'her', 0, state === 'crack' && elapsed / 1000 * CRACK_FPS > 13 ? LUNGE : 0) * (face === 'right' ? 1 : -1);
+            const standing = dy => { const k = now / 150 % 18; return drawClip(c, 'whip', k < 9 ? k : 18 - k, x + lunge, floorY + dy, face === 'right'); };   // standing: the calm start of her whip clip, which has her whole boots
             const flipNativeRight = face === 'left';      // walk, hurt and omen are drawn facing RIGHT
-            const bob = state === 'idle' && !walking && !hurtOn ? Math.sin(now / 420) * 3 : 0;
-            const pic = state !== 'idle' ? state : hurtOn ? 'hurt' + hurtAt : walking ? 'walk' : shield && atlases.mutter ? 'mutter' : 'stand';
-            ok = join.draw(c, now, pic + face, x, floorY, c => {
-                if (state === 'intro') ok = drawClip(c, 'intro', Math.min(1, Math.max(0, elapsed - (4 * ZOMBIE_COUNTDOWN_PHASE_MS - INTRO_MS)) / INTRO_MS) * 30.99, x, floorY, flipNativeRight);
-                else if (state === 'crack') ok = drawClip(c, 'whip', Math.min(CRACK_END, elapsed / 1000 * CRACK_FPS), x + jolt, floorY, face === 'right');   // the whip arcs to the LEFT in the clip
-                else if (state === 'spin') ok = drawClip(c, 'whip', Math.min(72, elapsed / 1000 * SPIN_FPS), x, floorY, face === 'right');
-                else if (state === 'goat') ok = drawClip(c, 'hurt', 0, x, floorY, flipNativeRight);   // standing and whistling (an existing pose until she makes a clip)
-                else if (state === 'summon') ok = drawClip(c, 'omen', RITUAL_FROM + Math.min(1, elapsed / SUMMON_CAST_MS) * (RITUAL_TO - RITUAL_FROM), x, floorY, flipNativeRight);
-                else if (state === 'ritual') ok = drawClip(c, 'omen', RITUAL_FROM + Math.min(1, elapsed / RITUAL_CAST_MS) * (RITUAL_TO - RITUAL_FROM), x, floorY, flipNativeRight);
-                else if (state === 'blast') ok = drawClip(c, 'omen', Math.min(72, OMEN_FROM + elapsed / 1000 * OMEN_FPS), x, floorY, flipNativeRight);
-                else if (state === 'death') {   // no death clip: she flinches, holds her pose and slowly fades while the defeat cutscene card is prepared
-                    const q = (now - deathStart) / 2600;
-                    ok = drawClip(c, 'hurt', Math.min(20, HURT_FROM + (now - deathStart) / 1000 * HURT_FPS), x, floorY + q * 18, flipNativeRight, 1 - Math.max(0, (q - .45) / .55));
-                } else if (hurtOn) ok = drawClip(c, 'hurt', Math.min(HURT_TO, HURT_FROM + (now - hurtAt) / 1000 * HURT_FPS), x + jolt, floorY, flipNativeRight, 1, sqx, sqy);
-                else if (walking) ok = drawClip(c, 'walk', (now / 1000 * WALK_FPS) % 29, x, floorY, flipNativeRight);
-                else if (shield && state === 'idle' && atlases.mutter) ok = drawClip(c, 'mutter', (now / 1000 * 12) % atlases.mutter.frames.length, x, floorY, flipNativeRight);   // 29 Dec: while her runes are up and she stands still, she mutters (Scarlett's clip, one sway looped)
-                else ok = drawClip(c, 'hurt', 0, x, floorY + bob, flipNativeRight);   // standing: the first frame of her hurt clip
-                return ok;
-            });
+            if (state === 'intro') ok = drawClip(c, 'intro', Math.min(1, Math.max(0, elapsed - (4 * ZOMBIE_COUNTDOWN_PHASE_MS - INTRO_MS)) / INTRO_MS) * 30.99, x, floorY, flipNativeRight);
+            else if (state === 'crack') ok = drawClip(c, 'whip', Math.min(CRACK_END, elapsed / 1000 * CRACK_FPS), x + jolt + lunge, floorY, face === 'right');   // the whip arcs to the LEFT in the clip
+            else if (state === 'spin') ok = drawClip(c, 'whip', Math.min(72, elapsed / 1000 * SPIN_FPS), x, floorY, face === 'right');
+            else if (state === 'goat') ok = standing(0);   // standing and whistling (an existing pose until she makes a clip)
+            else if (state === 'summon') ok = drawClip(c, 'omen', RITUAL_FROM + Math.min(1, elapsed / SUMMON_CAST_MS) * (RITUAL_TO - RITUAL_FROM), x, floorY, flipNativeRight);
+            else if (state === 'ritual') ok = drawClip(c, 'omen', RITUAL_FROM + Math.min(1, elapsed / RITUAL_CAST_MS) * (RITUAL_TO - RITUAL_FROM), x, floorY, flipNativeRight);
+            else if (state === 'blast') ok = drawClip(c, 'omen', Math.min(72, OMEN_FROM + elapsed / 1000 * OMEN_FPS), x, floorY, flipNativeRight);
+            else if (state === 'death') {   // no death clip: she flinches, holds her pose and slowly fades while the defeat cutscene card is prepared
+                const q = (now - deathStart) / 2600;
+                ok = drawClip(c, 'hurt', Math.min(20, HURT_FROM + (now - deathStart) / 1000 * HURT_FPS), x, floorY + q * 18, flipNativeRight, 1 - Math.max(0, (q - .45) / .55));
+            } else if (hurtOn && hurtAt >= start) ok = drawClip(c, 'hurt', Math.min(HURT_TO, HURT_FROM + (now - hurtAt) / 1000 * HURT_FPS), x + jolt + lunge, floorY, flipNativeRight, 1, sqx, sqy);
+            else if (walking) ok = drawClip(c, 'walk', WALK_FROM + (now / 1000 * WALK_FPS) % WALK_LOOP, x + lunge, floorY, flipNativeRight);
+            else if (shield && state === 'idle' && atlases.mutter) ok = drawClip(c, 'mutter', (now / 1000 * 12) % atlases.mutter.frames.length, x, floorY, flipNativeRight);   // 29 Dec: while her runes are up and she stands still, she mutters (Scarlett's clip, one sway looped)
+            else ok = standing(0);
             if (!ok) { c.fillStyle = 'rgba(150,20,50,.4)'; c.beginPath(); c.ellipse(x, floorY - 200, 100, 200, 0, 0, Math.PI * 2); c.fill(); }   // art still loading: a red stand-in, never a blank screen
             // the Star Blast beam (simple code effect on top of her clip): a red-purple bolt along the floor from her hand
             if (state === 'blast') {

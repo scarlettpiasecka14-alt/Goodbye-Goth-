@@ -5,7 +5,6 @@
 //
 // ART: every move is one of Scarlett's clips (31 Dec), built by tools/build_ginger_clips.py with one clean hammer in all of them. A clip is looked for by name (CLIPS below); if its sheet is missing a STAND-IN plays instead:
 // her standing picture with empty hands, plus her hammer as a separate picture, both moved by code. The numbers in pose() are [ms, picture number in that sheet].
-import { createPoseBlend } from '../engine/pose-blend.js?v=12330';
 import { SH } from '../engine/shared.js?v=12330';
 import { preloadSfx } from '../audio.js?v=12330';
 import { actionHint } from '../controls.js?v=12330';
@@ -113,7 +112,8 @@ export function createGinger(api) {
     let shots = [], pearls = [], puddles = [], splats = [], shotNo = 0;
     let heart = null, smittenUntil = 0, puffs = [];
     let rally = null, rallyAt = -1e9, rallies = 0, pick0 = 0, loose = null, hold = false, spoke = false, stomps = 0;   // loose = the hammer lying on the floor after it has hit her
-    let cur = null; const join = createPoseBlend();   // any change of clip: the old pose moves into the new one (js/engine/pose-blend.js)
+    let cur = null, danceAt = 0, danceFrom = 0;
+    const DANCE_IN = { swing: 15, slam: 15, heavy: 15, tea: 30, hurt: 33, setoff: 39, kiss: 3 };   // after each move her dance starts on the picture closest to the one she is on, so there is nothing to fade
     const asked = {};
     const dir = () => face === 'right' ? 1 : -1, clampX = v => Math.max(190, Math.min(api.W - 190, v)), quick = () => enraged ? .84 : 1;
     const hurtMs = () => hurtBad ? HEAVY_MS : LIGHT_MS;
@@ -255,7 +255,9 @@ export function createGinger(api) {
             const p = (now - walk.at) / SETOFF_MS; return p < 1 ? { clip: 'setoff', index: SETOFF_FROM + p * span } : { clip: 'walk', index: walk.f % 15 };
         }
         if (turn) { const q = (now - turn.at) / TURN_MS, k = q < .5 ? q * 2 : 2 - q * 2; return { clip: 'setoff', index: SETOFF_FROM + k * 6, thin: 1 - .45 * Math.pow(k, 5) }; }   // she steps towards us, then the other way
-        const n = (now - idleAt) / 1000 * 24; return { clip: 'idle', index: n < 50 ? n : 4 + (n - 50) % 46 };     // her dance
+        if (cur?.clip && cur.clip !== 'idle' && now - idleAt < 40) return cur;   // going straight from one move into the next: no single picture of dancing in between
+        if (cur?.clip !== 'idle') { danceAt = now; danceFrom = DANCE_IN[cur?.clip] || 0; }
+        const n = danceFrom + (now - danceAt) / 1000 * 24; return { clip: 'idle', index: n < 50 ? n : 4 + (n - 50) % 46 };     // her dance
     }
     function slamDoll(e, doll) {
         const se = stuckEnd || wind + 1, tug = struck && e < se ? Math.pow(Math.max(0, Math.sin((e - wind - 250) / 150)), 3) * (e > wind + 250 ? 1 : 0) : 0;
@@ -413,9 +415,9 @@ export function createGinger(api) {
             if (state === 'throw') ring(c, px, 120, 'purple', e / (THROW_WIND * quick()), false, now, THROW_WIND);
             if (state === 'rally' && rally?.phase === 'out') ring(c, px, 120, 'purple', (now - rally.t0) / rally.dur, false, now, rally.dur);
             // ---- her
-            const p = pose(now, e), clip = p.clip || 'doll', key = (clip === 'setoff' ? 'walk' : clip) + (p.thin ? '' : face) + (clip === 'hurt' || clip === 'heavy' ? hurtAt : ''); cur = p;
+            const p = pose(now, e); cur = p;
             const hp_ = clamp01((now - hitAt) / 300), jolt = hp_ < 1 && !deathAt ? (x >= px ? 1 : -1) * 14 * Math.pow(1 - hp_, 2) : 0;
-            const ok = join.draw(c, now, key, x, fy, k => drawPose(k, p, x + jolt, fy, face, 1));
+            const ok = drawPose(c, p, x + jolt, fy, face, 1);
             if (!ok) { c.fillStyle = 'rgba(255,120,190,.4)'; c.beginPath(); c.ellipse(x, fy - 190, 90, 190, 0, 0, 7); c.fill(); }   // her art has not arrived yet
             // ---- the hammer when nobody is holding it
             if (rally) drawHammer(c, rally.x, rally.y, (now / 1.15) * (rally.phase === 'out' ? dir() : -dir()) % 360, true);

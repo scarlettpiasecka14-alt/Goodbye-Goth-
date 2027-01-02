@@ -16,6 +16,9 @@ const NAMES = {
     shambler: 'Zombie Goth', chain: 'Chain Goth (Level 1)', patricia: 'Patricia', chain2: 'Chain Goth (Level 2)', devilsfingers: "Devil's Fingers",
     cfg: 'Sophia', firegoth: 'Fire Goth', icegoth: 'Ice Goth', fireice: 'Fire Goth + Ice Goth', soulzombie: 'Soul Vault Zombie Goth', arabella: 'Arabella', ginger: 'Ginger (Pink Princess)', russianbot: 'Russian Bot Goth', phonezombie: 'iPhone Zombie Goth', tiktok: 'TikTok Goth'
 };
+// 2 Jan (Scarlett: "most of the animations feel too slow"): how much faster than first built each fight runs at 100%: [everything, while a warning ring shows].
+// On trial in three fights. Put an enemy's name in here to speed hers up too.
+const PACE = { firegoth: [1.3, 1.15], arabella: [1.3, 1.15], ginger: [1.3, 1.15] };
 const DEFAULTS = { anim: 100, speed: 100, damage: 100, warn: 100 };
 
 // ---- the saved numbers: { enemyId: { anim, speed, damage, warn } }, only for enemies that were changed ----
@@ -54,8 +57,9 @@ export const tuning = {
     // once per frame. hold = leave enemy time alone (countdowns, cutscenes, deaths). Returns how far enemy time gained on the game clock (ms) and the enemy's own frame time (s)
     tick(now, dt, hold) {
         const gained = (rate - 1) * Math.max(0, now - last), v = valuesFor(fightId), enemyDt = dt * rate;
+        const pace = PACE[fightId] || [1, 1];
         off += gained; last = now; lastTickReal = performance.now();
-        rate = hold || !fightId ? 1 : ringSeen ? 100 / v.warn : v.anim / 100;
+        rate = hold || !fightId ? 1 : ringSeen ? 100 / v.warn * pace[1] : v.anim / 100 * pace[0];
         ringSeen = false;
         return { gained: hold ? 0 : gained, dt: enemyDt, moveDt: hold || !fightId ? enemyDt : enemyDt * v.speed / 100 };
     },
